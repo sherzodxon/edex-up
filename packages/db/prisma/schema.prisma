@@ -1,0 +1,833 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum StudentStatus {
+  ACTIVE
+  FROZEN
+  LEFT
+}
+
+enum CourseType {
+  COMPUTER
+  LANGUAGE
+}
+
+enum ExamType {
+  TEST
+  PROJECT
+  MIXED
+}
+
+enum GroupStatus {
+  ACTIVE
+  FINISHED
+}
+
+model User {
+  id               String    @id @default(cuid())
+  role             Role
+  /// ADMIN/TEACHER uchun majburiy (servisda tekshiriladi)
+  username         String?   @unique
+  /// STUDENT uchun majburiy, doim +998XXXXXXXXX
+  phone            String?   @unique
+  passwordHash     String
+  firstName        String
+  lastName         String
+  isActive         Boolean   @default(true)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  sessions       Session[]
+  teacherProfile TeacherProfile?
+  studentProfile StudentProfile?
+  teachingGroups Group[]         @relation("GroupTeacher")
+  studentGroups  GroupStudent[]
+  auditLogs      AuditLog[]
+  uploadedFiles  StoredFile[]
+  submissions    Submission[]
+  testAttempts   TestAttempt[]
+  charges        Charge[]        @relation("ChargeStudent")
+  excusedAbsences ExcusedAbsence[]
+  payments       Payment[]       @relation("PaymentStudent")
+  teacherShares  Payment[]       @relation("PaymentTeacher")
+  payouts        TeacherPayout[] @relation("PayoutTeacher")
+  attendance     Attendance[]      @relation("AttendanceStudent")
+  coinTxs        CoinTransaction[] @relation("CoinStudent")
+  coinTxsGiven   CoinTransaction[] @relation("CoinActor")
+  shopOrders     ShopOrder[]
+  faceEnrollments FaceEnrollment[]
+  faceEvents     FaceEvent[]
+  lessonGrades   LessonGrade[]
+  homeworkResults HomeworkResult[]
+  adjustments    TeacherAdjustment[]
+  chatMembers    ChatMember[]
+  chatMessages   ChatMessage[]
+  /// Profil rasmi (o'zi yuklaydi)
+  pushDevices    PushDevice[]
+  notifications  Notification[]
+  /// O'chirilgan bildirishnoma turlari (NotificationKind)
+  mutedNotifications String[]    @default([])
+  avatarFileId   String?         @unique
+  avatarFile     StoredFile?     @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+
+  @@index([role])
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String
+  deviceName       String?
+  userAgent        String?
+  ip               String?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  @@index([userId])
+}
+
+model TeacherProfile {
+  userId        String  @id
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 0–100, admin belgilaydi
+  salaryPercent Int     @default(0)
+  note          String?
+  telegram      String?
+  instagram     String?
+}
+
+model StudentProfile {
+  userId      String        @id
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate   DateTime?     @db.Date
+  parentName  String?
+  parentPhone String?
+  note        String?
+  status      StudentStatus @default(ACTIVE)
+  /// Face ID uchun yuz rasmi (admin yuklaydi)
+  facePhotoId String?       @unique
+  facePhoto   StoredFile?   @relation(fields: [facePhotoId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  name         String
+  type         CourseType
+  examType     ExamType
+  /// so'm, butun son
+  monthlyPrice Int
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  groups Group[]
+}
+
+model Room {
+  id       String @id @default(cuid())
+  name     String @unique
+  capacity Int
+
+  groups Group[]
+  slots  ScheduleSlot[]
+}
+
+model Group {
+  id           String      @id @default(cuid())
+  name         String
+  /// Kurs/ustoz o'chirilsa guruh qoladi (bo'sh bo'ladi) — o'chirish hech qachon to'silmaydi
+  courseId     String?
+  course       Course?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  teacherId    String?
+  teacher      User?       @relation("GroupTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  roomId       String?
+  room         Room?       @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// so'm; yaratishda kursdan nusxa olinadi
+  monthlyPrice Int
+  startDate    DateTime    @db.Date
+  endDate      DateTime?   @db.Date
+  status       GroupStatus @default(ACTIVE)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  students    GroupStudent[]
+  slots       ScheduleSlot[]
+  lessons     Lesson[]
+  assignments Assignment[]
+  units       Unit[]
+  charges     Charge[]
+  payments    Payment[]
+  excusedAbsences ExcusedAbsence[]
+  attendance  Attendance[]
+  coinTxs     CoinTransaction[]
+  lessonGrades LessonGrade[]
+  homeworks   Homework[]
+  chat        Chat?
+
+  @@index([teacherId])
+  @@index([courseId])
+}
+
+model GroupStudent {
+  groupId         String
+  group           Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
+  discountPercent Int       @default(0)
+
+  @@id([groupId, studentId])
+  @@index([studentId])
+}
+
+model ScheduleSlot {
+  id        String  @id @default(cuid())
+  groupId   String
+  group     Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// 1 = Dushanba ... 7 = Yakshanba
+  weekday   Int
+  /// "HH:mm", Tashkent vaqti
+  startTime String
+  endTime   String
+  /// bo'sh bo'lsa guruh xonasi ishlatiladi
+  roomId    String?
+  room      Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@index([weekday])
+  @@index([groupId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+// ---------- 2-bosqich: LMS ----------
+
+/// Yuklangan fayl. Hozir lokal diskda (UPLOAD_DIR), keyin R2/Bunny. Hech kim ishlatmasa tozalanadi.
+model StoredFile {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  originalName String
+  mime         String
+  /// bayt
+  size         Int
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  lessonVideo Lesson?
+  submission  Submission?
+  facePhotoOf StudentProfile?
+  avatarOf    User?           @relation("UserAvatar")
+}
+
+/// Video dars (asosan kompyuter kurslari)
+model Lesson {
+  id          String      @id @default(cuid())
+  groupId     String
+  group       Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title       String
+  body        String?
+  position    Int         @default(0)
+  videoFileId String?     @unique
+  videoFile   StoredFile? @relation(fields: [videoFileId], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([groupId, position])
+}
+
+/// Vazifa: o'quvchi zip topshiradi
+model Assignment {
+  id          String       @id @default(cuid())
+  groupId     String
+  group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueAt       DateTime?
+  /// ustoz sozlaydi, standart 10 MB
+  maxSizeMb   Int          @default(10)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  submissions Submission[]
+
+  @@index([groupId])
+}
+
+model Submission {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  submittedAt  DateTime   @default(now())
+  /// 0–100, ustoz baholaydi
+  grade        Int?
+  feedback     String?
+  gradedAt     DateTime?
+
+  @@unique([assignmentId, studentId])
+}
+
+/// Til kursi rejasi: Unit → Mavzu → Lug'at + Test. Har bir guruhga ustoz alohida tuzadi.
+model Unit {
+  id       String  @id @default(cuid())
+  groupId  String
+  group    Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title    String
+  position Int     @default(0)
+  topics   Topic[]
+
+  @@index([groupId, position])
+}
+
+model Topic {
+  id        String        @id @default(cuid())
+  unitId    String
+  unit      Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  position  Int           @default(0)
+  vocab     VocabItem[]
+  questions Question[]
+  attempts  TestAttempt[]
+
+  @@index([unitId, position])
+}
+
+model VocabItem {
+  id          String  @id @default(cuid())
+  topicId     String
+  topic       Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  word        String
+  translation String
+  example     String?
+  createdAt   DateTime @default(now())
+
+  @@index([topicId])
+}
+
+model Question {
+  id           String   @id @default(cuid())
+  topicId      String
+  topic        Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  text         String
+  options      String[]
+  /// o'quvchiga hech qachon yuborilmaydi
+  correctIndex Int
+  createdAt    DateTime @default(now())
+
+  @@index([topicId])
+}
+
+model TestAttempt {
+  id        String   @id @default(cuid())
+  topicId   String
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  score     Int
+  total     Int
+  /// { [questionId]: tanlangan variant indeksi }
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@index([topicId, studentId])
+}
+
+// ---------- 3-bosqich: Moliya ----------
+// Qoida: pul faqat yozuvlar (ledger) orqali o'zgaradi. Yozuvlar tahrirlanmaydi va o'chirilmaydi —
+// xato bo'lsa "bekor qilinadi" (voidedAt + sabab). Balans = to'lovlar − hisoblangan oylik (bekor qilinmaganlar).
+// O'quvchi/guruh/ustoz o'chirilsa yozuv qoladi (SetNull), ism snapshot'da saqlanadi — hisobot buzilmaydi.
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+}
+
+enum ExpenseCategory {
+  RENT
+  UTILITIES
+  MARKETING
+  SUPPLIES
+  TAXES
+  OTHER
+}
+
+enum ChargeKind {
+  /// "Oyni hisoblash" — yangi o'quvchiga qolgan darslar bo'yicha
+  MONTHLY
+  /// admin qo'lda
+  MANUAL
+  /// sababli qoldirilgan dars uchun ayirma (manfiy summa)
+  EXCUSED
+}
+
+/// Oylik to'lov hisoblanishi (o'quvchi qarzi). month: "YYYY-MM", Tashkent bo'yicha.
+model Charge {
+  id              String    @id @default(cuid())
+  kind            ChargeKind @default(MONTHLY)
+  studentId       String?
+  student         User?     @relation("ChargeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  groupId         String?
+  group           Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupName       String
+  month           String
+  /// so'm, chegirma qo'llangan; EXCUSED uchun manfiy
+  amount          Int
+  discountPercent Int       @default(0)
+  note            String?
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  voidedAt        DateTime?
+  voidReason      String?
+  excusedAbsence  ExcusedAbsence?
+
+  /// Takror hisoblashdan himoya servisda (bekor qilingandan keyin qo'lda qayta hisoblash mumkin)
+  @@index([studentId, groupId, month])
+  @@index([month])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  studentId      String?
+  student        User?         @relation("PaymentStudent", fields: [studentId], references: [id], onDelete: SetNull)
+  studentName    String
+  groupId        String?
+  group          Group?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupName      String
+  /// To'lov vaqtidagi guruh ustozi va foizi (ustoz oyligi shundan hisoblanadi)
+  teacherId      String?
+  teacher        User?         @relation("PaymentTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  teacherPercent Int           @default(0)
+  amount         Int
+  method         PaymentMethod
+  paidAt         DateTime      @default(now())
+  note           String?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  voidedAt       DateTime?
+  voidReason     String?
+
+  @@index([paidAt])
+  @@index([studentId])
+  @@index([teacherId, paidAt])
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  category    ExpenseCategory
+  amount      Int
+  spentAt     DateTime        @default(now())
+  note        String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+
+  @@index([spentAt])
+}
+
+/// Ustozga to'langan oylik. month — qaysi oy uchun.
+model TeacherPayout {
+  id          String    @id @default(cuid())
+  teacherId   String?
+  teacher     User?     @relation("PayoutTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  teacherName String
+  month       String
+  amount      Int
+  paidAt      DateTime  @default(now())
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+
+  @@index([month])
+  @@index([teacherId])
+}
+
+/// Admin belgilagan sababli dars qoldirish: o'sha kundagi darslar uchun to'lov olinmaydi.
+/// Oy allaqachon hisoblangan bo'lsa — manfiy Charge (EXCUSED) yaratiladi; bo'lmasa "Oyni hisoblash" o'zi ayiradi.
+model ExcusedAbsence {
+  id             String    @id @default(cuid())
+  studentId      String
+  student        User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  groupId        String
+  group          Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// Tashkent sanasi
+  date           DateTime  @db.Date
+  reason         String
+  creditChargeId String?   @unique
+  creditCharge   Charge?   @relation(fields: [creditChargeId], references: [id], onDelete: SetNull)
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  voidedAt       DateTime?
+  voidReason     String?
+
+  @@index([studentId, groupId, date])
+}
+
+// ---------- 4-bosqich: Davomat va coin ----------
+
+enum AttendanceSource {
+  MANUAL
+  FACE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+/// Qo'lda davomat: guruh × o'quvchi × dars kuni (Tashkent sanasi). Tahrirlash mumkin (pul emas).
+/// Coin berilgan bo'lsa coinTxId — holat o'zgarsa eski tranzaksiya bekor qilinadi, yangisi yoziladi.
+model Attendance {
+  id          String           @id @default(cuid())
+  groupId     String
+  group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User             @relation("AttendanceStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  date        DateTime         @db.Date
+  status      AttendanceStatus
+  source      AttendanceSource @default(MANUAL)
+  coinTxId    String?          @unique
+  coinTx      CoinTransaction? @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
+  markedById  String?
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([groupId, studentId, date])
+  @@index([groupId, date])
+}
+
+enum CoinRuleKind {
+  /// ustoz qo'lda beradi (Mentor ilovasi / web)
+  MANUAL
+  ATTENDANCE_PRESENT
+  ATTENDANCE_LATE
+  ATTENDANCE_ABSENT
+}
+
+/// Coin qoidasi: admin belgilaydi. amount manfiy bo'lsa — jarima.
+model CoinRule {
+  id        String          @id @default(cuid())
+  name      String
+  kind      CoinRuleKind    @default(MANUAL)
+  amount    Int
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  txs       CoinTransaction[]
+}
+
+enum CoinTxKind {
+  RULE
+  ATTENDANCE
+  ADJUST
+  PURCHASE
+}
+
+/// Coin ledger: balans = bekor qilinmagan tranzaksiyalar yig'indisi. Tahrirlanmaydi, faqat bekor qilinadi.
+model CoinTransaction {
+  id          String      @id @default(cuid())
+  studentId   String
+  student     User        @relation("CoinStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  amount      Int
+  kind        CoinTxKind
+  reason      String
+  ruleId      String?
+  rule        CoinRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  groupId     String?
+  group       Group?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  actorId     String?
+  actor       User?       @relation("CoinActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+  attendance  Attendance?
+  order       ShopOrder?
+
+  @@index([studentId, createdAt])
+}
+
+model ShopItem {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  price       Int
+  /// null — cheksiz
+  stock       Int?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  orders      ShopOrder[]
+}
+
+enum ShopOrderStatus {
+  PENDING
+  DELIVERED
+  CANCELLED
+}
+
+/// Xarid: coin darhol yechiladi (PURCHASE tranzaksiya). Bekor qilinsa — tranzaksiya bekor (coin qaytadi), zaxira tiklanadi.
+model ShopOrder {
+  id        String          @id @default(cuid())
+  itemId    String?
+  item      ShopItem?       @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  itemName  String
+  price     Int
+  studentId String
+  student   User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  coinTxId  String          @unique
+  coinTx    CoinTransaction @relation(fields: [coinTxId], references: [id], onDelete: Cascade)
+  status    ShopOrderStatus @default(PENDING)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([status])
+}
+
+// ---------- 5-bosqich: Face ID ----------
+// Terminal turi (Hikvision) hali aniq emas: bu qism umumiy, terminal bilan aloqa — services/face/adapter.ts.
+
+/// Yuzni taniydigan terminal. Hodisa yuborishda `X-Device-Key: <id>.<secret>` bilan tanitiladi.
+model FaceDevice {
+  id          String           @id @default(cuid())
+  name        String
+  location    String?
+  /// Terminal manzili (pull/ISAPI uchun, keyin)
+  host        String?
+  secretHash  String
+  isActive    Boolean          @default(true)
+  lastSeenAt  DateTime?
+  createdAt   DateTime         @default(now())
+  enrollments FaceEnrollment[]
+  events      FaceEvent[]
+}
+
+enum FaceEnrollmentStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
+/// Yuz rasmi qaysi terminalga yuklangani
+model FaceEnrollment {
+  id        String               @id @default(cuid())
+  deviceId  String
+  device    FaceDevice           @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    FaceEnrollmentStatus @default(PENDING)
+  error     String?
+  updatedAt DateTime             @updatedAt
+
+  @@unique([deviceId, studentId])
+}
+
+enum FaceEventResult {
+  /// davomat "Keldi" qo'yildi
+  MARKED
+  /// allaqachon belgilangan (qo'lda yoki oldingi qayd)
+  ALREADY
+  /// shu vaqtda dars yo'q
+  NO_LESSON
+  /// terminal tanigan shaxs o'quvchi emas / topilmadi
+  UNKNOWN
+}
+
+/// Terminal yuborgan har bir qayd (jurnal)
+model FaceEvent {
+  id         String          @id @default(cuid())
+  deviceId   String?
+  device     FaceDevice?     @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  personId   String
+  studentId  String?
+  student    User?           @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  occurredAt DateTime
+  result     FaceEventResult
+  /// belgilangan guruhlar nomi
+  groups     String[]
+  simulated  Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+
+  @@index([occurredAt])
+}
+
+// ---------- Ustoz ilovasi: baho, uy vazifasi, bonus/jarima, chat ----------
+
+/// Darsdagi baho 1–5 (guruh × o'quvchi × dars kuni)
+model LessonGrade {
+  id         String   @id @default(cuid())
+  groupId    String
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  score      Int
+  markedById String?
+  updatedAt  DateTime @updatedAt
+
+  @@unique([groupId, studentId, date])
+  @@index([groupId, date])
+}
+
+/// Dars kuni uchun uy vazifasi; har bir o'quvchining bajarish foizi
+model Homework {
+  id          String           @id @default(cuid())
+  groupId     String
+  group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  date        DateTime         @db.Date
+  title       String
+  description String?
+  createdById String?
+  createdAt   DateTime         @default(now())
+  results     HomeworkResult[]
+
+  @@index([groupId, date])
+}
+
+model HomeworkResult {
+  homeworkId String
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// 0–100
+  percent    Int
+  updatedAt  DateTime @updatedAt
+
+  @@id([homeworkId, studentId])
+}
+
+enum TeacherAdjustmentKind {
+  BONUS
+  FINE
+}
+
+/// Ustoz oyligiga bonus/jarima (admin yozadi). Ledger: tahrirlanmaydi, bekor qilinadi.
+model TeacherAdjustment {
+  id          String                @id @default(cuid())
+  teacherId   String?
+  teacher     User?                 @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  teacherName String
+  month       String
+  kind        TeacherAdjustmentKind
+  /// musbat so'm; jarimada ayiriladi
+  amount      Int
+  reason      String
+  createdById String?
+  createdAt   DateTime              @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+
+  @@index([teacherId, month])
+}
+
+enum ChatKind {
+  DIRECT
+  GROUP
+}
+
+/// DIRECT — ikki kishi; GROUP — guruh chati (ustoz, guruh o'quvchilari, adminlar)
+model Chat {
+  id            String        @id @default(cuid())
+  kind          ChatKind
+  groupId       String?       @unique
+  group         Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  members       ChatMember[]
+  messages      ChatMessage[]
+
+  @@index([lastMessageAt])
+}
+
+/// DIRECT uchun a'zolik; GROUP uchun faqat o'qilgan vaqt (a'zolik guruhdan olinadi)
+model ChatMember {
+  chatId     String
+  chat       Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime?
+
+  @@id([chatId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String?
+  sender    User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+// ---------- Push bildirishnomalar ----------
+
+/// Telefon qurilmasining Expo push tokeni (bir foydalanuvchida bir nechta bo'lishi mumkin)
+model PushDevice {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   String
+  app        String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Ilova ichidagi bildirishnoma (qo'ng'iroqcha). Push shu yozuvdan yuboriladi.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String
+  /// ilova ochilganda qayerga o'tish: { screen, id }
+  data      Json?
+  /// takror yubormaslik uchun (masalan dars eslatmasi)
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}

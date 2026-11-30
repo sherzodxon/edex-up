@@ -1,0 +1,416 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import {
+  currentMonth,
+  todayTashkent,
+  uz,
+  type AttendanceDay,
+  type AttendanceStatus,
+  type AwardResult,
+  type CoinRule,
+  type CoinStudent,
+  type GradeDay,
+  type GroupRow,
+  type HomeworkDay,
+  type LeaderboardRow,
+  type Person,
+} from '@edex/shared';
+import { api } from '../../api';
+import { c } from '../../theme';
+import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
+
+type Tab = 'attendance' | 'grades' | 'homework' | 'rating' | 'coins';
+const name = (p: Person) => `${p.lastName} ${p.firstName}`;
+
+/** Pastdan chiqadigan tanlov oynasi */
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: '#0f1a0a55' }} onPress={onClose} />
+      <View style={{ backgroundColor: c.sand50, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 10, paddingBottom: 36 }}>
+        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
+        <Text style={s.h2}>{title}</Text>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+
+const ST: { key: AttendanceStatus; icon: IconName; color: string; bg: string }[] = [
+  { key: 'ABSENT', icon: 'close', color: c.alert600, bg: c.alert50 },
+  { key: 'PRESENT', icon: 'checkmark', color: c.brand700, bg: c.brand50 },
+  { key: 'LATE', icon: 'time-outline', color: c.amber600, bg: c.amber50 },
+];
+
+function AttendanceTab({ gid }: { gid: string }) {
+  const qc = useQueryClient();
+  const [date, setDate] = useState(todayTashkent());
+  const key = ['attendance', gid, date];
+  const q = useQuery({ queryKey: key, queryFn: () => api.get<AttendanceDay>(`/groups/${gid}/attendance?date=${date}`) });
+  const mark = async (studentId: string, status: AttendanceStatus) => {
+    // Darhol ko'rsatamiz, keyin serverga
+    qc.setQueryData<AttendanceDay>(key, (d) => d && { ...d, students: d.students.map((x) => (x.student.id === studentId ? { ...x, status } : x)) });
+    try {
+      await api.put(`/groups/${gid}/attendance`, { date, records: [{ studentId, status }] });
+    } catch (e) {
+      Alert.alert(uz.errors.unknown, (e as Error).message);
+    }
+    qc.invalidateQueries({ queryKey: key });
+  };
+  const list = q.data?.students ?? [];
+  const count = (st: AttendanceStatus) => list.filter((x) => x.status === st).length;
+  return (
+    <>
+      <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
+      {q.data && (
+        <Text style={s.muted}>
+          {uz.attendance.stats(count('PRESENT'), count('LATE'), count('ABSENT'))} · {list.length}
+          {!q.data.isLessonDay ? ` · ${uz.attendance.noLessonToday}` : ''}
+        </Text>
+      )}
+      {q.isLoading && <Loading />}
+      <ErrorBox error={q.error} />
+      {list.map(({ student, status, source }) => (
+        <Card key={student.id} style={s.rowBetween}>
+          <View style={[s.row, { flexShrink: 1 }]}>
+            <Avatar name={name(student)} size={40} />
+            <View style={{ flexShrink: 1 }}>
+              <Text style={s.name}>{name(student)}</Text>
+              {source === 'FACE' && <Text style={[s.muted, { fontSize: 12 }]}>{uz.face.faceBadge}</Text>}
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {ST.map((x) => {
+              const on = status === x.key;
+              return (
+                <Pressable
+                  key={x.key}
+                  onPress={() => mark(student.id, x.key)}
+                  accessibilityLabel={uz.attendanceStatus[x.key]}
+                  accessibilityState={{ selected: on }}
+                  style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? x.color : c.sand200, backgroundColor: on ? x.bg : c.white }}
+                >
+                  <Ionicons name={x.icon} size={20} color={on ? x.color : c.sand400} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function GradesTab({ gid }: { gid: string }) {
+  const qc = useQueryClient();
+  const [date, setDate] = useState(todayTashkent());
+  const [who, setWho] = useState<Person | null>(null);
+  const key = ['grades', gid, date];
+  const q = useQuery({ queryKey: key, queryFn: () => api.get<GradeDay>(`/groups/${gid}/grades?date=${date}`) });
+  const save = async (score: number | null) => {
+    if (!who) return;
+    setWho(null);
+    try {
+      await api.put(`/groups/${gid}/grades`, { date, studentId: who.id, score });
+    } catch (e) {
+      Alert.alert(uz.errors.unknown, (e as Error).message);
+    }
+    qc.invalidateQueries({ queryKey: key });
+  };
+  return (
+    <>
+      <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
+      {q.isLoading && <Loading />}
+      {q.data?.students.map(({ student, score }) => (
+        <Card key={student.id} style={s.rowBetween} onPress={() => setWho(student)}>
+          <View style={[s.row, { flexShrink: 1 }]}>
+            <Avatar name={name(student)} size={40} />
+            <Text style={s.name}>{name(student)}</Text>
+          </View>
+          <View style={[s.row, { gap: 4, backgroundColor: score ? c.amber50 : c.sand100, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }]}>
+            <Ionicons name="star" size={16} color={score ? c.amber600 : c.sand400} />
+            <Text style={{ fontWeight: '700', color: c.ink }}>{score ?? uz.grades.none}</Text>
+          </View>
+        </Card>
+      ))}
+      {who && (
+        <Sheet title={`${uz.grades.title}: ${name(who)}`} onClose={() => setWho(null)}>
+          {[5, 4, 3, 2, 1].map((n) => (
+            <Pressable key={n} onPress={() => save(n)} style={({ pressed }) => [s.card, s.row, pressed && { opacity: 0.7 }]}>
+              <View style={{ flexDirection: 'row' }}>
+                {Array.from({ length: n }, (_, i) => (
+                  <Ionicons key={i} name="star" size={18} color={c.amber600} />
+                ))}
+              </View>
+              <Text style={s.name}>{n}</Text>
+            </Pressable>
+          ))}
+          <Btn label={uz.grades.clear} variant="danger" onPress={() => save(null)} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function HomeworkTab({ gid }: { gid: string }) {
+  const qc = useQueryClient();
+  const [date, setDate] = useState(todayTashkent());
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const [pick, setPick] = useState<{ hid: string; student: Person } | null>(null);
+  const key = ['homework', gid, date];
+  const q = useQuery({ queryKey: key, queryFn: () => api.get<HomeworkDay>(`/groups/${gid}/homework?date=${date}`) });
+  const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      Alert.alert(uz.errors.unknown, (e as Error).message);
+    }
+    refresh();
+  };
+  const dm = `${Number(date.slice(8))}.${date.slice(5, 7)}`;
+
+  return (
+    <>
+      <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
+      <Pressable onPress={() => setAdding(true)} style={[s.card, s.row, { borderStyle: 'dashed', borderColor: c.brand500, backgroundColor: c.brand50 }]}>
+        <Ionicons name="add" size={22} color={c.brand700} />
+        <Text style={{ color: c.brand700, fontWeight: '700' }}>{uz.homework.add(dm)}</Text>
+      </Pressable>
+      {q.isLoading && <Loading />}
+      {q.data && q.data.homeworks.length === 0 && <Empty icon="document-text-outline" text={uz.homework.empty} />}
+      {q.data?.homeworks.map((h) => (
+        <Card key={h.id}>
+          <View style={s.rowBetween}>
+            <Text style={s.h2}>{h.title}</Text>
+            <Pressable
+              hitSlop={10}
+              onPress={() =>
+                Alert.alert(h.title, uz.homework.confirmDelete, [
+                  { text: uz.common.cancel, style: 'cancel' },
+                  { text: uz.common.delete, style: 'destructive', onPress: () => run(() => api.delete(`/groups/${gid}/homework/${h.id}`)) },
+                ])
+              }
+            >
+              <Ionicons name="trash-outline" size={20} color={c.alert600} />
+            </Pressable>
+          </View>
+          {q.data!.students.map((st) => {
+            const p = h.results[st.id];
+            return (
+              <Pressable key={st.id} onPress={() => setPick({ hid: h.id, student: st })} style={[s.rowBetween, { paddingVertical: 6 }]}>
+                <View style={[s.row, { flexShrink: 1 }]}>
+                  <Avatar name={name(st)} size={34} />
+                  <Text style={s.name}>{name(st)}</Text>
+                </View>
+                <Badge text={p === undefined ? '—' : `${p}%`} tone={p === undefined ? 'muted' : p >= 60 ? 'brand' : 'alert'} />
+              </Pressable>
+            );
+          })}
+        </Card>
+      ))}
+      {adding && (
+        <Sheet title={uz.homework.add(dm)} onClose={() => setAdding(false)}>
+          <TextInput style={s.input} placeholder={uz.homework.title} value={title} onChangeText={setTitle} autoFocus />
+          <Btn
+            label={uz.common.save}
+            disabled={!title.trim()}
+            onPress={() => {
+              setAdding(false);
+              run(() => api.post(`/groups/${gid}/homework`, { date, title: title.trim() }));
+              setTitle('');
+            }}
+          />
+        </Sheet>
+      )}
+      {pick && (
+        <Sheet title={`${uz.homework.setPercent}: ${name(pick.student)}`} onClose={() => setPick(null)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {[0, 25, 50, 75, 100].map((pct) => (
+              <Pressable
+                key={pct}
+                onPress={() => {
+                  setPick(null);
+                  run(() => api.put(`/groups/${gid}/homework/${pick.hid}/results`, { studentId: pick.student.id, percent: pct }));
+                }}
+                style={[s.card, { minWidth: 76, alignItems: 'center' }]}
+              >
+                <Text style={s.h2}>{pct}%</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Btn
+            label={uz.grades.clear}
+            variant="danger"
+            onPress={() => {
+              setPick(null);
+              run(() => api.put(`/groups/${gid}/homework/${pick.hid}/results`, { studentId: pick.student.id, percent: null }));
+            }}
+          />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function RatingTab({ gid }: { gid: string }) {
+  const [by, setBy] = useState<'grade' | 'coins'>('grade');
+  const month = currentMonth();
+  const q = useQuery({ queryKey: ['leaderboard', gid, month], queryFn: () => api.get<LeaderboardRow[]>(`/groups/${gid}/leaderboard?month=${month}`) });
+  const rows = [...(q.data ?? [])].sort((a, b) => (by === 'grade' ? (b.avgGrade ?? 0) - (a.avgGrade ?? 0) : b.coins - a.coins));
+  const medal = ['#d4a017', '#9aa0a6', '#b06b3a'];
+  return (
+    <>
+      <Segmented
+        items={[
+          { key: 'grade', label: uz.leaderboard.byGrade, icon: 'star-outline' },
+          { key: 'coins', label: uz.leaderboard.byCoins, icon: 'diamond-outline' },
+        ]}
+        value={by}
+        onChange={setBy}
+      />
+      {q.isLoading && <Loading />}
+      {rows.map((r, i) => (
+        <Card key={r.student.id} style={[s.rowBetween, i === 0 ? { borderColor: c.brand500, borderWidth: 1.5 } : null]}>
+          <View style={[s.row, { flexShrink: 1 }]}>
+            <Text style={{ width: 22, fontWeight: '700', color: c.inkMuted }}>{i + 1}</Text>
+            <Avatar name={name(r.student)} size={42} />
+            <View style={{ flexShrink: 1, gap: 4 }}>
+              <Text style={s.name}>{name(r.student)}</Text>
+              <View style={[s.row, { gap: 6 }]}>
+                <IconBadge icon="diamond" text={String(r.coins)} />
+                <IconBadge icon="star" text={String(r.avgGrade ?? '—')} tone="amber" />
+              </View>
+            </View>
+          </View>
+          {i < 3 && (by === 'grade' ? r.avgGrade !== null : r.coins > 0) && (
+            <Ionicons name={i === 0 ? 'trophy' : 'medal'} size={26} color={medal[i]} />
+          )}
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function CoinsTab({ gid }: { gid: string }) {
+  const qc = useQueryClient();
+  const key = ['coins', gid];
+  const q = useQuery({ queryKey: key, queryFn: () => api.get<{ rules: CoinRule[]; students: CoinStudent[] }>(`/groups/${gid}/coins`) });
+  const [ruleId, setRuleId] = useState<string>();
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [last, setLast] = useState<{ r: AwardResult; n: number } | null>(null);
+  const [error, setError] = useState<unknown>();
+  const give = async () => {
+    setError(undefined);
+    if (!ruleId) return setError(new Error(uz.coins.selectRule));
+    if (!sel.size) return setError(new Error(uz.coins.selectStudents));
+    try {
+      const r = await api.post<AwardResult>(`/groups/${gid}/coins`, { ruleId, studentIds: [...sel] });
+      setLast({ r, n: sel.size });
+      setSel(new Set());
+      qc.invalidateQueries({ queryKey: key });
+    } catch (e) {
+      setError(e);
+    }
+  };
+  const undo = async () => {
+    if (!last) return;
+    await Promise.all(last.r.txIds.map((id) => api.post(`/groups/${gid}/coins/${id}/undo`))).catch(setError);
+    setLast(null);
+    qc.invalidateQueries({ queryKey: key });
+  };
+  if (q.isLoading) return <Loading />;
+  if (!q.data) return <ErrorBox error={q.error} />;
+  return (
+    <>
+      {q.data.rules.length === 0 ? (
+        <Text style={s.muted}>{uz.coins.noRules}</Text>
+      ) : (
+        <Segmented
+          items={q.data.rules.map((r) => ({ key: r.id, label: `${r.name} ${r.amount > 0 ? '+' : ''}${r.amount}` }))}
+          value={ruleId ?? ''}
+          onChange={setRuleId}
+        />
+      )}
+      {q.data.students.map(({ student, balance }) => {
+        const on = sel.has(student.id);
+        return (
+          <Card
+            key={student.id}
+            style={[s.rowBetween, on ? { borderColor: c.brand500, backgroundColor: c.brand50 } : null]}
+            onPress={() => {
+              const n = new Set(sel);
+              if (on) n.delete(student.id);
+              else n.add(student.id);
+              setSel(n);
+            }}
+          >
+            <View style={[s.row, { flexShrink: 1 }]}>
+              <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? c.brand600 : c.sand400} />
+              <Text style={s.name}>{name(student)}</Text>
+            </View>
+            <Text style={s.muted}>{uz.coins.coin(balance)}</Text>
+          </Card>
+        );
+      })}
+      <ErrorBox error={error} />
+      {last && (
+        <View style={[s.rowBetween, { backgroundColor: c.brand50, padding: 12, borderRadius: 14 }]}>
+          <Text style={{ color: c.brand700, flexShrink: 1 }}>{uz.coins.given(last.n, last.r.amount)}</Text>
+          <Pressable onPress={undo} hitSlop={10}>
+            <Text style={{ color: c.brand700, fontWeight: '700' }}>{uz.coins.undo}</Text>
+          </Pressable>
+        </View>
+      )}
+      <Btn label={`${uz.coins.give}${sel.size ? ` (${sel.size})` : ''}`} onPress={give} disabled={!q.data.rules.length} />
+    </>
+  );
+}
+
+export default function GroupScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const qc = useQueryClient();
+  const group = (qc.getQueryData<{ groups: GroupRow[] }>(['home'])?.groups ?? []).find((g) => g.id === id);
+  const [tab, setTab] = useState<Tab>('attendance');
+
+  return (
+    <Screen>
+      <Stack.Screen
+        options={{
+          title: group?.name ?? '',
+          headerRight: () => (
+            <Pressable
+              onPress={() => setTab('coins')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f3a521', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 }}
+              accessibilityLabel={uz.coins.give}
+            >
+              <Ionicons name="add" size={18} color={c.white} />
+              <Ionicons name="diamond" size={16} color={c.white} />
+            </Pressable>
+          ),
+        }}
+      />
+      {group?.course && <Text style={[s.muted, { marginTop: -6 }]}>{group.course.name}</Text>}
+      <Segmented
+        items={[
+          { key: 'attendance', label: uz.attendance.tab, icon: 'calendar-outline' },
+          { key: 'grades', label: uz.grades.tab, icon: 'star-outline' },
+          { key: 'homework', label: uz.homework.tab, icon: 'create-outline' },
+          { key: 'rating', label: uz.leaderboard.tab, icon: 'trophy-outline' },
+          { key: 'coins', label: uz.coins.tab, icon: 'diamond-outline' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'attendance' && <AttendanceTab gid={id} />}
+      {tab === 'grades' && <GradesTab gid={id} />}
+      {tab === 'homework' && <HomeworkTab gid={id} />}
+      {tab === 'rating' && <RatingTab gid={id} />}
+      {tab === 'coins' && <CoinsTab gid={id} />}
+    </Screen>
+  );
+}

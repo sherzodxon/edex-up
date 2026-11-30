@@ -1,0 +1,78 @@
+'use client';
+
+import { ArrowRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { formatDateOnly, formatPhone, uz, type MyGroup, type StudentMe } from '@edex/shared';
+import { Card, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
+import { SlotList, WeekGrid } from '@/components/week-grid';
+import { api } from '@/lib/api';
+import { fullName } from '@/lib/options';
+
+const f = uz.fields;
+
+export default function StudentHome() {
+  const me = useQuery({ queryKey: ['/student/me'], queryFn: () => api.get<StudentMe>('/student/me') });
+  const groups = useQuery({ queryKey: ['/student/groups'], queryFn: () => api.get<MyGroup[]>('/student/groups') });
+
+  if (me.isLoading) return <Spinner />;
+  if (!me.data) return <ErrorText>{me.error?.message ?? uz.errors.notFound}</ErrorText>;
+  const p = me.data.studentProfile;
+
+  const items = (groups.data ?? []).flatMap(({ group: g }) =>
+    g.slots.map((s) => ({
+      id: s.id,
+      weekday: s.weekday,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      title: g.name,
+      subtitle: s.room?.name ?? g.room?.name,
+      colorKey: g.id,
+    })),
+  );
+
+  return (
+    <>
+      <PageHeader title={uz.nav.profile} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <h2 className="mb-2 text-lg font-semibold">{fullName(me.data)}</h2>
+          <InfoRow label={f.phone} value={formatPhone(me.data.phone)} />
+          <InfoRow label={f.birthDate} value={formatDateOnly(p?.birthDate)} />
+          <InfoRow label={f.parentName} value={p?.parentName} />
+          <InfoRow label={f.parentPhone} value={formatPhone(p?.parentPhone)} />
+          <InfoRow label={f.status} value={p && uz.studentStatus[p.status]} />
+        </Card>
+
+        <div className="space-y-3 lg:col-span-2">
+          <h2 className="font-semibold">{uz.nav.myGroups}</h2>
+          <ErrorText>{groups.error?.message}</ErrorText>
+          {groups.data?.length === 0 && <p className="text-sm text-sand-500">{uz.student.noGroups}</p>}
+          <div className="grid gap-3 md:grid-cols-2">
+            {groups.data?.map(({ group: g }) => (
+              <Card key={g.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold">{g.name}</h3>
+                  <Link href={`/student/groups/${g.id}`} className="text-sm font-medium text-brand-700 hover:underline">
+                    {uz.lms.openGroup} <ArrowRight className="inline size-4" aria-hidden />
+                  </Link>
+                </div>
+                <p className="mb-3 text-sm text-sand-500">
+                  {(g.course?.name ?? uz.lms.noCourse)} · {f.teacher}: {fullName(g.teacher)}
+                </p>
+                <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {items.length > 0 && (
+          <div className="lg:col-span-3">
+            <h2 className="mb-2 font-semibold">{f.schedule}</h2>
+            <WeekGrid items={items} />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

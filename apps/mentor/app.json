@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "EdEx Up Mentor",
+    "slug": "edex-up-mentor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "uz.edex.up.mentor"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#53BC00",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "uz.edex.up.mentor"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "edexmentor",
+    "plugins": [
+      "expo-secure-store",
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil rasmini tanlash uchun galereyaga ruxsat kerak"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#53BC00",
+          "defaultChannel": "default"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+import { Router } from 'express';
+import { prisma, type Prisma } from '@edex/db';
+import { scheduleQuerySchema, scheduleSlotCreateSchema, uz } from '@edex/shared';
+import { audit } from '../../lib/audit';
+import { notFound } from '../../lib/http';
+import { personSelect } from '../../lib/selects';
+import { assertSlotFree } from '../../services/schedule';
+import { notifyLater } from '../../services/notify';
+
+/** Jadval o'zgarsa — guruh ustozi va o'quvchilariga. */
+async function notifyScheduleNow(groupId: string, weekday: number, start: string, end: string, removed: boolean) {
+  const g = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { name: true, teacherId: true, students: { where: { leftAt: null }, select: { studentId: true } } },
+  });
+  if (!g) return;
+  notifyLater([...(g.teacherId ? [g.teacherId] : []), ...g.students.map((s) => s.studentId)], {
+    kind: 'SCHEDULE',
+    title: uz.notify.scheduleTitle(g.name),
+    body: uz.notify.scheduleBody(uz.weekdays[weekday], start, end, removed),
+    data: { screen: 'group', id: groupId },
+  });
+}
+const notifySchedule = (...a: Parameters<typeof notifyScheduleNow>) => void notifyScheduleNow(...a).catch(console.error);
+
+export const scheduleRouter = Router();
+
+scheduleRouter.get('/', async (req, res) => {
+  const q = scheduleQuerySchema.parse(req.query);
+  const where: Prisma.ScheduleSlotWhereInput = {
+    group: { status: 'ACTIVE', ...(q.teacherId && { teacherId: q.teacherId }), ...(q.groupId && { id: q.groupId }) },
+    ...(q.roomId && { OR: [{ roomId: q.roomId }, { roomId: null, group: { roomId: q.roomId } }] }),
+  };
+  const slots = await prisma.scheduleSlot.findMany({
+    where,
+    include: {
+      room: true,
+      group: { select: { id: true, name: true, teacher: { select: personSelect }, course: { select: { name: true } }, room: true } },
+    },
+    orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+  });
+  res.json(slots);
+});
+
+scheduleRouter.post('/', async (req, res) => {
+  const d = scheduleSlotCreateSchema.parse(req.body);
+  const group = await prisma.group.findUnique({ where: { id: d.groupId } });
+  if (!group) throw notFound();
+
+  await assertSlotFree({
+    groupId: group.id,
+    groupName: group.name,
+    weekday: d.weekday,
+    startTime: d.startTime,
+    endTime: d.endTime,
+    roomId: d.roomId ?? group.roomId,
+    teacherId: group.teacherId,
+  });
+
+  const slot = await prisma.$transaction(async (tx) => {
+    const s = await tx.scheduleSlot.create({ data: d });
+    await audit(tx, req.auth!.userId, 'schedule.create', 'ScheduleSlot', s.id, d);
+    return s;
+  });
+  notifySchedule(group.id, d.weekday, d.startTime, d.endTime, false);
+  res.status(201).json(slot);
+});
+
+scheduleRouter.delete('/:id', async (req, res) => {
+  await prisma.$transaction(async (tx) => {
+    const s = await tx.scheduleSlot.delete({ where: { id: req.params.id } });
+    await audit(tx, req.auth!.userId, 'schedule.delete', 'ScheduleSlot', s.id, { groupId: s.groupId, weekday: s.weekday });
+    notifySchedule(s.groupId, s.weekday, s.startTime, s.endTime, true);
+  });
+  res.status(204).end();
+});

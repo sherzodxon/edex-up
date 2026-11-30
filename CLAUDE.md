@@ -1,0 +1,143 @@
+# EdEx Up
+
+EdEx Academy o'quv markazi uchun LMS + CRM tizimi: o'qitish, davomat, to'lovlar,
+buxgalteriya, coin tizimi va coin shop bitta platformada.
+
+## Kurslar
+- Kompyuter kurslari: Dasturlash, Kiberxavfsizlik, Komp savodxonligi.
+  Kontent: video darslar, vazifalar, imtihon maketlari, zip topshiriqlar.
+- Til kurslari: Ingliz, Rus, Nemis, Arab.
+  Kontent: Unit → Mavzu → Lug'at → Test.
+- Imtihon turi har bir kurs uchun alohida sozlanadi: TEST | PROJECT | MIXED.
+
+## Rollar
+- ADMIN — hamma narsani boshqaradi (o'quvchi/ustoz yaratish, guruh, jadval, moliya, coin shop).
+- TEACHER — faqat o'z guruhlari. Login: username + parol (parolni admin beradi).
+- STUDENT — faqat o'z ma'lumotlari. Login: telefon raqam + parol (parolni admin beradi).
+
+## Monorepo tuzilmasi (pnpm workspaces + Turborepo)
+apps/
+  api/        Express + TypeScript + Prisma — yagona backend
+  web/        Next.js (App Router) + TypeScript + Tailwind — Admin, Teacher, Student panellari (PWA)
+  mentor/     Expo — EdEx Up Mentor, to'liq ustoz ilovasi (bosh sahifa, guruh, davomat, baho, vazifa, coin, chat, oylik)
+  student/    Expo — EdEx Up, o'quvchi ilovasi, Play Market (keyinroq, 7-bosqich)
+packages/
+  db/         Prisma schema, migratsiyalar, seed
+  shared/     Zod sxemalar, umumiy tiplar, API klient (web va Expo ilovalar uchun)
+  config/     tsconfig, eslint umumiy sozlamalari
+
+## Texnologiyalar
+- Backend: Express, Prisma, PostgreSQL, Zod (validatsiya), bcrypt, JWT (access + refresh).
+- Frontend: Next.js App Router, Tailwind, TanStack Query.
+- Fayllar: Cloudflare R2 (S3-mos API, presigned URL). Video: Bunny Stream.
+- AI tekshiruv: Claude API (6-bosqich).
+- Deploy: api → Render, web → Vercel.
+
+## Qat'iy qoidalar
+1. Interfeys FAQAT o'zbek tilida (lotin). Matnlarni bitta `messages/uz.ts` faylda saqlang.
+2. Vaqt: bazada UTC, hisob-kitob va ko'rsatish Asia/Tashkent (UTC+5) bo'yicha.
+   Kunlik/oylik chegaralarni (davomat, oylik imtihon, oylik to'lov) doim Tashkent vaqtida hisoblang.
+3. Pul: so'mda, butun son (Int) sifatida. Float ishlatilmasin.
+4. Telefon raqam doim `+998XXXXXXXXX` formatiga normallashtiriladi (shared/utils/phone.ts).
+5. Har bir endpoint rol tekshiruvidan o'tadi. Teacher faqat o'z guruhlarini, student faqat o'zini ko'radi.
+6. Bosqichma-bosqich ishlang. Har bir bosqich oxirida TO'XTANG, nima qilinganini va qanday
+   tekshirishni yozing, keyingi bosqichga o'tishdan oldin tasdiq kuting.
+7. Mavjud kodni to'liq qayta yozmang — faqat kerakli fayllarga aniq o'zgartirish kiriting.
+8. Coin va moliyaviy amallar faqat tranzaksiya (ledger) yozuvlari orqali o'zgaradi;
+   balans to'g'ridan-to'g'ri tahrirlanmaydi.
+
+## Bosqichlar
+1. Asos: monorepo, auth, admin CRUD (o'quvchi, ustoz, kurs, guruh, xona), dars jadvali.
+2. LMS: video darslar (Bunny), vazifalar, zip topshirish (R2), til kurslari (unit, lug'at, test).
+3. Moliya: to'lovlar, qarzdorlik, ustoz foizi va oyligi, xarajatlar, hisobotlar.
+4. Davomat va coin: qo'lda davomat, coin qoidalari, coin shop, EdEx Up Mentor (Expo).
+5. Face ID: 4 ta Hikvision terminali integratsiyasi.
+6. Imtihonlar va AI: oylik imtihon slotlari, AI tekshiruv, admin nazorat jadvali.
+7. EdEx Up o'quvchi ilovasi (Expo) → Play Market.
+
+## Qabul qilingan qarorlar (2026-11-28)
+1. O'chirish: admin o'quvchi/ustoz/guruh va boshqa yozuvlarni har doim o'chira oladi (soft-delete yo'q).
+   Keyingi bosqichlarda bog'liq yozuvlar o'chirishni to'smasligi kerak.
+2. R2 va Bunny hozircha tayyor emas: fayllar va videolar lokal saqlanadi. Saqlash qatlami
+   keyin R2/Bunny'ga almashtiriladigan qilib yozilsin.
+3. Til kurslari: Unit → Mavzu → Lug'at → Test rejasini har bir guruh uchun o'sha guruh ustozi alohida tuzadi.
+4. Zip topshiriq: standart maksimal hajm 10 MB, ustoz har bir vazifa uchun o'zgartira oladi.
+5. Video: faqat guruh a'zolari ko'radi, yuklab olish imkoni bo'lmasin.
+
+## Texnik eslatmalar (1-bosqich)
+- `messages/uz.ts` joyi: `packages/shared/src/messages/uz.ts` (api va web birga ishlatadi).
+- Web API'ga `/api/*` orqali murojaat qiladi (Next rewrites → API_URL), refresh cookie first-party bo'ladi.
+- Barcha `.env` qiymatlari repo ildizidagi bitta `.env` faylda.
+
+## Texnik eslatmalar (2-bosqich)
+- LMS API: `/groups/:gid/*` (lessons, assignments, units, topics, vocab, questions, attempts).
+  Ruxsat `routes/lms/access.ts`: admin va guruh ustozi — staff, guruhdagi faol o'quvchi — member.
+- Fayl yuklash Next proxy'dan o'tmaydi (u 10 MB da kesadi): web to'g'ridan-to'g'ri `NEXT_PUBLIC_API_URL`'ga yuboradi.
+- Video/fayl havolasi: qisqa muddatli media token (`/media/:token`, Range qo'llab-quvvatlanadi).
+- Fayllar: `services/storage.ts` (lokal). Ishlatilmayotgan fayllar `sweepOrphanFiles()` bilan tozalanadi.
+
+## Texnik eslatmalar (3-bosqich)
+- Moliya yozuvlari (Charge, Payment, Expense, TeacherPayout) faqat qo'shiladi va "bekor qilinadi" (voidedAt + sabab).
+  Balans = to'lovlar − hisoblangan (bekor qilinmaganlar). O'quvchi/guruh/ustoz o'chirilsa yozuv qoladi, ism snapshot'da.
+- Oylik hisoblash: `POST /admin/finance/charges/generate {month}` — faol guruhdagi faol o'quvchilarga, guruh jadvalidagi
+  darslar bo'yicha (chegirma bilan), takror bosilsa takrorlanmaydi:
+  - yangi o'quvchi (shu oyda qo'shilgan) — qo'shilgan kundan keyingi darslar (`GroupStudent.joinedAt`, admin kiritadi);
+  - sababsiz qoldirilgan dars — to'liq to'lanadi;
+  - admin belgilagan sababli kun (`ExcusedAbsence`) — o'sha kundagi dars olinmaydi. Oy hisoblangan bo'lsa manfiy
+    `Charge` (kind EXCUSED) yoziladi, bekor qilinsa u ham bekor bo'ladi.
+- To'lov turi hozircha faqat naqd (`ENABLED_PAYMENT_METHODS`).
+- Ustoz oyligi: oy ichidagi to'lovlar × to'lov paytidagi ustoz foizi (`Payment.teacherPercent` snapshot).
+- Oy chegaralari `monthRange()` (shared/utils/money.ts), Asia/Tashkent.
+
+## Texnik eslatmalar (4-bosqich)
+- Davomat: `/groups/:gid/attendance` (ustoz/admin belgilaydi, o'quvchi o'zining oylik jadvalini ko'radi). Kelajak sanaga ruxsat yo'q.
+  Davomat qoidasi (ATTENDANCE_*) bo'lsa coin avtomatik; holat o'zgarsa eski tranzaksiya bekor qilinadi.
+  Davomatdagi "Kelmadi" to'lovga ta'sir qilmaydi — sababli kunni faqat admin moliyada belgilaydi.
+- Coin ledger: `CoinTransaction` (balans = bekor qilinmaganlar yig'indisi). Ustoz faqat MANUAL qoidalar bo'yicha beradi,
+  bugun bergan coinni bekor qila oladi. Admin istalgan summani tuzatadi.
+- Do'kon: xarid o'quvchi bo'yicha advisory lock bilan (`lockStudent`), bekor qilinsa coin qaytadi va zaxira tiklanadi.
+- EdEx Up Mentor: `apps/mentor` (Expo SDK 58, `pnpm mentor`). API manzili `EXPO_PUBLIC_API_URL` (standart localhost:4000).
+  Refresh token Keychain/Keystore'da (expo-secure-store); web rejim faqat dev tekshiruvi uchun.
+
+## 5-bosqich (Face ID) — qarorlar (2026-11-29)
+- Terminal modeli va ulanish usuli (push/pull, ISAPI) hali noma'lum — foydalanuvchi keyin aytadi. Shu sababli
+  Hikvision bilan bog'liq kod alohida adapter bo'lib yoziladi, qolgan qism terminal turiga bog'liq bo'lmaydi.
+- Face ID qayd etsa — davomat "Keldi" (PRESENT). Face ID hech qachon "Kechikdi" qo'ymaydi.
+- Ustoz davomatni qo'lda belgilash imkoni saqlanadi (Face ID belgisini ham o'zgartira oladi).
+- Yuz rasmlarini terminalga admin yuklaydi (admin panel orqali).
+
+## Texnik eslatmalar (5-bosqich, terminalsiz qism)
+- Terminal → server: `POST /face/events {personId, occurredAt?}`, sarlavha `X-Device-Key: <deviceId>.<secret>`
+  (kalit admin terminal qo'shganda bir marta ko'rsatiladi). personId = o'quvchi id (terminalda employeeNo).
+- Qayd dars vaqtiga moslanadi: boshlanishdan 60 daqiqa oldindan tugashigacha → "Keldi" (source FACE, coin qoidasi bilan).
+  Mavjud belgi (ustozniki) o'zgartirilmaydi. Barcha qaydlar `FaceEvent` jurnalida.
+- Terminal bilan aloqa: `services/face/adapter.ts` (hozir `mock`, `FACE_ADAPTER` env). Hikvision adapteri keyin.
+- Yuz rasmi: `StudentProfile.facePhotoId` (StoredFile), yuklanganda barcha faol terminallarga sinxron (`FaceEnrollment`).
+
+## Ustoz ilovasi (EdEx Up Mentor) — 2026-11-29
+- Ustoz tanlovi: Mentor to'liq ustoz ilovasiga aylantirildi (expo-router, 5 tab: Bosh sahifa, O'quvchilar, Chat, Natijalar, Profil).
+  Guruh ekrani: Davomat, Baho (1–5), Uy vazifasi (foiz), Reyting (baho / coin), Coin.
+- Ustoz reytingi avtomatik (`services/rating.ts`, joriy oy): davomat 50%, darsdagi baho 30%, uy vazifasi 20%; 0–10.
+- Oylik = to'lovlardan foiz + bonus − jarima (`TeacherAdjustment`, admin yozadi, faqat bekor qilinadi).
+- Chat: `/chats` (DIRECT va GROUP), real vaqt o'rniga 4–10 soniyalik so'rov (polling). Ruxsatlar `services/chat.ts`.
+- `/me`: profil rasmi, ustoz Telegram/Instagram, parolni o'zi almashtirish (boshqa sessiyalar yopiladi).
+- Til va tungi rejim sozlamasi qo'shilmadi: interfeys faqat o'zbek (1-qoida).
+
+## Push bildirishnomalar — 2026-11-30
+- `notify(userIds, {kind, title, body, data, dedupeKey?})` (`apps/api/src/services/notify`): ilova ichidagi ro'yxatga yozadi
+  (`Notification`) va qurilmalarga Expo Push yuboradi (`PushDevice`). O'chirilgan turlar (`User.mutedNotifications`) yuborilmaydi.
+  Triggerlarda doim `notifyLater` (fon rejimi) — asosiy amalni to'xtatmasin.
+- Turlar: CHAT, COIN, GRADE, HOMEWORK, PAYMENT, ORDER, SALARY, SCHEDULE, LESSON_REMINDER.
+- Dars eslatmasi: API ichidagi har daqiqalik ish (`startReminderJob`), 30 daqiqa oldin; `dedupeKey` takrorni to'xtatadi.
+  `REMINDERS_DISABLED=1` / `PUSH_DISABLED=1` bilan o'chiriladi. Render bepul tarifi uxlasa eslatma ketmaydi.
+- Yaroqsiz token (DeviceNotRegistered) avtomatik o'chiriladi. `EXPO_ACCESS_TOKEN` ixtiyoriy.
+- Mentor: `src/push.ts` — kirgandan keyin token, chiqishda o'chirish, bosilganda ekranga o'tish.
+  Haqiqiy push uchun EAS projectId (`eas init`), Android uchun FCM, iOS uchun APNs (Apple Developer) kerak.
+
+## UI qoidalari (barcha ilovalar uchun bir xil)
+- Ha/yo'q sozlamalar faqat `Toggle` (web `components/ui.tsx`, Mentor — RN `Switch` brend rangida). Oddiy checkbox ishlatilmaydi.
+- Ro'yxatdan bir nechta tanlash — `SelectRow` (butun qator bosiladi). Variant tanlash — maxsus radio kartalar.
+- Ikonkalar: web — `lucide-react`, Mentor — `@expo/vector-icons` (Ionicons). Matnli belgilar (✕ ✓ ← → ★ ◆) ishlatilmaydi.
+- Orqaga — `BackLink`, bo'sh holat — `EmptyState`, select — chevronli `Select`.
+- Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
+- Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).

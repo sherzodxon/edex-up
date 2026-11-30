@@ -1,0 +1,80 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { todayTashkent, uz, type GroupRow, type HomeworkDay } from '@edex/shared';
+import { api } from '../../api';
+import { c } from '../../theme';
+import { Avatar, Badge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, Title } from '../../ui';
+
+const t = uz.homework;
+const PASS = 60;
+
+/** Mashq natijalari: guruh va kun bo'yicha uy vazifasi foizlari. */
+export default function Results() {
+  const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<GroupRow[]>('/teacher/groups') });
+  const active = (groups.data ?? []).filter((g) => g.status === 'ACTIVE');
+  const [groupId, setGroupId] = useState<string>();
+  const [date, setDate] = useState(todayTashkent());
+  useEffect(() => {
+    if (!groupId && active[0]) setGroupId(active[0].id);
+  }, [active, groupId]);
+  const day = useQuery({
+    queryKey: ['homework', groupId, date],
+    queryFn: () => api.get<HomeworkDay>(`/groups/${groupId}/homework?date=${date}`),
+    enabled: !!groupId,
+  });
+
+  // Kun bo'yicha har bir o'quvchining o'rtacha foizi
+  const perStudent = (day.data?.students ?? []).map((st) => {
+    const vals = (day.data?.homeworks ?? []).map((h) => h.results[st.id]).filter((v): v is number => v !== undefined);
+    return { st, pct: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null };
+  });
+  const scored = perStudent.filter((x) => x.pct !== null);
+  const passed = scored.filter((x) => x.pct! >= PASS).length;
+  const avg = scored.length ? Math.round(scored.reduce((a, x) => a + x.pct!, 0) / scored.length) : 0;
+
+  return (
+    <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+      <Screen>
+        <Title>{t.results}</Title>
+        {groups.isLoading && <Loading />}
+        {active.length > 0 && (
+          <Segmented items={active.map((g) => ({ key: g.id, label: g.name }))} value={groupId ?? ''} onChange={setGroupId} />
+        )}
+        <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[
+            [String(day.data?.students.length ?? 0), t.students, c.ink],
+            [String(passed), t.passed, c.brand700],
+            [String(scored.length - passed), t.failed, c.alert600],
+            [`${avg}%`, t.avg, c.brand700],
+          ].map(([v, l, color]) => (
+            <Card key={l} style={{ flex: 1, alignItems: 'center', padding: 10 }}>
+              <Text style={{ fontSize: 20, fontWeight: '800', color }}>{v}</Text>
+              <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>
+                {l}
+              </Text>
+            </Card>
+          ))}
+        </View>
+        <Text style={[s.muted, { fontSize: 12 }]}>{t.passHint}</Text>
+        <ErrorBox error={day.error} />
+        {day.data && day.data.homeworks.length === 0 && <Empty icon="document-text-outline" text={t.empty} />}
+        {day.data &&
+          day.data.homeworks.length > 0 &&
+          perStudent.map(({ st, pct }) => (
+            <Card key={st.id} style={s.rowBetween}>
+              <View style={[s.row, { flexShrink: 1 }]}>
+                <Avatar name={`${st.lastName} ${st.firstName}`} size={40} />
+                <Text style={s.name}>
+                  {st.lastName} {st.firstName}
+                </Text>
+              </View>
+              <Badge text={pct === null ? '—' : `${pct}%`} tone={pct === null ? 'muted' : pct >= PASS ? 'brand' : 'alert'} />
+            </Card>
+          ))}
+      </Screen>
+    </SafeAreaView>
+  );
+}

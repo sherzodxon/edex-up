@@ -1,0 +1,36 @@
+'use client';
+
+import { uz } from '@edex/shared';
+import { RoleShell } from '@/components/shell';
+
+const S = { main: uz.nav.sections.main, fin: uz.nav.sections.finance, coin: uz.nav.sections.coins, face: uz.nav.sections.face };
+const nav = [
+  { href: '/admin', label: uz.nav.dashboard },
+  { href: '/admin/students', label: uz.nav.students, section: S.main },
+  { href: '/admin/teachers', label: uz.nav.teachers, section: S.main },
+  { href: '/admin/courses', label: uz.nav.courses, section: S.main },
+  { href: '/admin/groups', label: uz.nav.groups, section: S.main },
+  { href: '/admin/rooms', label: uz.nav.rooms, section: S.main },
+  { href: '/admin/schedule', label: uz.nav.schedule, section: S.main },
+  { href: '/admin/chat', label: uz.chat.title, section: S.main },
+  { href: '/admin/finance', label: uz.nav.financeReport, section: S.fin },
+  { href: '/admin/payments', label: uz.nav.payments, section: S.fin },
+  { href: '/admin/charges', label: uz.nav.charges, section: S.fin },
+  { href: '/admin/debtors', label: uz.nav.debtors, section: S.fin },
+  { href: '/admin/expenses', label: uz.nav.expenses, section: S.fin },
+  { href: '/admin/salaries', label: uz.nav.salaries, section: S.fin },
+  { href: '/admin/coin-rules', label: uz.coins.rules, section: S.coin },
+  { href: '/admin/coin-history', label: uz.coins.transactions, section: S.coin },
+  { href: '/admin/shop', label: uz.nav.shop, section: S.coin },
+  { href: '/admin/shop-orders', label: uz.shop.orders, section: S.coin },
+  { href: '/admin/face', label: uz.face.devices, section: S.face },
+  { href: '/admin/face-events', label: uz.face.events, section: S.face },
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <RoleShell role="ADMIN" nav={nav}>
+      {children}
+    </RoleShell>
+  );
+}

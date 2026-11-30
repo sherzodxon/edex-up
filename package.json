@@ -1,0 +1,20 @@
+{
+  "name": "edex-up",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "turbo run dev --filter=@edex/api --filter=@edex/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter @edex/db migrate",
+    "db:seed": "pnpm --filter @edex/db seed",
+    "mentor": "pnpm --filter @edex/mentor start"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,209 @@
+import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { addMonths, uz } from '@edex/shared';
+import { c } from './theme';
+
+export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
+  return scroll ? (
+    <ScrollView style={s.screen} contentContainerStyle={s.screenInner} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[s.screen, s.screenInner, { flex: 1 }]}>{children}</View>
+  );
+}
+
+export function Title({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <View style={s.titleRow}>
+      <Text style={s.title} numberOfLines={1}>
+        {children}
+      </Text>
+      {right}
+    </View>
+  );
+}
+
+export function Card({ children, style, onPress }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+  if (!onPress) return <View style={[s.card, style]}>{children}</View>;
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.75 }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+export function Btn({
+  label,
+  onPress,
+  disabled,
+  variant = 'primary',
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary' | 'danger';
+  icon?: IconName;
+}) {
+  const v = { primary: [c.brand600, c.white], secondary: [c.white, c.ink], danger: [c.alert50, c.alert600] }[variant];
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [s.btn, { backgroundColor: v[0] }, variant === 'secondary' && s.btnBorder, (pressed || disabled) && { opacity: 0.6 }]}
+    >
+      {icon && <Ionicons name={icon} size={18} color={v[1]} />}
+      <Text style={[s.btnText, { color: v[1] }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | null; size?: number }) {
+  const initials = name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return uri ? (
+    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2.4, backgroundColor: c.sand100 }} />
+  ) : (
+    <View style={[s.avatar, { width: size, height: size, borderRadius: size / 3 }]}>
+      <Text style={[s.avatarText, { fontSize: size / 2.6 }]}>{initials}</Text>
+    </View>
+  );
+}
+
+export function Segmented<K extends string>({ items, value, onChange }: { items: { key: K; label: string; icon?: IconName }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.seg}>
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable key={it.key} onPress={() => onChange(it.key)} style={[s.segItem, on && s.segOn]} accessibilityState={{ selected: on }}>
+            {it.icon && <Ionicons name={it.icon} size={18} color={on ? c.white : c.ink} />}
+            <Text style={[s.segText, on && { color: c.white }]}>{it.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const shift = (date: string, days: number) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const fmt = (date: string) => `${uz.weekdaysShort[((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${Number(date.slice(8))}-${['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'][Number(date.slice(5, 7)) - 1]}`;
+
+/** Kun tanlash: ‹ Du, 30-noy › (kelajakka o'tmaydi) */
+export function DateStepper({ value, onChange, max }: { value: string; onChange: (d: string) => void; max?: string }) {
+  const next = shift(value, 1);
+  return (
+    <View style={s.stepper}>
+      <Pressable hitSlop={10} onPress={() => onChange(shift(value, -1))}>
+        <Ionicons name="chevron-back" size={22} color={c.brand700} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name="calendar-outline" size={18} color={c.brand700} />
+        <Text style={s.stepperText}>{fmt(value)}</Text>
+      </View>
+      <Pressable hitSlop={10} disabled={!!max && next > max} onPress={() => onChange(next)}>
+        <Ionicons name="chevron-forward" size={22} color={max && next > max ? c.sand300 : c.brand700} />
+      </Pressable>
+    </View>
+  );
+}
+
+const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+export const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
+export function MonthStepper({ value, onChange, max }: { value: string; onChange: (m: string) => void; max?: string }) {
+  const next = addMonths(value, 1);
+  return (
+    <View style={s.stepper}>
+      <Pressable hitSlop={10} onPress={() => onChange(addMonths(value, -1))}>
+        <Ionicons name="chevron-back" size={22} color={c.brand700} />
+      </Pressable>
+      <Text style={s.stepperText}>{monthName(value)}</Text>
+      <Pressable hitSlop={10} disabled={!!max && next > max} onPress={() => onChange(next)}>
+        <Ionicons name="chevron-forward" size={22} color={max && next > max ? c.sand300 : c.brand700} />
+      </Pressable>
+    </View>
+  );
+}
+
+export function Empty({ icon = 'search-outline', text }: { icon?: IconName; text: string }) {
+  return (
+    <View style={s.empty}>
+      <Ionicons name={icon} size={40} color={c.sand400} />
+      <Text style={s.muted}>{text}</Text>
+    </View>
+  );
+}
+
+export const Loading = () => <ActivityIndicator style={{ marginTop: 32 }} color={c.brand600} />;
+
+export function ErrorBox({ error }: { error?: unknown }) {
+  if (!error) return null;
+  return <Text style={s.error}>{error instanceof Error ? error.message : uz.errors.unknown}</Text>;
+}
+
+export function Badge({ text, tone = 'brand' }: { text: string; tone?: 'brand' | 'alert' | 'amber' | 'muted' }) {
+  const t = { brand: [c.brand50, c.brand700], alert: [c.alert50, c.alert600], amber: [c.amber50, c.amber600], muted: [c.sand100, c.inkMuted] }[tone];
+  return (
+    <View style={[s.badge, { backgroundColor: t[0] }]}>
+      <Text style={[s.badgeText, { color: t[1] }]}>{text}</Text>
+    </View>
+  );
+}
+
+export function IconBadge({ icon, text, tone = 'brand' }: { icon: IconName; text: string; tone?: 'brand' | 'amber' }) {
+  const [bg, fg] = tone === 'amber' ? [c.amber50, c.amber600] : [c.brand50, c.brand700];
+  return (
+    <View style={[s.badge, { backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+      <Ionicons name={icon} size={12} color={fg} />
+      <Text style={[s.badgeText, { color: fg }]}>{text}</Text>
+    </View>
+  );
+}
+
+/** Brend belgisi (ilova ikonkasi) */
+export function Logo({ size = 64 }: { size?: number }) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return <Image source={require('../assets/icon.png')} style={{ width: size, height: size, borderRadius: size * 0.28 }} />;
+}
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.sand50 },
+  screenInner: { padding: 16, gap: 12, paddingBottom: 32 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { fontSize: 28, fontWeight: '700', color: c.ink, flexShrink: 1 },
+  h2: { fontSize: 20, fontWeight: '700', color: c.ink },
+  card: { backgroundColor: c.white, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: c.sand200, gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  name: { fontSize: 16, fontWeight: '600', color: c.ink, flexShrink: 1 },
+  muted: { color: c.inkMuted, fontSize: 14 },
+  label: { fontSize: 14, fontWeight: '500', color: c.ink, marginTop: 4 },
+  input: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, fontSize: 16, backgroundColor: c.white, color: c.ink },
+  error: { backgroundColor: c.alert50, color: c.alert600, padding: 10, borderRadius: 12, overflow: 'hidden' },
+  btn: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
+  btnBorder: { borderWidth: 1, borderColor: c.sand200 },
+  btnText: { fontSize: 16, fontWeight: '700' },
+  avatar: { backgroundColor: c.brand50, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: c.brand700, fontWeight: '700' },
+  seg: { gap: 8 },
+  segItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, backgroundColor: c.white },
+  segOn: { backgroundColor: c.brand600, borderColor: c.brand600 },
+  segText: { fontWeight: '600', color: c.ink },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: c.white, borderRadius: 16, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, minHeight: 48 },
+  stepperText: { fontSize: 16, fontWeight: '600', color: c.ink },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 40 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+});

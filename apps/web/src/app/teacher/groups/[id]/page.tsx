@@ -1,0 +1,52 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'next/navigation';
+import { formatPhone, uz, type GroupDetail } from '@edex/shared';
+import { GroupContent } from '@/components/lms/group-content';
+import { Card, ErrorText, PageHeader, Spinner, BackLink } from '@/components/ui';
+import { SlotList } from '@/components/week-grid';
+import { api } from '@/lib/api';
+import { fullName } from '@/lib/options';
+
+export default function TeacherGroupDetail() {
+  const { id } = useParams<{ id: string }>();
+  const group = useQuery({ queryKey: ['/teacher/groups', id], queryFn: () => api.get<GroupDetail>(`/teacher/groups/${id}`) });
+
+  if (group.isLoading) return <Spinner />;
+  if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
+  const g = group.data;
+
+  return (
+    <>
+      <BackLink href="/teacher" label={uz.common.back} />
+      <PageHeader title={`${g.name} · ${(g.course?.name ?? uz.lms.noCourse)}`} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <h2 className="mb-2 font-semibold">
+            {uz.nav.students} ({g.students.length})
+          </h2>
+          {g.students.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+          <ol className="divide-y divide-sand-100">
+            {g.students.map((m, i) => (
+              <li key={m.studentId} className="flex justify-between gap-2 py-2 text-sm">
+                <span>
+                  <span className="mr-2 text-sand-400">{i + 1}.</span>
+                  <span className="font-medium">{fullName(m.student)}</span>
+                </span>
+                <span className="text-sand-500">{formatPhone(m.student.phone)}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+        <Card>
+          <h2 className="mb-2 font-semibold">{uz.fields.schedule}</h2>
+          <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
+        </Card>
+      </div>
+      <div className="mt-6">
+        <GroupContent groupId={g.id} courseType={g.course?.type} staff />
+      </div>
+    </>
+  );
+}

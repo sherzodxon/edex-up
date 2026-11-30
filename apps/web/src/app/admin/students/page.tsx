@@ -1,0 +1,107 @@
+'use client';
+
+import {
+  formatDateOnly,
+  formatDateTashkent,
+  formatPhone,
+  STUDENT_STATUSES,
+  studentCreateSchema,
+  studentUpdateSchema,
+  toDateInput,
+  uz,
+  type GroupRow,
+  type StudentRow,
+} from '@edex/shared';
+import { useState } from 'react';
+import { CrudPage } from '@/components/crud-page';
+import { FacePhotoModal } from '@/components/face-photo-modal';
+import type { FieldDef } from '@/components/entity-form';
+import { Badge, Button } from '@/components/ui';
+import { enumOptions, fullName, useAll } from '@/lib/options';
+
+const f = uz.fields;
+const statusOptions = enumOptions(STUDENT_STATUSES, uz.studentStatus);
+const statusTone = { ACTIVE: 'green', FROZEN: 'amber', LEFT: 'slate' } as const;
+
+const fields: FieldDef[] = [
+  { name: 'firstName', label: f.firstName },
+  { name: 'lastName', label: f.lastName },
+  { name: 'phone', label: f.phone, type: 'tel', placeholder: '+998 90 123 45 67' },
+  { name: 'password', label: f.password, type: 'password', hint: f.passwordHint, createOnly: true },
+  { name: 'birthDate', label: f.birthDate, type: 'date' },
+  { name: 'parentName', label: f.parentName },
+  { name: 'parentPhone', label: f.parentPhone, type: 'tel' },
+  { name: 'status', label: f.status, type: 'select', options: statusOptions },
+  { name: 'note', label: f.note, type: 'textarea' },
+  { name: 'isActive', label: f.isActive, type: 'checkbox', editOnly: true },
+];
+
+export default function StudentsPage() {
+  const groups = useAll<GroupRow>('/admin/groups');
+  const [face, setFace] = useState<StudentRow | null>(null);
+
+  return (
+    <>
+    <CrudPage<StudentRow>
+      rowActions={(s) => (
+        <Button size="sm" variant="ghost" onClick={() => setFace(s)}>
+          {uz.face.photo}
+        </Button>
+      )}
+      title={uz.nav.students}
+      createLabel={uz.admin.newStudent}
+      endpoint="/admin/students"
+      canResetPassword
+      fields={fields}
+      createSchema={studentCreateSchema}
+      updateSchema={studentUpdateSchema}
+      defaults={{ status: 'ACTIVE' }}
+      filters={[
+        { name: 'groupId', label: f.group, options: (groups.data ?? []).map((g) => ({ value: g.id, label: g.name })) },
+        { name: 'status', label: f.status, options: statusOptions },
+      ]}
+      toForm={(s) => ({
+        firstName: s.firstName,
+        lastName: s.lastName,
+        phone: s.phone,
+        birthDate: toDateInput(s.studentProfile?.birthDate),
+        parentName: s.studentProfile?.parentName ?? '',
+        parentPhone: s.studentProfile?.parentPhone ?? '',
+        status: s.studentProfile?.status ?? 'ACTIVE',
+        note: s.studentProfile?.note ?? '',
+        isActive: s.isActive,
+      })}
+      columns={[
+        {
+          label: f.fullName,
+          render: (s) => (
+            <div>
+              <div className="font-medium">
+                {s.firstName} {s.lastName}
+              </div>
+              {s.studentProfile?.birthDate && (
+                <div className="text-xs text-sand-500">{formatDateOnly(s.studentProfile.birthDate)}</div>
+              )}
+            </div>
+          ),
+        },
+        { label: f.phone, render: (s) => formatPhone(s.phone), className: 'whitespace-nowrap' },
+        { label: f.groups, render: (s) => s.studentGroups.map((g) => g.group.name).join(', ') || uz.common.none },
+        {
+          label: f.status,
+          render: (s) => (
+            <div className="flex flex-wrap gap-1">
+              {s.studentProfile && (
+                <Badge tone={statusTone[s.studentProfile.status]}>{uz.studentStatus[s.studentProfile.status]}</Badge>
+              )}
+              {!s.isActive && <Badge tone="red">{uz.common.inactive}</Badge>}
+            </div>
+          ),
+        },
+        { label: f.createdAt, render: (s) => formatDateTashkent(s.createdAt), className: 'whitespace-nowrap' },
+      ]}
+    />
+    {face && <FacePhotoModal studentId={face.id} name={fullName(face)} onClose={() => setFace(null)} />}
+    </>
+  );
+}

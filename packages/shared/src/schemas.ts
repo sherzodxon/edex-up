@@ -1,0 +1,321 @@
+import { z } from 'zod';
+import {
+  COURSE_TYPES,
+  ENABLED_PAYMENT_METHODS,
+  EXAM_TYPES,
+  EXPENSE_CATEGORIES,
+  GROUP_STATUSES,
+  PAYMENT_METHODS,
+  STUDENT_STATUSES,
+  ATTENDANCE_STATUSES,
+  COIN_RULE_KINDS,
+  SHOP_ORDER_STATUSES,
+  NOTIFICATION_KINDS,
+} from './enums';
+import { uz } from './messages/uz';
+import { normalizePhone } from './utils/phone';
+
+const e = uz.errors;
+
+const text = z.string({ required_error: e.required }).trim().min(1, e.required);
+const optText = z.string().trim().nullish();
+const id = z.string({ required_error: e.required }).min(1, e.required);
+
+export const phoneSchema = z.string({ required_error: e.required }).transform((v, ctx) => {
+  const p = normalizePhone(v);
+  if (!p) {
+    ctx.addIssue({ code: 'custom', message: e.invalidPhone });
+    return z.NEVER;
+  }
+  return p;
+});
+const optPhone = z.union([z.null(), phoneSchema]).optional();
+
+export const usernameSchema = z
+  .string({ required_error: e.required })
+  .trim()
+  .toLowerCase()
+  .regex(/^(?=.*[a-z])[a-z0-9_.]{3,32}$/, e.invalidUsername);
+
+export const passwordSchema = z.string().min(6, e.passwordMin);
+const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, e.invalidDate);
+const timeString = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, e.invalidTime);
+const int = z.number({ invalid_type_error: e.integer, required_error: e.required }).int(e.integer);
+const percent = int.min(0, e.percentRange).max(100, e.percentRange);
+const money = int.min(0, e.minZero);
+
+// --- Auth ---
+export const loginSchema = z.object({
+  login: text,
+  password: z.string().min(1, e.required),
+  deviceName: z.string().max(100).optional(),
+});
+
+// --- Pagination / ro'yxat ---
+export const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(20),
+  q: z.string().trim().optional(),
+});
+
+export const studentListQuerySchema = listQuerySchema.extend({
+  groupId: z.string().optional(),
+  status: z.enum(STUDENT_STATUSES).optional(),
+});
+
+export const groupListQuerySchema = listQuerySchema.extend({
+  courseId: z.string().optional(),
+  teacherId: z.string().optional(),
+  status: z.enum(GROUP_STATUSES).optional(),
+});
+
+export const scheduleQuerySchema = z.object({
+  roomId: z.string().optional(),
+  teacherId: z.string().optional(),
+  groupId: z.string().optional(),
+});
+
+// --- O'quvchi ---
+const studentBase = z.object({
+  firstName: text,
+  lastName: text,
+  phone: phoneSchema,
+  birthDate: dateString.nullish(),
+  parentName: optText,
+  parentPhone: optPhone,
+  note: optText,
+  status: z.enum(STUDENT_STATUSES).default('ACTIVE'),
+});
+export const studentCreateSchema = studentBase.extend({ password: passwordSchema.optional() });
+export const studentUpdateSchema = studentBase.partial().extend({ isActive: z.boolean().optional() });
+
+// --- Ustoz ---
+const teacherBase = z.object({
+  firstName: text,
+  lastName: text,
+  username: usernameSchema,
+  salaryPercent: percent,
+  note: optText,
+});
+export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
+export const teacherUpdateSchema = teacherBase.partial().extend({ isActive: z.boolean().optional() });
+
+// --- Kurs ---
+export const courseCreateSchema = z.object({
+  name: text,
+  type: z.enum(COURSE_TYPES),
+  examType: z.enum(EXAM_TYPES),
+  monthlyPrice: money,
+  isActive: z.boolean().default(true),
+});
+export const courseUpdateSchema = courseCreateSchema.partial();
+
+// --- Xona ---
+export const roomCreateSchema = z.object({ name: text, capacity: int.min(1, e.minOne) });
+export const roomUpdateSchema = roomCreateSchema.partial();
+
+// --- Guruh ---
+export const groupCreateSchema = z.object({
+  name: text,
+  courseId: id,
+  teacherId: id,
+  roomId: z.string().min(1).nullish(),
+  monthlyPrice: money.optional(),
+  startDate: dateString,
+  endDate: dateString.nullish(),
+  status: z.enum(GROUP_STATUSES).default('ACTIVE'),
+});
+export const groupUpdateSchema = groupCreateSchema.partial();
+
+export const groupStudentAddSchema = z.object({
+  studentId: id,
+  discountPercent: percent.default(0),
+  /** Guruhga qo'shilgan sana (Tashkent). Bo'sh — bugun. Birinchi oy shu kundan darslar bo'yicha hisoblanadi. */
+  joinedAt: dateString.optional(),
+});
+
+// --- Dars jadvali ---
+export const scheduleSlotCreateSchema = z
+  .object({
+    groupId: id,
+    weekday: int.min(1).max(7),
+    startTime: timeString,
+    endTime: timeString,
+    roomId: z.string().min(1).nullish(),
+  })
+  .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
+
+// --- LMS ---
+const position = int.min(0, e.minZero).optional();
+const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });
+
+export const lessonCreateSchema = z.object({ title: text, body: optText, position });
+export const lessonUpdateSchema = lessonCreateSchema.partial();
+
+export const assignmentCreateSchema = z.object({
+  title: text,
+  description: optText,
+  dueAt: isoDateTime.nullish(),
+  maxSizeMb: int.min(1, e.minOne).max(100).default(10),
+});
+export const assignmentUpdateSchema = assignmentCreateSchema.partial();
+
+export const gradeSchema = z.object({
+  grade: percent.nullish(),
+  feedback: optText,
+});
+
+export const unitCreateSchema = z.object({ title: text, position });
+export const unitUpdateSchema = unitCreateSchema.partial();
+
+export const topicCreateSchema = z.object({ title: text, body: optText, position });
+export const topicUpdateSchema = topicCreateSchema.partial();
+
+export const vocabCreateSchema = z.object({ word: text, translation: text, example: optText });
+export const vocabUpdateSchema = vocabCreateSchema.partial();
+
+export const questionCreateSchema = z
+  .object({
+    text,
+    options: z.array(z.string().trim().min(1)).min(2, e.optionsCount).max(6, e.optionsCount),
+    correctIndex: int.min(0),
+  })
+  .refine((q) => q.correctIndex < q.options.length, { message: e.correctIndex, path: ['correctIndex'] });
+
+/** Forma: variantlar textarea'da, to'g'ri javob 1 dan boshlanadi → API formati */
+export const questionFormSchema = z
+  .object({ text, optionsText: text, correct: int.min(1, e.minOne) })
+  .transform((v) => ({
+    text: v.text,
+    options: v.optionsText.split('\n').map((o) => o.trim()).filter(Boolean),
+    correctIndex: v.correct - 1,
+  }))
+  .pipe(questionCreateSchema);
+
+export const attemptSchema = z.object({ answers: z.record(z.string(), int.min(0)) });
+
+// --- Moliya ---
+const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, e.invalidMonth);
+const amount = int.min(1, e.minOne).max(1_000_000_000);
+
+export const monthQuerySchema = z.object({ month: monthString.optional() });
+
+export const paymentListQuerySchema = listQuerySchema.extend({
+  month: monthString.optional(),
+  method: z.enum(PAYMENT_METHODS).optional(),
+  groupId: z.string().optional(),
+  studentId: z.string().optional(),
+});
+
+export const paymentCreateSchema = z.object({
+  studentId: id,
+  groupId: id,
+  amount,
+  method: z.enum(ENABLED_PAYMENT_METHODS).default('CASH'),
+  paidAt: isoDateTime.optional(),
+  note: optText,
+});
+
+export const voidSchema = z.object({ reason: text });
+
+export const chargeListQuerySchema = listQuerySchema.extend({ month: monthString.optional(), groupId: z.string().optional() });
+export const generateChargesSchema = z.object({ month: monthString });
+export const chargeCreateSchema = z.object({ studentId: id, groupId: id, month: monthString, amount, note: optText });
+
+export const expenseListQuerySchema = listQuerySchema.extend({
+  month: monthString.optional(),
+  category: z.enum(EXPENSE_CATEGORIES).optional(),
+});
+export const expenseCreateSchema = z.object({
+  category: z.enum(EXPENSE_CATEGORIES),
+  amount,
+  spentAt: isoDateTime.optional(),
+  note: optText,
+});
+
+export const excusedCreateSchema = z.object({ studentId: id, groupId: id, date: dateString, reason: text });
+
+export const payoutCreateSchema = z.object({ teacherId: id, month: monthString, amount, note: optText });
+
+// --- Davomat va coin ---
+export const attendanceQuerySchema = z.object({ date: dateString });
+export const attendanceMonthQuerySchema = z.object({ month: monthString });
+export const attendanceSaveSchema = z.object({
+  date: dateString,
+  records: z.array(z.object({ studentId: id, status: z.enum(ATTENDANCE_STATUSES) })).min(1),
+});
+
+const coins = int.min(-100_000).max(100_000).refine((v) => v !== 0, e.nonZero);
+export const coinRuleCreateSchema = z.object({
+  name: text,
+  kind: z.enum(COIN_RULE_KINDS).default('MANUAL'),
+  amount: coins,
+  isActive: z.boolean().default(true),
+});
+export const coinRuleUpdateSchema = coinRuleCreateSchema.partial();
+
+/** Ustoz: qoida bo'yicha bir yoki bir nechta o'quvchiga */
+export const coinAwardSchema = z.object({ ruleId: id, studentIds: z.array(id).min(1).max(100) });
+/** Admin: istalgan summa */
+export const coinAdjustSchema = z.object({ studentId: id, amount: coins, reason: text });
+export const coinTxQuerySchema = listQuerySchema.extend({ studentId: z.string().optional(), month: monthString.optional() });
+
+export const shopItemCreateSchema = z.object({
+  name: text,
+  description: optText,
+  price: int.min(1, e.minOne).max(1_000_000),
+  stock: int.min(0, e.minZero).nullish(),
+  isActive: z.boolean().default(true),
+});
+export const shopItemUpdateSchema = shopItemCreateSchema.partial();
+export const shopOrderCreateSchema = z.object({ itemId: id });
+export const shopOrderQuerySchema = listQuerySchema.extend({ status: z.enum(SHOP_ORDER_STATUSES).optional() });
+
+// --- Ustoz ilovasi ---
+export const gradeSaveSchema = z.object({
+  date: dateString,
+  studentId: id,
+  score: int.min(1, e.gradeRange).max(5, e.gradeRange).nullable(),
+});
+export const homeworkCreateSchema = z.object({ date: dateString, title: text, description: optText });
+export const homeworkResultSchema = z.object({ studentId: id, percent: percent.nullable() });
+export const dateQuerySchema = z.object({ date: dateString });
+
+export const adjustmentCreateSchema = z.object({
+  teacherId: id,
+  month: monthString,
+  kind: z.enum(['BONUS', 'FINE']),
+  amount,
+  reason: text,
+});
+
+export const directChatSchema = z.object({ userId: id });
+export const messageCreateSchema = z.object({ text: z.string().trim().min(1, e.required).max(4000) });
+export const messagesQuerySchema = z.object({ before: z.string().datetime({ offset: true }).optional() });
+
+export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1, e.required), newPassword: passwordSchema });
+const handle = z
+  .string()
+  .trim()
+  .max(64)
+  .transform((v) => v.replace(/^@/, ''))
+  .nullish();
+export const profileUpdateSchema = z.object({ telegram: handle, instagram: handle });
+
+// --- Bildirishnomalar ---
+export const pushDeviceSchema = z.object({
+  token: z.string().trim().min(10).max(200),
+  platform: z.enum(['ios', 'android', 'web']),
+  app: z.enum(['mentor', 'student']),
+});
+export const pushDeviceRemoveSchema = z.object({ token: z.string().min(1) });
+export const notificationReadSchema = z.object({ ids: z.array(id).max(200).optional() });
+export const notificationSettingsSchema = z.object({ muted: z.array(z.enum(NOTIFICATION_KINDS)) });
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type StudentCreateInput = z.infer<typeof studentCreateSchema>;
+export type StudentUpdateInput = z.infer<typeof studentUpdateSchema>;
+export type TeacherCreateInput = z.infer<typeof teacherCreateSchema>;
+export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
+export type GroupCreateInput = z.infer<typeof groupCreateSchema>;
+export type ScheduleSlotCreateInput = z.infer<typeof scheduleSlotCreateSchema>;

@@ -1,0 +1,156 @@
+'use client';
+
+import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatPhone, formatSum, uz, type SalaryRow, type StudentFinance } from '@edex/shared';
+import { Balance } from '@/lib/finance';
+import { fullName } from '@/lib/options';
+import { Badge, Card, cx, InfoRow } from './ui';
+
+const t = uz.finance;
+
+/** O'quvchi moliyasi: admin va o'quvchining o'zi uchun bir xil ko'rinish. */
+export function StudentFinanceView({
+  data,
+  actions,
+  excusedActions,
+  onVoidExcused,
+}: {
+  data: StudentFinance;
+  actions?: React.ReactNode;
+  /** Admin: "Sababli dars qo'shish" tugmasi */
+  excusedActions?: React.ReactNode;
+  onVoidExcused?: (id: string) => void;
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <Card>
+        <h2 className="mb-2 text-lg font-semibold">{fullName(data.student)}</h2>
+        <InfoRow label={uz.fields.phone} value={formatPhone(data.student.phone)} />
+        <InfoRow label={t.charged} value={formatSum(data.charged)} />
+        <InfoRow label={t.paid} value={formatSum(data.paid)} />
+        <InfoRow label={t.balance} value={<Balance value={data.balance} />} />
+        {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+      </Card>
+
+      <Card className="lg:col-span-2">
+        <h3 className="mb-2 font-semibold">{t.paymentsList}</h3>
+        {data.payments.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+        <ul className="divide-y divide-sand-100 text-sm">
+          {data.payments.map((p) => (
+            <li key={p.id} className={cx('flex justify-between gap-3 py-2', p.voidedAt && 'text-sand-400 line-through')}>
+              <span>
+                {formatDateTimeTashkent(p.paidAt)} · {p.groupName} · {uz.paymentMethod[p.method]}
+              </span>
+              <b>{formatSum(p.amount)}</b>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="lg:col-span-3">
+        <h3 className="mb-2 font-semibold">{t.chargesList}</h3>
+        {data.charges.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+        <ul className="divide-y divide-sand-100 text-sm">
+          {data.charges.map((c) => (
+            <li key={c.id} className={cx('flex justify-between gap-3 py-2', c.voidedAt && 'text-sand-400 line-through')}>
+              <span className="flex items-center gap-1.5">
+                {formatMonth(c.month)} · {c.groupName}
+                {c.discountPercent > 0 && <Badge tone="brand">−{c.discountPercent}%</Badge>}
+                {c.note && <span className="text-xs text-ink-muted">{c.note}</span>}
+              </span>
+              <b className={cx(c.amount < 0 && 'text-brand-700')}>{formatSum(c.amount)}</b>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="lg:col-span-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">{t.excused}</h3>
+          {excusedActions}
+        </div>
+        <p className="mb-2 text-xs text-ink-muted">{t.excusedHint}</p>
+        {data.excused.length === 0 && <p className="text-sm text-sand-500">{t.noExcused}</p>}
+        <ul className="divide-y divide-sand-100 text-sm">
+          {data.excused.map((e) => (
+            <li key={e.id} className={cx('flex flex-wrap items-center justify-between gap-2 py-2', e.voidedAt && 'text-sand-400 line-through')}>
+              <span>
+                {formatDateOnly(e.date)} · {e.group?.name ?? uz.common.none} · {e.reason}
+              </span>
+              <span className="flex items-center gap-2">
+                {e.creditCharge && !e.creditCharge.voidedAt && <b className="text-brand-700">{formatSum(e.creditCharge.amount)}</b>}
+                {onVoidExcused && !e.voidedAt && (
+                  <button type="button" className="text-xs font-medium text-alert-600 hover:underline" onClick={() => onVoidExcused(e.id)}>
+                    {t.void}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+/** Ustoz oyligi kartasi. */
+export function SalaryCard({
+  row,
+  actions,
+  onVoidAdjustment,
+}: {
+  row: SalaryRow;
+  actions?: React.ReactNode;
+  onVoidAdjustment?: (id: string) => void;
+}) {
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="font-semibold">{fullName(row.teacher)}</h3>
+        <Badge tone="brand">{row.percent}%</Badge>
+      </div>
+      <InfoRow label={t.fromPayments} value={formatSum(row.fromPayments)} />
+      <InfoRow label={t.accrued} value={formatSum(row.accrued)} />
+      <InfoRow label={uz.salary.bonuses} value={<span className="text-brand-700">+{formatSum(row.bonuses)}</span>} />
+      <InfoRow label={uz.salary.fines} value={<span className="text-alert-600">−{formatSum(row.fines)}</span>} />
+      <InfoRow label={t.total} value={<b>{formatSum(row.total)}</b>} />
+      <InfoRow label={t.paid} value={formatSum(row.paid)} />
+      <InfoRow label={t.remaining} value={<Balance value={row.remaining} />} />
+      {row.payouts.length > 0 && (
+        <ul className="mt-2 space-y-1 text-xs text-ink-muted">
+          {row.payouts.map((p) => (
+            <li key={p.id} className={cx('flex justify-between gap-2', p.voidedAt && 'line-through opacity-60')}>
+              <span>
+                {formatDateTimeTashkent(p.paidAt)}
+                {p.note && ` · ${p.note}`}
+              </span>
+              <span>{formatSum(p.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {row.adjustments.length > 0 && (
+        <ul className="mt-2 space-y-1 border-t border-sand-100 pt-2 text-xs text-ink-muted">
+          {row.adjustments.map((a) => (
+            <li key={a.id} className={cx('flex items-center justify-between gap-2', a.voidedAt && 'line-through opacity-60')}>
+              <span>
+                {uz.salary.kindLabel[a.kind]}: {a.reason}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className={a.kind === 'BONUS' ? 'text-brand-700' : 'text-alert-600'}>
+                  {a.kind === 'BONUS' ? '+' : '−'}
+                  {formatSum(a.amount)}
+                </span>
+                {onVoidAdjustment && !a.voidedAt && (
+                  <button type="button" className="font-medium text-alert-600 hover:underline" onClick={() => onVoidAdjustment(a.id)}>
+                    {t.void}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+    </Card>
+  );
+}

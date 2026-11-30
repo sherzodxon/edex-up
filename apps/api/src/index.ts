@@ -1,0 +1,47 @@
+import { env } from './env';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { uz } from '@edex/shared';
+import { errorHandler } from './lib/http';
+import { startReminderJob } from './services/notify/reminders';
+import { requireAuth, requireRole } from './middleware/auth';
+import { adminRouter } from './routes/admin';
+import { authRouter } from './routes/auth';
+import { chatRouter } from './routes/chat';
+import { faceRouter } from './routes/face';
+import { meRouter } from './routes/me';
+import { lmsRouter } from './routes/lms';
+import { mediaRouter } from './routes/media';
+import { studentRouter } from './routes/student';
+import { teacherRouter } from './routes/teacher';
+
+const app = express();
+if (env.isProd) app.set('trust proxy', 1);
+
+app.use(helmet());
+// Dev: istalgan lokal origin (Expo web, boshqa portlar). Prod: faqat WEB_URL.
+app.use(cors({ origin: env.isProd ? env.WEB_URL : true, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+app.use('/auth', authRouter);
+app.use('/admin', requireAuth, requireRole('ADMIN'), adminRouter);
+app.use('/teacher', requireAuth, requireRole('TEACHER'), teacherRouter);
+app.use('/student', requireAuth, requireRole('STUDENT'), studentRouter);
+app.use('/groups/:gid', requireAuth, lmsRouter);
+app.use('/media', mediaRouter);
+app.use('/face', faceRouter);
+app.use('/me', requireAuth, meRouter);
+app.use('/chats', requireAuth, chatRouter);
+app.use((_req, res) => {
+  res.status(404).json({ error: uz.errors.notFound });
+});
+app.use(errorHandler);
+
+app.listen(env.PORT, () => console.log(`API: http://localhost:${env.PORT}`));
+startReminderJob();

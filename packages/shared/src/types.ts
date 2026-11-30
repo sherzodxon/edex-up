@@ -1,0 +1,432 @@
+import type {
+  AttendanceStatus,
+  CoinRuleKind,
+  NotificationKind,
+  CourseType,
+  ExamType,
+  ExpenseCategory,
+  GroupStatus,
+  PaymentMethod,
+  Role,
+  ShopOrderStatus,
+  StudentStatus,
+} from './enums';
+
+/** API javob tiplari. Sanalar JSON'da ISO string. */
+export type AuthUser = {
+  id: string;
+  role: Role;
+  firstName: string;
+  lastName: string;
+  username: string | null;
+  phone: string | null;
+};
+
+export type AuthResponse = { accessToken: string; refreshToken: string; user: AuthUser };
+
+export type Paginated<T> = { items: T[]; total: number; page: number; pageSize: number };
+
+export type GroupRef = { id: string; name: string };
+
+export type StudentRow = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  isActive: boolean;
+  createdAt: string;
+  studentProfile: {
+    birthDate: string | null;
+    parentName: string | null;
+    parentPhone: string | null;
+    note: string | null;
+    status: StudentStatus;
+  } | null;
+  studentGroups: { group: GroupRef }[];
+};
+
+export type TeacherRow = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  isActive: boolean;
+  createdAt: string;
+  teacherProfile: { salaryPercent: number; note: string | null } | null;
+  _count: { teachingGroups: number };
+};
+
+export type Course = {
+  id: string;
+  name: string;
+  type: CourseType;
+  examType: ExamType;
+  monthlyPrice: number;
+  isActive: boolean;
+};
+
+export type Room = { id: string; name: string; capacity: number };
+
+export type Person = { id: string; firstName: string; lastName: string };
+
+export type SlotRow = {
+  id: string;
+  groupId: string;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  roomId: string | null;
+  room: Room | null;
+};
+
+export type GroupRow = {
+  id: string;
+  name: string;
+  courseId: string | null;
+  teacherId: string | null;
+  roomId: string | null;
+  monthlyPrice: number;
+  startDate: string;
+  endDate: string | null;
+  status: GroupStatus;
+  course: Course | null;
+  teacher: Person | null;
+  room: Room | null;
+  _count: { students: number };
+};
+
+export type GroupMember = {
+  studentId: string;
+  joinedAt: string;
+  discountPercent: number;
+  student: Person & { phone: string };
+};
+
+export type GroupDetail = GroupRow & { slots: SlotRow[]; students: GroupMember[] };
+
+export type ScheduleItem = SlotRow & {
+  group: { id: string; name: string; teacher: Person | null; course: { name: string } | null; room: Room | null };
+};
+
+export type AdminStats = { students: number; activeStudents: number; activeGroups: number; teachers: number };
+
+export type StudentMe = StudentRow;
+
+export type MyGroup = {
+  joinedAt: string;
+  group: {
+    id: string;
+    name: string;
+    course: { name: string } | null;
+    teacher: Person | null;
+    room: Room | null;
+    slots: SlotRow[];
+  };
+};
+
+// ---------- LMS ----------
+export type FileMeta = { id: string; originalName: string; size: number };
+
+export type Lesson = {
+  id: string;
+  title: string;
+  body: string | null;
+  position: number;
+  videoFile: FileMeta | null;
+};
+
+export type MySubmission = {
+  id: string;
+  submittedAt: string;
+  grade: number | null;
+  feedback: string | null;
+  file: FileMeta;
+};
+
+export type Assignment = {
+  id: string;
+  title: string;
+  description: string | null;
+  dueAt: string | null;
+  maxSizeMb: number;
+  _count: { submissions: number };
+  /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
+  submissions?: MySubmission[];
+};
+
+export type SubmissionRow = { student: Person; submission: MySubmission | null };
+
+export type TopicSummary = {
+  id: string;
+  title: string;
+  position: number;
+  _count: { vocab: number; questions: number };
+};
+
+export type Unit = { id: string; title: string; position: number; topics: TopicSummary[] };
+
+export type VocabItem = { id: string; word: string; translation: string; example: string | null };
+
+export type Question = { id: string; text: string; options: string[]; correctIndex?: number };
+
+export type Attempt = { id: string; score: number; total: number; createdAt: string; student?: Person };
+
+export type TopicDetail = {
+  id: string;
+  title: string;
+  body: string | null;
+  position: number;
+  vocab: VocabItem[];
+  questions: Question[];
+  attempts: Attempt[];
+};
+
+export type AttemptResult = {
+  score: number;
+  total: number;
+  results: { questionId: string; chosen: number; correctIndex: number }[];
+};
+
+export type GroupInfo = {
+  id: string;
+  name: string;
+  course: { name: string; type: CourseType } | null;
+  teacher: Person | null;
+  access: 'staff' | 'member';
+};
+
+// ---------- Moliya ----------
+type Voidable = { voidedAt: string | null; voidReason: string | null };
+
+export type PaymentRow = Voidable & {
+  id: string;
+  studentId: string | null;
+  studentName: string;
+  groupName: string;
+  amount: number;
+  method: PaymentMethod;
+  paidAt: string;
+  note: string | null;
+};
+
+export type ChargeRow = Voidable & {
+  id: string;
+  kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED';
+  studentId: string | null;
+  student: Person | null;
+  groupName: string;
+  month: string;
+  amount: number;
+  discountPercent: number;
+  note: string | null;
+};
+
+export type ExpenseRow = Voidable & {
+  id: string;
+  category: ExpenseCategory;
+  amount: number;
+  spentAt: string;
+  note: string | null;
+};
+
+export type PayoutRow = Voidable & {
+  id: string;
+  teacherName: string;
+  month: string;
+  amount: number;
+  paidAt: string;
+  note: string | null;
+};
+
+export type PaginatedSum<T> = Paginated<T> & { sum: number };
+
+export type DebtorRow = { student: Person & { phone: string }; charged: number; paid: number; balance: number };
+
+export type StudentFinance = {
+  student: Person & { phone: string };
+  charged: number;
+  paid: number;
+  balance: number;
+  charges: ChargeRow[];
+  payments: PaymentRow[];
+  excused: ExcusedRow[];
+};
+
+export type ExcusedRow = Voidable & {
+  id: string;
+  date: string;
+  reason: string;
+  group: { id: string; name: string } | null;
+  creditCharge: { amount: number; voidedAt: string | null } | null;
+};
+
+export type SalaryRow = {
+  teacher: Person;
+  percent: number;
+  /** shu oy to'lovlaridan */
+  fromPayments: number;
+  accrued: number;
+  bonuses: number;
+  fines: number;
+  /** accrued + bonuses − fines */
+  total: number;
+  paid: number;
+  remaining: number;
+  payouts: PayoutRow[];
+  adjustments: AdjustmentRow[];
+};
+
+export type FinanceSummary = {
+  month: string;
+  income: number;
+  charged: number;
+  expenses: number;
+  payouts: number;
+  profit: number;
+  totalDebt: number;
+  debtorsCount: number;
+  byMethod: Partial<Record<PaymentMethod, number>>;
+  byCategory: Record<ExpenseCategory, number>;
+  trend: { month: string; income: number; outflow: number }[];
+};
+
+// ---------- Davomat va coin ----------
+export type AttendanceDay = {
+  date: string;
+  isLessonDay: boolean;
+  students: { student: Person; status: AttendanceStatus | null; source: 'MANUAL' | 'FACE' | null }[];
+};
+
+export type AttendanceMonth = {
+  month: string;
+  dates: string[];
+  students: { student: Person; marks: Record<string, AttendanceStatus> }[];
+};
+
+export type CoinRule = { id: string; name: string; kind: CoinRuleKind; amount: number; isActive: boolean };
+
+export type CoinTx = {
+  id: string;
+  amount: number;
+  kind: 'RULE' | 'ATTENDANCE' | 'ADJUST' | 'PURCHASE';
+  reason: string;
+  createdAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+  student?: Person;
+  actor: Person | null;
+};
+
+export type MyCoins = { balance: number; history: CoinTx[] };
+
+export type CoinStudent = { student: Person; balance: number };
+
+export type AwardResult = { txIds: string[]; amount: number };
+
+export type ShopItem = { id: string; name: string; description: string | null; price: number; stock: number | null; isActive: boolean };
+
+export type ShopOrderRow = {
+  id: string;
+  itemName: string;
+  price: number;
+  status: ShopOrderStatus;
+  createdAt: string;
+  student?: Person;
+};
+
+// ---------- Face ID ----------
+export type FaceDevice = { id: string; name: string; location: string | null; host: string | null; isActive: boolean; lastSeenAt: string | null };
+export type FaceEventResult = 'MARKED' | 'ALREADY' | 'NO_LESSON' | 'UNKNOWN';
+export type FaceEventRow = {
+  id: string;
+  personId: string;
+  occurredAt: string;
+  result: FaceEventResult;
+  groups: string[];
+  simulated: boolean;
+  device: { name: string } | null;
+  student: Person | null;
+};
+export type StudentFace = {
+  photoPath: string | null;
+  enrollments: { status: 'PENDING' | 'SYNCED' | 'FAILED'; error: string | null; updatedAt: string; device: { id: string; name: string } }[];
+};
+
+// ---------- Ustoz ilovasi ----------
+export type GradeDay = { date: string; students: { student: Person; score: number | null }[] };
+
+export type HomeworkDay = {
+  date: string;
+  students: Person[];
+  homeworks: { id: string; title: string; description: string | null; results: Record<string, number> }[];
+};
+
+export type LeaderboardRow = { student: Person; avgGrade: number | null; coins: number };
+
+export type TeacherRating = { score: number | null; rank: number | null; total: number };
+
+export type TeacherHome = {
+  user: Person;
+  avatarPath: string | null;
+  todayLessons: number;
+  rating: TeacherRating;
+  salary: { month: string; total: number };
+  unreadChats: number;
+  groups: (GroupRow & { slots: SlotRow[]; isToday: boolean })[];
+};
+
+export type TeacherStudentRow = {
+  student: Person & { phone: string };
+  groups: { id: string; name: string }[];
+  balance: number;
+};
+
+export type AdjustmentRow = {
+  id: string;
+  teacherName: string;
+  month: string;
+  kind: 'BONUS' | 'FINE';
+  amount: number;
+  reason: string;
+  createdAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+};
+
+export type ChatListItem = {
+  id: string;
+  kind: 'DIRECT' | 'GROUP';
+  title: string;
+  subtitle: string | null;
+  lastMessage: { text: string; createdAt: string; mine: boolean } | null;
+  unread: number;
+};
+
+export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean };
+
+export type ChatContacts = {
+  staff: (Person & { role: Role })[];
+  students: Person[];
+  groups: { id: string; name: string; chatId: string | null }[];
+};
+
+export type MyProfile = {
+  user: AuthUser;
+  avatarPath: string | null;
+  birthDate: string | null;
+  telegram: string | null;
+  instagram: string | null;
+};
+
+// ---------- Bildirishnomalar ----------
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance'; id?: string };
+export type NotificationRow = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  data: NotificationData | null;
+  readAt: string | null;
+  createdAt: string;
+};
+export type NotificationList = { items: NotificationRow[]; unread: number };

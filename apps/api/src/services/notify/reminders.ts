@@ -1,0 +1,43 @@
+import { prisma } from '@edex/db';
+import { uz } from '@edex/shared';
+import { tashkentMoment } from '../face/rules';
+import { notify } from './index';
+
+export const REMIND_BEFORE_MIN = 30;
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Hozirdan keyingi 30 daqiqa ichida boshlanadigan bugungi darslar (sof funksiya). */
+export function dueReminders<T extends { weekday: number; startTime: string }>(slots: T[], now: Date): T[] {
+  const t = tashkentMoment(now);
+  return slots.filter((s) => s.weekday === t.weekday && toMin(s.startTime) > t.minute && toMin(s.startTime) - t.minute <= REMIND_BEFORE_MIN);
+}
+
+/** Har daqiqada: dars eslatmasi ustoz va guruh o'quvchilariga (har slot uchun kuniga bir marta). */
+export async function runLessonReminders(now = new Date()) {
+  const { weekday, date } = tashkentMoment(now);
+  const slots = await prisma.scheduleSlot.findMany({
+    where: { weekday, group: { status: 'ACTIVE' } },
+    include: {
+      room: { select: { name: true } },
+      group: {
+        select: { id: true, name: true, teacherId: true, room: { select: { name: true } }, students: { where: { leftAt: null }, select: { studentId: true } } },
+      },
+    },
+  });
+  for (const s of dueReminders(slots, now)) {
+    const g = s.group;
+    await notify([...(g.teacherId ? [g.teacherId] : []), ...g.students.map((x) => x.studentId)], {
+      kind: 'LESSON_REMINDER',
+      title: uz.notify.reminderTitle(g.name),
+      body: uz.notify.reminderBody(s.startTime, s.room?.name ?? g.room?.name ?? null),
+      data: { screen: 'group', id: g.id },
+      dedupeKey: `reminder:${s.id}:${date}`,
+    });
+  }
+}
+
+export function startReminderJob() {
+  if (process.env.REMINDERS_DISABLED === '1') return;
+  // shortcut: bitta API nusxasida ishlaydi; bir nechta server bo'lsa dedupeKey takrorni to'xtatadi
+  setInterval(() => runLessonReminders().catch((e) => console.error('[reminders]', e)), 60_000).unref();
+}

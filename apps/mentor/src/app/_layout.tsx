@@ -1,0 +1,84 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { uz } from '@edex/shared';
+import { AuthProvider, useAuth } from '../auth';
+import { c } from '../theme';
+import { Btn, ErrorBox, Loading, Logo, s } from '../ui';
+
+function Login() {
+  const { login } = useAuth();
+  const [form, setForm] = useState({ login: '', password: '' });
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await login(form.login, form.password);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
+      <View style={[s.card, { borderRadius: 32, padding: 24, gap: 8 }]}>
+        <View style={{ alignSelf: 'center', marginBottom: 4 }}>
+          <Logo size={72} />
+        </View>
+        <Text style={[s.h2, { textAlign: 'center' }]}>{uz.mentor.appName}</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>{uz.mentor.loginTitle}</Text>
+        <Text style={s.label}>{uz.mentor.username}</Text>
+        <TextInput style={s.input} value={form.login} onChangeText={(v) => setForm({ ...form, login: v })} autoCapitalize="none" autoCorrect={false} />
+        <Text style={s.label}>{uz.auth.password}</Text>
+        <TextInput style={s.input} value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} secureTextEntry onSubmitEditing={submit} />
+        <ErrorBox error={error} />
+        <Btn label={busy ? uz.common.loading : uz.auth.submit} onPress={submit} disabled={busy || !form.login || !form.password} />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Gate() {
+  const { user, booting } = useAuth();
+  if (booting) return <Loading />;
+  if (!user)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50 }}>
+        <Login />
+      </SafeAreaView>
+    );
+  return (
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: c.sand50 },
+        headerTintColor: c.brand700,
+        headerTitleStyle: { color: c.ink, fontWeight: '700' },
+        headerBackTitle: uz.common.back,
+        contentStyle: { backgroundColor: c.sand50 },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <Gate />
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}

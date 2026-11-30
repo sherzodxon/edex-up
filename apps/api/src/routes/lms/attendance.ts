@@ -1,0 +1,92 @@
+import { Router } from 'express';
+import { prisma } from '@edex/db';
+import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, todayTashkent, uz } from '@edex/shared';
+import { audit } from '../../lib/audit';
+import { HttpError, param } from '../../lib/http';
+import { personSelect } from '../../lib/selects';
+import { markAttendance } from '../../services/attendance';
+import { lessonDates, weekdayOf } from '../../services/finance-rules';
+import { staffOnly } from './access';
+
+/** /groups/:gid/attendance — ustoz/admin belgilaydi, o'quvchi o'zinikini ko'radi. */
+export const attendanceRouter = Router({ mergeParams: true });
+
+const dayEnd = (date: string) => new Date(`${date}T23:59:59.999+05:00`);
+const dayStart = (date: string) => new Date(`${date}T00:00:00+05:00`);
+
+/** Shu kuni guruhda bo'lgan o'quvchilar. */
+function membersOn(groupId: string, date: string) {
+  return prisma.groupStudent.findMany({
+    where: { groupId, joinedAt: { lte: dayEnd(date) }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart(date) } }] },
+    select: { student: { select: personSelect } },
+    orderBy: { student: { lastName: 'asc' } },
+  });
+}
+
+attendanceRouter.get('/', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { date } = attendanceQuerySchema.parse(req.query);
+  const [members, marks, slots] = await Promise.all([
+    membersOn(groupId, date),
+    prisma.attendance.findMany({ where: { groupId, date: new Date(date) }, select: { studentId: true, status: true, source: true } }),
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true } }),
+  ]);
+  const byStudent = new Map(marks.map((m) => [m.studentId, m]));
+  res.json({
+    date,
+    isLessonDay: slots.some((s) => s.weekday === weekdayOf(date)),
+    students: members.map((m) => ({
+      student: m.student,
+      status: byStudent.get(m.student.id)?.status ?? null,
+      source: byStudent.get(m.student.id)?.source ?? null,
+    })),
+  });
+});
+
+attendanceRouter.put('/', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const d = attendanceSaveSchema.parse(req.body);
+  if (d.date > todayTashkent()) throw new HttpError(400, uz.attendance.futureDate);
+
+  const allowed = new Set((await membersOn(groupId, d.date)).map((m) => m.student.id));
+  if (d.records.some((r) => !allowed.has(r.studentId))) throw new HttpError(400, uz.errors.notMember);
+
+  const actorId = req.auth!.userId;
+  await prisma.$transaction(async (tx) => {
+    await markAttendance(tx, { groupId, date: d.date, records: d.records, actorId, source: 'MANUAL' });
+    await audit(tx, actorId, 'attendance.save', 'Group', groupId, { date: d.date, count: d.records.length });
+  });
+  res.status(204).end();
+});
+
+/** Oylik jadval: dars kunlari × o'quvchilar. O'quvchi faqat o'z qatorini oladi. */
+attendanceRouter.get('/month', async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { month } = attendanceMonthQuerySchema.parse(req.query);
+  const member = req.groupAccess === 'member';
+  const [slots, marks, members] = await Promise.all([
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true } }),
+    prisma.attendance.findMany({
+      where: {
+        groupId,
+        date: { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) },
+        ...(member && { studentId: req.auth!.userId }),
+      },
+      select: { studentId: true, date: true, status: true },
+    }),
+    prisma.groupStudent.findMany({
+      where: { groupId, ...(member && { studentId: req.auth!.userId }) },
+      select: { student: { select: personSelect } },
+      orderBy: { student: { lastName: 'asc' } },
+    }),
+  ]);
+  // Jadvaldagi kunlar + jadvaldan tashqari belgilangan kunlar (qo'shimcha dars)
+  const dates = [...new Set([...lessonDates(month, slots.map((s) => s.weekday)), ...marks.map((m) => m.date.toISOString().slice(0, 10))])].sort();
+  const marksBy = new Map<string, Record<string, string>>();
+  for (const m of marks) {
+    const row = marksBy.get(m.studentId) ?? {};
+    row[m.date.toISOString().slice(0, 10)] = m.status;
+    marksBy.set(m.studentId, row);
+  }
+  res.json({ month, dates, students: members.map((m) => ({ student: m.student, marks: marksBy.get(m.student.id) ?? {} })) });
+});

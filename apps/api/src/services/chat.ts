@@ -1,0 +1,169 @@
+import { prisma, type Role } from '@edex/db';
+import { uz } from '@edex/shared';
+import { HttpError, notFound } from '../lib/http';
+import { personSelect } from '../lib/selects';
+import { notifyLater } from './notify';
+
+/**
+ * Chat ruxsatlari:
+ * - DIRECT: admin — hamma bilan; ustoz — admin, ustozlar, o'z guruhlari o'quvchilari; o'quvchi — admin va o'z ustozlari.
+ * - GROUP: guruh ustozi, guruhdagi faol o'quvchilar va adminlar.
+ */
+type Me = { userId: string; role: Role };
+
+/** Shu foydalanuvchi ko'ra oladigan guruhlar */
+async function myGroupIds(me: Me) {
+  if (me.role === 'ADMIN') return (await prisma.group.findMany({ where: { status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+  if (me.role === 'TEACHER')
+    return (await prisma.group.findMany({ where: { teacherId: me.userId, status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+  return (await prisma.groupStudent.findMany({ where: { studentId: me.userId, leftAt: null }, select: { groupId: true } })).map((g) => g.groupId);
+}
+
+export async function canDirect(me: Me, otherId: string) {
+  if (otherId === me.userId) return false;
+  const other = await prisma.user.findFirst({ where: { id: otherId, isActive: true }, select: { role: true } });
+  if (!other) return false;
+  if (me.role === 'ADMIN' || other.role === 'ADMIN') return true;
+  if (me.role === 'TEACHER' && other.role === 'TEACHER') return true;
+  const [teacherId, studentId] = me.role === 'TEACHER' ? [me.userId, otherId] : [otherId, me.userId];
+  if (me.role === other.role) return false; // o'quvchi ↔ o'quvchi yo'q
+  return !!(await prisma.groupStudent.findFirst({ where: { studentId, leftAt: null, group: { teacherId, status: 'ACTIVE' } } }));
+}
+
+export async function assertChatAccess(me: Me, chatId: string) {
+  const chat = await prisma.chat.findUnique({ where: { id: chatId }, include: { members: { select: { userId: true } } } });
+  if (!chat) throw notFound();
+  const ok =
+    chat.kind === 'DIRECT'
+      ? chat.members.some((m) => m.userId === me.userId)
+      : !!chat.groupId && (await myGroupIds(me)).includes(chat.groupId);
+  if (!ok) throw new HttpError(403, uz.errors.forbidden);
+  return chat;
+}
+
+/** Guruh chatlari kerak bo'lganda yaratiladi. */
+async function ensureGroupChats(groupIds: string[]) {
+  const existing = await prisma.chat.findMany({ where: { groupId: { in: groupIds } }, select: { groupId: true } });
+  const have = new Set(existing.map((c) => c.groupId));
+  const missing = groupIds.filter((g) => !have.has(g));
+  if (missing.length) await prisma.chat.createMany({ data: missing.map((groupId) => ({ kind: 'GROUP' as const, groupId })), skipDuplicates: true });
+}
+
+export async function listChats(me: Me) {
+  const groupIds = await myGroupIds(me);
+  await ensureGroupChats(groupIds);
+  const chats = await prisma.chat.findMany({
+    where: { OR: [{ kind: 'DIRECT', members: { some: { userId: me.userId } } }, { kind: 'GROUP', groupId: { in: groupIds } }] },
+    include: {
+      group: { select: { name: true, course: { select: { name: true } } } },
+      members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true } } } },
+      messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true } },
+    },
+    orderBy: { lastMessageAt: 'desc' },
+  });
+
+  const items = await Promise.all(
+    chats.map(async (c) => {
+      const mine = c.members.find((m) => m.userId === me.userId);
+      const other = c.members.find((m) => m.userId !== me.userId)?.user;
+      const unread = await prisma.chatMessage.count({
+        where: { chatId: c.id, senderId: { not: me.userId }, ...(mine?.lastReadAt && { createdAt: { gt: mine.lastReadAt } }) },
+      });
+      const last = c.messages[0];
+      return {
+        id: c.id,
+        kind: c.kind,
+        title: c.kind === 'GROUP' ? (c.group?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
+        subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : other ? uz.roles[other.role] : null,
+        lastMessage: last ? { text: last.text, createdAt: last.createdAt, mine: last.senderId === me.userId } : null,
+        unread,
+      };
+    }),
+  );
+  return items;
+}
+
+export async function unreadTotal(me: Me) {
+  return (await listChats(me)).reduce((s, c) => s + c.unread, 0);
+}
+
+export async function contacts(me: Me) {
+  const groupIds = await myGroupIds(me);
+  const [staff, students, groups, groupChats] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        isActive: true,
+        id: { not: me.userId },
+        role: me.role === 'STUDENT' ? 'ADMIN' : { in: ['ADMIN', 'TEACHER'] },
+      },
+      select: { ...personSelect, role: true },
+      orderBy: [{ role: 'asc' }, { lastName: 'asc' }],
+    }),
+    me.role === 'STUDENT'
+      ? Promise.resolve([])
+      : prisma.user.findMany({
+          where: { role: 'STUDENT', isActive: true, studentGroups: { some: { groupId: { in: groupIds }, leftAt: null } } },
+          select: personSelect,
+          orderBy: { lastName: 'asc' },
+        }),
+    prisma.group.findMany({ where: { id: { in: groupIds } }, select: { id: true, name: true, teacher: { select: { ...personSelect, role: true } } } }),
+    prisma.chat.findMany({ where: { groupId: { in: groupIds } }, select: { id: true, groupId: true } }),
+  ]);
+  // O'quvchi o'z ustozlariga ham yoza oladi
+  const myTeachers = me.role === 'STUDENT' ? groups.flatMap((g) => (g.teacher ? [g.teacher] : [])) : [];
+  const chatBy = new Map(groupChats.map((c) => [c.groupId, c.id]));
+  const uniq = <T extends { id: string }>(xs: T[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
+  return {
+    staff: uniq([...staff, ...myTeachers]),
+    students,
+    groups: groups.map((g) => ({ id: g.id, name: g.name, chatId: chatBy.get(g.id) ?? null })),
+  };
+}
+
+export async function openDirect(me: Me, otherId: string) {
+  if (!(await canDirect(me, otherId))) throw new HttpError(403, uz.errors.chatForbidden);
+  const existing = await prisma.chat.findFirst({
+    where: { kind: 'DIRECT', AND: [{ members: { some: { userId: me.userId } } }, { members: { some: { userId: otherId } } }] },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const chat = await prisma.chat.create({
+    data: { kind: 'DIRECT', members: { create: [{ userId: me.userId }, { userId: otherId }] } },
+  });
+  return chat.id;
+}
+
+export async function markRead(me: Me, chatId: string) {
+  await prisma.chatMember.upsert({
+    where: { chatId_userId: { chatId, userId: me.userId } },
+    create: { chatId, userId: me.userId, lastReadAt: new Date() },
+    update: { lastReadAt: new Date() },
+  });
+}
+
+/** Yangi xabar: DIRECT — ikkinchi a'zoga; GROUP — ustoz va guruh o'quvchilariga (yuboruvchidan tashqari). */
+export function notifyChatMessage(
+  chat: { id: string; kind: 'DIRECT' | 'GROUP'; groupId: string | null; members: { userId: string }[] },
+  sender: { firstName: string; lastName: string } | null,
+  text: string,
+  senderId: string,
+) {
+  (async () => {
+    const who = sender ? `${sender.firstName} ${sender.lastName}` : '';
+    let to = chat.members.map((m) => m.userId);
+    let title = who;
+    if (chat.kind === 'GROUP' && chat.groupId) {
+      const g = await prisma.group.findUnique({
+        where: { id: chat.groupId },
+        select: { name: true, teacherId: true, students: { where: { leftAt: null }, select: { studentId: true } } },
+      });
+      if (!g) return;
+      to = [...(g.teacherId ? [g.teacherId] : []), ...g.students.map((s) => s.studentId)];
+      title = uz.notify.chatGroup(g.name, who);
+    }
+    notifyLater(
+      to.filter((id) => id !== senderId),
+      { kind: 'CHAT', title, body: text.length > 140 ? `${text.slice(0, 137)}…` : text, data: { screen: 'chat', id: chat.id } },
+    );
+  })().catch((e) => console.error('[notify chat]', e));
+}

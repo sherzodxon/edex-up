@@ -1,0 +1,88 @@
+import { Router } from 'express';
+import { prisma, type Prisma } from '@edex/db';
+import { listQuerySchema, teacherCreateSchema, teacherUpdateSchema } from '@edex/shared';
+import { audit } from '../../lib/audit';
+import { paged, personSearch } from '../../lib/http';
+import { generatePassword, hashPassword } from '../../lib/password';
+import { teacherSelect } from '../../lib/selects';
+import { assertIdentity, assertUserRole, revokeAllSessions } from '../../services/users';
+
+export const teachersRouter = Router();
+
+teachersRouter.get('/', async (req, res) => {
+  const q = listQuerySchema.parse(req.query);
+  const where: Prisma.UserWhereInput = {
+    role: 'TEACHER',
+    AND: personSearch(q.q, (w) => [{ username: { contains: w.toLowerCase() } }]),
+  };
+  res.json(
+    await paged(
+      q,
+      (p) => prisma.user.findMany({ where, select: teacherSelect, orderBy: { createdAt: 'desc' }, ...p }),
+      () => prisma.user.count({ where }),
+    ),
+  );
+});
+
+teachersRouter.post('/', async (req, res) => {
+  const d = teacherCreateSchema.parse(req.body);
+  assertIdentity('TEACHER', d);
+  const password = d.password ?? generatePassword();
+  const passwordHash = await hashPassword(password);
+
+  const user = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.create({
+      data: {
+        role: 'TEACHER',
+        username: d.username,
+        firstName: d.firstName,
+        lastName: d.lastName,
+        passwordHash,
+        teacherProfile: { create: { salaryPercent: d.salaryPercent, note: d.note } },
+      },
+      select: teacherSelect,
+    });
+    await audit(tx, req.auth!.userId, 'teacher.create', 'User', u.id, { salaryPercent: d.salaryPercent });
+    return u;
+  });
+  res.status(201).json({ ...user, password: d.password ? undefined : password });
+});
+
+teachersRouter.patch('/:id', async (req, res) => {
+  const id = req.params.id;
+  const d = teacherUpdateSchema.parse(req.body);
+  await assertUserRole(id, 'TEACHER');
+
+  const profile = { salaryPercent: d.salaryPercent, note: d.note };
+  const user = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.update({
+      where: { id },
+      data: {
+        firstName: d.firstName,
+        lastName: d.lastName,
+        username: d.username,
+        isActive: d.isActive,
+        teacherProfile: { upsert: { create: profile, update: profile } },
+      },
+      select: teacherSelect,
+    });
+    if (d.isActive === false) await revokeAllSessions(tx, id);
+    await audit(tx, req.auth!.userId, 'teacher.update', 'User', id, {
+      fields: Object.keys(d),
+      ...(d.salaryPercent !== undefined && { salaryPercent: d.salaryPercent }),
+    });
+    return u;
+  });
+  res.json(user);
+});
+
+teachersRouter.delete('/:id', async (req, res) => {
+  const id = req.params.id;
+  await assertUserRole(id, 'TEACHER');
+  // Ustoz guruhlari qoladi, faqat ustozsiz bo'ladi (SetNull).
+  await prisma.$transaction(async (tx) => {
+    await tx.user.delete({ where: { id } });
+    await audit(tx, req.auth!.userId, 'teacher.delete', 'User', id);
+  });
+  res.status(204).end();
+});

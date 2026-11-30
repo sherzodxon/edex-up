@@ -1,0 +1,115 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BellOff } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKind, type NotificationList, type Role } from '@edex/shared';
+import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Spinner, Toggle } from './ui';
+
+const t = uz.notify;
+
+/** Rolga qarab sozlanadigan turlar */
+export const KINDS_BY_ROLE: Record<Role, NotificationKind[]> = {
+  ADMIN: ['CHAT', 'ORDER'],
+  TEACHER: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY'],
+  STUDENT: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER'],
+};
+
+export function hrefFor(role: Role, d: NotificationData | null): string {
+  const base = role.toLowerCase();
+  if (!d) return `/${base}/notifications`;
+  switch (d.screen) {
+    case 'chat':
+      return `/${base}/chat`;
+    case 'group':
+      return d.id ? `/${base}/groups/${d.id}` : `/${base}`;
+    case 'salary':
+      return '/teacher/salary';
+    case 'coins':
+      return '/student/coins';
+    case 'orders':
+      return role === 'ADMIN' ? '/admin/shop-orders' : '/student/coins';
+    case 'finance':
+      return '/student/finance';
+  }
+}
+
+export const useNotifications = (enabled = true) =>
+  useQuery({
+    queryKey: ['/me/notifications'],
+    queryFn: () => api.get<NotificationList>('/me/notifications'),
+    refetchInterval: 30_000,
+    enabled,
+  });
+
+export function NotificationsPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const q = useNotifications();
+  const settings = useQuery({ queryKey: ['/me/notification-settings'], queryFn: () => api.get<{ muted: NotificationKind[] }>('/me/notification-settings') });
+  const refresh = () => qc.invalidateQueries({ queryKey: ['/me/notifications'] });
+  if (!user) return null;
+
+  const toggle = async (kind: NotificationKind) => {
+    const muted = new Set(settings.data?.muted ?? []);
+    if (muted.has(kind)) muted.delete(kind);
+    else muted.add(kind);
+    await api.put('/me/notification-settings', { muted: [...muted] }).catch((e) => alert(e.message));
+    qc.invalidateQueries({ queryKey: ['/me/notification-settings'] });
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={t.title}
+        actions={
+          q.data && q.data.unread > 0 ? (
+            <Button variant="secondary" onClick={() => api.post('/me/notifications/read', {}).then(refresh)}>
+              {t.readAll}
+            </Button>
+          ) : undefined
+        }
+      />
+      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="space-y-2">
+          <ErrorText>{q.error?.message}</ErrorText>
+          {q.isLoading && <Spinner />}
+          {q.data?.items.length === 0 && <EmptyState icon={BellOff} text={t.empty} />}
+          {q.data?.items.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={async () => {
+                if (!n.readAt) await api.post('/me/notifications/read', { ids: [n.id] }).catch(() => undefined);
+                refresh();
+                router.push(hrefFor(user.role, n.data));
+              }}
+              className={cx(
+                'block w-full rounded-xl p-4 text-left ring-1 transition-colors',
+                n.readAt ? 'bg-white ring-sand-200 hover:bg-sand-50' : 'bg-brand-50 ring-brand-500',
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-semibold">{n.title}</div>
+                  <div className="text-sm text-ink-soft">{n.body}</div>
+                </div>
+                <span className="shrink-0 text-xs text-ink-muted">{formatDateTimeTashkent(n.createdAt)}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+        <Card className="h-fit">
+          <h2 className="mb-2 font-semibold">{t.settings}</h2>
+          {KINDS_BY_ROLE[user.role].map((k) => (
+            <Toggle key={k} label={t.kind[k]} checked={!(settings.data?.muted ?? []).includes(k)} onChange={() => toggle(k)} />
+          ))}
+          <p className="mt-2 text-xs text-ink-muted">{t.settingsHint}</p>
+        </Card>
+      </div>
+    </>
+  );
+}
