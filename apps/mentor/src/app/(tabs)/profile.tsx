@@ -67,6 +67,7 @@ export default function Profile() {
         <Text style={[s.muted, { fontWeight: '700', marginTop: 8 }]}>{t.finance.toUpperCase()}</Text>
         <Card>
           <Item icon="wallet" color={c.brand500} label={uz.salary.title} onPress={() => router.push('/salary')} />
+          <Item icon="clipboard" color={c.brand700} label={uz.exam.titles} onPress={() => router.push('/exams')} />
         </Card>
 
         <Text style={[s.muted, { fontWeight: '700', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>
