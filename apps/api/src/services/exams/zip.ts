@@ -71,7 +71,8 @@ export function readZip(buffer: Buffer): Promise<ZipContents> {
         zip.close();
         reject(e);
       };
-      zip.on('error', () => fail(new ZipError('BAD_ZIP')));
+      // yauzl o'zi ham '../' va absolyut yo'llarni rad etadi
+      zip.on('error', (e: Error) => fail(new ZipError(/invalid (relative|absolute) path|absolute path/i.test(e.message) ? 'UNSAFE_PATH' : 'BAD_ZIP')));
       zip.on('end', () => {
         const fitted = fitBudget(files);
         resolve({ files: fitted.files, listing, truncated: fitted.truncated });

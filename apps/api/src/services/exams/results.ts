@@ -4,7 +4,7 @@ import { uz } from '@edex/shared';
 import { HttpError } from '../../lib/http';
 import { notifyLater } from '../notify';
 import { examRoster } from './core';
-import { finalPercent, pickExamCoinRule, pointsToPercent, type ExamKindValue } from './rules';
+import { coinToAward, studentResult, type ExamKindValue } from './rules';
 
 /** Hisoblangan natijalar (yozmaydi). Faqat tasdiqlangan loyiha bahosi hisobga olinadi. */
 export async function computeResults(examId: string) {
@@ -15,29 +15,10 @@ export async function computeResults(examId: string) {
   const roster = await examRoster(exam);
   const attemptOf = new Map(exam.attempts.map((a) => [a.studentId, a]));
   const subOf = new Map(exam.submissions.map((s) => [s.studentId, s]));
-  const hasTest = exam.kind === 'TEST' || exam.kind === 'MIXED';
-  const hasProject = exam.kind === 'PROJECT' || exam.kind === 'MIXED';
-  return roster.map((st) => {
-    const a = attemptOf.get(st.id);
-    const s = subOf.get(st.id);
-    const test =
-      exam.kind === 'OFFLINE'
-        ? a?.points !== null && a?.points !== undefined && exam.offlineScale
-          ? pointsToPercent(a.points, exam.offlineScale)
-          : null
-        : hasTest && a?.finished
-          ? (a.score ?? 0)
-          : null;
-    const project = hasProject && s?.approvedAt ? s.score : null;
-    const absent = test === null && project === null;
-    return {
-      student: st,
-      testPercent: test,
-      projectPercent: project,
-      finalPercent: absent ? null : finalPercent(exam.kind as ExamKindValue, test, project, exam.testWeight),
-      absent,
-    };
-  });
+  return roster.map((st) => ({
+    student: st,
+    ...studentResult({ kind: exam.kind as ExamKindValue, testWeight: exam.testWeight, offlineScale: exam.offlineScale }, attemptOf.get(st.id), subOf.get(st.id)),
+  }));
 }
 
 /** Yakunlash mumkinmi: tasdiqlanmagan loyiha ishi va tugamagan qayta topshirish yo'q. */
@@ -63,8 +44,8 @@ export async function finalizeExam(examId: string, actorId: string | null) {
     for (const r of rows) {
       const existing = await tx.examResult.findUnique({ where: { examId_studentId: { examId, studentId: r.student.id } } });
       let coinTxId = existing?.coinTxId ?? null;
-      if (!coinTxId && r.finalPercent !== null) {
-        const rule = pickExamCoinRule(rules, r.finalPercent);
+      {
+        const rule = coinToAward(!!coinTxId, r.finalPercent, rules);
         if (rule) {
           const t = await tx.coinTransaction.create({
             data: {

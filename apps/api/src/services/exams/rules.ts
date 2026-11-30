@@ -170,3 +170,32 @@ export function pickExamCoinRule<R extends { minPercent: number | null; amount: 
 
 /** Ballni shkaladan foizga: 4/5 → 80 */
 export const pointsToPercent = (points: number, scale: number) => Math.round(Math.min(Math.max(points / scale, 0), 1) * 100);
+
+/**
+ * Bitta o'quvchi natijasi. Loyiha bahosi FAQAT ustoz tasdiqlagandan keyin hisobga olinadi (AI bahosi yakuniy emas).
+ */
+export function studentResult(
+  exam: { kind: ExamKindValue; testWeight: number; offlineScale: number | null },
+  attempt: { finished: boolean; score: number | null; points: number | null } | undefined,
+  submission: { approvedAt: Date | null; score: number | null } | undefined,
+) {
+  const hasTest = exam.kind === 'TEST' || exam.kind === 'MIXED';
+  const hasProject = exam.kind === 'PROJECT' || exam.kind === 'MIXED';
+  const test =
+    exam.kind === 'OFFLINE'
+      ? attempt?.points !== null && attempt?.points !== undefined && exam.offlineScale
+        ? pointsToPercent(attempt.points, exam.offlineScale)
+        : null
+      : hasTest && attempt?.finished
+        ? (attempt.score ?? 0)
+        : null;
+  const project = hasProject && submission?.approvedAt ? submission.score : null;
+  const absent = test === null && project === null;
+  return { testPercent: test, projectPercent: project, finalPercent: absent ? null : finalPercent(exam.kind, test, project, exam.testWeight), absent };
+}
+
+/** Coin faqat bir marta: avval berilgan bo'lsa yoki natija bo'lmasa — hech narsa. */
+export function coinToAward<R extends { minPercent: number | null; amount: number }>(alreadyAwarded: boolean, percent: number | null, rules: R[]): R | null {
+  if (alreadyAwarded || percent === null) return null;
+  return pickExamCoinRule(rules, percent);
+}
