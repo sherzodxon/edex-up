@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   Library,
   ListChecks,
+  ListOrdered,
   LogOut,
   Menu,
   MessageCircle,
@@ -71,6 +72,7 @@ const ICONS: Record<string, LucideIcon> = {
   coins: Gem,
   notifications: Bell,
   exams: ClipboardCheck,
+  'exam-limits': ListOrdered,
   bank: Library,
   'ai-costs': Sparkles,
 };

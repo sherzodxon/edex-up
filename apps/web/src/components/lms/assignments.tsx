@@ -1,5 +1,6 @@
 'use client';
 
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import {
   assignmentCreateSchema,
@@ -27,6 +28,7 @@ const fields: FieldDef[] = [
   { name: 'description', label: t.description, type: 'textarea' },
   { name: 'dueAt', label: t.dueAt, type: 'datetime-local' },
   { name: 'maxSizeMb', label: t.maxSizeMb, type: 'number' },
+  { name: 'aiHelp', label: uz.exam.homeworkAi, type: 'checkbox', hint: uz.exam.homeworkAiHint },
 ];
 
 const isLate = (a: Assignment, s: MySubmission) => !!a.dueAt && new Date(s.submittedAt) > new Date(a.dueAt);
@@ -72,6 +74,21 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
             </div>
             {s && <SubmissionMeta a={a} s={s} />}
             {s?.feedback && <p className="text-xs text-ink-muted">{s.feedback}</p>}
+            {s?.aiStatus && s.aiStatus !== 'NONE' && (
+              <div className="rounded-xl bg-sand-50 p-3 text-xs text-ink-muted">
+                <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
+                  <Sparkles className="size-3.5 text-brand-600" aria-hidden />
+                  {`${uz.exam.homeworkAi}: ${uz.exam.aiStatus[s.aiStatus]}`}
+                </div>
+                {s.aiResult && (
+                  <>
+                    <p>{s.aiResult.summary}</p>
+                    {s.aiResult.weaknesses.length > 0 && <p>{`${uz.exam.weaknesses}: ${s.aiResult.weaknesses.join('; ')}`}</p>}
+                    {s.aiResult.suggestions.length > 0 && <p>{s.aiResult.suggestions.join('; ')}</p>}
+                  </>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -184,12 +201,13 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
           isEdit={editing !== 'new'}
           initial={
             editing === 'new'
-              ? { maxSizeMb: '10' }
+              ? { maxSizeMb: '10', aiHelp: false }
               : {
                   title: editing.title,
                   description: editing.description ?? '',
                   dueAt: isoToTashkentLocal(editing.dueAt),
                   maxSizeMb: String(editing.maxSizeMb),
+                  aiHelp: editing.aiHelp,
                 }
           }
           schema={editing === 'new' ? assignmentCreateSchema : assignmentUpdateSchema}

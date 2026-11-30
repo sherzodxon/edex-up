@@ -215,7 +215,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-ink-muted">{finished ? t.status.FINISHED : t.finalizeHint}</p>
+        <p className="text-sm text-ink-muted">{finished ? t.status.FINISHED : admin ? '' : t.finalizeHint}</p>
         <div className="flex flex-wrap gap-2">
           {admin && (
             <Button size="sm" variant="ghost" onClick={() => downloadFile(`/admin/exams/${examId}/export`, 'natijalar.xlsx').catch((e) => setError(e.message))}>

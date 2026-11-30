@@ -3,7 +3,7 @@
 import { uz } from '@edex/shared';
 import { RoleShell } from '@/components/shell';
 
-const S = { main: uz.nav.sections.main, fin: uz.nav.sections.finance, coin: uz.nav.sections.coins, face: uz.nav.sections.face };
+const S = { main: uz.nav.sections.main, fin: uz.nav.sections.finance, coin: uz.nav.sections.coins, face: uz.nav.sections.face, exam: uz.nav.sections.exams };
 const nav = [
   { href: '/admin', label: uz.nav.dashboard },
   { href: '/admin/students', label: uz.nav.students, section: S.main },
@@ -23,6 +23,9 @@ const nav = [
   { href: '/admin/coin-history', label: uz.coins.transactions, section: S.coin },
   { href: '/admin/shop', label: uz.nav.shop, section: S.coin },
   { href: '/admin/shop-orders', label: uz.shop.orders, section: S.coin },
+  { href: '/admin/exams', label: uz.exam.control, section: S.exam },
+  { href: '/admin/exam-limits', label: uz.exam.limits, section: S.exam },
+  { href: '/admin/ai-costs', label: uz.exam.aiCosts, section: S.exam },
   { href: '/admin/face', label: uz.face.devices, section: S.face },
   { href: '/admin/face-events', label: uz.face.events, section: S.face },
 ];

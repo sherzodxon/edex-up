@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { aiEnabled } from '../../services/exams/ai-config';
 import { Router, type Request } from 'express';
 import { prisma } from '@edex/db';
 import { addMonths, currentMonth, monthQuerySchema, monthRange, questionLimitSchema, questionRuleSchema, retakeGrantSchema, uz } from '@edex/shared';
@@ -101,6 +102,7 @@ adminExamsRouter.get('/ai-costs', async (req, res) => {
     homework: sum(jobs.filter((j) => j.kind === 'HOMEWORK')),
     byExam: exams.map((e) => ({ examId: e.id, group: e.group.name, ...sum(jobs.filter((j) => j.examId === e.id)) })),
     previousMonth: addMonths(month, -1),
+    aiEnabled: aiEnabled(),
   });
 });
 
