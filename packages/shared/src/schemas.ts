@@ -11,6 +11,8 @@ import {
   COIN_RULE_KINDS,
   SHOP_ORDER_STATUSES,
   NOTIFICATION_KINDS,
+  EXAM_KINDS,
+  FINISH_REASONS,
 } from './enums';
 import { uz } from './messages/uz';
 import { normalizePhone } from './utils/phone';
@@ -250,6 +252,8 @@ export const coinRuleCreateSchema = z.object({
   name: text,
   kind: z.enum(COIN_RULE_KINDS).default('MANUAL'),
   amount: coins,
+  /** EXAM_RESULT uchun foiz chegarasi */
+  minPercent: percent.nullish(),
   isActive: z.boolean().default(true),
 });
 export const coinRuleUpdateSchema = coinRuleCreateSchema.partial();
@@ -311,6 +315,64 @@ export const pushDeviceSchema = z.object({
 export const pushDeviceRemoveSchema = z.object({ token: z.string().min(1) });
 export const notificationReadSchema = z.object({ ids: z.array(id).max(200).optional() });
 export const notificationSettingsSchema = z.object({ muted: z.array(z.enum(NOTIFICATION_KINDS)) });
+
+// --- Oylik imtihon ---
+export const examUpdateSchema = z.object({
+  kind: z.enum(EXAM_KINDS).optional(),
+  title: optText,
+  startsAt: isoDateTime.nullish(),
+  endsAt: isoDateTime.nullish(),
+  testWeight: int.min(1, e.minOne).max(99).optional(),
+  projectTask: optText,
+  figmaUrl: z.string().trim().url(e.invalidUrl).nullish().or(z.literal('').transform(() => null)),
+  aiReview: z.boolean().optional(),
+  maxZipMb: int.min(1, e.minOne).max(100).optional(),
+  offlineScale: int.min(2).max(1000).nullish(),
+});
+
+/** Savol: content + 4 variant (EdexTest formati). Chuqur tekshiruv serverda readQuestion bilan. */
+export const examQuestionSchema = z.object({
+  content: z.unknown(),
+  options: z.array(z.object({ content: z.unknown(), isCorrect: z.boolean() })).length(4),
+  imageFileId: z.string().nullish(),
+  saveToBank: z.boolean().optional(),
+});
+export const reorderSchema = z.object({ ids: z.array(id).min(1).max(500) });
+export const bankAddSchema = z.object({ ids: z.array(id).min(1).max(500) });
+export const importCommitSchema = z.object({ rows: z.array(int.min(1)).min(1).max(500), target: z.enum(['bank', 'exam']) });
+
+export const criterionSchema = z.object({ name: text, description: optText, maxPoints: int.min(1, e.minOne).max(100) });
+export const criteriaSaveSchema = z
+  .object({ criteria: z.array(criterionSchema).min(1).max(20), saveAsTemplate: z.string().trim().max(100).nullish() })
+  .refine((v) => v.criteria.reduce((s, c) => s + c.maxPoints, 0) === 100, { message: e.criteriaSum, path: ['criteria'] });
+
+export const answerSaveSchema = z.object({ answers: z.record(z.string(), z.string()) });
+export const attemptSubmitSchema = answerSaveSchema.extend({ reason: z.enum(FINISH_REASONS).exclude(['AUTO']).default('SUBMITTED') });
+
+export const offlinePointsSchema = z.object({
+  results: z.array(z.object({ studentId: id, points: z.number().min(0).nullable() })).min(1),
+});
+
+export const reviewApproveSchema = z.object({
+  scores: z.record(z.string(), int.min(0)),
+  comment: optText,
+});
+
+export const retakeGrantSchema = z.object({ studentId: id, startsAt: isoDateTime });
+
+export const questionLimitSchema = z.object({
+  defaultMinQuestions: int.min(1).max(500),
+  defaultMaxQuestions: int.min(1).max(500).nullable(),
+});
+export const questionRuleSchema = z
+  .object({
+    teacherId: z.string().min(1).nullish(),
+    courseId: z.string().min(1).nullish(),
+    minQuestions: int.min(1).max(500),
+    maxQuestions: int.min(1).max(500).nullish(),
+  })
+  .refine((r) => r.teacherId || r.courseId, { message: e.ruleTarget, path: ['teacherId'] })
+  .refine((r) => !r.maxQuestions || r.maxQuestions >= r.minQuestions, { message: e.maxLessThanMin, path: ['maxQuestions'] });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type StudentCreateInput = z.infer<typeof studentCreateSchema>;
