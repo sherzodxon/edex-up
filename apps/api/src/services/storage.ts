@@ -19,6 +19,11 @@ export const storage = {
     await rename(tmpPath, full(key));
   },
 
+  /** multer'ning vaqtinchalik fayli (to'liq yo'l) */
+  readTmp(fullPath: string) {
+    return readFile(fullPath);
+  },
+
   readBuffer(key: string) {
     return readFile(full(key));
   },

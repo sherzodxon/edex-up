@@ -159,6 +159,8 @@ export const assignmentCreateSchema = z.object({
   description: optText,
   dueAt: isoDateTime.nullish(),
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
+  /** Uyga vazifa "AI yordam" (Claude Haiku) — standart o'chiq */
+  aiHelp: z.boolean().default(false),
 });
 export const assignmentUpdateSchema = assignmentCreateSchema.partial();
 

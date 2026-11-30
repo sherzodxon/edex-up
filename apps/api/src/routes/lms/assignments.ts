@@ -10,12 +10,16 @@ import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
 import { memberOnly, staffOnly } from './access';
+import { aiEnabled } from '../../services/exams/ai-config';
+import { enqueueHomeworkReview } from '../../services/exams/ai-worker';
 
 export const assignmentsRouter = Router({ mergeParams: true });
 
 const submissionSelect = {
   id: true,
   submittedAt: true,
+  aiStatus: true,
+  aiResult: true,
   grade: true,
   feedback: true,
   file: { select: { id: true, originalName: true, size: true } },
@@ -34,7 +38,8 @@ assignmentsRouter.get('/', async (req, res) => {
       where: { groupId: param(req, 'gid') },
       include: {
         _count: { select: { submissions: true } },
-        ...(member && { submissions: { where: { studentId: req.auth!.userId }, select: submissionSelect } }),
+        // AI maslahati ustoz uchun — o'quvchiga yuborilmaydi
+        ...(member && { submissions: { where: { studentId: req.auth!.userId }, select: { ...submissionSelect, aiStatus: false, aiResult: false } } }),
       },
       orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
     }),
@@ -120,6 +125,7 @@ assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
     });
   });
   sweepLater(); // eski fayl
+  if (a.aiHelp && aiEnabled()) await enqueueHomeworkReview(submission.id).catch((e) => console.error('[homework ai]', e));
   res.status(201).json(submission);
 });
 

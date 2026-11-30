@@ -141,6 +141,8 @@ export type Lesson = {
 export type MySubmission = {
   id: string;
   submittedAt: string;
+  aiStatus?: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+  aiResult?: { summary: string; strengths: string[]; weaknesses: string[]; suggestions: string[] } | null;
   grade: number | null;
   feedback: string | null;
   file: FileMeta;
@@ -152,6 +154,7 @@ export type Assignment = {
   description: string | null;
   dueAt: string | null;
   maxSizeMb: number;
+  aiHelp: boolean;
   _count: { submissions: number };
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];
