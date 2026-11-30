@@ -5,6 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { uz } from '@edex/shared';
 import { errorHandler } from './lib/http';
+import { startExamJobs } from './services/exams/jobs';
 import { startReminderJob } from './services/notify/reminders';
 import { requireAuth, requireRole } from './middleware/auth';
 import { adminRouter } from './routes/admin';
@@ -45,3 +46,4 @@ app.use(errorHandler);
 
 app.listen(env.PORT, () => console.log(`API: http://localhost:${env.PORT}`));
 startReminderJob();
+startExamJobs();
