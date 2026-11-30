@@ -17,7 +17,7 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | Ustoz ilovasi (Mentor) — to'liq versiya | ✅ Tugadi |
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
-| 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (`feat/stage-6-exams` branch'ida; AI uchun `ANTHROPIC_API_KEY` kerak) |
+| 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (AI uchun `ANTHROPIC_API_KEY` kerak) |
 | 7. EdEx Up o'quvchi ilovasi (Play Market) | ⬜ Boshlanmagan |
 
 Tekshiruv natijalari (oxirgi):
@@ -25,7 +25,7 @@ Tekshiruv natijalari (oxirgi):
 - `pnpm test`: 128 ta test o'tadi (api 106, shared 22).
 - Bazada 11 ta migratsiya bor.
 
-Kod GitHub'da: `main` (1–5-bosqichlar). 6-bosqich lokal `feat/stage-6-exams` branch'ida — hali push va merge qilinmagan.
+Kod GitHub'da: `main` (1–6-bosqichlar, 6-bosqich PR #1 orqali merge qilingan).
 
 ---
 
@@ -199,9 +199,7 @@ Web panelga ham qo'shildi:
 
 ## Qolgan ishlar
 
-1. **6-bosqichni yakunlash:**
-   - `feat/stage-6-exams` branch'ini ko'rib chiqib, `main`ga merge qilish;
-   - `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
+1. **6-bosqichni yakunlash:** `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
 2. **7-bosqich — EdEx Up o'quvchi ilovasi** (Expo) va Play Market'ga chiqarish.
 3. **Hikvision ulanishi** — terminal modeli aytilgach.
 4. **Ishga chiqarishdan oldin:**
