@@ -65,6 +65,11 @@ async function openAttempt(tx: Tx, examId: string, studentId: string, now: Date)
   return { exam, attempt, retake, finished: attempt.finished && !retake };
 }
 
+/** Boshlash: urinish (va o'quvchiga xos tartib) yaratiladi; savollar faqat shundan keyin ko'rsatiladi. */
+export async function startAttempt(examId: string, studentId: string, now = new Date()) {
+  await prisma.$transaction((tx) => openAttempt(tx, examId, studentId, now));
+}
+
 /** Ishlayotgan urinish javoblarini saqlaydi (to'liq to'plam avvalgisini almashtiradi). Baholanmaydi. */
 export async function saveAnswers(examId: string, studentId: string, answers: Record<string, string>, now = new Date()) {
   await prisma.$transaction(async (tx) => {

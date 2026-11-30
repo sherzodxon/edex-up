@@ -7,7 +7,7 @@ import { HttpError } from '../../lib/http';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { enqueueProjectReview } from '../../services/exams/ai-worker';
 import { aiEnabled } from '../../services/exams/ai-config';
-import { registerLeave, saveAnswers, submitAttempt } from '../../services/exams/attempts';
+import { registerLeave, saveAnswers, startAttempt, submitAttempt } from '../../services/exams/attempts';
 import { examRoster, summarySelect } from '../../services/exams/core';
 import { refreshResult } from '../../services/exams/results';
 import { readZip, ZipError } from '../../services/exams/zip';
@@ -40,6 +40,12 @@ studentExamsRouter.get('/', async (req, res) => {
 
 studentExamsRouter.get('/:id', async (req, res) => {
   await assertParticipant(eid(req), sid(req));
+  res.json(await studentView(eid(req), sid(req)));
+});
+
+studentExamsRouter.post('/:id/start', async (req, res) => {
+  await assertParticipant(eid(req), sid(req));
+  await startAttempt(eid(req), sid(req));
   res.json(await studentView(eid(req), sid(req)));
 });
 

@@ -5,6 +5,7 @@ import { RoleShell } from '@/components/shell';
 
 const nav = [
   { href: '/student', label: uz.nav.profile },
+  { href: '/student/exams', label: uz.exam.titles },
   { href: '/student/finance', label: uz.nav.myFinance },
   { href: '/student/coins', label: uz.nav.myCoins },
   { href: '/student/chat', label: uz.chat.title },

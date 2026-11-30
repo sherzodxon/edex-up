@@ -73,7 +73,11 @@ export async function studentView(examId: string, studentId: string, now = new D
   const deadline = retake?.endsAt ?? exam.endsAt;
 
   let questions: { id: string; content: unknown; text: string; imagePath: string | null; options: { id: string; content: unknown; text: string }[] }[] = [];
-  if (hasTest && (canAnswer || attempt)) {
+  // savollar faqat boshlangandan keyin (tartib urinishda saqlanadi)
+  const openRetakeEnds = retakes.filter((r) => r.status === 'SCHEDULED').map((r) => r.endsAt);
+  const isReviewOpen = !!attempt?.finished && reviewOpen(exam, openRetakeEnds, now);
+  // tugatgan o'quvchi savollarni faqat natija oynasi ochilgach ko'radi
+  if (hasTest && attempt && (canAnswer || isReviewOpen)) {
     const all = await loadExamQuestions(prisma, examId);
     const order = (attempt?.order ?? null) as Order | null;
     const byId = new Map(all.map((q) => [q.id, q]));
@@ -86,8 +90,6 @@ export async function studentView(examId: string, studentId: string, now = new D
     });
   }
 
-  const openRetakeEnds = retakes.filter((r) => r.status === 'SCHEDULED').map((r) => r.endsAt);
-  const isReviewOpen = !!attempt?.finished && reviewOpen(exam, openRetakeEnds, now);
   let review: { open: boolean; questions?: { id: string; selectedOptionId: string | null; isCorrect: boolean }[] } = { open: false };
   if (isReviewOpen) {
     const all = await loadExamQuestions(prisma, examId);
