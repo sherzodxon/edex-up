@@ -13,8 +13,8 @@ const t = uz.notify;
 /** Rolga qarab sozlanadigan turlar */
 export const KINDS_BY_ROLE: Record<Role, NotificationKind[]> = {
   ADMIN: ['CHAT', 'ORDER'],
-  TEACHER: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY'],
-  STUDENT: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER'],
+  TEACHER: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'],
+  STUDENT: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'],
 };
 
 export function hrefFor(role: Role, d: NotificationData | null): string {
@@ -33,6 +33,8 @@ export function hrefFor(role: Role, d: NotificationData | null): string {
       return role === 'ADMIN' ? '/admin/shop-orders' : '/student/coins';
     case 'finance':
       return '/student/finance';
+    case 'exam':
+      return role === 'ADMIN' ? '/admin/exams' : d.id ? `/${base}/exams/${d.id}` : `/${base}/exams`;
   }
 }
 

@@ -18,15 +18,16 @@ export default function CoinRulesPage() {
         { name: 'name', label: t.ruleName },
         { name: 'kind', label: t.ruleKind, type: 'select', options: kinds },
         { name: 'amount', label: t.amount, type: 'number', hint: t.amountHint },
+        { name: 'minPercent', label: t.minPercent, type: 'number', hint: t.minPercentHint },
         { name: 'isActive', label: uz.fields.isActive, type: 'checkbox' },
       ]}
       defaults={{ kind: 'MANUAL', isActive: true }}
       createSchema={coinRuleCreateSchema}
       updateSchema={coinRuleUpdateSchema}
-      toForm={(r) => ({ name: r.name, kind: r.kind, amount: String(r.amount), isActive: r.isActive })}
+      toForm={(r) => ({ name: r.name, kind: r.kind, amount: String(r.amount), minPercent: r.minPercent === null ? '' : String(r.minPercent), isActive: r.isActive })}
       columns={[
         { label: t.ruleName, render: (r) => <span className="font-medium">{r.name}</span> },
-        { label: t.ruleKind, render: (r) => uz.coinRuleKind[r.kind] },
+        { label: t.ruleKind, render: (r) => (r.kind === 'EXAM_RESULT' && r.minPercent !== null ? `${uz.coinRuleKind[r.kind]} · ${r.minPercent}%+` : uz.coinRuleKind[r.kind]) },
         {
           label: t.amount,
           render: (r) => (

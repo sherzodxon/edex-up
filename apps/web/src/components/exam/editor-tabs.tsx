@@ -1,0 +1,444 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, Download, FileArchive, Image as ImageIcon, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  EXAM_KINDS,
+  formatBytes,
+  isoToTashkentLocal,
+  tashkentLocalToIso,
+  uz,
+  type ExamDetail,
+  type ExamKind,
+  type ExamQuestionRow,
+  type FileMeta,
+} from '@edex/shared';
+import { api, downloadFile } from '@/lib/api';
+import { FileButton } from '../lms/file-button';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Input, Select, Textarea, Toggle } from '../ui';
+import { BankPicker } from './bank-picker';
+import { ExcelImport } from './excel-import';
+import { QuestionForm } from './question-form';
+import { RichView } from './rich';
+
+const t = uz.exam;
+type Props = { exam: ExamDetail; onChange: (d: ExamDetail) => void };
+
+function useAction(onChange: (d: ExamDetail) => void) {
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  async function run(fn: () => Promise<ExamDetail>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      onChange(await fn());
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { error, busy, run };
+}
+
+export function LockedNote({ exam }: { exam: ExamDetail }) {
+  if (exam.editable) return null;
+  return (
+    <p className="mb-4 flex items-center gap-2 rounded-xl bg-sand-100 p-3 text-sm text-ink-muted">
+      <Lock className="size-4 shrink-0" aria-hidden />
+      {exam.status === 'SCHEDULED' ? t.scheduledHint : t.locked}
+    </p>
+  );
+}
+
+// ---------------------------------------------------------------- Sozlamalar
+export function SettingsTab({ exam, onChange }: Props) {
+  const [f, setF] = useState({
+    kind: exam.kind,
+    title: exam.title ?? '',
+    startsAt: isoToTashkentLocal(exam.startsAt),
+    endsAt: isoToTashkentLocal(exam.endsAt),
+    testWeight: String(exam.testWeight),
+    offlineScale: exam.offlineScale ? String(exam.offlineScale) : '',
+  });
+  const a = useAction(onChange);
+  const ro = !exam.editable;
+  const base = `/teacher/exams/${exam.id}`;
+
+  const save = () =>
+    a.run(() =>
+      api.patch<ExamDetail>(base, {
+        kind: f.kind,
+        title: f.title || null,
+        startsAt: f.startsAt ? tashkentLocalToIso(f.startsAt) : null,
+        endsAt: f.endsAt ? tashkentLocalToIso(f.endsAt) : null,
+        testWeight: Number(f.testWeight) || 50,
+        offlineScale: f.offlineScale ? Number(f.offlineScale) : null,
+      }),
+    );
+
+  return (
+    <Card className="space-y-4">
+      <div className="space-y-1">
+        <span className="text-sm font-medium text-ink-soft">{t.type}</span>
+        <div role="radiogroup" className="grid gap-2 sm:grid-cols-4">
+          {EXAM_KINDS.map((k: ExamKind) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={f.kind === k}
+              disabled={ro}
+              onClick={() => setF({ ...f, kind: k })}
+              className={cx(
+                'rounded-xl px-3 py-3 text-left text-sm font-medium ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                f.kind === k ? 'bg-brand-50 text-brand-700 ring-brand-500' : 'bg-white ring-sand-200 hover:bg-sand-50',
+              )}
+            >
+              {t.kind[k]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Field label={t.nameLabel}>
+        <Input disabled={ro} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={t.title} />
+      </Field>
+      {f.kind !== 'OFFLINE' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t.startsAt}>
+            <Input disabled={ro} type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} />
+          </Field>
+          <Field label={t.endsAt} hint={t.monthOnly}>
+            <Input disabled={ro} type="datetime-local" value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} />
+          </Field>
+        </div>
+      ) : (
+        <Field label={t.offlineScale}>
+          <Input disabled={ro} type="number" min={2} value={f.offlineScale} onChange={(e) => setF({ ...f, offlineScale: e.target.value })} />
+        </Field>
+      )}
+      {f.kind === 'MIXED' && (
+        <Field label={t.testWeight} hint={t.testWeightHint}>
+          <Input disabled={ro} type="number" min={1} max={99} value={f.testWeight} onChange={(e) => setF({ ...f, testWeight: e.target.value })} />
+        </Field>
+      )}
+      <ErrorText>{a.error}</ErrorText>
+      <div className="flex flex-wrap justify-end gap-2">
+        {exam.status === 'SCHEDULED' && (
+          <Button variant="secondary" disabled={a.busy} onClick={() => a.run(() => api.post<ExamDetail>(`${base}/unschedule`))}>
+            {t.unschedule}
+          </Button>
+        )}
+        {exam.editable && (
+          <>
+            <Button variant="secondary" disabled={a.busy} onClick={save}>
+              {uz.common.save}
+            </Button>
+            {exam.status !== 'SCHEDULED' && (
+              <Button disabled={a.busy} onClick={async () => (await save()) && a.run(() => api.post<ExamDetail>(`${base}/schedule`))}>
+                {t.schedule}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- Savollar
+function QuestionCard({ q, i, n, exam, a, onEdit }: { q: ExamQuestionRow; i: number; n: number; exam: ExamDetail; a: ReturnType<typeof useAction>; onEdit: () => void }) {
+  const base = `/teacher/exams/${exam.id}/questions`;
+  const ids = exam.questions.map((x) => x.id);
+  const move = (d: -1 | 1) => {
+    const next = [...ids];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    return a.run(() => api.post<ExamDetail>(`${base}/reorder`, { ids: next }));
+  };
+  return (
+    <Card className="space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-sand-100 text-xs font-semibold">{i + 1}</span>
+        <RichView content={q.content} className="min-w-0 flex-1 text-sm" />
+        {exam.editable && (
+          <div className="flex shrink-0 gap-0.5">
+            <Button size="sm" variant="ghost" className="size-8 px-0" aria-label={t.moveUp} disabled={i === 0 || a.busy} onClick={() => move(-1)}>
+              <ArrowUp className="size-4" aria-hidden />
+            </Button>
+            <Button size="sm" variant="ghost" className="size-8 px-0" aria-label={t.moveDown} disabled={i === n - 1 || a.busy} onClick={() => move(1)}>
+              <ArrowDown className="size-4" aria-hidden />
+            </Button>
+            <Button size="sm" variant="ghost" className="size-8 px-0" aria-label={uz.common.edit} onClick={onEdit}>
+              <Pencil className="size-4" aria-hidden />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="size-8 px-0 text-alert-600"
+              aria-label={uz.common.delete}
+              onClick={() => confirm(uz.common.confirmDelete) && a.run(() => api.delete<ExamDetail>(`${base}/${q.id}`))}
+            >
+              <Trash2 className="size-4" aria-hidden />
+            </Button>
+          </div>
+        )}
+      </div>
+      {q.imagePath && (
+        <img src={`/api${q.imagePath}`} alt="" className="ml-10 max-h-48 rounded-xl ring-1 ring-sand-200" />
+      )}
+      <ul className="ml-10 grid gap-1.5 sm:grid-cols-2">
+        {q.options.map((o, j) => (
+          <li key={o.id} className={cx('flex gap-2 rounded-xl px-3 py-2 text-sm ring-1', o.isCorrect ? 'bg-brand-50 ring-brand-500' : 'ring-sand-200')}>
+            <span className="font-semibold text-sand-500">{'ABCD'[j]}</span>
+            <RichView content={o.content} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export function QuestionsTab({ exam, onChange }: Props) {
+  const [editing, setEditing] = useState<ExamQuestionRow | 'new' | null>(null);
+  const [modal, setModal] = useState<'bank' | 'excel' | null>(null);
+  const a = useAction(onChange);
+  const n = exam.questions.length;
+  const bad = n < exam.limit.min || (exam.limit.max !== null && n > exam.limit.max);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Badge tone={bad ? 'amber' : 'green'}>{t.count(n, exam.limit.min, exam.limit.max)}</Badge>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => downloadFile(`/teacher/exams/${exam.id}/excel/export`, 'savollar.xlsx').catch((e) => alert(e.message))}
+          >
+            <Download className="size-4" aria-hidden />
+            {t.exportExcel}
+          </Button>
+          {exam.editable && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setModal('excel')}>
+                {t.importExcel}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setModal('bank')}>
+                {t.fromBank}
+              </Button>
+              <Button size="sm" onClick={() => setEditing('new')}>
+                <Plus className="size-4" aria-hidden />
+                {t.addQuestion}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      <ErrorText>{a.error}</ErrorText>
+      {n === 0 && <EmptyState text={uz.common.empty} />}
+      {exam.questions.map((q, i) => (
+        <QuestionCard key={q.id} q={q} i={i} n={n} exam={exam} a={a} onEdit={() => setEditing(q)} />
+      ))}
+      {editing && (
+        <QuestionForm
+          examId={exam.id}
+          question={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(d) => {
+            onChange(d);
+            setEditing(null);
+          }}
+        />
+      )}
+      {modal === 'bank' && (
+        <BankPicker
+          examId={exam.id}
+          onClose={() => setModal(null)}
+          onDone={(d) => {
+            onChange(d);
+            setModal(null);
+          }}
+        />
+      )}
+      {modal === 'excel' && (
+        <ExcelImport
+          commitUrl={`/teacher/exams/${exam.id}/excel/commit`}
+          onClose={() => setModal(null)}
+          onDone={(d) => {
+            onChange(d as ExamDetail);
+            setModal(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Loyiha
+type Crit = { name: string; description: string; maxPoints: string };
+type Template = { id: string; name: string; criteria: { name: string; description?: string | null; maxPoints: number }[] };
+
+function FileSlot({ exam, slot, label, file, accept, maxMb, a, onChange }: {
+  exam: ExamDetail;
+  slot: 'mockup' | 'reference' | 'starter';
+  label: string;
+  file: FileMeta | null;
+  accept: string;
+  maxMb: number;
+  a: ReturnType<typeof useAction>;
+  onChange: (d: ExamDetail) => void;
+}) {
+  const Icon = slot === 'mockup' ? ImageIcon : FileArchive;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 ring-1 ring-sand-200">
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon className="size-4 shrink-0 text-ink-muted" aria-hidden />
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{label}</div>
+          {file && <div className="truncate text-xs text-sand-500">{`${file.originalName} · ${formatBytes(file.size)}`}</div>}
+        </div>
+      </div>
+      {exam.editable && (
+        <div className="flex gap-1">
+          <FileButton
+            label={file ? t.reupload : t.upload}
+            accept={accept}
+            maxBytes={maxMb * 1024 * 1024}
+            endpoint={`/teacher/exams/${exam.id}/files/${slot}`}
+            onDone={(d) => onChange(d as ExamDetail)}
+          />
+          {file && (
+            <Button size="sm" variant="ghost" onClick={() => a.run(() => api.delete<ExamDetail>(`/teacher/exams/${exam.id}/files/${slot}`))}>
+              {t.removeFile}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProjectTab({ exam, onChange }: Props) {
+  const ro = !exam.editable;
+  const base = `/teacher/exams/${exam.id}`;
+  const [f, setF] = useState({ projectTask: exam.projectTask ?? '', figmaUrl: exam.figmaUrl ?? '', aiReview: exam.aiReview, maxZipMb: String(exam.maxZipMb) });
+  const [crit, setCrit] = useState<Crit[]>(
+    exam.criteria.length ? exam.criteria.map((c) => ({ name: c.name, description: c.description ?? '', maxPoints: String(c.maxPoints) })) : [{ name: '', description: '', maxPoints: '100' }],
+  );
+  const [tplName, setTplName] = useState('');
+  const a = useAction(onChange);
+  const c = useAction(onChange);
+  const templates = useQuery({ queryKey: ['/teacher/exams/criteria-templates'], queryFn: () => api.get<Template[]>('/teacher/exams/criteria-templates') });
+  const sum = crit.reduce((s, x) => s + (Number(x.maxPoints) || 0), 0);
+
+  const setRow = (i: number, patch: Partial<Crit>) => setCrit((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-4">
+        <Field label={t.task}>
+          <Textarea rows={6} disabled={ro} value={f.projectTask} onChange={(e) => setF({ ...f, projectTask: e.target.value })} />
+        </Field>
+        <Field label={t.figma}>
+          <Input disabled={ro} type="url" value={f.figmaUrl} onChange={(e) => setF({ ...f, figmaUrl: e.target.value })} placeholder="https://www.figma.com/..." />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Toggle disabled={ro} checked={f.aiReview} onChange={(v) => setF({ ...f, aiReview: v })} label={t.aiReview} description={t.aiReviewHint} />
+          <Field label={t.maxZip}>
+            <Input disabled={ro} type="number" min={1} max={100} value={f.maxZipMb} onChange={(e) => setF({ ...f, maxZipMb: e.target.value })} />
+          </Field>
+        </div>
+        <ErrorText>{a.error}</ErrorText>
+        {!ro && (
+          <div className="flex justify-end">
+            <Button
+              disabled={a.busy}
+              onClick={() => a.run(() => api.patch<ExamDetail>(base, { projectTask: f.projectTask || null, figmaUrl: f.figmaUrl, aiReview: f.aiReview, maxZipMb: Number(f.maxZipMb) || 10 }))}
+            >
+              {uz.common.save}
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <Card className="space-y-2">
+        <FileSlot exam={exam} slot="mockup" label={t.mockup} file={exam.mockupFile} accept="image/png,image/jpeg" maxMb={10} a={a} onChange={onChange} />
+        <FileSlot exam={exam} slot="reference" label={t.reference} file={exam.referenceFile} accept=".zip,application/zip" maxMb={50} a={a} onChange={onChange} />
+        <FileSlot exam={exam} slot="starter" label={t.starter} file={exam.starterFile} accept=".zip,application/zip" maxMb={50} a={a} onChange={onChange} />
+      </Card>
+
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">{t.criteria}</h3>
+          {!ro && !!templates.data?.length && (
+            <Select
+              aria-label={t.useTemplate}
+              className="sm:max-w-64"
+              value=""
+              onChange={(e) => {
+                const tpl = templates.data?.find((x) => x.id === e.target.value);
+                if (tpl) setCrit(tpl.criteria.map((x) => ({ name: x.name, description: x.description ?? '', maxPoints: String(x.maxPoints) })));
+              }}
+            >
+              <option value="">{t.useTemplate}</option>
+              {templates.data.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+        {crit.map((x, i) => (
+          <div key={i} className="grid gap-2 rounded-xl p-3 ring-1 ring-sand-200 sm:grid-cols-[1fr_1.5fr_7rem_auto]">
+            <Input disabled={ro} aria-label={t.criterion} placeholder={t.criterion} value={x.name} onChange={(e) => setRow(i, { name: e.target.value })} />
+            <Input disabled={ro} aria-label={uz.lms.description} placeholder={uz.lms.description} value={x.description} onChange={(e) => setRow(i, { description: e.target.value })} />
+            <Input disabled={ro} aria-label={t.maxPoints} type="number" min={1} max={100} value={x.maxPoints} onChange={(e) => setRow(i, { maxPoints: e.target.value })} />
+            {!ro && (
+              <Button variant="ghost" className="px-3 text-alert-600" aria-label={uz.common.delete} disabled={crit.length === 1} onClick={() => setCrit((r) => r.filter((_, j) => j !== i))}>
+                <Trash2 className="size-4" aria-hidden />
+              </Button>
+            )}
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge tone={sum === 100 ? 'green' : 'red'}>{t.sum(sum)}</Badge>
+          {!ro && (
+            <Button size="sm" variant="secondary" onClick={() => setCrit((r) => [...r, { name: '', description: '', maxPoints: '10' }])}>
+              <Plus className="size-4" aria-hidden />
+              {t.addCriterion}
+            </Button>
+          )}
+        </div>
+        {!ro && (
+          <div className="flex flex-wrap items-end gap-2 border-t border-sand-100 pt-3">
+            <Field label={t.templateName}>
+              <Input value={tplName} onChange={(e) => setTplName(e.target.value)} />
+            </Field>
+            <Button
+              disabled={c.busy}
+              onClick={async () => {
+                const ok = await c.run(() =>
+                  api.put<ExamDetail>(`${base}/criteria`, {
+                    criteria: crit.map((x) => ({ name: x.name, description: x.description || null, maxPoints: Number(x.maxPoints) || 0 })),
+                    saveAsTemplate: tplName.trim() || null,
+                  }),
+                );
+                if (ok && tplName.trim()) {
+                  setTplName('');
+                  templates.refetch();
+                }
+              }}
+            >
+              {t.saveCriteria}
+            </Button>
+          </div>
+        )}
+        <ErrorText>{c.error}</ErrorText>
+      </Card>
+    </div>
+  );
+}

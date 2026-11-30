@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronLeft, Inbox, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { uz } from '@edex/shared';
 import { LogoMark } from './brand/LogoMark';
 
@@ -186,9 +186,14 @@ export function Field({
   );
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // ichma-ich oynalarda faqat eng ustidagisi yopiladi
+    const onKey = (e: KeyboardEvent) => {
+      const all = document.querySelectorAll('[role=dialog]');
+      if (e.key === 'Escape' && all[all.length - 1] === ref.current) onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -196,10 +201,14 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
       <div
+        ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:max-w-lg sm:rounded-[2rem] sm:p-8"
+        className={cx(
+          'max-h-[92dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:rounded-[2rem] sm:p-8',
+          wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

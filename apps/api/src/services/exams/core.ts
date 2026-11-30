@@ -91,7 +91,7 @@ export async function examDetail(id: string, uid: string) {
     ...rest,
     group: g,
     teacherId,
-    questions: questions.map(({ imageFileId, ...q }) => ({ ...q, imagePath: imagePath(imageFileId, uid) })),
+    questions: questions.map((q) => ({ ...q, imagePath: imagePath(q.imageFileId, uid) })),
     limit: await questionLimit(teacherId, courseId),
     editable: isEditable(e),
   };

@@ -18,7 +18,7 @@ export function FileButton({
   accept: string;
   endpoint: string;
   maxBytes?: number;
-  onDone: () => void;
+  onDone: (res: unknown) => void;
   variant?: 'primary' | 'secondary';
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -33,8 +33,7 @@ export function FileButton({
     if (maxBytes && file.size > maxBytes) return setError(uz.errors.fileTooLarge(Math.round(maxBytes / 1024 / 1024)));
     setPct(0);
     try {
-      await uploadFile(endpoint, file, setPct);
-      onDone();
+      onDone(await uploadFile(endpoint, file, setPct));
     } catch (err) {
       setError((err as Error).message);
     } finally {

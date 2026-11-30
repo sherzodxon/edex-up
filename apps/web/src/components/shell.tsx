@@ -13,6 +13,7 @@ import {
   BookOpen,
   CalendarDays,
   ChartColumn,
+  ClipboardCheck,
   Circle,
   CircleAlert,
   DoorOpen,
@@ -21,6 +22,7 @@ import {
   HandCoins,
   History,
   LayoutDashboard,
+  Library,
   ListChecks,
   LogOut,
   Menu,
@@ -28,6 +30,7 @@ import {
   ReceiptText,
   ScanFace,
   ShoppingBag,
+  Sparkles,
   Store,
   UserRound,
   Users,
@@ -67,6 +70,9 @@ const ICONS: Record<string, LucideIcon> = {
   profile: UserRound,
   coins: Gem,
   notifications: Bell,
+  exams: ClipboardCheck,
+  bank: Library,
+  'ai-costs': Sparkles,
 };
 const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
 

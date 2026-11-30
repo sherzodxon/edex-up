@@ -443,6 +443,7 @@ export type ExamQuestionRow = {
   position: number;
   content: unknown;
   text: string;
+  imageFileId: string | null;
   imagePath: string | null;
   options: { id: string; content: unknown; text: string; isCorrect?: boolean }[];
 };

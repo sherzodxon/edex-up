@@ -71,3 +71,23 @@ export async function openDownload(urlEndpoint: string) {
   const { path } = await api.get<{ path: string }>(urlEndpoint);
   window.location.href = `/api${path}`;
 }
+
+/** Avtorizatsiyali fayl (Excel) yuklab olish: token sarlavhada, shuning uchun oddiy havola emas. */
+export async function downloadFile(path: string, filename: string) {
+  const get = (token: string | null) => fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: 'include' });
+  let r = await get(accessToken);
+  if (r.status === 401) {
+    const fresh = await refreshSession();
+    if (fresh) r = await get(fresh.accessToken);
+  }
+  if (!r.ok) {
+    const body = (await r.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(r.status, body?.error ?? uz.errors.unknown);
+  }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
