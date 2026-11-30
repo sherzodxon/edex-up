@@ -2,6 +2,9 @@ import type {
   AttendanceStatus,
   CoinRuleKind,
   NotificationKind,
+  ExamKind,
+  ExamStatus,
+  FinishReason,
   CourseType,
   ExamType,
   ExpenseCategory,
@@ -138,6 +141,8 @@ export type Lesson = {
 export type MySubmission = {
   id: string;
   submittedAt: string;
+  aiStatus?: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+  aiResult?: { summary: string; strengths: string[]; weaknesses: string[]; suggestions: string[] } | null;
   grade: number | null;
   feedback: string | null;
   file: FileMeta;
@@ -149,6 +154,7 @@ export type Assignment = {
   description: string | null;
   dueAt: string | null;
   maxSizeMb: number;
+  aiHelp: boolean;
   _count: { submissions: number };
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];
@@ -303,7 +309,7 @@ export type AttendanceMonth = {
   students: { student: Person; marks: Record<string, AttendanceStatus> }[];
 };
 
-export type CoinRule = { id: string; name: string; kind: CoinRuleKind; amount: number; isActive: boolean };
+export type CoinRule = { id: string; name: string; kind: CoinRuleKind; amount: number; minPercent: number | null; isActive: boolean };
 
 export type CoinTx = {
   id: string;
@@ -419,7 +425,7 @@ export type MyProfile = {
 };
 
 // ---------- Bildirishnomalar ----------
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance'; id?: string };
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam'; id?: string };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;
@@ -430,3 +436,110 @@ export type NotificationRow = {
   createdAt: string;
 };
 export type NotificationList = { items: NotificationRow[]; unread: number };
+
+// ---------- Oylik imtihon ----------
+export type ExamQuestionRow = {
+  id: string;
+  position: number;
+  content: unknown;
+  text: string;
+  imageFileId: string | null;
+  imagePath: string | null;
+  options: { id: string; content: unknown; text: string; isCorrect?: boolean }[];
+};
+
+export type ExamCriterionRow = { id: string; name: string; description: string | null; maxPoints: number };
+
+export type ExamSummary = {
+  id: string;
+  month: string;
+  kind: ExamKind;
+  status: ExamStatus;
+  title: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  group: { id: string; name: string; course: { name: string } | null; teacher: Person | null };
+};
+
+export type ExamDetail = ExamSummary & {
+  testWeight: number;
+  projectTask: string | null;
+  figmaUrl: string | null;
+  aiReview: boolean;
+  maxZipMb: number;
+  offlineScale: number | null;
+  mockupFile: FileMeta | null;
+  referenceFile: FileMeta | null;
+  starterFile: FileMeta | null;
+  questions: ExamQuestionRow[];
+  criteria: ExamCriterionRow[];
+  limit: { min: number; max: number | null };
+  editable: boolean;
+};
+
+export type AiReview = {
+  criteria: { criterionId: string; score: number; comment: string }[];
+  mockupMatch: string;
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+};
+
+export type ExamStudentRow = {
+  student: Person;
+  attempt: { finished: boolean; finishReason: FinishReason | null; score: number | null; leaves: number; points: number | null } | null;
+  submission: {
+    id: string;
+    submittedAt: string;
+    aiStatus: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+    aiResult: AiReview | null;
+    aiTruncated: boolean;
+    teacherScores: Record<string, number> | null;
+    teacherComment: string | null;
+    approvedAt: string | null;
+    score: number | null;
+  } | null;
+  result: { testPercent: number | null; projectPercent: number | null; finalPercent: number | null; absent: boolean } | null;
+  retake: { eligible: boolean; reason?: string; basis?: 'VIOLATION' | 'ABSENT'; openRetakeId: string | null };
+};
+
+export type ExamResults = { exam: ExamDetail; students: ExamStudentRow[] };
+
+export type MonthControlRow = ExamSummary & {
+  participants: number;
+  rosterSize: number;
+  average: number | null;
+  unapproved: number;
+  overdue: boolean;
+};
+
+/** O'quvchi yechish ekrani: to'g'ri javoblar yo'q */
+export type StudentExamView = {
+  id: string;
+  title: string | null;
+  kind: ExamKind;
+  status: ExamStatus;
+  group: { name: string };
+  startsAt: string | null;
+  endsAt: string | null;
+  /** shu o'quvchi uchun amaldagi tugash vaqti (qayta topshirishda — o'sha oyna) */
+  deadline: string | null;
+  serverNow: string;
+  canAnswer: boolean;
+  attempt: { finished: boolean; finishReason: FinishReason | null; score: number | null; leaves: number } | null;
+  questions: { id: string; content: unknown; text: string; imagePath: string | null; options: { id: string; content: unknown; text: string }[] }[];
+  answers: Record<string, string>;
+  project: {
+    task: string | null;
+    figmaUrl: string | null;
+    mockupPath: string | null;
+    starterPath: string | null;
+    maxZipMb: number;
+    submission: { submittedAt: string; fileName: string } | null;
+    canUpload: boolean;
+  } | null;
+  result: { testPercent: number | null; projectPercent: number | null; finalPercent: number | null; criteria: { name: string; maxPoints: number; score: number | null; comment: string | null }[]; teacherComment: string | null } | null;
+  review: { open: boolean; questions?: { id: string; selectedOptionId: string | null; isCorrect: boolean }[] };
+};
+
+export type AiCostRow = { month: string; kind: 'EXAM_PROJECT' | 'HOMEWORK'; calls: number; inputTokens: number; outputTokens: number; costUsd: number };

@@ -12,7 +12,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT'] as const;
-export const COIN_RULE_KINDS = ['MANUAL', 'ATTENDANCE_PRESENT', 'ATTENDANCE_LATE', 'ATTENDANCE_ABSENT'] as const;
+export const COIN_RULE_KINDS = ['MANUAL', 'ATTENDANCE_PRESENT', 'ATTENDANCE_LATE', 'ATTENDANCE_ABSENT', 'EXAM_RESULT'] as const;
 export const SHOP_ORDER_STATUSES = ['PENDING', 'DELIVERED', 'CANCELLED'] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 export type CoinRuleKind = (typeof COIN_RULE_KINDS)[number];
@@ -28,8 +28,16 @@ export const NOTIFICATION_KINDS = [
   'SALARY',
   'SCHEDULE',
   'LESSON_REMINDER',
+  'EXAM',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export const EXAM_KINDS = ['TEST', 'PROJECT', 'MIXED', 'OFFLINE'] as const;
+export const EXAM_STATUSES = ['NOT_CREATED', 'DRAFT', 'SCHEDULED', 'ACTIVE', 'GRADING', 'FINISHED'] as const;
+export const FINISH_REASONS = ['SUBMITTED', 'TIME_UP', 'VIOLATION', 'AUTO'] as const;
+export type ExamKind = (typeof EXAM_KINDS)[number];
+export type ExamStatus = (typeof EXAM_STATUSES)[number];
+export type FinishReason = (typeof FINISH_REASONS)[number];
 
 export type Role = (typeof ROLES)[number];
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];

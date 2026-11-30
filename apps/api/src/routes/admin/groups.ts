@@ -5,6 +5,7 @@ import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { groupInclude, personSelect, slotsInclude } from '../../lib/selects';
+import { ensureGroupSlot } from '../../services/exams/core';
 import { assertGroupSlotsFree } from '../../services/schedule';
 import { assertUserRole } from '../../services/users';
 
@@ -65,6 +66,7 @@ groupsRouter.post('/', async (req, res) => {
     await audit(tx, req.auth!.userId, 'group.create', 'Group', g.id, d);
     return g;
   });
+  await ensureGroupSlot(group.id);
   res.status(201).json(group);
 });
 

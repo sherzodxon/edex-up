@@ -141,3 +141,14 @@ packages/
 - Orqaga — `BackLink`, bo'sh holat — `EmptyState`, select — chevronli `Select`.
 - Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
 - Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).
+
+## Texnik eslatmalar (6-bosqich — oylik imtihonlar)
+- Slot: `MonthlyExam` @@unique(groupId, month), `ensureMonthSlots` (soatlik) va guruh yaratilganda `ensureGroupSlot`. Oy — Tashkent "YYYY-MM".
+- Sof qoidalar `services/exams/rules.ts` (grace 2 daqiqa, 3 chiqish → VIOLATION, qayta topshirish huquqi, natija oynasi, MIXED vazni, coin bir marta). Testlar shu faylda.
+- Yechish: `POST /student/exams/:id/start` urinish va shaxsiy tartibni yaratadi; savollar faqat shundan keyin. Yozuvlar `FOR UPDATE` bilan. To'g'ri javob klientga hech qachon ketmaydi.
+- Fon ishlari `services/exams/jobs.ts` (holatlar, sweeper, eslatmalar, AI navbati); `EXAM_JOBS_DISABLED=1` bilan o'chadi.
+- AI: `services/exams/ai*.ts`. Model nomlari `ai-config.ts` da (imtihon — `claude-sonnet-5-5`, uyga vazifa — `claude-haiku-5-5`). Natija tool use + Zod; noto'g'ri bo'lsa bir marta qayta so'raladi.
+  `ANTHROPIC_API_KEY` bo'lmasa ishlar FAILED bo'ladi va ustoz qo'lda baholaydi. AI bahosi faqat ustoz tasdiqlagach hisoblanadi.
+- Zip: `services/exams/zip.ts` — diskka ochilmaydi, zip-slip/absolyut yo'l rad, ≤50 MB / ≤500 fayl, ~60K token.
+- Formula: `@edex/shared/exam` (KaTeX, Tiptap formati). Mobil bundle'ga tushmasligi uchun asosiy index'dan alohida.
+- Admin imtihonni tahrirlay olmaydi: faqat ko'radi, qayta topshirish ochadi, chegaralarni sozlaydi.

@@ -3,17 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./exam": "./src/exam/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "vitest run"
   },
   "dependencies": {
+    "katex": "0.16.25",
     "zod": "^3.25.0"
   },
   "devDependencies": {
     "@edex/config": "workspace:*",
+    "@types/katex": "^0.16.8",
     "eslint": "^9.30.0",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0"

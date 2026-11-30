@@ -17,15 +17,15 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | Ustoz ilovasi (Mentor) — to'liq versiya | ✅ Tugadi |
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
-| 6. Imtihonlar va AI tekshiruv | ⬜ Boshlanmagan |
+| 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (`feat/stage-6-exams` branch'ida; AI uchun `ANTHROPIC_API_KEY` kerak) |
 | 7. EdEx Up o'quvchi ilovasi (Play Market) | ⬜ Boshlanmagan |
 
 Tekshiruv natijalari (oxirgi):
 - `pnpm typecheck`, `pnpm lint`: xatosiz.
-- `pnpm test`: 96 ta test o'tadi.
-- Bazada 10 ta migratsiya bor.
+- `pnpm test`: 128 ta test o'tadi (api 106, shared 22).
+- Bazada 11 ta migratsiya bor.
 
-> ⚠️ Muhim: loyiha hali **git'ga saqlanmagan** (git repo yo'q, birorta commit yo'q).
+Kod GitHub'da: `main` (1–5-bosqichlar). 6-bosqich lokal `feat/stage-6-exams` branch'ida — hali push va merge qilinmagan.
 
 ---
 
@@ -140,6 +140,42 @@ Web panelga ham qo'shildi:
 - profil (ustoz va o'quvchi uchun);
 - admin uchun bonus/jarima yozish.
 
+## 6-bosqich — Oylik imtihonlar va AI ✅
+
+- **Imtihon slotlari:** har bir faol guruhga oyiga bitta imtihon avtomatik yaratiladi. Oy o'rtasida ochilgan guruhga ham darhol yaratiladi.
+- **Turlari:** Test, Loyiha, Aralash (standart 50/50) va Oflayn (qog'ozda, ustoz ball kiritadi). Standart tur kursdan olinadi.
+- **Holatlar:** Tuzilmagan → Qoralama → Rejalashtirilgan → O'tmoqda → Baholanmoqda → Yakunlangan. Imtihon boshlangach savol va topshiriq o'zgarmaydi.
+- **Test (EdexTest'dan ko'chirildi):**
+  - formula (LaTeX + jonli KaTeX + belgilar paneli), qalin/qiya/tagiga chizilgan, rasm;
+  - 4 variant, bittasi to'g'ri;
+  - savollar banki;
+  - Excel: shablon, qator xatolari bilan ko'rib chiqish, keyin qo'shish; eksport;
+  - savol soni chegarasi admin sozlaydi (standart va ustoz/kurs bo'yicha qoidalar).
+- **Yechish:**
+  - har o'quvchiga o'z tartibi (bazada saqlanadi);
+  - avtosaqlash va qurilmada zaxira;
+  - server soati bo'yicha taymer, 2 daqiqa qo'shimcha muhlat;
+  - sahifadan 3 marta chiqsa — avtomatik "Qoidabuzarlik";
+  - tashlab ketilgan urinishlarni server o'zi yakunlaydi.
+- **Qayta topshirish (admin):** qoidabuzarlikda qolgan vaqt, qatnashmaganga to'liq vaqt; bekor qilish mumkin; hammasi audit jurnalida.
+- **Loyiha:**
+  - topshiriq, mezonlar (jami 100) va mezon shablonlari;
+  - maket rasmi, namuna yechim (o'quvchiga ko'rinmaydi), boshlang'ich shablon, Figma havolasi;
+  - zip xavfsiz o'qiladi va kod hech qachon ishga tushirilmaydi.
+- **AI tekshiruv (Claude):**
+  - oylik imtihon — Sonnet 5.5, uyga vazifa "AI yordam" — Haiku 5.5 (standart o'chiq);
+  - AI bahosi yakuniy emas: ustoz har mezonni o'zgartirib tasdiqlaydi, faqat tasdiqlangani hisoblanadi;
+  - xato bo'lsa 3 marta qayta urinadi, keyin ustoz o'zi baholaydi;
+  - imtihon tugagach Batch API (50% arzon);
+  - admin "AI xarajatlari" sahifasi.
+- **Natija va coin:** aralash imtihonda vaznli o'rtacha. "Oylik imtihon natijasi" coin qoidasi foiz chegarasi bilan beriladi: faqat yakunlanganda, bir marta, ledger orqali.
+- **Push:** o'quvchiga — rejalashtirildi, ertaga, natija chiqdi; ustozga — AI tayyor, oy tugashiga 3 kun qoldi va imtihon tuzilmagan.
+- **Interfeys:**
+  - admin: "Oylik nazorat" (3 kun qolganda qizil qatorlar), natijalar, qayta topshirish, Excel;
+  - ustoz (web): imtihon muharriri, bank, natijalar va AI tasdiqlash ekrani;
+  - Mentor: imtihonlar va natijalar (faqat ko'rish);
+  - o'quvchi (web): yechish ekrani, zip yuklash, natija.
+
 ## Push bildirishnomalar ✅ (sozlash kerak)
 
 - 9 ta tur: chat, coin, baho, uy vazifasi, to'lov, buyurtma, oylik/bonus/jarima, jadval o'zgarishi, dars eslatmasi (30 daqiqa oldin).
@@ -163,15 +199,12 @@ Web panelga ham qo'shildi:
 
 ## Qolgan ishlar
 
-1. **6-bosqich — imtihonlar va AI:**
-   - oylik imtihon vaqtlari;
-   - test, loyiha yoki aralash imtihon;
-   - loyihani Claude API tekshiradi;
-   - admin uchun nazorat jadvali.
+1. **6-bosqichni yakunlash:**
+   - `feat/stage-6-exams` branch'ini ko'rib chiqib, `main`ga merge qilish;
+   - `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
 2. **7-bosqich — EdEx Up o'quvchi ilovasi** (Expo) va Play Market'ga chiqarish.
 3. **Hikvision ulanishi** — terminal modeli aytilgach.
 4. **Ishga chiqarishdan oldin:**
-   - git repo va birinchi commit;
    - Cloudflare R2 va Bunny Stream'ga o'tish;
    - Render (API) va Vercel (web) ga deploy;
    - baza backup'i.
@@ -193,6 +226,8 @@ Web panelga ham qo'shildi:
 - **Mentor telefonda sinalmagan.** U faqat brauzer rejimida tekshirildi; iOS simulyatori ishlashi uchun Xcode'ni bir marta ochib, sozlashni tugatish kerak.
 - **Chat real vaqtda emas:** yangi xabarlar har 4–10 soniyada tekshiriladi.
 - **Dars eslatmasi** API serverining ichida ishlaydi. Render'ning bepul tarifida server uxlab qolsa, eslatma ketmaydi.
+- **Imtihonda sahifadan chiqish** brauzer hodisalari bilan aniqlanadi. Ikkinchi qurilma yoki telefon kamerasidan foydalanishni to'xtatib bo'lmaydi.
+- **Aralash imtihonda** loyiha zip'i test yakunlangach yuklanadi: fayl tanlash oynasi "sahifadan chiqish" deb sanalmasligi uchun.
 - **Video** yuklab olish tugmasisiz ko'rsatiladi, lekin ekranni yozib olishni to'xtatib bo'lmaydi. Kuchli himoya Bunny DRM bilan bo'ladi.
 
 ---

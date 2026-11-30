@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prisma } from '@edex/db';
@@ -19,6 +19,15 @@ export const storage = {
     await rename(tmpPath, full(key));
   },
 
+  /** multer'ning vaqtinchalik fayli (to'liq yo'l) */
+  readTmp(fullPath: string) {
+    return readFile(fullPath);
+  },
+
+  readBuffer(key: string) {
+    return readFile(full(key));
+  },
+
   read(key: string, range?: { start: number; end: number }) {
     return createReadStream(full(key), range);
   },
@@ -31,7 +40,20 @@ export const storage = {
 /** Hech qaysi dars/topshiriq/yuz rasmi ishlatmayotgan fayllarni (bazadan va diskdan) o'chiradi. */
 export async function sweepOrphanFiles() {
   const orphans = await prisma.storedFile.findMany({
-    where: { lessonVideo: { is: null }, submission: { is: null }, facePhotoOf: { is: null }, avatarOf: { is: null } },
+    where: {
+      lessonVideo: { is: null },
+      submission: { is: null },
+      facePhotoOf: { is: null },
+      avatarOf: { is: null },
+      projectSubmission: { is: null },
+      examQuestionImage: { none: {} },
+      bankQuestionImage: { none: {} },
+      examMockup: { none: {} },
+      examReference: { none: {} },
+      examStarter: { none: {} },
+      // yangi yuklangan, hali savolga/imtihonga biriktirilmagan fayllar o'chmasin
+      createdAt: { lt: new Date(Date.now() - 60 * 60 * 1000) },
+    },
     select: { id: true, key: true },
   });
   if (!orphans.length) return;

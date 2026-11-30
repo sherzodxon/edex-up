@@ -78,6 +78,13 @@ model User {
   chatMessages   ChatMessage[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices    PushDevice[]
+  examAttempts   ExamAttempt[]
+  examRetakes    ExamRetake[]   @relation("RetakeStudent")
+  projectSubmissions ProjectSubmission[]
+  examResults    ExamResult[]
+  bankQuestions  BankQuestion[]
+  criteriaTemplates CriteriaTemplate[]
+  questionLimitRules QuestionLimitRule[]
   notifications  Notification[]
   /// O'chirilgan bildirishnoma turlari (NotificationKind)
   mutedNotifications String[]    @default([])
@@ -140,6 +147,8 @@ model Course {
   updatedAt    DateTime   @updatedAt
 
   groups Group[]
+  bankQuestions BankQuestion[]
+  questionLimitRules QuestionLimitRule[]
 }
 
 model Room {
@@ -179,6 +188,7 @@ model Group {
   excusedAbsences ExcusedAbsence[]
   attendance  Attendance[]
   coinTxs     CoinTransaction[]
+  monthlyExams MonthlyExam[]
   lessonGrades LessonGrade[]
   homeworks   Homework[]
   chat        Chat?
@@ -249,6 +259,12 @@ model StoredFile {
   submission  Submission?
   facePhotoOf StudentProfile?
   avatarOf    User?           @relation("UserAvatar")
+  examQuestionImage ExamQuestion[]
+  bankQuestionImage BankQuestion[]
+  examMockup    MonthlyExam[] @relation("ExamMockup")
+  examReference MonthlyExam[] @relation("ExamReference")
+  examStarter   MonthlyExam[] @relation("ExamStarter")
+  projectSubmission ProjectSubmission?
 }
 
 /// Video dars (asosan kompyuter kurslari)
@@ -277,6 +293,8 @@ model Assignment {
   dueAt       DateTime?
   /// ustoz sozlaydi, standart 10 MB
   maxSizeMb   Int          @default(10)
+  /// Uyga vazifa uchun ixtiyoriy "AI yordam" (claude-haiku); standart o'chiq
+  aiHelp      Boolean      @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
@@ -297,6 +315,9 @@ model Submission {
   grade        Int?
   feedback     String?
   gradedAt     DateTime?
+  /// AI yordam natijasi (ustoz uchun maslahat; baho emas)
+  aiStatus     AiStatus   @default(NONE)
+  aiResult     Json?
 
   @@unique([assignmentId, studentId])
 }
@@ -540,6 +561,8 @@ enum CoinRuleKind {
   ATTENDANCE_PRESENT
   ATTENDANCE_LATE
   ATTENDANCE_ABSENT
+  /// Oylik imtihon natijasi: minPercent va undan yuqori bo'lsa
+  EXAM_RESULT
 }
 
 /// Coin qoidasi: admin belgilaydi. amount manfiy bo'lsa — jarima.
@@ -548,6 +571,8 @@ model CoinRule {
   name      String
   kind      CoinRuleKind    @default(MANUAL)
   amount    Int
+  /// EXAM_RESULT uchun: foiz chegarasi (eng yuqori mos keluvchi qoida beriladi)
+  minPercent Int?
   isActive  Boolean         @default(true)
   createdAt DateTime        @default(now())
   txs       CoinTransaction[]
@@ -556,6 +581,7 @@ model CoinRule {
 enum CoinTxKind {
   RULE
   ATTENDANCE
+  EXAM
   ADJUST
   PURCHASE
 }
@@ -830,4 +856,304 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+// ---------- 6-bosqich: oylik imtihonlar va AI tekshiruv ----------
+
+enum ExamKind {
+  TEST
+  PROJECT
+  MIXED
+  OFFLINE
+}
+
+enum ExamStatus {
+  NOT_CREATED
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  GRADING
+  FINISHED
+}
+
+/// Har bir faol guruh uchun oyiga bitta imtihon sloti (month — "YYYY-MM", Tashkent). Ustozi tuzadi.
+model MonthlyExam {
+  id             String      @id @default(cuid())
+  groupId        String
+  group          Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  month          String
+  kind           ExamKind
+  status         ExamStatus  @default(NOT_CREATED)
+  title          String?
+  startsAt       DateTime?
+  endsAt         DateTime?
+  /// MIXED: test og'irligi (%), loyiha = 100 − bu
+  testWeight     Int         @default(50)
+  // Loyiha
+  projectTask    String?
+  figmaUrl       String?
+  aiReview       Boolean     @default(true)
+  maxZipMb       Int         @default(20)
+  mockupFileId    String?
+  mockupFile      StoredFile? @relation("ExamMockup", fields: [mockupFileId], references: [id], onDelete: SetNull)
+  referenceFileId String?
+  referenceFile   StoredFile? @relation("ExamReference", fields: [referenceFileId], references: [id], onDelete: SetNull)
+  starterFileId   String?
+  starterFile     StoredFile? @relation("ExamStarter", fields: [starterFileId], references: [id], onDelete: SetNull)
+  // Oflayn
+  offlineScale   Int?
+  createdById    String?
+  finishedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  questions   ExamQuestion[]
+  criteria    ExamCriterion[]
+  attempts    ExamAttempt[]
+  retakes     ExamRetake[]
+  submissions ProjectSubmission[]
+  results     ExamResult[]
+
+  @@unique([groupId, month])
+  @@index([month, status])
+}
+
+/// Savol: content — haqiqiy manba (RichContent), text — qidiruv/eksport uchun
+model ExamQuestion {
+  id          String       @id @default(cuid())
+  examId      String
+  exam        MonthlyExam  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  position    Int
+  content     Json
+  text        String
+  imageFileId String?
+  imageFile   StoredFile?  @relation(fields: [imageFileId], references: [id], onDelete: SetNull)
+  options     ExamOption[]
+
+  @@index([examId, position])
+}
+
+model ExamOption {
+  id         String       @id @default(cuid())
+  questionId String
+  question   ExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int
+  content    Json
+  text       String
+  /// klientga hech qachon yuborilmaydi
+  isCorrect  Boolean      @default(false)
+}
+
+/// Ustozning savollar banki
+model BankQuestion {
+  id          String      @id @default(cuid())
+  teacherId   String
+  teacher     User        @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course      Course?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  content     Json
+  text        String
+  imageFileId String?
+  imageFile   StoredFile? @relation(fields: [imageFileId], references: [id], onDelete: SetNull)
+  /// [{ content, text, isCorrect }]
+  options     Json
+  createdAt   DateTime    @default(now())
+
+  @@index([teacherId])
+}
+
+/// Savol soni chegarasi: umumiy standart (ExamSettings) + ustoz/kurs qoidasi (eng aniq qoida yutadi)
+model ExamSettings {
+  id                  Int      @id @default(1)
+  defaultMinQuestions Int      @default(10)
+  defaultMaxQuestions Int?
+  updatedAt           DateTime @updatedAt
+}
+
+model QuestionLimitRule {
+  id           String   @id @default(cuid())
+  teacherId    String?
+  teacher      User?    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  courseId     String?
+  course       Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  minQuestions Int
+  maxQuestions Int?
+  createdAt    DateTime @default(now())
+
+  @@unique([teacherId, courseId])
+}
+
+enum ExamFinishReason {
+  SUBMITTED
+  TIME_UP
+  VIOLATION
+  AUTO
+}
+
+/// O'quvchining test urinishi. Har yozuvda qator FOR UPDATE bilan bloklanadi.
+model ExamAttempt {
+  id                  String            @id @default(cuid())
+  examId              String
+  exam                MonthlyExam       @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId           String
+  student             User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// { questions: [id...], options: { [questionId]: [optionId...] } } — har o'quvchiga xos, saqlangan
+  order               Json
+  /// { [questionId]: optionId }
+  answers             Json              @default("{}")
+  leaves              Int               @default(0)
+  startedAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  finished            Boolean           @default(false)
+  finishedAt          DateTime?
+  finishReason        ExamFinishReason?
+  remainingMsAtFinish Int?
+  /// foiz
+  score               Int?
+  /// OFFLINE: ustoz kiritgan ball (shkala bo'yicha)
+  points              Float?
+
+  @@unique([examId, studentId])
+}
+
+enum RetakeBasis {
+  VIOLATION
+  ABSENT
+}
+
+enum RetakeStatus {
+  SCHEDULED
+  USED
+  CANCELLED
+}
+
+/// Admin bitta o'quvchiga qayta ochadi: VIOLATION — qolgan vaqt, ABSENT — to'liq vaqt
+model ExamRetake {
+  id            String        @id @default(cuid())
+  examId        String
+  exam          MonthlyExam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User          @relation("RetakeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  basis         RetakeBasis
+  startsAt      DateTime
+  endsAt        DateTime
+  durationMs    Int
+  status        RetakeStatus  @default(SCHEDULED)
+  previousScore Int?
+  grantedById   String?
+  usedAt        DateTime?
+  cancelledAt   DateTime?
+  cancelledById String?
+  createdAt     DateTime      @default(now())
+
+  @@index([examId, status])
+}
+
+model ExamCriterion {
+  id          String      @id @default(cuid())
+  examId      String
+  exam        MonthlyExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  position    Int
+  name        String
+  description String?
+  maxPoints   Int
+}
+
+/// Mezonlar shabloni (keyingi oylarda qayta ishlatish)
+model CriteriaTemplate {
+  id        String   @id @default(cuid())
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  name      String
+  /// [{ name, description, maxPoints }]
+  criteria  Json
+  createdAt DateTime @default(now())
+}
+
+enum AiStatus {
+  NONE
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Loyiha ishi. AI bahosi yakuniy emas — ustoz tasdiqlagandan keyin `score` qo'yiladi.
+model ProjectSubmission {
+  id             String      @id @default(cuid())
+  examId         String
+  exam           MonthlyExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileId         String      @unique
+  file           StoredFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  submittedAt    DateTime    @default(now())
+  aiStatus       AiStatus    @default(NONE)
+  /// Zod bilan tekshirilgan AI javobi
+  aiResult       Json?
+  /// fayllar ko'p bo'lib, bir qismi yuborilgan bo'lsa
+  aiTruncated    Boolean     @default(false)
+  /// { [criterionId]: ball }
+  teacherScores  Json?
+  teacherComment String?
+  approvedAt     DateTime?
+  approvedById   String?
+  /// tasdiqlangan foiz
+  score          Int?
+
+  @@unique([examId, studentId])
+}
+
+enum AiJobKind {
+  EXAM_PROJECT
+  HOMEWORK
+}
+
+enum AiJobStatus {
+  PENDING
+  BATCHED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// AI tekshiruv navbati va xarajati
+model AiReviewJob {
+  id            String      @id @default(cuid())
+  kind          AiJobKind
+  /// ProjectSubmission.id yoki Submission.id
+  targetId      String
+  status        AiJobStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextRunAt     DateTime    @default(now())
+  batchId       String?
+  model         String
+  inputTokens   Int         @default(0)
+  outputTokens  Int         @default(0)
+  /// taxminiy narx, mikrodollar (1 $ = 1 000 000)
+  costMicroUsd  Int         @default(0)
+  error         String?
+  examId        String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([createdAt])
+}
+
+/// Yakuniy natija (FINISHED bo'lganda yoziladi). Coin faqat bir marta (coinTxId).
+model ExamResult {
+  examId         String
+  exam           MonthlyExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  testPercent    Int?
+  projectPercent Int?
+  finalPercent   Int?
+  /// qatnashmagan
+  absent         Boolean     @default(false)
+  coinTxId       String?     @unique
+  updatedAt      DateTime    @updatedAt
+
+  @@id([examId, studentId])
 }
