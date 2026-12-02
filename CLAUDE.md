@@ -111,7 +111,16 @@ packages/
   (kalit admin terminal qo'shganda bir marta ko'rsatiladi). personId = o'quvchi id (terminalda employeeNo).
 - Qayd dars vaqtiga moslanadi: boshlanishdan 60 daqiqa oldindan tugashigacha → "Keldi" (source FACE, coin qoidasi bilan).
   Mavjud belgi (ustozniki) o'zgartirilmaydi. Barcha qaydlar `FaceEvent` jurnalida.
-- Terminal bilan aloqa: `services/face/adapter.ts` (hozir `mock`, `FACE_ADAPTER` env). Hikvision adapteri keyin.
+- Terminal bilan aloqa: `services/face/adapter.ts` (`FACE_ADAPTER`: `mock` | `hikvision`).
+
+## Hikvision adapteri (2026-12-02)
+- Model hali aniq emas — umumiy ISAPI (AccessControl + FDLib) adapteri: avval yangi so'rovlar (UserInfo/SetUp, FDLib/FDSetUp),
+  qo'llab-quvvatlanmasa eskilari (Record/Modify, FaceDataRecord/FDModify). Model "Ulanishni tekshirish"da aniqlanadi (`deviceInfo`).
+- Ulanish: statik IP orqali, server → terminal (Digest auth, `services/face/isapi.ts`). HTTPS'da o'zi imzolagan sertifikat qabul qilinadi.
+- Terminal paroli `lib/secret-box.ts` (AES-256-GCM, `FACE_SECRET_KEY`) bilan shifrlangan; API javobida qaytmaydi.
+- Qaydlar: push `POST /face/hik/<deviceId>.<secret>` (terminal "HTTP Listening") va pull — har 30 s `AcsEvent` (`services/face/events.ts`).
+  `FaceEvent.externalId` (serialNo) — ikkalasi bir qaydni ikki marta yozmaydi. Hodisa: major 5, minor 75 (`FACE_EVENT_MINORS`).
+- Yuz rasmi terminalga ≤200 KB JPEG qilib yuboriladi (`sharp`).
 - Yuz rasmi: `StudentProfile.facePhotoId` (StoredFile), yuklanganda barcha faol terminallarga sinxron (`FaceEnrollment`).
 
 ## Ustoz ilovasi (EdEx Up Mentor) — 2026-11-29

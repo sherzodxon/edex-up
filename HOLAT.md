@@ -13,7 +13,7 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | 2. LMS: video darslar, vazifalar, zip, til kurslari | ✅ Tugadi (fayllar hozircha lokal diskda) |
 | 3. Moliya: to'lovlar, qarzdorlik, ustoz oyligi, xarajatlar, hisobotlar | ✅ Tugadi |
 | 4. Davomat va coin: davomat, coin qoidalari, coin do'kon, EdEx Up Mentor | ✅ Tugadi |
-| 5. Face ID (Hikvision) | 🟡 Qisman: terminalga bog'liq bo'lmagan qism tayyor |
+| 5. Face ID (Hikvision) | 🟡 Kod tayyor (umumiy ISAPI adapteri); haqiqiy terminalda sinash qoldi |
 | Ustoz ilovasi (Mentor) — to'liq versiya | ✅ Tugadi |
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
@@ -108,10 +108,16 @@ Tayyor qismlar:
   - "Kechikdi" hech qachon qo'yilmaydi;
   - ustoz qo'ygan belgi o'zgartirilmaydi.
 - Qaydlar jurnali va terminalsiz "sinov qaydi".
+- **Hikvision adapteri** (statik IP orqali, model aniq emas — ko'p modellarga mos umumiy ISAPI):
+  - admin terminal manzili, login va parolini kiritadi; parol shifrlangan holda saqlanadi;
+  - "Ulanishni tekshirish" terminal modelini va proshivkasini ko'rsatadi;
+  - yuz rasmi terminalga avtomatik yuklanadi va o'chiriladi (rasm ≤200 KB JPEG qilib kichraytiriladi);
+  - qaydlar ikki yo'l bilan keladi: terminal o'zi yuboradi (HTTP Listening) va server har 30 soniyada so'raydi. Bir qayd ikki marta yozilmaydi.
 
 Qolgan:
-- Hikvision bilan haqiqiy ulanish. Terminal modeli va ulanish usuli aytilishini kutyapmiz.
-- Hozir rasm terminalga haqiqatda yuborilmaydi — o'rnida sinov qismi turibdi.
+- Haqiqiy terminalda sinash. Kod soxta (mock) ISAPI serveri bilan tekshirilgan.
+- Prod uchun `FACE_ADAPTER=hikvision` va `FACE_SECRET_KEY` o'rnatish.
+- Routerda port ochish (port forwarding). Terminal portini faqat server IP'siga ochish va kuchli parol qo'yish tavsiya etiladi.
 
 ## Ustoz ilovasi — EdEx Up Mentor ✅
 
@@ -213,7 +219,7 @@ Web panelga ham qo'shildi:
 
 1. **6-bosqichni yakunlash:** `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
 2. **EdEx Up'ni Play Market'ga chiqarish:** akkauntlar, `eas init`, API manzili, telefonda sinov, maxfiylik siyosati (`apps/student/PLAY-MARKET.md`).
-3. **Hikvision ulanishi** — terminal modeli aytilgach.
+3. **Hikvision'ni haqiqiy terminalda sinash:** manzil, login va parolni kiritib, "Ulanishni tekshirish" → rasm yuklash → qayd.
 4. **Ishga chiqarishdan oldin:**
    - Cloudflare R2 va Bunny Stream'ga o'tish;
    - Render (API) va Vercel (web) ga deploy;
