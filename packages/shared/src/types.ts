@@ -341,7 +341,18 @@ export type ShopOrderRow = {
 };
 
 // ---------- Face ID ----------
-export type FaceDevice = { id: string; name: string; location: string | null; host: string | null; isActive: boolean; lastSeenAt: string | null };
+export type FaceDevice = {
+  id: string;
+  name: string;
+  location: string | null;
+  host: string | null;
+  isapiUser: string | null;
+  hasPassword: boolean;
+  model: string | null;
+  firmware: string | null;
+  isActive: boolean;
+  lastSeenAt: string | null;
+};
 export type FaceEventResult = 'MARKED' | 'ALREADY' | 'NO_LESSON' | 'UNKNOWN';
 export type FaceEventRow = {
   id: string;

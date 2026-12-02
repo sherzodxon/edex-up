@@ -9,7 +9,9 @@ import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { hashRefresh, newRefreshSecret, signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
+import { seal } from '../../lib/secret-box';
 import { processFaceEvent, syncLater, syncStudentFace } from '../../services/face';
+import { deviceInfo, targetOf } from '../../services/face/hikvision';
 import { storage, sweepLater } from '../../services/storage';
 import { assertUserRole } from '../../services/users';
 
@@ -19,10 +21,39 @@ export const faceAdminRouter = Router();
 const deviceSchema = z.object({
   name: z.string().trim().min(1, uz.errors.required),
   location: z.string().trim().nullish(),
-  host: z.string().trim().nullish(),
+  /** http(s)://<statik IP>:<port> */
+  host: z
+    .string()
+    .trim()
+    .regex(/^https?:\/\/[^\s/]+(:\d+)?\/?$/, uz.face.hostFormat)
+    .nullish()
+    .or(z.literal('').transform(() => null)),
+  isapiUser: z.string().trim().max(64).nullish(),
+  /** Faqat yoziladi; bazada shifrlangan. Bo'sh — o'zgarmaydi. */
+  isapiPassword: z.string().max(128).nullish(),
   isActive: z.boolean().default(true),
 });
-const deviceSelect = { id: true, name: true, location: true, host: true, isActive: true, lastSeenAt: true, createdAt: true } as const;
+const deviceSelect = {
+  id: true,
+  name: true,
+  location: true,
+  host: true,
+  isapiUser: true,
+  isapiPasswordEnc: true,
+  model: true,
+  firmware: true,
+  isActive: true,
+  lastSeenAt: true,
+  createdAt: true,
+} as const;
+
+/** Parol klientga qaytmaydi — faqat bor/yo'qligi. */
+const publicDevice = <T extends { isapiPasswordEnc: string | null }>({ isapiPasswordEnc, ...d }: T) => ({ ...d, hasPassword: !!isapiPasswordEnc });
+
+function deviceData<T extends { isapiPassword?: string | null }>(d: T): Omit<T, 'isapiPassword'> & { isapiPasswordEnc?: string } {
+  const { isapiPassword, ...rest } = d;
+  return { ...rest, ...(isapiPassword ? { isapiPasswordEnc: seal(isapiPassword) } : {}) };
+}
 
 /** Kalit faqat shu javobda ko'rsatiladi (bazada HMAC). */
 const issueKey = (id: string) => {
@@ -38,7 +69,7 @@ async function syncAllFaces() {
 
 // ----- Terminallar -----
 faceAdminRouter.get('/devices', async (_req, res) => {
-  const items = await prisma.faceDevice.findMany({ select: deviceSelect, orderBy: { createdAt: 'asc' } });
+  const items = (await prisma.faceDevice.findMany({ select: deviceSelect, orderBy: { createdAt: 'asc' } })).map(publicDevice);
   res.json({ items, total: items.length, page: 1, pageSize: items.length || 1 });
 });
 
@@ -46,8 +77,8 @@ faceAdminRouter.post('/devices', async (req, res) => {
   const d = deviceSchema.parse(req.body);
   const id = randomUUID().replace(/-/g, '').slice(0, 24);
   const { secretHash, deviceKey } = issueKey(id);
-  const device = await prisma.faceDevice.create({ data: { ...d, id, secretHash }, select: deviceSelect });
-  await audit(prisma, req.auth!.userId, 'faceDevice.create', 'FaceDevice', id, { name: d.name });
+  const device = publicDevice(await prisma.faceDevice.create({ data: { ...deviceData(d), id, secretHash }, select: deviceSelect }));
+  await audit(prisma, req.auth!.userId, 'faceDevice.create', 'FaceDevice', id, { name: d.name, host: d.host ?? null });
   syncAllFaces().catch((e) => console.error('syncAllFaces', e));
   // CrudPage `password` maydonini "bir marta ko'rsatish" oynasida chiqaradi
   res.status(201).json({ ...device, password: deviceKey });
@@ -55,9 +86,23 @@ faceAdminRouter.post('/devices', async (req, res) => {
 
 faceAdminRouter.patch('/devices/:id', async (req, res) => {
   const d = deviceSchema.partial().parse(req.body);
-  const device = await prisma.faceDevice.update({ where: { id: String(req.params.id) }, data: d, select: deviceSelect });
-  await audit(prisma, req.auth!.userId, 'faceDevice.update', 'FaceDevice', device.id, d);
+  const device = publicDevice(await prisma.faceDevice.update({ where: { id: String(req.params.id) }, data: deviceData(d), select: deviceSelect }));
+  const { isapiPassword, ...logged } = d;
+  await audit(prisma, req.auth!.userId, 'faceDevice.update', 'FaceDevice', device.id, { ...logged, passwordChanged: !!isapiPassword });
   res.json(device);
+});
+
+/** Ulanishni tekshirish: ISAPI deviceInfo → model va proshivka saqlanadi. */
+faceAdminRouter.post('/devices/:id/test', async (req, res) => {
+  const device = await prisma.faceDevice.findUnique({ where: { id: String(req.params.id) } });
+  if (!device) throw notFound();
+  try {
+    const info = await deviceInfo(targetOf(device));
+    await prisma.faceDevice.update({ where: { id: device.id }, data: { model: info.model, firmware: info.firmware, lastSeenAt: new Date() } });
+    res.json({ ok: true, ...info });
+  } catch (e) {
+    throw new HttpError(502, uz.face.testFailed((e as Error).message));
+  }
 });
 
 faceAdminRouter.delete('/devices/:id', async (req, res) => {

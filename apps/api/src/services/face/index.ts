@@ -9,7 +9,12 @@ import { markAttendance } from '../attendance';
  * Terminal qaydini qayta ishlash: o'quvchini topadi, shu vaqtda darsi bor guruhlarida "Keldi" qo'yadi.
  * Mavjud belgi (ustoz qo'ygan yoki oldingi qayd) o'zgartirilmaydi.
  */
-export async function processFaceEvent(p: { deviceId: string | null; personId: string; occurredAt: Date; simulated?: boolean }) {
+export async function processFaceEvent(p: { deviceId: string | null; personId: string; occurredAt: Date; simulated?: boolean; externalId?: string | null }) {
+  // push va pull bir qaydni ikki marta yubormasin
+  if (p.deviceId && p.externalId) {
+    const seen = await prisma.faceEvent.findUnique({ where: { deviceId_externalId: { deviceId: p.deviceId, externalId: p.externalId } } });
+    if (seen) return seen;
+  }
   const log = (data: { studentId: string | null; result: 'MARKED' | 'ALREADY' | 'NO_LESSON' | 'UNKNOWN'; groups?: string[] }) =>
     prisma.faceEvent.create({
       data: {
@@ -17,6 +22,7 @@ export async function processFaceEvent(p: { deviceId: string | null; personId: s
         personId: p.personId,
         occurredAt: p.occurredAt,
         simulated: p.simulated ?? false,
+        externalId: p.externalId ?? null,
         studentId: data.studentId,
         result: data.result,
         groups: data.groups ?? [],
