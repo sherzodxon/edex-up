@@ -152,3 +152,16 @@ packages/
 - Zip: `services/exams/zip.ts` — diskka ochilmaydi, zip-slip/absolyut yo'l rad, ≤50 MB / ≤500 fayl, ~60K token.
 - Formula: `@edex/shared/exam` (KaTeX, Tiptap formati). Mobil bundle'ga tushmasligi uchun asosiy index'dan alohida.
 - Admin imtihonni tahrirlay olmaydi: faqat ko'radi, qayta topshirish ochadi, chegaralarni sozlaydi.
+
+## 7-bosqich (EdEx Up o'quvchi ilovasi) — qarorlar (2026-12-02)
+- Ilova: `apps/student` (Expo SDK 58, `pnpm student`), nomi "EdEx Up", paket `uz.edexacademy.edexup` (o'zgarmaydi).
+- Web'dagi o'quvchi imkoniyatlarining hammasi: jadval, guruh (video, unit/lug'at/test, vazifa zip), davomat, coin va do'kon, to'lovlar, chat, bildirishnomalar, oylik imtihon.
+- Oylik imtihon testi ilovada yechiladi: ilova fonga o'tsa (AppState "background") — chiqish, 3 marta → VIOLATION. Loyiha zip'i faqat web orqali.
+- Expo va Google Play akkauntlarini foydalanuvchi ochadi; build va yuklash yo'riqnomasi `apps/student/PLAY-MARKET.md` da.
+
+## Texnik eslatmalar (7-bosqich)
+- Mentor'dan ko'chirilgan asos: `api.ts`, `auth.tsx` (faqat STUDENT), `push.ts` (`app: 'student'`), `ui.tsx`, chat va bildirishnoma ekranlari.
+  shortcut: umumiy RN kod ikki ilovada nusxa; uchinchi ilova paydo bo'lsa `packages/mobile` ga ajratish.
+- Formula: `src/rich.tsx` — KaTeX → MathML (`renderLatex(..., { output: 'mathml' })`), telefonda kichik WebView, web dev rejimida DOM.
+- Video `expo-video` (yuklab olish yo'q, PiP o'chiq), zip `expo-document-picker` → `uploadFile`.
+- API manzili EAS muhitidagi `EXPO_PUBLIC_API_URL`; `eas.json`: preview (APK) va production (AAB, versionCode avtomatik).

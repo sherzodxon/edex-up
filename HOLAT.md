@@ -18,11 +18,11 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
 | 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (AI uchun `ANTHROPIC_API_KEY` kerak) |
-| 7. EdEx Up o'quvchi ilovasi (Play Market) | ⬜ Boshlanmagan |
+| 7. EdEx Up o'quvchi ilovasi (Play Market) | 🟡 Ilova tayyor (`feat/stage-7-student-app`); Play Market'ga yuklash akkauntlar ochilgach |
 
 Tekshiruv natijalari (oxirgi):
 - `pnpm typecheck`, `pnpm lint`: xatosiz.
-- `pnpm test`: 128 ta test o'tadi (api 106, shared 22).
+- `pnpm test`: 130 ta test o'tadi (api 106, shared 24).
 - Bazada 11 ta migratsiya bor.
 
 Kod GitHub'da: `main` (1–6-bosqichlar, 6-bosqich PR #1 orqali merge qilingan).
@@ -176,6 +176,18 @@ Web panelga ham qo'shildi:
   - Mentor: imtihonlar va natijalar (faqat ko'rish);
   - o'quvchi (web): yechish ekrani, zip yuklash, natija.
 
+## 7-bosqich — EdEx Up o'quvchi ilovasi 🟡
+
+- `apps/student` — Expo ilovasi, Android paketi `uz.edexacademy.edexup`.
+- **Ekranlar:**
+  - bosh sahifa: bugungi darslar, coin, balans, yaqin imtihon;
+  - guruhlar: video darslar, til kursi (unit, lug'at, test), vazifalar (zip telefondan), davomat;
+  - coinlar va do'kon, to'lovlar, chat, bildirishnomalar, profil.
+- **Oylik imtihon:** test ilovada yechiladi — formula, server taymeri, avtosaqlash. Ilovadan chiqish sanaladi, 3 marta bo'lsa qoidabuzarlik. Loyiha zip'i web orqali.
+- **Tekshirildi:** brauzer rejimida kirish, bosh sahifa, guruh, vazifa, imtihonni boshlash, javob va yakunlash.
+- **Sinalmagan:** haqiqiy telefonda — video, zip tanlash, push va fonga o'tish hisoblanishi.
+- **Play Market:** `eas.json` tayyor, yo'riqnoma `apps/student/PLAY-MARKET.md` da. Expo va Google Play akkauntlari, maxfiylik siyosati va do'kon grafikasi kerak.
+
 ## Push bildirishnomalar ✅ (sozlash kerak)
 
 - 9 ta tur: chat, coin, baho, uy vazifasi, to'lov, buyurtma, oylik/bonus/jarima, jadval o'zgarishi, dars eslatmasi (30 daqiqa oldin).
@@ -200,7 +212,7 @@ Web panelga ham qo'shildi:
 ## Qolgan ishlar
 
 1. **6-bosqichni yakunlash:** `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
-2. **7-bosqich — EdEx Up o'quvchi ilovasi** (Expo) va Play Market'ga chiqarish.
+2. **EdEx Up'ni Play Market'ga chiqarish:** akkauntlar, `eas init`, API manzili, telefonda sinov, maxfiylik siyosati (`apps/student/PLAY-MARKET.md`).
 3. **Hikvision ulanishi** — terminal modeli aytilgach.
 4. **Ishga chiqarishdan oldin:**
    - Cloudflare R2 va Bunny Stream'ga o'tish;
@@ -246,6 +258,10 @@ pnpm dev
 - Mentor ilovasi:
   ```bash
   pnpm mentor
+  ```
+- EdEx Up (o'quvchi) ilovasi:
+  ```bash
+  pnpm student
   ```
 
 ## Sinov loginlari (seed)
