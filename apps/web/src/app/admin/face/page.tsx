@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
 import { formatDateTimeTashkent, uz, type FaceDevice, type StudentRow } from '@edex/shared';
@@ -14,11 +15,20 @@ const t = uz.face;
 const deviceSchema = z.object({
   name: z.string({ required_error: uz.errors.required }).trim().min(1, uz.errors.required),
   location: z.string().trim().nullish(),
-  host: z.string().trim().nullish(),
+  host: z
+    .string()
+    .trim()
+    .regex(/^https?:\/\/[^\s/]+(:\d+)?\/?$/, uz.face.hostFormat)
+    .nullish()
+    .or(z.literal('')),
+  isapiUser: z.string().trim().nullish(),
+  isapiPassword: z.string().nullish(),
   isActive: z.boolean().optional(),
 });
 
 export default function FaceDevicesPage() {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ['/admin/face/devices'] });
   const students = useAll<StudentRow>('/admin/students');
   const [key, setKey] = useState<{ login: null; password: string } | null>(null);
   const [simulating, setSimulating] = useState<FaceDevice | null>(null);
@@ -31,6 +41,16 @@ export default function FaceDevicesPage() {
     } catch (e) {
       alert((e as Error).message);
     }
+  }
+
+  async function test(d: FaceDevice) {
+    try {
+      const r = await api.post<{ model: string | null; firmware: string | null }>(`/admin/face/devices/${d.id}/test`);
+      alert(t.testOk(r.model ?? '?', r.firmware ?? '?'));
+    } catch (e) {
+      alert((e as Error).message);
+    }
+    refresh();
   }
 
   async function sync() {
@@ -59,14 +79,21 @@ export default function FaceDevicesPage() {
         fields={[
           { name: 'name', label: t.name, placeholder: 'Kirish 1' },
           { name: 'location', label: t.location },
-          { name: 'host', label: t.host, hint: t.hostHint },
+          { name: 'host', label: t.host, hint: t.hostHint, placeholder: 'http://203.0.113.10:8080' },
+          { name: 'isapiUser', label: t.isapiUser, placeholder: 'admin' },
+          { name: 'isapiPassword', label: t.isapiPassword, type: 'password', hint: t.isapiPasswordHint },
           { name: 'isActive', label: uz.fields.isActive, type: 'checkbox', editOnly: true },
         ]}
         createSchema={deviceSchema}
         updateSchema={deviceSchema.partial()}
-        toForm={(d) => ({ name: d.name, location: d.location ?? '', host: d.host ?? '', isActive: d.isActive })}
+        toForm={(d) => ({ name: d.name, location: d.location ?? '', host: d.host ?? '', isapiUser: d.isapiUser ?? '', isapiPassword: '', isActive: d.isActive })}
         rowActions={(d) => (
           <>
+            {d.host && (
+              <Button size="sm" variant="ghost" onClick={() => test(d)}>
+                {t.test}
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => setSimulating(d)}>
               {t.simulate}
             </Button>
@@ -78,6 +105,15 @@ export default function FaceDevicesPage() {
         columns={[
           { label: t.name, render: (d) => <span className="font-medium">{d.name}</span> },
           { label: t.location, render: (d) => d.location ?? uz.common.none },
+          {
+            label: t.model,
+            render: (d) => (
+              <span className="text-xs">
+                {d.model ?? uz.common.none}
+                {d.host && <span className="block text-sand-500">{d.host}</span>}
+              </span>
+            ),
+          },
           { label: t.lastSeen, render: (d) => (d.lastSeenAt ? formatDateTimeTashkent(d.lastSeenAt) : t.never) },
           {
             label: uz.fields.status,
