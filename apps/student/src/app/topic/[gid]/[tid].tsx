@@ -1,0 +1,140 @@
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { formatDateTimeTashkent, uz, type AttemptResult, type TopicDetail } from '@edex/shared';
+import { api } from '../../../api';
+import { c } from '../../../theme';
+import { Badge, Btn, Card, Empty, ErrorBox, Loading, Screen, s } from '../../../ui';
+
+const t = uz.lms;
+
+/** Til kursi mavzusi: matn, lug'at va test (javob tekshiruvi serverda). */
+export default function TopicScreen() {
+  const { gid, tid } = useLocalSearchParams<{ gid: string; tid: string }>();
+  const q = useQuery({ queryKey: ['lms', gid, 'topic', tid], queryFn: () => api.get<TopicDetail>(`/groups/${gid}/topics/${tid}`) });
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const tp = q.data;
+  const byQ = new Map(result?.results.map((r) => [r.questionId, r]));
+
+  async function submit() {
+    if (!tp) return;
+    setError(undefined);
+    if (tp.questions.some((x) => answers[x.id] === undefined)) return setError(new Error(uz.errors.answerAll));
+    setBusy(true);
+    try {
+      setResult(await api.post<AttemptResult>(`/groups/${gid}/topics/${tid}/attempts`, { answers }));
+      q.refetch();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: tp?.title ?? '' }} />
+      {q.isLoading && <Loading />}
+      <ErrorBox error={q.error} />
+      {tp && (
+        <>
+          {tp.body && (
+            <Card>
+              <Text style={{ fontSize: 16, color: c.ink, lineHeight: 23 }}>{tp.body}</Text>
+            </Card>
+          )}
+
+          <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{`${t.vocab} (${tp.vocab.length})`.toUpperCase()}</Text>
+          <Card>
+            {tp.vocab.length === 0 && <Empty icon="language-outline" text={t.noVocab} />}
+            {tp.vocab.map((v) => (
+              <View key={v.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.sand100 }}>
+                <Text style={s.name}>
+                  {v.word}
+                  <Text style={{ fontWeight: '400', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
+                </Text>
+                {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }]}>{v.example}</Text>}
+              </View>
+            ))}
+          </Card>
+
+          {tp.questions.length > 0 && (
+            <>
+              <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{`${t.test} (${tp.questions.length})`.toUpperCase()}</Text>
+              {tp.questions.map((x, i) => {
+                const r = byQ.get(x.id);
+                return (
+                  <Card key={x.id}>
+                    <View style={s.rowBetween}>
+                      <Text style={[s.name, { flex: 1 }]}>{`${i + 1}. ${x.text}`}</Text>
+                      {r && <Badge text={r.chosen === r.correctIndex ? t.correct : t.wrong} tone={r.chosen === r.correctIndex ? 'brand' : 'alert'} />}
+                    </View>
+                    {x.options.map((o, oi) => {
+                      const on = answers[x.id] === oi;
+                      const right = r && oi === r.correctIndex;
+                      const wrong = r && oi === r.chosen && r.chosen !== r.correctIndex;
+                      return (
+                        <Pressable
+                          key={oi}
+                          disabled={!!result}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          onPress={() => setAnswers({ ...answers, [x.id]: oi })}
+                          style={[
+                            { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.sand200 },
+                            !r && on && { backgroundColor: c.brand50, borderColor: c.brand500 },
+                            right && { backgroundColor: c.brand50, borderColor: c.brand600 },
+                            wrong && { backgroundColor: c.alert50, borderColor: c.alert600 },
+                          ]}
+                        >
+                          <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.brand600 : c.sand300, alignItems: 'center', justifyContent: 'center' }}>
+                            {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand600 }} />}
+                          </View>
+                          <Text style={{ fontSize: 15, color: c.ink, flexShrink: 1, fontWeight: right ? '700' : '400' }}>{o}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </Card>
+                );
+              })}
+              <ErrorBox error={error} />
+              {result ? (
+                <Card style={[s.rowBetween, { backgroundColor: c.brand50, borderColor: c.brand500 }]}>
+                  <Text style={s.name}>{t.result(result.score, result.total)}</Text>
+                  <Pressable
+                    onPress={() => {
+                      setResult(null);
+                      setAnswers({});
+                    }}
+                  >
+                    <Text style={{ color: c.brand700, fontWeight: '700' }}>{t.startTest}</Text>
+                  </Pressable>
+                </Card>
+              ) : (
+                <Btn label={busy ? uz.common.loading : t.submitTest} disabled={busy} onPress={submit} />
+              )}
+            </>
+          )}
+
+          {tp.attempts.length > 0 && (
+            <>
+              <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.attempts.toUpperCase()}</Text>
+              <Card>
+                {tp.attempts.map((a) => (
+                  <View key={a.id} style={[s.rowBetween, { paddingVertical: 6 }]}>
+                    <Text style={s.muted}>{formatDateTimeTashkent(a.createdAt)}</Text>
+                    <Text style={s.name}>{`${a.score} / ${a.total}`}</Text>
+                  </View>
+                ))}
+              </Card>
+            </>
+          )}
+        </>
+      )}
+    </Screen>
+  );
+}
