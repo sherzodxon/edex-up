@@ -18,14 +18,14 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
 | 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (AI uchun `ANTHROPIC_API_KEY` kerak) |
-| 7. EdEx Up o'quvchi ilovasi (Play Market) | 🟡 Ilova tayyor (`feat/stage-7-student-app`); Play Market'ga yuklash akkauntlar ochilgach |
+| 7. EdEx Up o'quvchi ilovasi (Play Market) | 🟡 Ilova tayyor (PR #2 orqali merge qilingan); Play Market'ga yuklash akkauntlar ochilgach |
 
 Tekshiruv natijalari (oxirgi):
 - `pnpm typecheck`, `pnpm lint`: xatosiz.
 - `pnpm test`: 130 ta test o'tadi (api 106, shared 24).
 - Bazada 11 ta migratsiya bor.
 
-Kod GitHub'da: `main` (1–6-bosqichlar, 6-bosqich PR #1 orqali merge qilingan).
+Kod GitHub'da: `main` (1–7-bosqichlar; 6-bosqich PR #1, 7-bosqich PR #2).
 
 ---
 
