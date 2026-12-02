@@ -11,7 +11,8 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @edex/db migrate",
     "db:seed": "pnpm --filter @edex/db seed",
-    "mentor": "pnpm --filter @edex/mentor start"
+    "mentor": "pnpm --filter @edex/mentor start",
+    "student": "pnpm --filter @edex/student start"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
