@@ -653,8 +653,17 @@ model FaceDevice {
   id          String           @id @default(cuid())
   name        String
   location    String?
-  /// Terminal manzili (pull/ISAPI uchun, keyin)
+  /// ISAPI manzili: http(s)://<statik IP>:<port>
   host        String?
+  /// ISAPI login (terminal admin akkaunti)
+  isapiUser   String?
+  /// ISAPI paroli — AES-256-GCM bilan shifrlangan (lib/secret-box.ts)
+  isapiPasswordEnc String?
+  /// "Ulanishni tekshirish"dan: model va proshivka
+  model       String?
+  firmware    String?
+  /// Pull: shu vaqtgacha bo'lgan qaydlar olingan
+  eventCursor DateTime?
   secretHash  String
   isActive    Boolean          @default(true)
   lastSeenAt  DateTime?
@@ -707,9 +716,12 @@ model FaceEvent {
   /// belgilangan guruhlar nomi
   groups     String[]
   simulated  Boolean         @default(false)
+  /// Terminal qayd raqami (serialNo) — push va pull bir qaydni ikki marta yozmasin
+  externalId String?
   createdAt  DateTime        @default(now())
 
   @@index([occurredAt])
+  @@unique([deviceId, externalId])
 }
 
 // ---------- Ustoz ilovasi: baho, uy vazifasi, bonus/jarima, chat ----------

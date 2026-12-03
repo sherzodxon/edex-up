@@ -1,9 +1,10 @@
 /**
- * Terminal bilan aloqa qatlami. Hozir faqat "mock" (terminal modeli hali noma'lum).
- * Hikvision (ISAPI) adapteri keyin shu interfeys bo'yicha yoziladi; tanlov: FACE_ADAPTER env.
+ * Terminal bilan aloqa qatlami: "mock" (standart) yoki "hikvision" (ISAPI, statik IP). Tanlov: FACE_ADAPTER env.
  * Shaxs identifikatori terminalda = o'quvchi id (employeeNo sifatida).
  */
-export type FaceDeviceRef = { id: string; name: string; host: string | null };
+import { hikvisionAdapter } from './hikvision';
+
+export type FaceDeviceRef = { id: string; name: string; host: string | null; isapiUser?: string | null; isapiPasswordEnc?: string | null };
 export type FacePerson = { id: string; name: string };
 
 export interface FaceTerminalAdapter {
@@ -22,7 +23,7 @@ const mockAdapter: FaceTerminalAdapter = {
   },
 };
 
-const adapters: Record<string, FaceTerminalAdapter> = { mock: mockAdapter };
+const adapters: Record<string, FaceTerminalAdapter> = { mock: mockAdapter, hikvision: hikvisionAdapter };
 
 export function faceAdapter(): FaceTerminalAdapter {
   const name = process.env.FACE_ADAPTER ?? 'mock';
