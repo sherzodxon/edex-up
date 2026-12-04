@@ -5,6 +5,11 @@ const hash = (p: string) => bcrypt.hash(p, 10);
 
 async function main() {
   // Faqat lokal/dev uchun: hamma ma'lumot o'chiriladi.
+  // Uzoqdagi bazada (Neon, Render) faqat SEED_REMOTE=1 bilan — tasodifan prod ma'lumotini o'chirmaslik uchun.
+  const host = new URL(process.env.DATABASE_URL ?? 'postgres://localhost').hostname;
+  if (!['localhost', '127.0.0.1', 'db'].includes(host) && process.env.SEED_REMOTE !== '1') {
+    throw new Error(`Seed bazadagi HAMMA ma'lumotni o'chiradi (${host}). Rostdan kerak bo'lsa: SEED_REMOTE=1`);
+  }
   await prisma.$transaction([
     prisma.auditLog.deleteMany(),
     prisma.aiReviewJob.deleteMany(),
