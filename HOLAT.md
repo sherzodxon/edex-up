@@ -1,6 +1,6 @@
 # EdEx Up — loyiha holati
 
-Sana: 2026-11-30
+Sana: 2026-12-04
 
 Bu hujjatda qaysi ishlar tugagani, qaysilari qisman qilingani va nima qolgani yozilgan.
 Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylida.
@@ -13,7 +13,7 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | 2. LMS: video darslar, vazifalar, zip, til kurslari | ✅ Tugadi (fayllar hozircha lokal diskda) |
 | 3. Moliya: to'lovlar, qarzdorlik, ustoz oyligi, xarajatlar, hisobotlar | ✅ Tugadi |
 | 4. Davomat va coin: davomat, coin qoidalari, coin do'kon, EdEx Up Mentor | ✅ Tugadi |
-| 5. Face ID (Hikvision) | 🟡 Kod tayyor (umumiy ISAPI adapteri); haqiqiy terminalda sinash qoldi |
+| 5. Face ID (Hikvision) | 🟡 Kod tayyor (umumiy ISAPI adapteri, PR #3); haqiqiy terminalda sinash qoldi |
 | Ustoz ilovasi (Mentor) — to'liq versiya | ✅ Tugadi |
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
@@ -22,10 +22,10 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 
 Tekshiruv natijalari (oxirgi):
 - `pnpm typecheck`, `pnpm lint`: xatosiz.
-- `pnpm test`: 130 ta test o'tadi (api 106, shared 24).
-- Bazada 11 ta migratsiya bor.
+- `pnpm test`: 141 ta test o'tadi (api 117, shared 24).
+- Bazada 13 ta migratsiya bor.
 
-Kod GitHub'da: `main` (1–7-bosqichlar; 6-bosqich PR #1, 7-bosqich PR #2).
+Kod GitHub'da: `main` (1–7-bosqichlar; 6-bosqich PR #1, 7-bosqich PR #2, Hikvision adapteri PR #3).
 
 ---
 
@@ -217,25 +217,54 @@ Web panelga ham qo'shildi:
 
 ## Qolgan ishlar
 
-1. **6-bosqichni yakunlash:** `.env` ga `ANTHROPIC_API_KEY` qo'shib, haqiqiy loyiha zip'i bilan AI tekshiruvini sinash.
-2. **EdEx Up'ni Play Market'ga chiqarish:** akkauntlar, `eas init`, API manzili, telefonda sinov, maxfiylik siyosati (`apps/student/PLAY-MARKET.md`).
-3. **Hikvision'ni haqiqiy terminalda sinash:** manzil, login va parolni kiritib, "Ulanishni tekshirish" → rasm yuklash → qayd.
-4. **Ishga chiqarishdan oldin:**
-   - Cloudflare R2 va Bunny Stream'ga o'tish;
-   - Render (API) va Vercel (web) ga deploy;
-   - baza backup'i.
-5. **Push'ni telefonda yoqish** — buni siz qilasiz:
-   - Expo/EAS akkaunti va `eas init`;
-   - Android uchun Firebase (FCM);
-   - iPhone uchun Apple Developer akkaunti;
-   - telefonga o'rnatiladigan development build.
-6. **Kichik qolgan ishlar:**
-   - qarz va to'lov muddati eslatmasi;
-   - ota-onalarga SMS yoki Telegram xabar (agar kerak bo'lsa);
-   - o'quvchining "sinov darsi" holati;
-   - web'dagi ustoz paneliga baho, uy vazifasi va reytingni qo'shish (hozir faqat Mentor'da);
-   - sana tanlash maydonlarini o'zimizning dizaynga o'tkazish;
-   - lug'atni ko'p qatorlab birdaniga kiritish.
+Kod bo'yicha 1–7-bosqichlarning hammasi yozilgan. Qolgani — sinov, sozlash va ishga chiqarish.
+
+### A. Siz qiladigan ishlar (akkaunt, qurilma, kalit)
+
+1. **AI tekshiruvi (6-bosqich):**
+   - `.env` ga `ANTHROPIC_API_KEY` qo'shing.
+   - Haqiqiy loyiha zip'i bilan AI tekshiruvini sinang.
+2. **Hikvision terminali (5-bosqich):**
+   - Routerda terminal portini oching (port forwarding). Portga faqat server IP'sidan kirish mumkin bo'lsin.
+   - Terminalga kuchli parol qo'ying.
+   - Admin panelda: manzil, login, parol → "Ulanishni tekshirish" → o'quvchi rasmini yuklash → terminalda yuz qaydi → davomatda "Keldi".
+   - Terminalning HTTP Listening sozlamasiga push manzilini yozing (admin panelda ko'rsatiladi).
+   - Terminal modelini ayting: kerak bo'lsa adapter shu modelga moslanadi.
+3. **EdEx Up — Play Market (7-bosqich):** Expo va Google Play akkauntlari, `eas init`, maxfiylik siyosati, do'kon rasmlari (`apps/student/PLAY-MARKET.md`).
+4. **Push telefonda:** Expo/EAS akkaunti, Android uchun Firebase (FCM), iPhone uchun Apple Developer akkaunti.
+5. **Fayl va video xizmatlari:** Cloudflare R2 va Bunny Stream akkauntlari va kalitlari.
+
+### B. Ishga chiqarish (deploy)
+
+1. **API — Render, Web — Vercel:**
+   - Render'da PostgreSQL bazasi va migratsiyalar (`prisma migrate deploy`).
+   - `.env` qiymatlari: JWT sirlari, `FACE_ADAPTER=hikvision`, `FACE_SECRET_KEY` (`openssl rand -base64 32`), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN`.
+2. **Saqlashni R2/Bunny'ga almashtirish:** `services/storage.ts` va video qismi. Hozir fayllar serverdagi `uploads/` da — Render'da qayta ishga tushganda yo'qoladi, shuning uchun prod'dan oldin shart.
+3. **Baza backup'i** (avtomatik, kunlik).
+4. **Render tarifi:** bepul tarifda server uxlaydi — dars eslatmasi, Face ID pull va imtihon fon ishlari to'xtaydi. Pullik tarif kerak.
+5. Mentor va EdEx Up ilovalarida `EXPO_PUBLIC_API_URL` ni prod manzilga qo'yish.
+
+### C. Haqiqiy qurilmada sinash
+
+- Mentor va EdEx Up — telefonda: video, zip tanlash, push, imtihonda ilovadan chiqishni sanash.
+- Hikvision — haqiqiy terminalda (yuqoridagi A.2).
+
+### D. Kichik qo'shimchalar (keyin, xohlasangiz)
+
+- Qarz va to'lov muddati eslatmasi.
+- Ota-onalarga SMS yoki Telegram xabar.
+- O'quvchining "sinov darsi" holati.
+- Web'dagi ustoz paneliga baho, uy vazifasi va reyting (hozir faqat Mentor'da).
+- Sana tanlash maydonlarini o'z dizaynimizga o'tkazish.
+- Lug'atni ko'p qatorlab birdaniga kiritish.
+
+### E. Kodda belgilangan soddalashtirishlar (kerak bo'lganda)
+
+- Terminal HTTPS sertifikati tekshirilmaydi — kerak bo'lsa sertifikat barmoq izini bog'lash (`services/face/isapi.ts`).
+- Chat real vaqtda emas (4–10 soniyalik so'rov) — kerak bo'lsa WebSocket.
+- Web'dagi tanlash ro'yxatlari 500 tagacha — ko'paysa qidiruvli tanlagich (`apps/web/src/lib/options.ts`).
+- Ilovada har formula alohida WebView — savolda formula ko'p bo'lsa sekinlashishi mumkin (`apps/student/src/rich.tsx`).
+- Umumiy mobil kod Mentor va EdEx Up'da nusxa — uchinchi ilova bo'lsa `packages/mobile` ga ajratish.
 
 ## Ma'lum cheklovlar
 
