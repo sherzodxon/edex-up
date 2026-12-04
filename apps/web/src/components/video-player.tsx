@@ -91,6 +91,29 @@ export function VideoPlayer({ src, title }: { src: string; title?: string }) {
   const [error, setError] = useState(false);
   const [waiting, setWaiting] = useState(false);
 
+  // HLS (Bunny Stream): Safari o'zi o'ynaydi, qolganlarida hls.js (faqat kerak bo'lganda yuklanadi)
+  // Pleyer src olingach (klientda) chiziladi — document bor
+  const viaJs = /\.m3u8(\?|$)/.test(src) && !document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !viaJs) return;
+    let player: { destroy(): void } | undefined;
+    let cancelled = false;
+    import('hls.js').then(({ default: Hls }) => {
+      if (cancelled) return;
+      if (!Hls.isSupported()) return setError(true);
+      const h = new Hls();
+      h.on(Hls.Events.ERROR, (_e, d) => d.fatal && setError(true));
+      h.loadSource(src);
+      h.attachMedia(el);
+      player = h;
+    });
+    return () => {
+      cancelled = true;
+      player?.destroy();
+    };
+  }, [src, viaJs]);
+
   const v = () => video.current!;
   const toggle = useCallback(() => (v().paused ? v().play() : v().pause()), []);
   const skip = useCallback((d: number) => {
@@ -154,7 +177,7 @@ export function VideoPlayer({ src, title }: { src: string; title?: string }) {
     >
       <video
         ref={video}
-        src={src}
+        src={viaJs ? undefined : src}
         playsInline
         preload="metadata"
         disablePictureInPicture
