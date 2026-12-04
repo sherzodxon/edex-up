@@ -4,10 +4,11 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { lessonCreateSchema, lessonUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { notFound, param } from '../../lib/http';
+import { HttpError, notFound, param } from '../../lib/http';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
+import { bunny, BUNNY_PREFIX, videoDriver } from '../../services/video';
 import { nextPosition, staffOnly } from './access';
 
 const MAX_VIDEO_MB = Number(process.env.MAX_VIDEO_MB ?? 1024);
@@ -76,9 +77,10 @@ lessonsRouter.post('/:id/video', staffOnly, async (req, res) => {
   const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
   const file = await receiveFile(req, res, MAX_VIDEO_MB * MB);
   const kind = await assertKind(file, ['mp4', 'webm'], uz.errors.invalidVideo);
-  const key = `videos/${randomUUID()}.${kind}`;
+  let key = `videos/${randomUUID()}.${kind}`;
   try {
-    await storage.put(file.path, key);
+    if (videoDriver === 'bunny') key = await bunny().upload(file.path, lesson.title);
+    else await storage.put(file.path, key, MIME[kind]);
   } finally {
     await rm(file.path, { force: true });
   }
@@ -109,5 +111,14 @@ lessonsRouter.delete('/:id/video', staffOnly, async (req, res) => {
 lessonsRouter.get('/:id/video-url', async (req, res) => {
   const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
   if (!lesson.videoFileId) throw notFound();
+  const file = await prisma.storedFile.findUniqueOrThrow({ where: { id: lesson.videoFileId }, select: { key: true } });
+  if (file.key.startsWith(BUNNY_PREFIX)) {
+    // HLS (Bunny Stream): `url` to'liq manzil, `path` yo'q
+    const p = await bunny().playback(file.key, VIDEO_URL_TTL_SEC);
+    if (p.state === 'processing') throw new HttpError(409, uz.errors.videoProcessing);
+    if (p.state === 'failed') throw new HttpError(409, uz.errors.videoFailed);
+    res.json({ url: p.url, hls: true });
+    return;
+  }
   res.json({ path: `/media/${signMedia({ fid: lesson.videoFileId, uid: req.auth!.userId }, VIDEO_URL_TTL_SEC)}` });
 });

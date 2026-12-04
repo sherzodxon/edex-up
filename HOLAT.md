@@ -232,14 +232,14 @@ Kod bo'yicha 1–7-bosqichlarning hammasi yozilgan. Qolgani — sinov, sozlash v
    - Terminal modelini ayting: kerak bo'lsa adapter shu modelga moslanadi.
 3. **EdEx Up — Play Market (7-bosqich):** Expo va Google Play akkauntlari, `eas init`, maxfiylik siyosati, do'kon rasmlari (`apps/student/PLAY-MARKET.md`).
 4. **Push telefonda:** Expo/EAS akkaunti, Android uchun Firebase (FCM), iPhone uchun Apple Developer akkaunti.
-5. **Fayl va video xizmatlari:** Cloudflare R2 va Bunny Stream akkauntlari va kalitlari.
+5. **Fayl va video xizmatlari:** Cloudflare R2 (bucket + API token) va Bunny Stream (kutubxona, API kaliti, CDN manzili, Token Authentication kaliti) akkauntlari. Kalitlar bilan haqiqiy yuklash va tomoshani sinash.
 
 ### B. Ishga chiqarish (deploy)
 
 1. **API — Render, Web — Vercel:**
    - Render'da PostgreSQL bazasi va migratsiyalar (`prisma migrate deploy`).
    - `.env` qiymatlari: JWT sirlari, `FACE_ADAPTER=hikvision`, `FACE_SECRET_KEY` (`openssl rand -base64 32`), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN`.
-2. **Saqlashni R2/Bunny'ga almashtirish:** `services/storage.ts` va video qismi. Hozir fayllar serverdagi `uploads/` da — Render'da qayta ishga tushganda yo'qoladi, shuning uchun prod'dan oldin shart.
+2. **R2 va Bunny'ni yoqish:** kod tayyor — Render'da `STORAGE_DRIVER=r2`, `VIDEO_DRIVER=bunny` va kalitlarni (`.env.example`) qo'ying. Usiz fayllar serverdagi `uploads/` da qoladi va Render qayta ishga tushganda yo'qoladi.
 3. **Baza backup'i** (avtomatik, kunlik).
 4. **Render tarifi:** bepul tarifda server uxlaydi — dars eslatmasi, Face ID pull va imtihon fon ishlari to'xtaydi. Pullik tarif kerak.
 5. Mentor va EdEx Up ilovalarida `EXPO_PUBLIC_API_URL` ni prod manzilga qo'yish.

@@ -843,6 +843,8 @@ export const uz = {
     fileTooLarge: (mb: number) => `Fayl hajmi ${mb} MB dan oshmasligi kerak`,
     invalidZip: 'Faqat .zip fayl qabul qilinadi',
     invalidVideo: 'Faqat MP4 yoki WebM video qabul qilinadi',
+    videoProcessing: "Video tayyorlanmoqda, bir necha daqiqadan keyin qayta oching",
+    videoFailed: "Videoni qayta ishlab bo'lmadi — ustoz videoni qayta yuklashi kerak",
     alreadyGraded: "Vazifa baholangan, qayta topshirib bo'lmaydi",
     optionsCount: "2 tadan 6 tagacha variant kiriting",
     correctIndex: "To'g'ri javob raqami variantlar sonidan oshmasligi kerak",

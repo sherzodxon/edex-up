@@ -58,8 +58,7 @@ packages/
 ## Qabul qilingan qarorlar (2026-11-28)
 1. O'chirish: admin o'quvchi/ustoz/guruh va boshqa yozuvlarni har doim o'chira oladi (soft-delete yo'q).
    Keyingi bosqichlarda bog'liq yozuvlar o'chirishni to'smasligi kerak.
-2. R2 va Bunny hozircha tayyor emas: fayllar va videolar lokal saqlanadi. Saqlash qatlami
-   keyin R2/Bunny'ga almashtiriladigan qilib yozilsin.
+2. R2 va Bunny: kod tayyor (env bilan yoqiladi, quyidagi "R2 va Bunny" bo'limi); standart — lokal disk.
 3. Til kurslari: Unit → Mavzu → Lug'at → Test rejasini har bir guruh uchun o'sha guruh ustozi alohida tuzadi.
 4. Zip topshiriq: standart maksimal hajm 10 MB, ustoz har bir vazifa uchun o'zgartira oladi.
 5. Video: faqat guruh a'zolari ko'radi, yuklab olish imkoni bo'lmasin.
@@ -142,6 +141,14 @@ packages/
 - Yaroqsiz token (DeviceNotRegistered) avtomatik o'chiriladi. `EXPO_ACCESS_TOKEN` ixtiyoriy.
 - Mentor: `src/push.ts` — kirgandan keyin token, chiqishda o'chirish, bosilganda ekranga o'tish.
   Haqiqiy push uchun EAS projectId (`eas init`), Android uchun FCM, iOS uchun APNs (Apple Developer) kerak.
+
+## R2 va Bunny (2026-12-04)
+- `services/storage.ts`: `STORAGE_DRIVER=local|r2` (R2 — S3 API, `@aws-sdk/client-s3`, checksum `WHEN_REQUIRED`). Kalitlar o'zgarmaydi.
+  `/media/:token` ruxsatni tekshiradi, R2'da presigned URL'ga 302 qiladi (muddat = token qolgan vaqti), lokalda o'zi uzatadi.
+- `services/video.ts`: `VIDEO_DRIVER=local|bunny`. Bunny'da `StoredFile.key = bunny/<guid>`, `storage.remove` uni Bunny'dan o'chiradi.
+  `video-url` → `{ url, hls: true }` (papka CDN tokeni yo'lda, HLS bo'laklari ham ochiladi) yoki 409 (tayyorlanmoqda / xato); lokalda `{ path }`.
+- Web pleyer HLS'ni Safari'da o'zi, boshqalarda `hls.js` (dinamik import) bilan o'ynaydi; o'quvchi ilovasida `expo-video`.
+- Eski lokal fayllarni R2'ga ko'chirish skripti yo'q — prod hali ishga tushmagan, boshidan R2 bilan boshlanadi.
 
 ## UI qoidalari (barcha ilovalar uchun bir xil)
 - Ha/yo'q sozlamalar faqat `Toggle` (web `components/ui.tsx`, Mentor — RN `Switch` brend rangida). Oddiy checkbox ishlatilmaydi.

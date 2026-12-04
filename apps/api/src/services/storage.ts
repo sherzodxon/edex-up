@@ -1,39 +1,113 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { prisma } from '@edex/db';
+import { bunny, BUNNY_PREFIX } from './video';
 
 /**
- * Fayl saqlash qatlami. Hozir lokal disk (UPLOAD_DIR, standart: repo/uploads).
- * R2/Bunny'ga o'tishda faqat shu modul almashtiriladi; kalitlar (key) o'zgarmaydi.
+ * Fayl saqlash qatlami. `STORAGE_DRIVER`: `local` (standart, UPLOAD_DIR yoki repo/uploads) | `r2` (Cloudflare R2, S3 API).
+ * Kalitlar (key) ikkalasida bir xil. `bunny/<guid>` kalitli fayllar — Bunny Stream videolari (services/video.ts).
+ * multer vaqtinchalik fayllari doim lokal diskda (`tmpDir`).
  */
 const ROOT = path.resolve(process.env.UPLOAD_DIR ?? fileURLToPath(new URL('../../../../uploads', import.meta.url)));
 const full = (key: string) => path.join(ROOT, key);
 
-export const storage = {
-  tmpDir: path.join(ROOT, 'tmp'),
+type Range = { start: number; end: number };
+type Driver = {
+  put(tmpPath: string, key: string, mime: string): Promise<void>;
+  readBuffer(key: string): Promise<Buffer>;
+  read(key: string, range?: Range): Readable;
+  remove(key: string): Promise<void>;
+  /** To'g'ridan-to'g'ri havola (R2 presigned). null — API o'zi uzatadi (/media). */
+  signedUrl(key: string, o: { ttlSec: number; mime: string; disposition: string }): Promise<string | null>;
+};
 
-  async put(tmpPath: string, key: string) {
+const local: Driver = {
+  async put(tmpPath, key) {
     await mkdir(path.dirname(full(key)), { recursive: true });
     await rename(tmpPath, full(key));
   },
+  readBuffer: (key) => readFile(full(key)),
+  read: (key, range) => createReadStream(full(key), range),
+  async remove(key) {
+    await rm(full(key), { force: true });
+  },
+  signedUrl: async () => null,
+};
+
+function r2Driver(): Driver {
+  const need = (k: string) => {
+    const v = process.env[k];
+    if (!v) throw new Error(`${k} env o'zgaruvchisi o'rnatilmagan (STORAGE_DRIVER=r2)`);
+    return v;
+  };
+  const Bucket = need('R2_BUCKET');
+  const client = new S3Client({
+    region: 'auto',
+    // R2: https://<account_id>.r2.cloudflarestorage.com; lokal sinovda MinIO manzili
+    endpoint: process.env.R2_ENDPOINT ?? `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
+    forcePathStyle: true,
+    // R2 SDK'ning yangi standart checksum'larini (aws-chunked) qo'llamaydi — Cloudflare tavsiyasi
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+    credentials: { accessKeyId: need('R2_ACCESS_KEY_ID'), secretAccessKey: need('R2_SECRET_ACCESS_KEY') },
+  });
+  const get = (key: string, range?: Range) =>
+    client.send(new GetObjectCommand({ Bucket, Key: key, Range: range && `bytes=${range.start}-${range.end}` }));
+  return {
+    async put(tmpPath, key, mime) {
+      const { size } = await stat(tmpPath);
+      await client.send(new PutObjectCommand({ Bucket, Key: key, Body: createReadStream(tmpPath), ContentLength: size, ContentType: mime }));
+      await rm(tmpPath, { force: true });
+    },
+    async readBuffer(key) {
+      const r = await get(key);
+      return Buffer.from(await r.Body!.transformToByteArray());
+    },
+    read(key, range) {
+      // Oqim kech ochiladi: Express pipeline'iga darhol Readable qaytariladi
+      return Readable.from(
+        (async function* () {
+          const r = await get(key, range);
+          yield* r.Body as Readable;
+        })(),
+      );
+    },
+    async remove(key) {
+      await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
+    },
+    signedUrl: (key, o) =>
+      getSignedUrl(client, new GetObjectCommand({ Bucket, Key: key, ResponseContentType: o.mime, ResponseContentDisposition: o.disposition }), {
+        expiresIn: Math.max(60, Math.min(o.ttlSec, 7 * 24 * 3600)),
+      }),
+  };
+}
+
+const driver: Driver = process.env.STORAGE_DRIVER === 'r2' ? r2Driver() : local;
+
+export const storage = {
+  tmpDir: path.join(ROOT, 'tmp'),
+  driver: process.env.STORAGE_DRIVER === 'r2' ? 'r2' : 'local',
+
+  /** Vaqtinchalik faylni doimiy joyga ko'chiradi (lokal: rename, R2: yuklab, keyin o'chiradi). */
+  put: (tmpPath: string, key: string, mime = 'application/octet-stream') => driver.put(tmpPath, key, mime),
 
   /** multer'ning vaqtinchalik fayli (to'liq yo'l) */
   readTmp(fullPath: string) {
     return readFile(fullPath);
   },
 
-  readBuffer(key: string) {
-    return readFile(full(key));
-  },
-
-  read(key: string, range?: { start: number; end: number }) {
-    return createReadStream(full(key), range);
-  },
+  readBuffer: (key: string) => driver.readBuffer(key),
+  read: (key: string, range?: Range) => driver.read(key, range),
+  signedUrl: (key: string, o: { ttlSec: number; mime: string; disposition: string }) => driver.signedUrl(key, o),
 
   async remove(key: string) {
-    await rm(full(key), { force: true });
+    if (key.startsWith(BUNNY_PREFIX)) return bunny().remove(key);
+    await driver.remove(key);
   },
 };
 

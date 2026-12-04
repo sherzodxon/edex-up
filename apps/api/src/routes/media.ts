@@ -19,14 +19,21 @@ mediaRouter.get('/:token', async (req, res) => {
   }
   const file = await prisma.storedFile.findUnique({ where: { id: payload.fid } });
   if (!file) throw notFound();
+  const disposition = payload.dl ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}` : 'inline';
+
+  // R2: ruxsat shu yerda tekshirildi — fayl to'g'ridan-to'g'ri bulutdan, token qolgan muddatigacha
+  const exp = (payload as { exp?: number }).exp;
+  const direct = await storage.signedUrl(file.key, { ttlSec: exp ? exp - Math.floor(Date.now() / 1000) : 300, mime: file.mime, disposition });
+  if (direct) {
+    res.set('Cache-Control', 'private, no-store').redirect(302, direct);
+    return;
+  }
 
   res.set({
     'Content-Type': file.mime,
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'private, no-store',
-    'Content-Disposition': payload.dl
-      ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}`
-      : 'inline',
+    'Content-Disposition': disposition,
   });
 
   const range = parseRange(req.headers.range, file.size);

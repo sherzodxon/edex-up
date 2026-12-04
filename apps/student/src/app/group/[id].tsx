@@ -32,8 +32,8 @@ function Video({ groupId, lessonId }: { groupId: string; lessonId: string }) {
   const [error, setError] = useState<unknown>();
   useEffect(() => {
     api
-      .get<{ path: string }>(`/groups/${groupId}/lessons/${lessonId}/video-url`)
-      .then((r) => setUri(mediaUrl(r.path)))
+      .get<{ path?: string; url?: string }>(`/groups/${groupId}/lessons/${lessonId}/video-url`)
+      .then((r) => setUri(r.url ?? mediaUrl(r.path)))
       .catch(setError);
   }, [groupId, lessonId]);
   const player = useVideoPlayer(uri ? { uri } : null);
