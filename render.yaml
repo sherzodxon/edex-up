@@ -1,0 +1,42 @@
+# Render Blueprint — EdEx Up API (sinov). Yo'riqnoma: DEPLOY.md
+# Baza — tashqi PostgreSQL (Neon), DATABASE_URL qo'lda kiritiladi.
+services:
+  - type: web
+    name: edex-up-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @edex/db generate && pnpm --filter @edex/db migrate:deploy
+    # NODE_ENV faqat ishga tushirishda: install paytida devDependencies (prisma, tsx) kerak
+    startCommand: NODE_ENV=production pnpm --filter @edex/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: WEB_URL
+        sync: false
+      - key: FACE_SECRET_KEY
+        sync: false
+      - key: FACE_ADAPTER
+        value: mock
+      - key: STORAGE_DRIVER
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: VIDEO_DRIVER
+        value: local
+      - key: ANTHROPIC_API_KEY
+        sync: false

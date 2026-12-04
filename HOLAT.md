@@ -236,6 +236,8 @@ Kod bo'yicha 1–7-bosqichlarning hammasi yozilgan. Qolgani — sinov, sozlash v
 
 ### B. Ishga chiqarish (deploy)
 
+Sinov serveri (Neon + Render + Vercel + R2) yo'riqnomasi: [DEPLOY.md](DEPLOY.md), Render sozlamasi `render.yaml`.
+
 1. **API — Render, Web — Vercel:**
    - Render'da PostgreSQL bazasi va migratsiyalar (`prisma migrate deploy`).
    - `.env` qiymatlari: JWT sirlari, `FACE_ADAPTER=hikvision`, `FACE_SECRET_KEY` (`openssl rand -base64 32`), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN`.
