@@ -1,5 +1,6 @@
 'use client';
 
+import { Pencil } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatDateOnly, formatPhone, passwordChangeSchema, profileUpdateSchema, uz, type MyProfile } from '@edex/shared';
@@ -51,6 +52,7 @@ export function ProfilePage() {
             <InfoRow label={t.instagram} value={instagram ? `@${instagram}` : ''} />
             <p className="my-2 text-xs text-ink-muted">{t.socialHint}</p>
             <Button size="sm" variant="secondary" onClick={() => setForm('social')}>
+              <Pencil className="size-3.5" aria-hidden />
               {uz.common.edit}
             </Button>
           </Card>

@@ -37,7 +37,7 @@ export default function GroupsPage() {
     { name: 'courseId', label: f.course, type: 'select', options: courseOptions },
     { name: 'teacherId', label: f.teacher, type: 'select', options: teacherOptions },
     { name: 'roomId', label: f.room, type: 'select', options: roomOptions },
-    { name: 'monthlyPrice', label: f.monthlyPrice, type: 'number', hint: f.monthlyPriceHint },
+    { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money', hint: f.monthlyPriceHint },
     { name: 'startDate', label: f.startDate, type: 'date' },
     { name: 'endDate', label: f.endDate, type: 'date' },
     { name: 'status', label: f.status, type: 'select', options: statusOptions },

@@ -23,7 +23,7 @@ export default function ExpensesPage() {
       showSum={(sum) => <SumLine sum={sum} />}
       fields={[
         { name: 'category', label: t.category, type: 'select', options: categories },
-        { name: 'amount', label: t.amount, type: 'number' },
+        { name: 'amount', label: t.amount, type: 'money' },
         { name: 'spentAt', label: t.spentAt, type: 'datetime-local', hint: t.nowHint },
         { name: 'note', label: t.note },
       ]}

@@ -18,7 +18,7 @@ function Tile({ label, s }: { label: string; s: Sum }) {
   return (
     <Card className="space-y-1">
       <div className="text-sm text-ink-muted">{label}</div>
-      <div className="text-2xl font-semibold tabular-nums">{usd(s.costUsd)}</div>
+      <div className="font-mono text-2xl font-semibold tabular-nums">{usd(s.costUsd)}</div>
       <div className="text-xs text-sand-500">{`${t.aiCalls}: ${s.calls} · ${t.tokensIn}: ${num(s.inputTokens)} · ${t.tokensOut}: ${num(s.outputTokens)}`}</div>
     </Card>
   );

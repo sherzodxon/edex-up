@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronDown, ChevronLeft, Inbox, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uz } from '@edex/shared';
 import { LogoMark } from './brand/LogoMark';
+import { DateInput, isPickerType, ListSelect } from './pickers';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -31,20 +32,60 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
   );
 }
 
-const control =
-  'min-h-11 w-full rounded-xl bg-white px-4 py-2 text-sm text-ink ring-1 ring-sand-200 outline-none transition-shadow duration-200 placeholder:text-sand-400 focus:ring-2 focus:ring-brand-500';
+/** Field xato bo'lsa (data-invalid) yoki aria-invalid — qizil chegara. */
+export const control =
+  'min-h-11 w-full rounded-xl bg-white px-4 py-2 text-sm text-ink ring-1 ring-sand-200 outline-none transition-shadow duration-200 placeholder:text-sand-400 focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-sand-50 disabled:text-sand-500 aria-invalid:ring-2 aria-invalid:ring-alert-500 group-data-invalid/field:ring-2 group-data-invalid/field:ring-alert-500 aria-invalid:focus:ring-alert-500 group-data-invalid/field:focus:ring-alert-500';
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cx(control, className)} />;
+/** type=password — ko'z tugmasi bilan; date/month/time/datetime-local — flatpickr. */
+export function Input({ className, type, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  if (type === 'password') return <PasswordInput className={className} {...props} />;
+  if (isPickerType(type)) return <DateInput type={type} className={className} {...props} />;
+  return <input type={type} {...props} className={cx(control, className)} />;
 }
 
-export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+function PasswordInput({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
   return (
     <span className={cx('relative block', className)}>
-      <select {...props} className={cx(control, 'cursor-pointer appearance-none pr-10')} />
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-muted" />
+      <input {...props} type={show ? 'text' : 'password'} className={cx(control, 'pr-12')} />
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        aria-label={show ? uz.common.hidePassword : uz.common.showPassword}
+        aria-pressed={show}
+        className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-muted hover:bg-sand-100 hover:text-ink"
+      >
+        {show ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
+      </button>
     </span>
   );
+}
+
+/** Pul (so'm): 100 000 ko'rinishida yoziladi, qiymat — faqat raqamlar (boshida "-" bo'lishi mumkin). */
+export const formatThousands = (v: string) => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export function MoneyInput({
+  value,
+  onValue,
+  className,
+  ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string; onValue: (digits: string) => void }) {
+  return (
+    <span className={cx('relative block', className)}>
+      <input
+        {...props}
+        inputMode="numeric"
+        value={formatThousands(value)}
+        onChange={(e) => onValue(e.target.value.replace(/(?!^-)[^\d]/g, ''))}
+        className={cx(control, 'pr-14 font-mono tabular-nums')}
+      />
+      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-xs text-ink-muted">{uz.common.som}</span>
+    </span>
+  );
+}
+
+/** Ochiladigan ro'yxat (oddiy select o'rniga). API — select bilan bir xil: value, onChange(e.target.value), <option>. */
+export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return <ListSelect {...props} />;
 }
 
 /** Yoqish/o'chirish (checkbox o'rniga). Klaviatura: Space/Enter. */
@@ -166,15 +207,18 @@ export function Field({
   label,
   error,
   hint,
+  invalid,
   children,
 }: {
   label: string;
   error?: string;
   hint?: string;
+  /** xato matnisiz qizil chegara (masalan login) */
+  invalid?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1">
+    <label className="group/field block space-y-1" data-invalid={error || invalid ? '' : undefined}>
       <span className="text-sm font-medium text-ink-soft">{label}</span>
       {children}
       {error ? (
@@ -192,10 +236,12 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     // ichma-ich oynalarda faqat eng ustidagisi yopiladi
     const onKey = (e: KeyboardEvent) => {
       const all = document.querySelectorAll('[role=dialog]');
+      // ochiq kalendar yoki ro'yxat bo'lsa Escape faqat uni yopadi (capture — ular yopilishidan oldin tekshiriladi)
+      if (document.querySelector('.flatpickr-calendar.open, [data-popover]')) return;
       if (e.key === 'Escape' && all[all.length - 1] === ref.current) onClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
   return (
@@ -206,13 +252,13 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         aria-modal="true"
         aria-label={title}
         className={cx(
-          'max-h-[92dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:rounded-[2rem] sm:p-8',
-          wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
+          'scrollbar-thin max-h-[94dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:rounded-[2rem] sm:p-8',
+          wide ? 'sm:max-w-4xl' : 'sm:max-w-xl',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-2xl tracking-tight">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label={uz.common.close} className="size-9 px-0">
             <X className="size-5" aria-hidden />
           </Button>
@@ -225,7 +271,8 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 
 export function Spinner({ full }: { full?: boolean }) {
   return (
-    <div className={cx('flex items-center justify-center p-6 text-sm text-sand-500', full && 'min-h-dvh')}>
+    <div role="status" className={cx('flex items-center justify-center gap-2 p-6 text-sm text-sand-500', full && 'min-h-dvh')}>
+      <LoaderCircle className="size-5 animate-spin text-brand-600" aria-hidden />
       {uz.common.loading}
     </div>
   );
@@ -249,7 +296,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-3xl tracking-tight">{title}</h1>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

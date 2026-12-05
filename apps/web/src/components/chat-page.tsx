@@ -27,7 +27,9 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
       qc.invalidateQueries({ queryKey: ['/chats'] });
     },
   });
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs.data?.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' }); // yangi Chrome Promise qaytaradi — cleanup bo'lib qolmasin
+  }, [msgs.data?.length]);
 
   return (
     <Card className="flex h-[70dvh] flex-col p-0">

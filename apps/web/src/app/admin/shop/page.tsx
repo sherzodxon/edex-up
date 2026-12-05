@@ -15,7 +15,7 @@ export default function ShopPage() {
       fields={[
         { name: 'name', label: t.name },
         { name: 'description', label: t.description, type: 'textarea' },
-        { name: 'price', label: t.price, type: 'number' },
+        { name: 'price', label: t.price, type: 'money' },
         { name: 'stock', label: t.stock, type: 'number', hint: t.stockHint },
         { name: 'isActive', label: uz.fields.isActive, type: 'checkbox' },
       ]}

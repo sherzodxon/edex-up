@@ -1,5 +1,6 @@
 'use client';
 
+import { Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatBytes, lessonCreateSchema, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -92,9 +93,11 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
                     </Button>
                   )}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(l)}>
+                    <Pencil className="size-3.5" aria-hidden />
                     {uz.common.edit}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => confirmDelete(`${base}/${l.id}`, lessons.refresh)}>
+                    <Trash2 className="size-3.5" aria-hidden />
                     {uz.common.delete}
                   </Button>
                 </>

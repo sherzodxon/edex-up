@@ -1,5 +1,6 @@
 'use client';
 
+import { Ban, KeyRound, LoaderCircle, Pencil, Trash2 } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
@@ -197,6 +198,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                         variant="ghost"
                         onClick={() => confirm(uz.admin.confirmReset) && reset.mutate(row.id)}
                       >
+                        <KeyRound className="size-3.5" aria-hidden />
                         {uz.admin.resetPassword}
                       </Button>
                     )}
@@ -205,12 +207,14 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                         <Badge tone="red">{uz.finance.voided}</Badge>
                       ) : (
                         <Button size="sm" variant="danger" onClick={() => askVoid(row.id)}>
+                          <Ban className="size-3.5" aria-hidden />
                           {uz.finance.void}
                         </Button>
                       )
                     ) : (
                       <>
                         <Button size="sm" variant="secondary" onClick={() => setEditing(row)}>
+                          <Pencil className="size-3.5" aria-hidden />
                           {uz.common.edit}
                         </Button>
                         <Button
@@ -218,6 +222,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                           variant="danger"
                           onClick={() => confirm(uz.common.confirmDelete) && remove.mutate(row.id)}
                         >
+                          <Trash2 className="size-3.5" aria-hidden />
                           {uz.common.delete}
                         </Button>
                       </>
@@ -229,7 +234,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
           </tbody>
         </table>
         {(list.isLoading || data?.items.length === 0) && (
-          <p className="p-6 text-center text-sm text-sand-500">{list.isLoading ? uz.common.loading : uz.common.empty}</p>
+          <p className="p-6 text-center text-sm text-sand-500">{list.isLoading ? <LoaderCircle className="mx-auto size-5 animate-spin text-brand-600" aria-label={uz.common.loading} /> : uz.common.empty}</p>
         )}
         {list.error && <p className="p-6 text-center text-sm text-alert-600">{list.error.message}</p>}
       </div>

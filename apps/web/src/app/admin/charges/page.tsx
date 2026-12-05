@@ -55,7 +55,7 @@ export default function ChargesPage() {
       fields={[
         { name: 'membership', label: `${t.student} — ${t.group}`, type: 'select', options: memberships },
         { name: 'month', label: t.month, type: 'month' },
-        { name: 'amount', label: t.amount, type: 'number' },
+        { name: 'amount', label: t.amount, type: 'money' },
         { name: 'note', label: t.note },
       ]}
       defaults={{ month: currentMonth() }}

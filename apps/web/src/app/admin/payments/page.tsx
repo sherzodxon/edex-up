@@ -20,7 +20,7 @@ export default function PaymentsPage() {
       showSum={(sum) => <SumLine sum={sum} />}
       fields={[
         { name: 'membership', label: `${t.student} — ${t.group}`, type: 'select', options: memberships },
-        { name: 'amount', label: t.amount, type: 'number' },
+        { name: 'amount', label: t.amount, type: 'money' },
         { name: 'paidAt', label: t.paidAt, type: 'datetime-local', hint: t.nowHint },
         { name: 'note', label: t.note },
       ]}

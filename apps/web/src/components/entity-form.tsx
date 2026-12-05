@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { ZodTypeAny } from 'zod';
 import { ApiError, tashkentLocalToIso, uz } from '@edex/shared';
-import { Button, ErrorText, Field, Input, Modal, Select, Textarea, Toggle } from './ui';
+import { Button, cx, ErrorText, Field, Input, Modal, MoneyInput, Select, Textarea, Toggle } from './ui';
 
 export type Option = { value: string; label: string };
 
@@ -11,7 +11,7 @@ export type FieldDef = {
   name: string;
   label: string;
   /** datetime-local: Tashkent vaqti sifatida kiritiladi, ISO (+05:00) bo'lib yuboriladi */
-  type?: 'text' | 'tel' | 'number' | 'password' | 'date' | 'time' | 'datetime-local' | 'month' | 'select' | 'textarea' | 'checkbox';
+  type?: 'text' | 'tel' | 'number' | 'money' | 'password' | 'date' | 'time' | 'datetime-local' | 'month' | 'select' | 'textarea' | 'checkbox';
   options?: Option[];
   /** select qiymatini songa aylantirish */
   numeric?: boolean;
@@ -29,8 +29,8 @@ function toPayload(fields: FieldDef[], values: FormValues, isEdit: boolean) {
   for (const f of fields) {
     const v = values[f.name];
     if (f.type === 'checkbox') out[f.name] = Boolean(v);
-    else if (v === '' || v === undefined) out[f.name] = isEdit && f.type !== 'number' ? null : undefined;
-    else if (f.type === 'number' || f.numeric) out[f.name] = Number(v);
+    else if (v === '' || v === undefined) out[f.name] = isEdit && f.type !== 'number' && f.type !== 'money' ? null : undefined;
+    else if (f.type === 'number' || f.type === 'money' || f.numeric) out[f.name] = Number(v);
     else if (f.type === 'datetime-local') out[f.name] = tashkentLocalToIso(String(v));
     else out[f.name] = v;
   }
@@ -88,20 +88,26 @@ export function EntityForm({
     }
   }
 
+  // ko'p maydonli formalar ikki ustunda — oyna keng, scroll kam
+  const twoCol = visible.length > 4;
+  const span = (f: FieldDef) => twoCol && (f.type === 'textarea' || f.type === 'checkbox') && 'md:col-span-2';
   return (
-    <Modal title={title} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-3" noValidate>
+    <Modal title={title} onClose={onClose} wide={twoCol}>
+      <form onSubmit={submit} className={cx('grid gap-x-5 gap-y-3', twoCol && 'md:grid-cols-2')} noValidate>
         {visible.map((f) => {
           const v = values[f.name] ?? '';
           if (f.type === 'checkbox')
             return (
-              <div key={f.name} className="rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
+              <div key={f.name} className={cx('rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200', span(f))}>
                 <Toggle label={f.label} description={f.hint} checked={Boolean(v)} onChange={(x) => set(f.name, x)} />
               </div>
             );
           return (
-            <Field key={f.name} label={f.label} error={errors[f.name]} hint={f.hint}>
-              {f.type === 'select' ? (
+            <div key={f.name} className={cx(span(f) || undefined)}>
+            <Field label={f.label} error={errors[f.name]} hint={f.hint}>
+              {f.type === 'money' ? (
+                <MoneyInput placeholder={f.placeholder} value={String(v)} onValue={(x) => set(f.name, x)} />
+              ) : f.type === 'select' ? (
                 <Select value={String(v)} onChange={(e) => set(f.name, e.target.value)}>
                   <option value="">{uz.common.none}</option>
                   {f.options?.map((o) => (
@@ -122,10 +128,13 @@ export function EntityForm({
                 />
               )}
             </Field>
+            </div>
           );
         })}
-        <ErrorText>{formError}</ErrorText>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className={cx(twoCol && 'md:col-span-2')}>
+          <ErrorText>{formError}</ErrorText>
+        </div>
+        <div className={cx('flex justify-end gap-2 pt-2', twoCol && 'md:col-span-2')}>
           <Button variant="secondary" onClick={onClose}>
             {uz.common.cancel}
           </Button>
