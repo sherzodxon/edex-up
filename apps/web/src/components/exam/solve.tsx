@@ -160,7 +160,7 @@ export function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v
       <ErrorText>{error}</ErrorText>
 
       {view.questions.map((q, i) => (
-        <Card key={q.id} className="space-y-3">
+        <Card key={q.id} className="font-test space-y-3">
           <div className="flex gap-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-sand-100 text-xs font-semibold">{i + 1}</span>
             <RichView content={q.content} className="min-w-0 flex-1" />

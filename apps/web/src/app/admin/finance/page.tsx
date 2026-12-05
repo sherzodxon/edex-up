@@ -25,7 +25,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: 'ba
   return (
     <Card>
       <div className="text-sm text-ink-muted">{label}</div>
-      <div className={cx('mt-1 text-2xl font-semibold tracking-tight', tone === 'bad' && 'text-alert-600')}>{formatSum(value)}</div>
+      <div className={cx('mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums', tone === 'bad' && 'text-alert-600')}>{formatSum(value)}</div>
     </Card>
   );
 }

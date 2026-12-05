@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   questionFormSchema,
@@ -134,9 +134,11 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
                     })
                   }
                 >
+                  <Pencil className="size-3.5" aria-hidden />
                   {uz.common.edit}
                 </Button>
                 <Button size="sm" variant="danger" onClick={() => confirmDelete(`${base}/units/${u.id}`, units.refresh)}>
+                  <Trash2 className="size-3.5" aria-hidden />
                   {uz.common.delete}
                 </Button>
               </div>
@@ -153,9 +155,11 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
                 {staff && (
                   <div className="flex gap-1">
                     <Button size="sm" variant="ghost" onClick={() => editTopic(tp)}>
+                      <Pencil className="size-3.5" aria-hidden />
                       {uz.common.edit}
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => confirmDelete(`${base}/topics/${tp.id}`, units.refresh)}>
+                      <Trash2 className="size-3.5" aria-hidden />
                       {uz.common.delete}
                     </Button>
                   </div>
@@ -242,6 +246,7 @@ function TopicView({
                 </div>
                 {staff && (
                   <Button size="sm" variant="ghost" onClick={() => confirmDelete(`${base}/vocab/${v.id}`, topic.refresh)}>
+                    <Trash2 className="size-3.5" aria-hidden />
                     {uz.common.delete}
                   </Button>
                 )}
@@ -296,6 +301,7 @@ function TopicView({
                   </ul>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => confirmDelete(`${base}/questions/${q.id}`, topic.refresh)}>
+                  <Trash2 className="size-3.5" aria-hidden />
                   {uz.common.delete}
                 </Button>
               </li>
@@ -352,7 +358,7 @@ function TestRunner({ groupId, topic, onDone }: { groupId: string; topic: TopicD
   }
 
   return (
-    <div className="space-y-4">
+    <div className="font-test space-y-4">
       {topic.questions.map((q, i) => {
         const r = byQuestion.get(q.id);
         return (

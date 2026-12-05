@@ -20,7 +20,7 @@ const fields: FieldDef[] = [
   { name: 'name', label: f.name },
   { name: 'type', label: f.type, type: 'select', options: enumOptions(COURSE_TYPES, uz.courseType) },
   { name: 'examType', label: f.examType, type: 'select', options: enumOptions(EXAM_TYPES, uz.examType) },
-  { name: 'monthlyPrice', label: f.monthlyPrice, type: 'number' },
+  { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money' },
   { name: 'isActive', label: f.isActive, type: 'checkbox' },
 ];
 

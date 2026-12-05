@@ -93,7 +93,16 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
     else if (user.role !== role) router.replace(homeFor(user.role));
   }, [user, loading, role, router]);
 
-  if (loading || !user || user.role !== role) return <Spinner full />;
+  // Yuklanayotganda ham bir xil karkas — sahifa kichikdan kengga sakramaydi
+  if (loading || !user || user.role !== role)
+    return (
+      <div className="min-h-dvh md:flex">
+        <aside className="hidden border-r border-sand-200 bg-white md:block md:h-dvh md:w-72 md:shrink-0" />
+        <main className="min-w-0 flex-1">
+          <Spinner full />
+        </main>
+      </div>
+    );
 
   const isActive = (href: string) => (href === nav[0].href ? pathname === href : pathname.startsWith(href));
 
@@ -113,13 +122,13 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       <aside
         className={cx(
           open ? 'block' : 'hidden',
-          'border-b border-sand-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:border-r md:border-b-0',
+          'border-b border-sand-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-72 md:shrink-0 md:flex-col md:border-r md:border-b-0',
         )}
       >
         <div className="hidden items-center gap-2.5 px-5 py-5 text-lg font-semibold tracking-tight md:flex">
           <Logo className="size-8" /> {uz.appName}
         </div>
-        <nav className="space-y-0.5 overflow-y-auto p-3 md:flex-1">
+        <nav className="scrollbar-thin space-y-0.5 overflow-y-auto p-3 md:min-h-0 md:flex-1">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
             onClick={() => setOpen(false)}

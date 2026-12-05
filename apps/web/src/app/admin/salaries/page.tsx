@@ -86,7 +86,7 @@ export default function SalariesPage() {
                 { value: 'FINE', label: uz.salary.kindLabel.FINE },
               ],
             },
-            { name: 'amount', label: t.amount, type: 'number' },
+            { name: 'amount', label: t.amount, type: 'money' },
             { name: 'reason', label: uz.salary.reason },
           ]}
           initial={{ kind: 'BONUS' }}
@@ -103,7 +103,7 @@ export default function SalariesPage() {
         <EntityForm
           title={`${t.newPayout}: ${fullName(paying.teacher)}`}
           fields={[
-            { name: 'amount', label: t.amount, type: 'number' },
+            { name: 'amount', label: t.amount, type: 'money' },
             { name: 'note', label: t.note },
           ]}
           initial={{ amount: paying.remaining > 0 ? String(paying.remaining) : '' }}

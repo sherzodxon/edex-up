@@ -41,11 +41,11 @@ export default function LoginPage() {
         <div className="flex flex-col items-center gap-3 pb-2 text-center">
           <Logo className="size-16 shadow-[0_24px_60px_-24px_rgba(51,117,0,0.55)]" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{uz.appName}</h1>
+            <h1 className="text-3xl tracking-tight">{uz.appName}</h1>
             <p className="text-sm text-ink-muted">{uz.auth.title}</p>
           </div>
         </div>
-        <Field label={uz.auth.login}>
+        <Field label={uz.auth.login} invalid={!!error}>
           <Input
             autoFocus
             autoComplete="username"
@@ -54,7 +54,7 @@ export default function LoginPage() {
             onChange={(e) => setForm({ ...form, login: e.target.value })}
           />
         </Field>
-        <Field label={uz.auth.password}>
+        <Field label={uz.auth.password} invalid={!!error}>
           <Input
             type="password"
             autoComplete="current-password"

@@ -111,7 +111,22 @@ export type ScheduleItem = SlotRow & {
   group: { id: string; name: string; teacher: Person | null; course: { name: string } | null; room: Room | null };
 };
 
-export type AdminStats = { students: number; activeStudents: number; activeGroups: number; teachers: number };
+export type AdminStats = {
+  students: number;
+  activeStudents: number;
+  activeGroups: number;
+  teachers: number;
+  /** o'quvchilar holati bo'yicha */
+  byStatus: { ACTIVE: number; FROZEN: number; LEFT: number };
+  /** faol guruhlardagi o'quvchilar — kurs bo'yicha */
+  byCourse: { name: string; type: string; students: number; groups: number }[];
+  /** oxirgi 6 oy to'lovlari (so'm), eski → yangi */
+  payments: { month: string; sum: number }[];
+  /** joriy oy davomati: kelgan / belgilangan (null — belgi yo'q) */
+  attendanceRate: number | null;
+  /** joriy oy ustoz reytingi (0–10), yuqoridan */
+  teacherTop: { id: string; name: string; score: number; rank: number }[];
+};
 
 export type StudentMe = StudentRow;
 

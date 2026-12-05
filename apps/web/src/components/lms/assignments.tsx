@@ -1,6 +1,6 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   assignmentCreateSchema,
@@ -151,9 +151,11 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                       {t.submissions}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => setEditing(a)}>
+                      <Pencil className="size-3.5" aria-hidden />
                       {uz.common.edit}
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => confirmDelete(`${base}/${a.id}`, list.refresh)}>
+                      <Trash2 className="size-3.5" aria-hidden />
                       {uz.common.delete}
                     </Button>
                   </>
