@@ -8,6 +8,7 @@ import { Attendance } from './attendance';
 import { Coins } from './coins';
 import { Lessons } from './lessons';
 import { Units } from './units';
+import { GroupPlanTab } from '../plan/group-plan';
 
 /** Guruh kontenti: kompyuter kursida video darslar, til kursida unitlar, ikkalasida vazifalar. */
 export function GroupContent({
@@ -23,6 +24,7 @@ export function GroupContent({
 }) {
   const tabs = [
     ...(studentsTab ? [{ key: 'students', label: uz.lms.tabStudents, node: studentsTab }] : []),
+    { key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> },
     ...(courseType !== 'LANGUAGE' ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
     ...(courseType !== 'COMPUTER' ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
     { key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> },

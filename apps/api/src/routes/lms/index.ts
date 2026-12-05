@@ -8,6 +8,7 @@ import { attendanceRouter } from './attendance';
 import { coinsRouter } from './coins';
 import { gradesRouter } from './grades';
 import { lessonsRouter } from './lessons';
+import { planRouter } from './plan';
 import { unitsRouter } from './units';
 
 /** /groups/:gid/* — admin, guruh ustozi va guruh o'quvchilari uchun umumiy LMS API. */
@@ -25,6 +26,7 @@ lmsRouter.get('/', async (req, res) => {
 });
 
 lmsRouter.use('/lessons', lessonsRouter);
+lmsRouter.use('/plan', planRouter);
 lmsRouter.use('/assignments', assignmentsRouter);
 lmsRouter.use('/attendance', attendanceRouter);
 lmsRouter.use('/coins', coinsRouter);

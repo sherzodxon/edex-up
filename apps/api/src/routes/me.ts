@@ -17,6 +17,7 @@ import { hashPassword, verifyPassword } from '../lib/password';
 import { authUserSelect } from '../lib/selects';
 import { signMedia } from '../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../lib/upload';
+import { todayTopics } from '../services/plan/core';
 import { storage, sweepLater } from '../services/storage';
 
 /** /me — har bir foydalanuvchi o'z profili: rasm, ijtimoiy sahifalar (ustoz), parol. */
@@ -107,6 +108,11 @@ meRouter.delete('/push-devices', async (req, res) => {
   const { token } = pushDeviceRemoveSchema.parse(req.body);
   await prisma.pushDevice.deleteMany({ where: { token, userId: req.auth!.userId } });
   res.status(204).end();
+});
+
+/** Bugungi mavzular (ustoz — o'z guruhlari, o'quvchi — guruhlari). */
+meRouter.get('/today-topics', async (req, res) => {
+  res.json(await todayTopics(req.auth!.userId, req.auth!.role));
 });
 
 meRouter.get('/notifications', async (req, res) => {

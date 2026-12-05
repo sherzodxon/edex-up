@@ -569,3 +569,26 @@ export type StudentExamView = {
 };
 
 export type AiCostRow = { month: string; kind: 'EXAM_PROJECT' | 'HOMEWORK'; calls: number; inputTokens: number; outputTokens: number; costUsd: number };
+
+// ---------- Kurs rejasi ----------
+export type PlanLessonRow = {
+  id: string;
+  month: number;
+  position: number;
+  title: string;
+  content: string;
+  terms: { term: string; definition: string }[];
+  updatedAt: string;
+};
+export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[] };
+export type GroupPlanItem = PlanLessonRow & { date: string | null; state: 'done' | 'today' | 'upcoming' };
+export type GroupPlan = {
+  course: { id: string; name: string } | null;
+  hasSchedule: boolean;
+  total: number;
+  done: number;
+  /** o'quvchiga faqat o'tilgan va bugungi darslar keladi */
+  items: GroupPlanItem[];
+};
+export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: GroupPlanItem | null; next: GroupPlanItem | null };
+export type HolidayRow = { date: string; title: string };

@@ -383,3 +383,15 @@ export type TeacherCreateInput = z.infer<typeof teacherCreateSchema>;
 export type TeacherUpdateInput = z.infer<typeof teacherUpdateSchema>;
 export type GroupCreateInput = z.infer<typeof groupCreateSchema>;
 export type ScheduleSlotCreateInput = z.infer<typeof scheduleSlotCreateSchema>;
+
+// ---------- Kurs rejasi ----------
+export const planTermSchema = z.object({ term: text.pipe(z.string().max(120)), definition: z.string().trim().max(1000).default('') });
+export const planLessonSchema = z.object({
+  month: z.coerce.number().int().min(1).max(60),
+  title: text.pipe(z.string().max(200)),
+  content: z.string().max(50_000).default(''),
+  terms: z.array(planTermSchema).max(100).default([]),
+});
+export const planReorderSchema = z.object({ ids: z.array(id).min(1).max(1000) });
+export const planImportSchema = z.array(planLessonSchema).min(1).max(1000);
+export const holidaySchema = z.object({ title: text.pipe(z.string().max(120)) });
