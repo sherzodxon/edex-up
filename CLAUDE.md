@@ -206,3 +206,11 @@ packages/
   `/groups/:gid/plan/extras` (POST, PATCH, DELETE). Hammasi staff (guruh ustozi yoki admin) va audit qilinadi. O'quvchiga hisobot va `carry` ketmaydi.
 - Admin nazorati: `GET /admin/plan/monitor` → web `/admin/plan-monitor` (guruhlar holati + so'nggi hisobot/qo'shimcha darslar).
 - Web: dars muharriri `components/plan/lesson-editor.tsx` (kurs rejasi va qo'shimcha dars uchun umumiy).
+
+## Texnik eslatmalar (kurs rejasi, 3-bosqich — oylik test)
+- Test o'tilgan mavzulardan: `GET /teacher/exams/:id/plan-topics` (guruh rejasida bugungacha o'tilganlar, `inMonth` — imtihon oyida),
+  `POST /teacher/exams/:id/questions/generate {topicIds, max}` — o'tilmagan mavzu rad etiladi, savol soni chegarasidan oshmaydi.
+- AI'siz generator `termQuestions` (`@edex/shared/exam` `generate.ts`, testlar shu yerda): termin → ta'rif va teskarisi, chalg'ituvchilar kurs terminlaridan;
+  4 tadan kam ta'rifli termin bo'lsa savol tuzilmaydi. AI (konspektdan) — kalit berilgach.
+- `ExamQuestion.topic` — mavzu nomi (snapshot). Admin imtihon sahifasida "Test tuzilmasi" (faqat ko'rish, mavzular bo'yicha soni).
+- Loyiha: zip yoki havola (`ProjectSubmission.url`, `fileId` ixtiyoriy) — `POST /student/exams/:id/project-link`, muddatgacha. Havola AI'ga ketmaydi, ustoz baholaydi.

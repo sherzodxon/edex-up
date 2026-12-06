@@ -469,10 +469,16 @@ export type ExamQuestionRow = {
   position: number;
   content: unknown;
   text: string;
+  /** kurs rejasidagi mavzu (o'tilgan mavzulardan tuzilgan bo'lsa) */
+  topic: string | null;
   imageFileId: string | null;
   imagePath: string | null;
   options: { id: string; content: unknown; text: string; isCorrect?: boolean }[];
 };
+
+/** Imtihon uchun tanlanadigan o'tilgan mavzu (guruh rejasi bo'yicha) */
+export type ExamPlanTopic = { id: string; title: string; kind: 'plan' | 'extra'; dates: string[]; terms: number; inMonth: boolean };
+export type ExamGenerateResult = { exam: ExamDetail; added: number; skippedTopics: string[] };
 
 export type ExamCriterionRow = { id: string; name: string; description: string | null; maxPoints: number };
 
@@ -517,6 +523,8 @@ export type ExamStudentRow = {
   submission: {
     id: string;
     submittedAt: string;
+    /** havola orqali topshirilgan (zip yo'q) */
+    url: string | null;
     aiStatus: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
     aiResult: AiReview | null;
     aiTruncated: boolean;
@@ -561,7 +569,8 @@ export type StudentExamView = {
     mockupPath: string | null;
     starterPath: string | null;
     maxZipMb: number;
-    submission: { submittedAt: string; fileName: string } | null;
+    /** fileName — zip nomi yoki havola */
+    submission: { submittedAt: string; fileName: string; url: string | null } | null;
     canUpload: boolean;
   } | null;
   result: { testPercent: number | null; projectPercent: number | null; finalPercent: number | null; criteria: { name: string; maxPoints: number; score: number | null; comment: string | null }[]; teacherComment: string | null } | null;

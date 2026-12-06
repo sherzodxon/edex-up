@@ -35,6 +35,7 @@ export async function examResults(examId: string, uid: string) {
           ? {
               id: s.id,
               submittedAt: s.submittedAt,
+              url: s.url,
               aiStatus: s.aiStatus,
               aiResult: s.aiResult,
               aiTruncated: s.aiTruncated,
@@ -128,7 +129,7 @@ export async function studentView(examId: string, studentId: string, now = new D
           mockupPath: exam.mockupFileId ? `/media/${signMedia({ fid: exam.mockupFileId, uid: studentId }, 6 * 3600)}` : null,
           starterPath: exam.starterFileId ? `/media/${signMedia({ fid: exam.starterFileId, uid: studentId, dl: true }, 6 * 3600)}` : null,
           maxZipMb: exam.maxZipMb,
-          submission: submission ? { submittedAt: submission.submittedAt, fileName: submission.file.originalName } : null,
+          submission: submission ? { submittedAt: submission.submittedAt, fileName: submission.file?.originalName ?? submission.url ?? '', url: submission.url } : null,
           canUpload: exam.status === 'ACTIVE' && !!exam.endsAt && now <= exam.endsAt,
         }
       : null,

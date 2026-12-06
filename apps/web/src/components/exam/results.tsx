@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, RefreshCw, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, RefreshCw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, isoToTashkentLocal, tashkentLocalToIso, uz, type ExamResults, type ExamStudentRow } from '@edex/shared';
 import { api, downloadFile, openDownload } from '@/lib/api';
@@ -50,17 +50,27 @@ function ReviewModal({ data, row, base, onSaved, onClose, readOnly }: {
           <Badge tone={s.aiStatus === 'DONE' ? 'green' : s.aiStatus === 'FAILED' ? 'red' : 'amber'}>{t.aiStatus[s.aiStatus]}</Badge>
           {s.approvedAt && <Badge tone="brand">{t.approved}</Badge>}
           <span className="text-sand-500">{`${t.submittedAt}: ${formatDateTimeTashkent(s.submittedAt)}`}</span>
-          <Button size="sm" variant="ghost" onClick={() => openDownload(`${base}/submissions/${s.id}/file-url`).catch((e) => setError(e.message))}>
-            <Download className="size-4" aria-hidden />
-            {t.downloadWork}
-          </Button>
-          {!readOnly && !s.approvedAt && data.exam.aiReview && (s.aiStatus === 'FAILED' || s.aiStatus === 'DONE') && (
+          {s.url ? (
+            <a href={s.url} target="_blank" rel="noreferrer noopener">
+              <Button size="sm" variant="ghost">
+                <ExternalLink className="size-4" aria-hidden />
+                {t.openLink}
+              </Button>
+            </a>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={() => openDownload(`${base}/submissions/${s.id}/file-url`).catch((e) => setError(e.message))}>
+              <Download className="size-4" aria-hidden />
+              {t.downloadWork}
+            </Button>
+          )}
+          {!readOnly && !s.url && !s.approvedAt && data.exam.aiReview && (s.aiStatus === 'FAILED' || s.aiStatus === 'DONE') && (
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => call(() => api.post<ExamResults>(`${base}/submissions/${s.id}/retry-ai`))}>
               <RefreshCw className="size-4" aria-hidden />
               {t.retryAi}
             </Button>
           )}
         </div>
+        {s.url && <p className="text-sm break-all text-ink-muted">{`${s.url} — ${t.linkNoAi}`}</p>}
         {s.aiStatus === 'FAILED' && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{t.aiFailedHint}</p>}
         {s.aiTruncated && <p className="text-xs text-sand-500">{t.truncated}</p>}
 

@@ -19,6 +19,7 @@ import { FileButton } from '../lms/file-button';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Input, Select, Textarea, Toggle } from '../ui';
 import { BankPicker } from './bank-picker';
 import { ExcelImport } from './excel-import';
+import { GenerateFromPlan } from './generate-from-plan';
 import { QuestionForm } from './question-form';
 import { RichView } from './rich';
 
@@ -150,6 +151,26 @@ export function SettingsTab({ exam, onChange }: Props) {
 }
 
 // ---------------------------------------------------------------- Savollar
+/** Test tuzilmasi: nechta savol qaysi mavzudan (admin va ustoz uchun). */
+function TopicSummary({ questions }: { questions: ExamQuestionRow[] }) {
+  if (!questions.some((q) => q.topic)) return null;
+  const counts = new Map<string, number>();
+  for (const q of questions) counts.set(q.topic ?? t.noTopic, (counts.get(q.topic ?? t.noTopic) ?? 0) + 1);
+  return (
+    <Card className="space-y-2">
+      <h3 className="text-sm font-semibold text-ink-soft">{t.byTopic}</h3>
+      <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        {[...counts].map(([k, v]) => (
+          <li key={k} className="flex justify-between gap-3">
+            <span className="truncate">{k}</span>
+            <span className="font-mono text-ink-muted">{v}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function QuestionCard({ q, i, n, exam, a, onEdit }: { q: ExamQuestionRow; i: number; n: number; exam: ExamDetail; a: ReturnType<typeof useAction>; onEdit: () => void }) {
   const base = `/teacher/exams/${exam.id}/questions`;
   const ids = exam.questions.map((x) => x.id);
@@ -162,7 +183,10 @@ function QuestionCard({ q, i, n, exam, a, onEdit }: { q: ExamQuestionRow; i: num
     <Card className="space-y-3">
       <div className="flex items-start gap-3">
         <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-sand-100 text-xs font-semibold">{i + 1}</span>
-        <RichView content={q.content} className="min-w-0 flex-1 text-sm" />
+        <div className="min-w-0 flex-1 space-y-1">
+          {q.topic && <Badge tone="slate">{q.topic}</Badge>}
+          <RichView content={q.content} className="text-sm" />
+        </div>
         {exam.editable && (
           <div className="flex shrink-0 gap-0.5">
             <Button size="sm" variant="ghost" className="size-8 px-0" aria-label={t.moveUp} disabled={i === 0 || a.busy} onClick={() => move(-1)}>
@@ -203,7 +227,8 @@ function QuestionCard({ q, i, n, exam, a, onEdit }: { q: ExamQuestionRow; i: num
 
 export function QuestionsTab({ exam, onChange }: Props) {
   const [editing, setEditing] = useState<ExamQuestionRow | 'new' | null>(null);
-  const [modal, setModal] = useState<'bank' | 'excel' | null>(null);
+  const [modal, setModal] = useState<'bank' | 'excel' | 'plan' | null>(null);
+  const [note, setNote] = useState<string>();
   const a = useAction(onChange);
   const n = exam.questions.length;
   const bad = n < exam.limit.min || (exam.limit.max !== null && n > exam.limit.max);
@@ -229,6 +254,9 @@ export function QuestionsTab({ exam, onChange }: Props) {
               <Button size="sm" variant="secondary" onClick={() => setModal('bank')}>
                 {t.fromBank}
               </Button>
+              <Button size="sm" variant="secondary" onClick={() => setModal('plan')}>
+                {t.fromTopics}
+              </Button>
               <Button size="sm" onClick={() => setEditing('new')}>
                 <Plus className="size-4" aria-hidden />
                 {t.addQuestion}
@@ -238,6 +266,8 @@ export function QuestionsTab({ exam, onChange }: Props) {
         </div>
       </div>
       <ErrorText>{a.error}</ErrorText>
+      {note && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{note}</p>}
+      <TopicSummary questions={exam.questions} />
       {n === 0 && <EmptyState text={uz.common.empty} />}
       {exam.questions.map((q, i) => (
         <QuestionCard key={q.id} q={q} i={i} n={n} exam={exam} a={a} onEdit={() => setEditing(q)} />
@@ -259,6 +289,17 @@ export function QuestionsTab({ exam, onChange }: Props) {
           onClose={() => setModal(null)}
           onDone={(d) => {
             onChange(d);
+            setModal(null);
+          }}
+        />
+      )}
+      {modal === 'plan' && (
+        <GenerateFromPlan
+          exam={exam}
+          onClose={() => setModal(null)}
+          onDone={(d, msg) => {
+            onChange(d);
+            setNote(msg);
             setModal(null);
           }}
         />
