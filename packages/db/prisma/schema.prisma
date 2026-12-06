@@ -148,6 +148,7 @@ model Course {
 
   groups Group[]
   bankQuestions BankQuestion[]
+  planLessons PlanLesson[]
   questionLimitRules QuestionLimitRule[]
 }
 
@@ -1168,4 +1169,31 @@ model ExamResult {
   updatedAt      DateTime    @updatedAt
 
   @@id([examId, studentId])
+}
+
+/// Kurs rejasi (butun markaz uchun bitta, faqat admin tahrirlaydi). Oy → dars; guruh darslari jadval bo'yicha shu tartibda ketadi.
+model PlanLesson {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// rejadagi oy raqami (1-oy, 2-oy ...), kalendar oyi emas
+  month     Int
+  /// kurs bo'yicha umumiy tartib (1..N)
+  position  Int
+  title     String
+  /// konspekt — Markdown
+  content   String   @default("")
+  /// [{ term, definition }]
+  terms     Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([courseId, position])
+}
+
+/// Dam olish kuni (butun markaz): shu kuni dars bo'lmaydi, mavzu keyingi dars kuniga o'tadi.
+model Holiday {
+  date      DateTime @id @db.Date
+  title     String
+  createdAt DateTime @default(now())
 }

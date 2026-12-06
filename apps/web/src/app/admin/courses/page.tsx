@@ -9,6 +9,8 @@ import {
   uz,
   type Course,
 } from '@edex/shared';
+import { NotebookText } from 'lucide-react';
+import Link from 'next/link';
 import { CrudPage } from '@/components/crud-page';
 import type { FieldDef } from '@/components/entity-form';
 import { Badge } from '@/components/ui';
@@ -34,6 +36,15 @@ export default function CoursesPage() {
       createSchema={courseCreateSchema}
       updateSchema={courseUpdateSchema}
       defaults={{ isActive: true }}
+      rowActions={(c) => (
+        <Link
+          href={`/admin/courses/${c.id}/plan`}
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+        >
+          <NotebookText className="size-3.5" aria-hidden />
+          {uz.plan.open}
+        </Link>
+      )}
       toForm={(c) => ({ name: c.name, type: c.type, examType: c.examType, monthlyPrice: String(c.monthlyPrice), isActive: c.isActive })}
       columns={[
         { label: f.name, render: (c) => <span className="font-medium">{c.name}</span> },

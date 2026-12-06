@@ -7,7 +7,7 @@ import { fromText, plainText, readQuestion, type RichContent } from '@edex/share
 export const MAX_IMPORT_ROWS = 500;
 const HEADERS = uz.exam.excelHeaders;
 
-function cellText(v: ExcelJS.CellValue | undefined): string {
+export function cellText(v: ExcelJS.CellValue | undefined): string {
   if (v === null || v === undefined) return '';
   if (typeof v === 'object') {
     if ('richText' in v) return v.richText.map((r) => r.text).join('');

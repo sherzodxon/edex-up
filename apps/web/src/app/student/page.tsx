@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { formatDateOnly, formatPhone, uz, type MyGroup, type StudentMe } from '@edex/shared';
 import { Card, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
+import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList, WeekGrid } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
@@ -33,6 +34,7 @@ export default function StudentHome() {
 
   return (
     <>
+      <TodayTopics hrefBase="/student/groups" />
       <PageHeader title={uz.nav.profile} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
 import { Badge, Card, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 
@@ -15,6 +16,7 @@ export default function TeacherGroups() {
 
   return (
     <>
+      <TodayTopics hrefBase="/teacher/groups" />
       <PageHeader title={uz.nav.myGroups} />
       <ErrorText>{groups.error?.message}</ErrorText>
       {groups.isLoading && <Spinner />}

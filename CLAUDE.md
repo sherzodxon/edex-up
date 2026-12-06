@@ -181,3 +181,19 @@ packages/
 - Formula: `src/rich.tsx` — KaTeX → MathML (`renderLatex(..., { output: 'mathml' })`), telefonda kichik WebView, web dev rejimida DOM.
 - Video `expo-video` (yuklab olish yo'q, PiP o'chiq), zip `expo-document-picker` → `uploadFile`.
 - API manzili EAS muhitidagi `EXPO_PUBLIC_API_URL`; `eas.json`: preview (APK) va production (AAB, versionCode avtomatik).
+
+## Kurs rejasi — qarorlar (2026-12-06)
+- Bitta kurs — bitta reja (butun markaz), faqat admin kiritadi va o'zgartiradi. Ustoz almashsa ham guruh rejadagidek davom etadi.
+- Til kurslarida eski Unit → Mavzu → Lug'at → Test (guruh ustozi tuzadi) ham qoladi.
+- Dars soni rejadan olinadi: i-dars → guruh jadvalidagi i-dars kuni; admin belgilagan dam olish kunlari (`Holiday`) tashlab ketiladi.
+- Ustoz o'z guruhi uchun qo'shimcha qila oladi (boshqa guruhlarga ta'sir qilmaydi), admin nazorat qiladi — 2-bosqich.
+- Oylik test faqat haqiqatda o'tilgan mavzulardan generatsiya qilinadi — 3-bosqich. AI kaliti keyin beriladi, ungacha AI'siz ishlaydi.
+- Import: Markdown (`# 1-oy`, `## 1-dars: Mavzu`, `### Terminlar` ro'yxati) yoki Excel shablon (Oy | Mavzu | Konspekt (Markdown) | Terminlar).
+
+## Texnik eslatmalar (kurs rejasi, 1-bosqich)
+- Model: `PlanLesson` (courseId, month, position, title, content — Markdown, terms — JSON), `Holiday` (date @id). Tartib — `planOrder` (oy, keyin position).
+- Sof funksiyalar `@edex/shared` `utils/plan.ts`: `parsePlanMarkdown`, `sessionDates` (testlar shu yerda).
+- API: admin `/admin/courses/:id/plan` (GET, PUT — to'liq almashtirish), `/admin/courses/:id/plan/lessons|reorder`, `/admin/plan-lessons/:id`,
+  `/admin/plan/parse` (fayl → darslar, saqlamaydi), `/admin/plan/template.xlsx`, `/admin/holidays`. Guruh: `/groups/:gid/plan`
+  (o'quvchiga faqat o'tilgan va bugungi). Bugungi mavzu: `/me/today-topics` (`services/plan/core.ts`).
+- Web: Markdown faqat `components/plan/markdown.tsx` orqali (react-markdown + remark-gfm, HTML o'chiq).
