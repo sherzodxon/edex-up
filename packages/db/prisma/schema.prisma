@@ -287,6 +287,7 @@ model StoredFile {
   examStarter   MonthlyExam[] @relation("ExamStarter")
   projectSubmission ProjectSubmission?
   submissionImage SubmissionImage?
+  assignmentAttachment AssignmentAttachment?
   shopItemImage ShopItem? @relation("ShopItemImage")
 }
 
@@ -330,6 +331,7 @@ model Assignment {
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
   homework    Homework?
+  attachments AssignmentAttachment[]
 
   @@index([groupId])
 }
@@ -1357,4 +1359,18 @@ model SubmissionImage {
   position     Int        @default(0)
 
   @@index([submissionId])
+}
+
+/// Ustozning vazifaga biriktirgan materiali: havola (Figma maket, namuna) yoki rasm (skrinshot). Rasm — qayta kodlangan JPEG.
+model AssignmentAttachment {
+  id           String      @id @default(cuid())
+  assignmentId String
+  assignment   Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  title        String?
+  position     Int         @default(0)
+
+  @@index([assignmentId])
 }

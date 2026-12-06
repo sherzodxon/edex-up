@@ -1,6 +1,6 @@
 'use client';
 
-import { BotMessageSquare, CalendarCheck, Code2, ExternalLink, FileArchive, GitBranch, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { BotMessageSquare, CalendarCheck, Code2, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   ApiError,
@@ -22,7 +22,7 @@ import {
   type SubmissionFormat,
 } from '@edex/shared';
 import { api, openDownload } from '@/lib/api';
-import { toast } from '../feedback';
+import { ask, toast } from '../feedback';
 import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
 import { FileButton } from './file-button';
 
@@ -34,7 +34,7 @@ export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: Calen
 export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type };
 
 // ---------- Ustoz: vazifa formasi ----------
-type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string };
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[] };
 
 export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
   const [d, setD] = useState<Draft>(
@@ -46,10 +46,11 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           formats: editing.formats,
           dueAt: isoToTashkentLocal(editing.dueAt),
           checkDate: toDateInput(editing.checkDate),
+          links: editing.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
           maxAttempts: String(editing.maxAttempts),
           maxSizeMb: String(editing.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10' },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -67,6 +68,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
       checkDate: inClass && d.checkDate ? d.checkDate : null,
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
+      links: d.links.filter((x) => x.url.trim()).map((x) => ({ url: x.url.trim(), title: x.title.trim() || null })),
     };
     const parsed = (editing ? assignmentUpdateSchema : assignmentCreateSchema).safeParse(payload);
     if (!parsed.success) {
@@ -96,6 +98,28 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           </Field>
           <Field label={l.description} hint={inClass ? t.checkHint.IN_CLASS : undefined}>
             <Textarea rows={9} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
+          </Field>
+          <Field label={t.materials} hint={t.materialsHint} error={errors.links}>
+            <span className="space-y-2">
+              {d.links.map((x, i) => {
+                const set = (patch: Partial<Draft['links'][number]>) => setD({ ...d, links: d.links.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
+                return (
+                  <span key={i} className="grid grid-cols-[1fr_8rem_auto] gap-2">
+                    <Input placeholder="https://figma.com/…" value={x.url} onChange={(e) => set({ url: e.target.value })} aria-label={t.format.LINK} />
+                    <Input placeholder={t.linkTitle} value={x.title} onChange={(e) => set({ title: e.target.value })} aria-label={t.linkTitle} />
+                    <Button variant="ghost" className="px-3" aria-label={uz.common.delete} onClick={() => setD({ ...d, links: d.links.filter((_, j) => j !== i) })}>
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </span>
+                );
+              })}
+              {d.links.length < 10 && (
+                <Button size="sm" variant="secondary" onClick={() => setD({ ...d, links: [...d.links, { url: '', title: '' }] })}>
+                  <Link2 className="size-3.5" aria-hidden />
+                  {t.addLink}
+                </Button>
+              )}
+            </span>
           </Field>
         </div>
         <div className="space-y-3">
@@ -164,6 +188,58 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** Ustoz materiallari (Figma maket, namuna, skrinshot) — hammaga ko'rinadi; ustoz rasm qo'shadi/o'chiradi. */
+export function Materials({ a, base, staff, onChange }: { a: Assignment; base: string; staff: boolean; onChange: () => void }) {
+  const links = a.attachments.filter((x) => x.url);
+  const images = a.attachments.filter((x) => x.imagePath);
+  if (!links.length && !images.length && !staff) return null;
+  const remove = (id: string) => api.delete(`${base}/${a.id}/attachments/${id}`).then(onChange).catch(toast.error);
+  return (
+    <div className="mt-3 space-y-2">
+      {links.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {links.map((x) => (
+            <a
+              key={x.id}
+              href={x.url!}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm text-brand-700 ring-1 ring-sand-200 hover:ring-brand-500"
+            >
+              {/figma\.com/i.test(x.url!) ? <PenTool className="size-4 shrink-0" aria-hidden /> : <ExternalLink className="size-4 shrink-0" aria-hidden />}
+              <span className="truncate">{x.title || new URL(x.url!).hostname}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {(images.length > 0 || staff) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {images.map((x) => (
+            <span key={x.id} className="relative">
+              <a href={`/api${x.imagePath}`} target="_blank" rel="noreferrer noopener" title={x.title ?? undefined}>
+                <img src={`/api${x.imagePath}`} alt={x.title ?? ''} className="h-24 w-36 rounded-xl object-cover ring-1 ring-sand-200" />
+              </a>
+              {staff && (
+                <button
+                  type="button"
+                  aria-label={uz.common.delete}
+                  onClick={() => ask(uz.common.confirmDelete, () => remove(x.id))}
+                  className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-white text-alert-600 shadow ring-1 ring-sand-200"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </span>
+          ))}
+          {staff && images.length < MAX_SUBMISSION_IMAGES && (
+            <FileButton label={t.addMaterialImage} variant="secondary" accept="image/jpeg,image/png" endpoint={`${base}/${a.id}/attachments/images`} maxBytes={10 * MB} onDone={onChange} />
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

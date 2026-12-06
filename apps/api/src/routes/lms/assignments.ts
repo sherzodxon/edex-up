@@ -112,9 +112,13 @@ assignmentsRouter.get('/', async (req, res) => {
   const uid = req.auth!.userId;
   const rows = await prisma.assignment.findMany({
     where: { groupId: param(req, 'gid') },
-    include: { _count: { select: { submissions: true } }, homework: { select: { id: true } } },
+    include: {
+      _count: { select: { submissions: true } },
+      homework: { select: { id: true } },
+      attachments: { select: { id: true, url: true, title: true, fileId: true }, orderBy: { position: 'asc' } },
+    },
     orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
-  });
+  }).then((list) => list.map(({ attachments, ...a }) => ({ ...a, attachments: attachments.map((x) => toAttachment(x, uid)) })));
   if (!member) return void res.json(rows);
   // o'quvchi — o'z topshirig'i (AI izohi ham: unda ball yo'q, darhol tuzatib qayta yuborishi uchun)
   const mine = await prisma.submission.findMany({
@@ -124,6 +128,21 @@ assignmentsRouter.get('/', async (req, res) => {
   const by = new Map(mine.map(({ assignmentId, ...x }) => [assignmentId, toSubmission(x, uid)]));
   res.json(rows.map((r) => ({ ...r, submissions: by.has(r.id) ? [by.get(r.id)] : [] })));
 });
+
+/** Ustoz materiali: rasm — ko'ruvchi uchun media havola */
+const toAttachment = ({ fileId, ...x }: { id: string; url: string | null; title: string | null; fileId: string | null }, uid: string) => ({
+  ...x,
+  imagePath: fileId ? `/media/${signMedia({ fid: fileId, uid }, 6 * 3600)}` : null,
+});
+
+/** Havolalar to'liq almashtiriladi (rasmlar o'zgarmaydi). */
+async function saveLinks(assignmentId: string, links: { url: string; title?: string | null }[] | undefined) {
+  if (!links) return;
+  await prisma.$transaction([
+    prisma.assignmentAttachment.deleteMany({ where: { assignmentId, fileId: null } }),
+    prisma.assignmentAttachment.createMany({ data: links.map((l, i) => ({ assignmentId, url: l.url, title: l.title || null, position: i })) }),
+  ]);
+}
 
 /** Vazifa maydonlari: IN_CLASS — formatsiz, sana bo'lmasa keyingi dars; aiHelp eski maydon bilan mos. */
 async function assignmentData(groupId: string, d: { checkMode?: string; formats?: string[]; checkDate?: string | null; dueAt?: string | null }) {
@@ -138,7 +157,7 @@ async function assignmentData(groupId: string, d: { checkMode?: string; formats?
 
 assignmentsRouter.post('/', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
-  const d = assignmentCreateSchema.parse(req.body);
+  const { links, ...d } = assignmentCreateSchema.parse(req.body);
   const extra = await assignmentData(groupId, d);
   const a = await prisma.$transaction(async (tx) => {
     const created = await tx.assignment.create({ data: { ...d, ...extra, groupId } });
@@ -146,6 +165,7 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
     return created;
   });
   await syncHomework(a, req.auth!.userId);
+  await saveLinks(a.id, links);
   const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
   notifyGroupStudents(groupId, {
     kind: 'LESSON',
@@ -157,7 +177,7 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
 });
 
 assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
-  const d = assignmentUpdateSchema.parse(req.body);
+  const { links, ...d } = assignmentUpdateSchema.parse(req.body);
   const current = await findAssignment(param(req, 'id'), param(req, 'gid'));
   // usul topshiriq yoki baho bor bo'lsa almashtirilmaydi (natijalar yo'qolmasin)
   if (d.checkMode && d.checkMode !== current.checkMode) {
@@ -176,6 +196,7 @@ assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
     return updated;
   });
   await syncHomework(a, req.auth!.userId);
+  await saveLinks(a.id, links);
   res.json(a);
 });
 
@@ -185,6 +206,36 @@ assignmentsRouter.delete('/:id', staffOnly, async (req, res) => {
     await tx.assignment.delete({ where: { id: param(req, 'id') } });
     await audit(tx, req.auth!.userId, 'assignment.delete', 'Assignment', param(req, 'id'));
   });
+  sweepLater();
+  res.status(204).end();
+});
+
+/** Ustoz: vazifaga maket/skrinshot rasmi (qayta kodlanadi, ≤10 ta). */
+assignmentsRouter.post('/:id/attachments/images', staffOnly, async (req, res) => {
+  const a = await findAssignment(param(req, 'id'), param(req, 'gid'));
+  const count = await prisma.assignmentAttachment.count({ where: { assignmentId: a.id, fileId: { not: null } } });
+  if (count >= MAX_SUBMISSION_IMAGES) throw new HttpError(400, uz.task.tooManyImages(MAX_SUBMISSION_IMAGES));
+  const file = await receiveFile(req, res, 10 * MB);
+  let jpeg: Buffer;
+  try {
+    await assertKind(file, ['jpg', 'png'], uz.face.invalidPhoto);
+    jpeg = await reencodeImage(file.path);
+  } catch (e) {
+    throw e instanceof HttpError ? e : new HttpError(400, uz.face.invalidPhoto);
+  } finally {
+    await rm(file.path, { force: true });
+  }
+  const stored = await storeBuffer(jpeg, `assignments/${a.id}/${randomUUID()}.jpg`, file.originalname, 'image/jpeg', req.auth!.userId);
+  const x = await prisma.assignmentAttachment.create({
+    data: { assignmentId: a.id, fileId: stored.id, title: file.originalname, position: 100 + count },
+    select: { id: true, url: true, title: true, fileId: true },
+  });
+  res.status(201).json(toAttachment(x, req.auth!.userId));
+});
+
+assignmentsRouter.delete('/:id/attachments/:aid', staffOnly, async (req, res) => {
+  const a = await findAssignment(param(req, 'id'), param(req, 'gid'));
+  await prisma.assignmentAttachment.deleteMany({ where: { id: param(req, 'aid'), assignmentId: a.id } });
   sweepLater();
   res.status(204).end();
 });

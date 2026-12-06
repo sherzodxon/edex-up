@@ -7,7 +7,7 @@ import { gradeSchema, uz, type Assignment, type MySubmission, type SubmissionRow
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { EntityForm } from '../entity-form';
-import { AssignmentForm, AssignmentMeta, StudentSubmit, SubmissionView } from './assignment-parts';
+import { AssignmentForm, AssignmentMeta, Materials, StudentSubmit, SubmissionView } from './assignment-parts';
 import { Badge, Button, Card, EmptyState, ErrorText, Modal, Spinner } from '../ui';
 import { confirmDelete, useLms } from './use-lms';
 
@@ -115,6 +115,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
               </div>
             </div>
             {a.description && <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">{a.description}</p>}
+            <Materials a={a} base={base} staff={staff} onChange={list.refresh} />
             {staff && a.checkMode === 'IN_CLASS' && <p className="mt-2 text-xs text-ink-muted">{uz.task.inClassGrade}</p>}
             {!staff && <StudentSubmit a={a} mine={mine} base={base} onChange={list.refresh} />}
           </Card>

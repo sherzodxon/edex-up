@@ -268,3 +268,5 @@ packages/
   Urinish — zip/GitHub/havola/matn; rasm qo'shish hisoblanmaydi. Baholangan topshiriq o'zgarmaydi. Usulni topshiriq/baho bo'lsa o'zgartirib bo'lmaydi.
 - GitHub: `services/tasks/github.ts` — faqat `https://github.com/owner/repo`, so'rov faqat api.github.com/codeload.github.com (SSRF yo'q), hajm chegarasi, `readZip` xavfsizligi. `GITHUB_TOKEN` ixtiyoriy (limit).
 - Web: `components/lms/assignment-parts.tsx` (forma, topshiriq ko'rinishi, o'quvchi paneli). Ilovada hozircha faqat zip.
+- Ustoz materiallari: `AssignmentAttachment` — havola (formada `links`, to'liq almashtiriladi; Figma maket, namuna) yoki rasm
+  (`POST|DELETE .../attachments/images|:aid`, staff, qayta kodlangan, ≤10). Hammaga ko'rinadi (web `Materials`, o'quvchi ilovasi).

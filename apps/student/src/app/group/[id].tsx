@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, Text, View } from 'react-native';
 import {
   currentMonth,
   formatBytes,
@@ -135,6 +135,25 @@ function Assignments({ groupId }: { groupId: string }) {
               {[uz.task.check[a.checkMode], a.dueAt && `${t.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`, a.formats.map((f) => uz.task.format[f]).join(', ')].filter(Boolean).join(' · ')}
             </Text>
             {a.description && <Text style={s.muted}>{a.description}</Text>}
+            {/* ustoz materiallari: Figma maket, namuna havola, skrinshot */}
+            {a.attachments.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {a.attachments.map((x) =>
+                  x.imagePath ? (
+                    <Pressable key={x.id} onPress={() => void Linking.openURL(mediaUrl(x.imagePath)!)}>
+                      <Image source={{ uri: mediaUrl(x.imagePath)! }} style={{ width: 120, height: 80, borderRadius: 12, backgroundColor: c.sand100 }} />
+                    </Pressable>
+                  ) : (
+                    <Pressable key={x.id} onPress={() => void Linking.openURL(x.url!)} style={[s.segItem, { paddingVertical: 6 }]}>
+                      <Ionicons name="open-outline" size={16} color={c.brand600} />
+                      <Text style={[s.segText, { color: c.brand700 }]} numberOfLines={1}>
+                        {x.title || x.url}
+                      </Text>
+                    </Pressable>
+                  ),
+                )}
+              </View>
+            )}
             {mine && (
               <View style={{ backgroundColor: c.sand50, borderRadius: 14, padding: 10, gap: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>

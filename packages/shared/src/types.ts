@@ -201,6 +201,8 @@ export type Assignment = {
   checkDate: string | null;
   /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */
   homework?: { id: string } | null;
+  /** ustoz materiallari: havola (url) yoki rasm (imagePath) */
+  attachments: { id: string; url: string | null; title: string | null; imagePath: string | null }[];
   _count: { submissions: number };
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];
