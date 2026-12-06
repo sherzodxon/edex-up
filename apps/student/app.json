@@ -46,7 +46,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-font"
     ],
     "description": "EdEx Academy o'quvchilari uchun: dars jadvali, video darslar, vazifalar, davomat, coin do'koni, to'lovlar va oylik imtihonlar."
   }

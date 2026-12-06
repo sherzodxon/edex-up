@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-nat
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { uz } from '@edex/shared';
 import { AuthProvider, useAuth } from '../auth';
+import { FONTS } from '../fonts';
 import { c } from '../theme';
 import { Btn, ErrorBox, Loading, Logo, s } from '../ui';
 
@@ -59,7 +61,7 @@ function Gate() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: c.sand50 },
         headerTintColor: c.brand700,
-        headerTitleStyle: { color: c.ink, fontWeight: '700' },
+        headerTitleStyle: { color: c.ink, fontFamily: 'Onest_700Bold' },
         headerBackTitle: uz.common.back,
         contentStyle: { backgroundColor: c.sand50 },
       }}
@@ -71,6 +73,9 @@ function Gate() {
 
 export default function RootLayout() {
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  // shrift yuklanmasa (xato) ham ilova tizim shrifti bilan ochiladi
+  const [fontsReady, fontError] = useFonts(FONTS);
+  if (!fontsReady && !fontError) return <Loading />;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={qc}>

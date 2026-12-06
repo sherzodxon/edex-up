@@ -55,8 +55,9 @@ export function RichText({ content, size = 16, style }: { content: unknown; size
               <Text
                 key={j}
                 style={[
-                  { fontSize: size, color: c.ink, lineHeight: size * 1.45 },
-                  seg.bold && { fontWeight: '700' },
+                  // test matni — Delius (web bilan bir xil)
+                  { fontSize: size, color: c.ink, lineHeight: size * 1.45, fontFamily: 'Delius_400Regular' },
+                  seg.bold && { fontFamily: 'Onest_700Bold' },
                   seg.italic && { fontStyle: 'italic' },
                   seg.underline && { textDecorationLine: 'underline' },
                   style,

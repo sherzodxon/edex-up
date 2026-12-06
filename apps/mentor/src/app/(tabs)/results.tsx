@@ -51,7 +51,7 @@ export default function Results() {
             [`${avg}%`, t.avg, c.brand700],
           ].map(([v, l, color]) => (
             <Card key={l} style={{ flex: 1, alignItems: 'center', padding: 10 }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color }}>{v}</Text>
+              <Text style={{ fontSize: 20, fontFamily: 'Onest_800ExtraBold', color }}>{v}</Text>
               <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>
                 {l}
               </Text>

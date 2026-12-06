@@ -58,19 +58,19 @@ export default function Profile() {
           </View>
         </Card>
 
-        <Text style={[s.muted, { fontWeight: '700', marginTop: 8 }]}>{t.myInfo.toUpperCase()}</Text>
+        <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.myInfo.toUpperCase()}</Text>
         <Card>
           <Item icon="person" color={c.brand600} label={t.personal} onPress={() => router.push('/personal')} />
           <Item icon="paper-plane" color="#229ED9" label={t.social} onPress={() => router.push('/social')} />
         </Card>
 
-        <Text style={[s.muted, { fontWeight: '700', marginTop: 8 }]}>{t.finance.toUpperCase()}</Text>
+        <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.finance.toUpperCase()}</Text>
         <Card>
           <Item icon="wallet" color={c.brand500} label={uz.salary.title} onPress={() => router.push('/salary')} />
           <Item icon="clipboard" color={c.brand700} label={uz.exam.titles} onPress={() => router.push('/exams')} />
         </Card>
 
-        <Text style={[s.muted, { fontWeight: '700', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>
+        <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>
         <Card>
           <Item icon="notifications" color="#f3a521" label={uz.notify.settings} onPress={() => router.push('/notification-settings')} />
           <Item icon="location" color="#2aa5c9" label={t.branch} value={t.branchName} onPress={() => undefined} />

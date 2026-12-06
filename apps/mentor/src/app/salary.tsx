@@ -26,8 +26,8 @@ export default function Salary() {
       {row && (
         <>
           <View style={{ backgroundColor: c.brand600, borderRadius: 24, padding: 20, gap: 10 }}>
-            <Text style={{ color: '#ffffffcc', fontWeight: '700', fontSize: 13 }}>{t.monthTotal(monthName(month)).toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 32, fontWeight: '800' }}>{formatSum(row.total)}</Text>
+            <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 13 }}>{t.monthTotal(monthName(month)).toUpperCase()}</Text>
+            <Text style={{ color: c.white, fontSize: 32, fontFamily: 'Onest_800ExtraBold' }}>{formatSum(row.total)}</Text>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {[
                 `${t.base} ${formatSum(row.accrued)}`,
@@ -36,7 +36,7 @@ export default function Salary() {
                 `${t.payouts} ${formatSum(row.paid)}`,
               ].map((x) => (
                 <View key={x} style={{ backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-                  <Text style={{ color: c.white, fontWeight: '600', fontSize: 13 }}>{x}</Text>
+                  <Text style={{ color: c.white, fontFamily: 'Onest_600SemiBold', fontSize: 13 }}>{x}</Text>
                 </View>
               ))}
             </View>
@@ -68,7 +68,7 @@ export default function Salary() {
             items.map((a) => (
               <Card key={a.id} style={[s.rowBetween, a.voidedAt ? { opacity: 0.5 } : null]}>
                 <Text style={[s.name, { flexShrink: 1 }]}>{a.reason}</Text>
-                <Text style={{ fontWeight: '700', color: a.kind === 'BONUS' ? c.brand700 : c.alert600 }}>
+                <Text style={{ fontFamily: 'Onest_700Bold', color: a.kind === 'BONUS' ? c.brand700 : c.alert600 }}>
                   {a.kind === 'BONUS' ? '+' : '−'}
                   {formatSum(a.amount)}
                 </Text>

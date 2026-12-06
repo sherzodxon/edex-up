@@ -885,7 +885,7 @@ export const uz = {
     noVideo: "Video yuklanmagan",
     submitZip: 'Zip yuborish',
     pickZip: 'Zip faylni tanlang',
-    projectOnWeb: "Loyiha zip'ini kompyuterdan web panel orqali yuklang",
+    projectOnWeb: "Loyiha zip'ini kompyuterdan web panel orqali yuklang yoki pastda havola yuboring",
     appLeaveWarning: (left: number) => `DIQQAT! Ilovadan chiqish taqiqlanadi. Yana ${left} marta chiqsangiz, imtihon avtomatik yakunlanadi.`,
     leaveCounter: (n: number, max: number) => `Ilovadan chiqish: ${n}/${max}`,
     examRules: "Imtihon paytida ilovadan chiqmang: boshqa ilovaga o'tish yoki ekranni o'chirish ham chiqish hisoblanadi.",

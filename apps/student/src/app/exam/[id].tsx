@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Pressable, Text, View } from 'react-native';
+import { AppState, Image, Pressable, Text, TextInput, View } from 'react-native';
 import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { RichText } from '../../rich';
@@ -25,6 +25,33 @@ const fmt = (ms: number) => {
  * Test yechish (telefonda): server soati bo'yicha taymer, avtosaqlash (xato bo'lsa qayta urinadi),
  * ilovadan chiqish (fon rejimi) serverda sanaladi — 3 marta bo'lsa avtomatik "Qoidabuzarlik".
  */
+/** Loyiha havolasi (GitHub, Figma, deploy) — zip faqat web'da, havolani ilovadan ham yuborish mumkin. */
+function ProjectLink({ examId, initial, onUpdate }: { examId: string; initial: string; onUpdate: (v: StudentExamView) => void }) {
+  const [url, setUrl] = useState(initial);
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      onUpdate(await api.post<StudentExamView>(`/student/exams/${examId}/project-link`, { url: url.trim() }));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{uz.exam.orLink}</Text>
+      <TextInput style={s.input} value={url} onChangeText={setUrl} placeholder={uz.exam.linkPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+      <Text style={[s.muted, { fontSize: 12 }]}>{uz.exam.linkNoAi}</Text>
+      <ErrorBox error={error} />
+      <Btn variant="secondary" icon="link-outline" label={busy ? uz.common.loading : uz.exam.sendLink} disabled={busy || !url.trim()} onPress={send} />
+    </View>
+  );
+}
+
 function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: StudentExamView) => void }) {
   const base = `/student/exams/${view.id}`;
   const [answers, setAnswers] = useState<Record<string, string>>(view.answers);
@@ -117,7 +144,7 @@ function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: Stude
       <View style={[s.card, s.rowBetween, { paddingVertical: 12 }]}>
         <View style={s.row}>
           <Ionicons name="time" size={22} color={left < 5 * 60_000 ? c.alert600 : c.brand700} />
-          <Text style={{ fontSize: 22, fontWeight: '800', color: left < 5 * 60_000 ? c.alert600 : c.ink, fontVariant: ['tabular-nums'] }}>{fmt(left)}</Text>
+          <Text style={{ fontSize: 22, fontFamily: 'Onest_800ExtraBold', color: left < 5 * 60_000 ? c.alert600 : c.ink, fontVariant: ['tabular-nums'] }}>{fmt(left)}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={s.name}>{t.answered(answered, view.questions.length)}</Text>
@@ -149,7 +176,7 @@ function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: Stude
                 ]}
               >
                 <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.brand600 : c.sand100 }}>
-                  <Text style={{ fontWeight: '800', color: on ? c.white : c.inkMuted }}>{'ABCD'[j]}</Text>
+                  <Text style={{ fontFamily: 'Onest_800ExtraBold', color: on ? c.white : c.inkMuted }}>{'ABCD'[j]}</Text>
                 </View>
                 <RichText content={o.content} size={15} />
               </Pressable>
@@ -204,7 +231,7 @@ export default function ExamScreen() {
       {canStart && (
         <Card style={{ gap: 10 }}>
           {v.deadline && <Text style={s.muted}>{`${t.endsAt}: ${formatDateTimeTashkent(v.deadline)}`}</Text>}
-          <Text style={{ color: c.alert600, fontWeight: '600' }}>{uz.studentApp.examRules}</Text>
+          <Text style={{ color: c.alert600, fontFamily: 'Onest_600SemiBold' }}>{uz.studentApp.examRules}</Text>
           <Btn label={busy ? uz.common.loading : a ? t.continue : t.start} disabled={busy} onPress={start} />
         </Card>
       )}
@@ -215,7 +242,7 @@ export default function ExamScreen() {
         <Card style={{ gap: 8 }}>
           <View style={s.rowBetween}>
             <Text style={s.h2}>{t.testPart}</Text>
-            {a.score !== null && <Text style={{ fontSize: 24, fontWeight: '800', color: c.brand700 }}>{pct(a.score)}</Text>}
+            {a.score !== null && <Text style={{ fontSize: 24, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{pct(a.score)}</Text>}
           </View>
           {a.finishReason && <Badge text={t.finishReason[a.finishReason]} tone={a.finishReason === 'VIOLATION' ? 'alert' : 'muted'} />}
           {a.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600 }}>{t.violationEnded}</Text>}
@@ -244,7 +271,7 @@ export default function ExamScreen() {
                       mine && { backgroundColor: r.isCorrect ? c.brand50 : c.alert50, borderColor: r.isCorrect ? c.brand500 : c.alert600 },
                     ]}
                   >
-                    <Text style={{ fontWeight: '700', color: c.inkMuted }}>{'ABCD'[j]}</Text>
+                    <Text style={{ fontFamily: 'Onest_700Bold', color: c.inkMuted }}>{'ABCD'[j]}</Text>
                     <RichText content={o.content} size={14} />
                   </View>
                 );
@@ -258,10 +285,14 @@ export default function ExamScreen() {
           <Text style={s.h2}>{t.projectPart}</Text>
           {v.project.task && <Text style={{ color: c.ink, lineHeight: 22 }}>{v.project.task}</Text>}
           {v.project.mockupPath && <Image source={{ uri: mediaUrl(v.project.mockupPath)! }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} resizeMode="contain" />}
-          {v.project.submission ? (
+          {v.project.submission && (
             <Text style={s.muted}>{`${v.project.submission.fileName} · ${formatDateTimeTashkent(v.project.submission.submittedAt)}`}</Text>
-          ) : (
-            v.project.canUpload && <Text style={{ color: c.amber600, fontWeight: '600' }}>{uz.studentApp.projectOnWeb}</Text>
+          )}
+          {v.project.canUpload && (
+            <>
+              {!v.project.submission && <Text style={{ color: c.amber600, fontFamily: 'Onest_600SemiBold' }}>{uz.studentApp.projectOnWeb}</Text>}
+              <ProjectLink examId={v.id} initial={v.project.submission?.url ?? ''} onUpdate={set} />
+            </>
           )}
         </Card>
       )}
@@ -270,7 +301,7 @@ export default function ExamScreen() {
         <Card style={{ gap: 8, borderColor: c.brand500 }}>
           <View style={s.rowBetween}>
             <Text style={s.h2}>{t.yourScore}</Text>
-            <Text style={{ fontSize: 28, fontWeight: '800', color: c.brand700 }}>{pct(v.result.finalPercent)}</Text>
+            <Text style={{ fontSize: 28, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{pct(v.result.finalPercent)}</Text>
           </View>
           {v.kind === 'MIXED' && <Text style={s.muted}>{`${t.testPart}: ${pct(v.result.testPercent)} · ${t.projectPart}: ${pct(v.result.projectPercent)}`}</Text>}
           {v.result.criteria.map((cr) => (
