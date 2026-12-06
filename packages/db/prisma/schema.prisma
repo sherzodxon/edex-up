@@ -334,6 +334,7 @@ model Assignment {
   submissions Submission[]
   homework    Homework?
   attachments AssignmentAttachment[]
+  criteria    AssignmentCriterion[]
 
   @@index([groupId])
 }
@@ -1375,6 +1376,19 @@ model AssignmentAttachment {
   file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
   title        String?
   position     Int         @default(0)
+
+  @@index([assignmentId])
+}
+
+/// AI tekshiruvi mezoni (ustoz belgilaydi): AI har biriga ball taklif qiladi, yakuniy baho — ustoz tasdig'i bilan.
+model AssignmentCriterion {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  description  String?
+  maxPoints    Int
 
   @@index([assignmentId])
 }

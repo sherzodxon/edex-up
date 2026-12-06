@@ -38,7 +38,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
                 <Badge>{t.notSubmitted}</Badge>
               )}
             </div>
-            {s && <SubmissionView s={s} downloadUrl={`${base}/${s.id}/file-url`} />}
+            {s && <SubmissionView s={s} downloadUrl={`${base}/${s.id}/file-url`} criteria={a.criteria} />}
             {s?.feedback && <p className="text-xs text-ink-muted">{s.feedback}</p>}
           </li>
         ))}
@@ -51,7 +51,8 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
             { name: 'feedback', label: t.feedback, type: 'textarea' },
           ]}
           isEdit
-          initial={{ grade: grading.grade === null ? '' : String(grading.grade), feedback: grading.feedback ?? '' }}
+          // baholanmagan bo'lsa — AI taklifi bilan (ustoz o'zgartiradi)
+          initial={{ grade: grading.grade === null ? (grading.aiResult?.percent !== undefined ? String(grading.aiResult.percent) : '') : String(grading.grade), feedback: grading.feedback ?? grading.aiResult?.summary ?? '' }}
           schema={gradeSchema}
           onSubmit={async (data) => {
             await api.patch(`${base}/${grading.id}`, data);

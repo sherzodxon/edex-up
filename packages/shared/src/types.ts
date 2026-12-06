@@ -173,8 +173,8 @@ export type MySubmission = {
   id: string;
   submittedAt: string;
   aiStatus?: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
-  /** AI izohi (ball yo'q) — o'quvchi ham darhol ko'radi */
-  aiResult?: { summary: string; strengths: string[]; weaknesses: string[]; suggestions: string[] } | null;
+  /** AI izohi — o'quvchi darhol ko'radi (ballarsiz); ustoz mezon ballari va foiz taklifini ham ko'radi */
+  aiResult?: TaskAiResult | null;
   grade: number | null;
   feedback: string | null;
   file: FileMeta | null;
@@ -187,6 +187,20 @@ export type MySubmission = {
   late: boolean;
   /** kod validatori (zip/GitHub) */
   validation: ValidationReport | null;
+};
+
+export type TaskAiIssue = { file: string; line: number; severity: 'error' | 'warning'; message: string; fix: string };
+export type TaskAiResult = {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+  /** mezonlar usuli: aniq xatolar (fayl:qator, qanday tuzatish) */
+  issues?: TaskAiIssue[];
+  /** faqat ustozga: mezon bo'yicha taklif (o'quvchida score yo'q) */
+  criteria?: { criterionId: string; score?: number; comment: string }[];
+  /** faqat ustozga: taklif qilingan foiz */
+  percent?: number;
 };
 
 export type ValidationIssue = { file: string; line?: number; severity: 'error' | 'warning'; rule: string; message: string; detail?: string };
@@ -205,6 +219,8 @@ export type Assignment = {
   /** IN_CLASS: tekshiriladigan dars kuni */
   checkDate: string | null;
   requiredFiles: string[];
+  /** AI usuli mezonlari */
+  criteria: { id: string; name: string; description: string | null; maxPoints: number }[];
   /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */
   homework?: { id: string } | null;
   /** ustoz materiallari: havola (url) yoki rasm (imagePath) */

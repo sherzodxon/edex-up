@@ -1,6 +1,6 @@
 'use client';
 
-import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ListChecks, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   ApiError,
@@ -35,7 +35,7 @@ export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: Calen
 export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type };
 
 // ---------- Ustoz: vazifa formasi ----------
-type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string };
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; criteria: { name: string; description: string; maxPoints: string }[] };
 
 export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
   const [d, setD] = useState<Draft>(
@@ -49,10 +49,11 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           checkDate: toDateInput(editing.checkDate),
           links: editing.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
           requiredFiles: editing.requiredFiles.join(', '),
+          criteria: editing.criteria.map((c) => ({ name: c.name, description: c.description ?? '', maxPoints: String(c.maxPoints) })),
           maxAttempts: String(editing.maxAttempts),
           maxSizeMb: String(editing.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '' },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '', criteria: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -71,6 +72,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
       requiredFiles: d.requiredFiles.split(',').map((x) => x.trim()).filter(Boolean),
+      criteria: d.checkMode === 'AI' ? d.criteria.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), description: c.description.trim() || null, maxPoints: Number(c.maxPoints) })) : [],
       links: d.links.filter((x) => x.url.trim()).map((x) => ({ url: x.url.trim(), title: x.title.trim() || null })),
     };
     const parsed = (editing ? assignmentUpdateSchema : assignmentCreateSchema).safeParse(payload);
@@ -177,6 +179,31 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                   </Field>
                 )}
               </div>
+              {d.checkMode === 'AI' && (
+                <Field label={t.criteria} hint={t.criteriaHint} error={errors.criteria}>
+                  <span className="space-y-2">
+                    {d.criteria.map((c, i) => {
+                      const set = (patch: Partial<Draft['criteria'][number]>) => setD({ ...d, criteria: d.criteria.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
+                      return (
+                        <span key={i} className="grid grid-cols-[1fr_5rem_auto] gap-2 rounded-xl bg-sand-50 p-2 ring-1 ring-sand-200">
+                          <Input placeholder={t.criterionName} value={c.name} onChange={(e) => set({ name: e.target.value })} aria-label={t.criterionName} />
+                          <Input type="number" min={1} max={100} value={c.maxPoints} onChange={(e) => set({ maxPoints: e.target.value })} aria-label={t.criterionMax} title={t.criterionMax} />
+                          <Button variant="ghost" className="px-3" aria-label={uz.common.delete} onClick={() => setD({ ...d, criteria: d.criteria.filter((_, j) => j !== i) })}>
+                            <Trash2 className="size-4" aria-hidden />
+                          </Button>
+                          <Input className="col-span-3" placeholder={t.criterionDesc} value={c.description} onChange={(e) => set({ description: e.target.value })} aria-label={t.criterionDesc} />
+                        </span>
+                      );
+                    })}
+                    {d.criteria.length < 20 && (
+                      <Button size="sm" variant="secondary" onClick={() => setD({ ...d, criteria: [...d.criteria, { name: '', description: '', maxPoints: '10' }] })}>
+                        <ListChecks className="size-3.5" aria-hidden />
+                        {t.addCriterion}
+                      </Button>
+                    )}
+                  </span>
+                </Field>
+              )}
               {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
                 <Field label={t.requiredFiles} hint={t.requiredFilesHint} error={errors.requiredFiles}>
                   <Input placeholder="index.html, style.css" value={d.requiredFiles} onChange={(e) => setD({ ...d, requiredFiles: e.target.value })} />
@@ -276,7 +303,7 @@ export function AssignmentMeta({ a }: { a: Assignment }) {
 }
 
 // ---------- Topshiriq ko'rinishi (ustoz va o'quvchi) ----------
-export function SubmissionView({ s, downloadUrl, onRemoveImage }: { s: MySubmission; downloadUrl: string; onRemoveImage?: (id: string) => void }) {
+export function SubmissionView({ s, downloadUrl, onRemoveImage, criteria }: { s: MySubmission; downloadUrl: string; onRemoveImage?: (id: string) => void; criteria?: Assignment['criteria'] }) {
   return (
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
@@ -328,7 +355,7 @@ export function SubmissionView({ s, downloadUrl, onRemoveImage }: { s: MySubmiss
         </div>
       )}
       {s.validation && <ValidationPanel r={s.validation} />}
-      <AiFeedback s={s} />
+      <AiFeedback s={s} criteria={criteria} />
     </div>
   );
 }
@@ -373,7 +400,8 @@ export function ValidationPanel({ r }: { r: ValidationReport }) {
 }
 
 /** AI izohi (ball yo'q): o'quvchi ham darhol ko'radi — muddatgacha tuzatib qayta yuborishi mumkin. */
-export function AiFeedback({ s }: { s: MySubmission }) {
+export function AiFeedback({ s, criteria }: { s: MySubmission; criteria?: Assignment['criteria'] }) {
+  const names = new Map(criteria?.map((c) => [c.id, c]));
   if (!s.aiStatus || s.aiStatus === 'NONE') return null;
   return (
     <div className="rounded-xl bg-brand-50/60 p-3 text-xs ring-1 ring-brand-100">
@@ -385,8 +413,43 @@ export function AiFeedback({ s }: { s: MySubmission }) {
       {s.aiStatus === 'FAILED' && <p className="text-ink-muted">{t.aiFailed}</p>}
       {s.aiResult && (
         <div className="space-y-1.5 text-ink-soft">
+          {s.aiResult.percent !== undefined && (
+            <p className="flex items-center gap-2">
+              <Badge tone="brand">{t.aiSuggestion(s.aiResult.percent)}</Badge>
+              <span className="text-ink-muted">{t.aiSuggestionHint}</span>
+            </p>
+          )}
           <p>{s.aiResult.summary}</p>
-          {s.aiResult.weaknesses.length > 0 && (
+          {!!s.aiResult.criteria?.length && (
+            <ul className="space-y-1 rounded-lg bg-white p-2 ring-1 ring-sand-200">
+              {s.aiResult.criteria.map((c) => {
+                const k = names.get(c.criterionId);
+                return (
+                  <li key={c.criterionId} className="flex gap-2">
+                    <span className="min-w-0 flex-1">
+                      <b className="text-ink">{k?.name ?? t.criterionName}</b>
+                      {c.comment && <span className="text-ink-muted"> — {c.comment}</span>}
+                    </span>
+                    {c.score !== undefined && <span className="shrink-0 font-mono text-ink">{`${c.score}/${k?.maxPoints ?? '?'}`}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {!!s.aiResult.issues?.length && (
+            <div className="space-y-1">
+              <div className="font-semibold text-ink">{t.issues}</div>
+              {s.aiResult.issues.map((i, k) => (
+                <div key={k} className="rounded-lg bg-white p-2 ring-1 ring-sand-200">
+                  <div className={i.severity === 'error' ? 'text-alert-600' : 'text-amber-700'}>
+                    <span className="font-mono">{`${i.file}${i.line ? `:${i.line}` : ''}`}</span> — {i.message}
+                  </div>
+                  {i.fix && <div className="mt-0.5 whitespace-pre-wrap text-ink-soft"><b>{t.fix}:</b> {i.fix}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+          {!s.aiResult.issues && s.aiResult.weaknesses.length > 0 && (
             <ul className="list-disc space-y-0.5 pl-4 text-alert-600">
               {s.aiResult.weaknesses.map((w) => (
                 <li key={w}>{w}</li>
@@ -455,6 +518,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
       {mine && (
         <SubmissionView
           s={mine}
+          criteria={a.criteria}
           downloadUrl={`${base}/${a.id}/submissions/${mine.id}/file-url`}
           onRemoveImage={graded ? undefined : (id) => api.delete(`${url}/images/${id}`).then(onChange).catch(toast.error)}
         />
@@ -470,6 +534,12 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
       ) : (
         <>
           <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>
+          {a.checkMode === 'AI' && mine && !noMore && mine.aiStatus !== 'PENDING' && mine.aiStatus !== 'RUNNING' && (
+            <Button size="sm" variant="secondary" onClick={() => api.post(`${url}/check`, {}).then(onChange).catch(toast.error)}>
+              <Sparkles className="size-3.5" aria-hidden />
+              {mine.aiResult ? t.aiRecheck : t.aiCheck}
+            </Button>
+          )}
           {a.formats.includes('ZIP') && !noMore && (
             <FileButton
               label={mine?.file && !mine.githubUrl ? l.resubmitZip : l.submitZip}

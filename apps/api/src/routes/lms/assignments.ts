@@ -12,6 +12,7 @@ import {
   submissionPartsSchema,
   uz,
   type SubmissionFormat,
+  type TaskAiResult,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, param } from '../../lib/http';
@@ -21,7 +22,7 @@ import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
 import { notifyGroupStudents } from '../../services/notify';
 import { memberOnly, staffOnly } from './access';
-import { aiEnabled } from '../../services/exams/ai-config';
+import { AI_MODELS, aiEnabled } from '../../services/exams/ai-config';
 import { enqueueHomeworkReview } from '../../services/exams/ai-worker';
 import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
 import { validateFiles } from '../../services/tasks/validate';
@@ -50,10 +51,22 @@ const submissionSelect = {
 
 type SubmissionDb = Prisma.SubmissionGetPayload<{ select: typeof submissionSelect }>;
 /** Rasmlar — ko'ruvchi uchun qisqa muddatli media havola */
-const toSubmission = ({ images, ...s }: SubmissionDb, uid: string) => ({
+/** `staff` — ustoz AI ballari va foiz taklifini ham ko'radi; o'quvchida faqat izohlar */
+const toSubmission = ({ images, aiResult, ...s }: SubmissionDb, uid: string, staff = false) => ({
   ...s,
+  aiResult: staff || !aiResult ? aiResult : hideScores(aiResult as TaskAiResult),
   images: images.map((i) => ({ id: i.id, path: `/media/${signMedia({ fid: i.fileId, uid }, 6 * 3600)}` })),
 });
+const hideScores = ({ percent: _p, criteria, ...r }: TaskAiResult): TaskAiResult => ({ ...r, criteria: criteria?.map(({ score: _s, ...c }) => c) });
+
+/** Mezonlar to'liq almashtiriladi (AI usuli) */
+async function saveCriteria(assignmentId: string, criteria: { name: string; description?: string | null; maxPoints: number }[] | undefined) {
+  if (!criteria) return;
+  await prisma.$transaction([
+    prisma.assignmentCriterion.deleteMany({ where: { assignmentId } }),
+    prisma.assignmentCriterion.createMany({ data: criteria.map((c, i) => ({ assignmentId, position: i, name: c.name, description: c.description || null, maxPoints: c.maxPoints })) }),
+  ]);
+}
 
 /** O'quvchining topshirig'i: baholangan bo'lsa o'zgarmaydi; yuborish soni chegarasi (`counts` — zip/GitHub/havola/matn). */
 async function openSubmission(a: { id: string; maxAttempts: number; checkMode: string }, studentId: string, counts: boolean) {
@@ -89,7 +102,8 @@ async function saveSubmission(
         select: submissionSelect,
       });
   sweepLater(); // almashtirilgan fayl/rasm
-  if (counts && a.checkMode === 'AI' && s.file && aiEnabled()) await enqueueHomeworkReview(s.id).catch((e) => console.error('[homework ai]', e));
+  // AI usuli: har yuborishda (zip, GitHub, havola, matn) yoki «AI tekshiruviga yuborish» bilan
+  if (counts && a.checkMode === 'AI' && aiEnabled()) await enqueueHomeworkReview(s.id, AI_MODELS.task).catch((e) => console.error('[task ai]', e));
   return toSubmission(s, studentId);
 }
 
@@ -118,6 +132,7 @@ assignmentsRouter.get('/', async (req, res) => {
       _count: { select: { submissions: true } },
       homework: { select: { id: true } },
       attachments: { select: { id: true, url: true, title: true, fileId: true }, orderBy: { position: 'asc' } },
+      criteria: { select: { id: true, name: true, description: true, maxPoints: true }, orderBy: { position: 'asc' } },
     },
     orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
   }).then((list) => list.map(({ attachments, ...a }) => ({ ...a, attachments: attachments.map((x) => toAttachment(x, uid)) })));
@@ -159,7 +174,7 @@ async function assignmentData(groupId: string, d: { checkMode?: string; formats?
 
 assignmentsRouter.post('/', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
-  const { links, ...d } = assignmentCreateSchema.parse(req.body);
+  const { links, criteria, ...d } = assignmentCreateSchema.parse(req.body);
   const extra = await assignmentData(groupId, d);
   const a = await prisma.$transaction(async (tx) => {
     const created = await tx.assignment.create({ data: { ...d, ...extra, groupId } });
@@ -168,6 +183,7 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
   });
   await syncHomework(a, req.auth!.userId);
   await saveLinks(a.id, links);
+  await saveCriteria(a.id, criteria);
   const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
   notifyGroupStudents(groupId, {
     kind: 'LESSON',
@@ -179,7 +195,7 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
 });
 
 assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
-  const { links, ...d } = assignmentUpdateSchema.parse(req.body);
+  const { links, criteria, ...d } = assignmentUpdateSchema.parse(req.body);
   const current = await findAssignment(param(req, 'id'), param(req, 'gid'));
   // usul topshiriq yoki baho bor bo'lsa almashtirilmaydi (natijalar yo'qolmasin)
   if (d.checkMode && d.checkMode !== current.checkMode) {
@@ -199,6 +215,7 @@ assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
   });
   await syncHomework(a, req.auth!.userId);
   await saveLinks(a.id, links);
+  await saveCriteria(a.id, criteria);
   res.json(a);
 });
 
@@ -253,7 +270,7 @@ assignmentsRouter.get('/:id/submissions', staffOnly, async (req, res) => {
     }),
     prisma.submission.findMany({ where: { assignmentId: a.id }, select: { ...submissionSelect, studentId: true } }),
   ]);
-  const byStudent = new Map(submissions.map(({ studentId, ...s }) => [studentId, toSubmission(s, req.auth!.userId)]));
+  const byStudent = new Map(submissions.map(({ studentId, ...s }) => [studentId, toSubmission(s, req.auth!.userId, true)]));
   res.json(members.map((m) => ({ student: m.student, submission: byStudent.get(m.student.id) ?? null })));
 });
 
@@ -348,6 +365,16 @@ assignmentsRouter.delete('/:id/submission/images/:imgId', memberOnly, async (req
   res.json(await saveSubmission(a, studentId, existing, {}, false));
 });
 
+/** O'quvchi: mavjud ishni AI tekshiruviga yuborish (masalan faqat rasmlar). Urinish hisoblanadi. */
+assignmentsRouter.post('/:id/submission/check', memberOnly, async (req, res) => {
+  const a = await findAssignment(param(req, 'id'), param(req, 'gid'));
+  if (a.checkMode !== 'AI') throw new HttpError(400, uz.task.formatNotAllowed);
+  const studentId = req.auth!.userId;
+  const existing = await openSubmission(a, studentId, true);
+  if (!existing) throw new HttpError(400, uz.task.noSubmissionYet);
+  res.json(await saveSubmission(a, studentId, existing, {}, true));
+});
+
 async function findSubmission(req: Request) {
   const s = await prisma.submission.findFirst({
     where: {
@@ -379,5 +406,5 @@ assignmentsRouter.patch('/:id/submissions/:sid', staffOnly, async (req, res) => 
     await audit(tx, req.auth!.userId, 'submission.grade', 'Submission', s.id, { grade: d.grade });
     return u;
   });
-  res.json(toSubmission(updated, req.auth!.userId));
+  res.json(toSubmission(updated, req.auth!.userId, true));
 });

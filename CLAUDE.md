@@ -278,3 +278,14 @@ packages/
 - Natija `Submission.validation` (zip va GitHub nusxasida), o'quvchi ham ko'radi (web `ValidationPanel`). AI promptiga `<validator>` bo'lib beriladi —
   AI xatolarni fayl:qator bilan tushuntiradi. `typescript`, `parse5`, `css-tree` — api `dependencies` (prod'da kerak).
 - `readZip` endi `allFiles` (barcha matn fayllar) va `allNames` (.env, node_modules bilan) ham qaytaradi.
+
+## Texnik eslatmalar (vazifa, 3-bosqich — AI mezonlar bilan)
+- AI usulida mezonlar majburiy (`AssignmentCriterion`: nomi, tavsifi, maks. ball; formada `criteria`, to'liq almashtiriladi).
+- `services/tasks/ai-task.ts` (testlar shu yerda): `buildTaskParams` — topshiriq, mezonlar, ustoz materiallari (havola + ≤4 maket rasmi), validator, kod (zip/GitHub),
+  matn, havola (ochilmaydi), o'quvchi rasmlari (base64 JPEG). Strict tool `submit_task_review` + `tool_choice: auto` (forced tool Opus 5.5'da 400), `effort: medium`.
+  `parseTaskReview` — har mezon bir marta, 0..maks; `percent` = ballar yig'indisi / maks. Noto'g'ri — bir marta qayta so'raladi.
+- Model `AI_MODELS.task` (standart `claude-opus-5-5`, `AI_TASK_MODEL` bilan o'zgaradi); Opus/Sonnet 5.5'da server-side refusal fallback (`fallbacks: 'default'`).
+- Navbat: AI usulida har hisoblanadigan yuborishda (zip, GitHub, havola, matn) yoki `POST .../submission/check` (masalan faqat rasm) — urinish hisoblanadi.
+  Eski kutilayotgan ish o'chiriladi. Kalit yo'q bo'lsa navbatga qo'yilmaydi (ustoz qo'lda).
+- Ko'rinish: ustoz — mezon ballari, `percent` (baho formasi shu bilan to'ladi, ustoz o'zgartirib saqlaydi); o'quvchi — `hideScores` (ballar va foizsiz):
+  xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar.

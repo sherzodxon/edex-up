@@ -182,6 +182,11 @@ const assignmentBase = z.object({
   maxAttempts: int.min(1, e.minOne).max(10).default(3),
   /** IN_CLASS: tekshiriladigan dars kuni; bo'sh — keyingi dars (jadvaldan) */
   checkDate: dateString.nullish(),
+  /** AI usulida mezonlar (to'liq almashtiriladi) */
+  criteria: z
+    .array(z.object({ name: text.pipe(z.string().max(120)), description: z.string().trim().max(500).nullish(), maxPoints: int.min(1, e.minOne).max(100) }))
+    .max(20)
+    .optional(),
   /** zip/GitHub'da bo'lishi shart fayllar */
   requiredFiles: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   /** ustoz materiallari: Figma maket, namuna sayt (to'liq almashtiriladi; rasmlar — alohida yuklanadi) */
@@ -189,8 +194,15 @@ const assignmentBase = z.object({
 });
 /** Platformada tekshirilsa — kamida bitta format */
 const needsFormat = (v: { checkMode?: string; formats?: string[] }) => v.checkMode === 'IN_CLASS' || v.formats === undefined || v.formats.length > 0;
-export const assignmentCreateSchema = assignmentBase.refine(needsFormat, { message: e.required, path: ['formats'] });
-export const assignmentUpdateSchema = assignmentBase.partial().refine(needsFormat, { message: e.required, path: ['formats'] });
+/** AI usulida kamida bitta mezon */
+const needsCriteria = (v: { checkMode?: string; criteria?: unknown[] }) => v.checkMode !== 'AI' || v.criteria === undefined || v.criteria.length > 0;
+export const assignmentCreateSchema = assignmentBase
+  .refine(needsFormat, { message: e.required, path: ['formats'] })
+  .refine((v) => v.checkMode !== 'AI' || (v.criteria?.length ?? 0) > 0, { message: e.required, path: ['criteria'] });
+export const assignmentUpdateSchema = assignmentBase
+  .partial()
+  .refine(needsFormat, { message: e.required, path: ['formats'] })
+  .refine(needsCriteria, { message: e.required, path: ['criteria'] });
 
 /** O'quvchi: havola / GitHub / matn (zip va rasm — fayl so'rovlari bilan) */
 export const submissionPartsSchema = z.object({
