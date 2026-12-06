@@ -1,5 +1,6 @@
 import { prisma, type Prisma } from '@edex/db';
 import { personSelect } from '../lib/selects';
+import { signMedia } from '../lib/tokens';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -41,3 +42,9 @@ export async function attendanceRules(db: Db) {
   });
   return Object.fromEntries(rules.map((r) => [r.kind, { id: r.id, name: r.name, amount: r.amount }]));
 }
+
+/** Do'kon mahsuloti javobi: rasm — shu foydalanuvchi uchun qisqa muddatli media havola. */
+export const shopItemView = <T extends { imageFileId: string | null }>({ imageFileId, ...item }: T, uid: string) => ({
+  ...item,
+  imagePath: imageFileId ? `/media/${signMedia({ fid: imageFileId, uid }, 6 * 3600)}` : null,
+});

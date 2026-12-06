@@ -9,6 +9,7 @@ import type { BankRow } from '@/components/exam/bank-picker';
 import { ExcelImport } from '@/components/exam/excel-import';
 import { RichView } from '@/components/exam/rich';
 import { BackLink, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { ask } from '@/components/feedback';
 
 const t = uz.exam;
 const PAGE = 20;
@@ -63,7 +64,7 @@ export default function BankPage() {
                 variant="ghost"
                 className="size-8 shrink-0 px-0 text-alert-600"
                 aria-label={uz.common.delete}
-                onClick={() => confirm(uz.common.confirmDelete) && api.delete(`/teacher/bank/${b.id}`).then(() => list.refetch()).catch(fail)}
+                onClick={() => ask(uz.common.confirmDelete, () => api.delete(`/teacher/bank/${b.id}`).then(() => list.refetch()).catch(fail))}
               >
                 <Trash2 className="size-4" aria-hidden />
               </Button>

@@ -1,9 +1,11 @@
 'use client';
 
+import { ScanFace } from 'lucide-react';
+
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatDateTimeTashkent, toQuery, uz, type FaceEventRow, type Paginated } from '@edex/shared';
-import { Badge, Button, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -63,7 +65,7 @@ export default function FaceEventsPage() {
             ))}
           </tbody>
         </table>
-        {q.data?.items.length === 0 && <p className="p-6 text-center text-sm text-sand-500">{uz.common.empty}</p>}
+        {q.data?.items.length === 0 && <EmptyState bare small icon={ScanFace} text={uz.common.empty} />}
       </div>
       {q.data && q.data.total > q.data.pageSize && (
         <div className="mt-3 flex justify-end gap-2">

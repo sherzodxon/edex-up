@@ -9,8 +9,9 @@ import { DateInput, isPickerType, ListSelect } from './pickers';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonProps = React.ComponentProps<'button'> & {
+  /** danger — yumshoq (qatordagi o'chirish), destructive — to'q qizil (tasdiqlash oynasida) */
+  variant?: 'primary' | 'secondary' | 'danger' | 'destructive' | 'ghost';
   size?: 'sm' | 'md';
 };
 
@@ -25,6 +26,7 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
         variant === 'primary' && 'bg-brand-600 text-white shadow-[0_10px_30px_-12px_rgba(51,117,0,0.6)] hover:bg-brand-700 active:bg-brand-700',
         variant === 'secondary' && 'bg-white text-ink ring-1 ring-sand-200 hover:bg-sand-100',
         variant === 'danger' && 'bg-alert-50 text-alert-600 hover:ring-1 hover:ring-alert-500/30',
+        variant === 'destructive' && 'bg-alert-600 text-white shadow-[0_10px_30px_-12px_rgba(168,52,34,0.6)] hover:bg-alert-500',
         variant === 'ghost' && 'text-ink-muted hover:bg-sand-100',
         className,
       )}
@@ -187,14 +189,50 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-export function EmptyState({ icon: Icon = Inbox, text, action }: { icon?: LucideIcon; text: string; action?: React.ReactNode }) {
+/** Bo'sh holat rasmi: brend ranglarida kartalar to'plami, ustida mavzu ikonkasi. */
+function EmptyArt({ icon: Icon, small }: { icon: LucideIcon; small?: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-(--radius-card) bg-white px-6 py-12 text-center ring-1 ring-sand-200">
-      <span className="grid size-12 place-items-center rounded-2xl bg-sand-100 text-ink-muted">
-        <Icon className="size-6" aria-hidden />
+    <span className={cx('relative block', small ? 'h-20 w-28' : 'h-28 w-40')} aria-hidden>
+      <svg viewBox="0 0 160 112" className="absolute inset-0 size-full">
+        <ellipse cx="80" cy="100" rx="56" ry="7" className="fill-sand-200/70" />
+        <path d="M22 54c0-26 22-44 52-44 34 0 64 14 64 42 0 26-24 40-58 40S22 80 22 54Z" className="fill-brand-50" />
+        <rect x="44" y="30" width="62" height="50" rx="10" transform="rotate(-8 75 55)" className="fill-white stroke-sand-200" strokeWidth="2" />
+        <rect x="54" y="26" width="62" height="50" rx="10" transform="rotate(6 85 51)" className="fill-white stroke-sand-300" strokeWidth="2" />
+        <rect x="66" y="42" width="30" height="5" rx="2.5" className="fill-sand-200" />
+        <rect x="66" y="53" width="22" height="5" rx="2.5" className="fill-sand-100" />
+        <path d="M128 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" className="fill-brand-500" />
+        <circle cx="30" cy="28" r="4" className="fill-amber-200" />
+        <circle cx="140" cy="70" r="3" className="fill-brand-200" />
+      </svg>
+      <span className={cx('absolute grid place-items-center rounded-2xl bg-brand-600 text-white shadow-[0_10px_24px_-10px_rgba(51,117,0,0.7)]', small ? 'right-3 bottom-3 size-9' : 'right-4 bottom-4 size-11')}>
+        <Icon className={small ? 'size-4.5' : 'size-5'} />
       </span>
-      <p className="text-sm text-ink-muted">{text}</p>
-      {action}
+    </span>
+  );
+}
+
+/** Bo'sh holat: rasm + matn (+ amal). `bare` — karta ichida (chegarasiz), `small` — ixcham. */
+export function EmptyState({
+  icon = Inbox,
+  text,
+  hint,
+  action,
+  bare,
+  small,
+}: {
+  icon?: LucideIcon;
+  text: string;
+  hint?: string;
+  action?: React.ReactNode;
+  bare?: boolean;
+  small?: boolean;
+}) {
+  return (
+    <div className={cx('flex flex-col items-center gap-2 text-center', small ? 'px-4 py-6' : 'px-6 py-10', !bare && 'rounded-(--radius-card) bg-white ring-1 ring-sand-200')}>
+      <EmptyArt icon={icon} small={small} />
+      <p className={cx('font-medium text-ink-soft', small ? 'text-sm' : 'text-base')}>{text}</p>
+      {hint && <p className="max-w-sm text-xs text-ink-muted">{hint}</p>}
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }
@@ -326,3 +364,31 @@ export function InfoRow({ label, value }: { label: string; value: React.ReactNod
 }
 
 export { cx };
+
+/** Odam rasmi: rasm bo'lsa — rasm, aks holda ism bosh harflari (brend rangida). */
+export function PersonAvatar({ name, src, size = 40, onClick, label }: { name: string; src?: string | null; size?: number; onClick?: () => void; label?: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  const body = src ? (
+    <img src={`/api${src}`} alt="" className="size-full object-cover" loading="lazy" />
+  ) : (
+    <span className="grid size-full place-items-center bg-brand-50 font-semibold text-brand-700" style={{ fontSize: size * 0.36 }}>
+      {initials}
+    </span>
+  );
+  const cls = 'block shrink-0 overflow-hidden rounded-[30%] ring-1 ring-sand-200';
+  return onClick ? (
+    <button type="button" onClick={onClick} aria-label={label ?? name} className={cx(cls, 'transition hover:ring-2 hover:ring-brand-500')} style={{ width: size, height: size }}>
+      {body}
+    </button>
+  ) : (
+    <span className={cls} style={{ width: size, height: size }}>
+      {body}
+    </span>
+  );
+}

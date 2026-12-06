@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import {
   formatDateOnly,
   formatDateTashkent,
@@ -16,7 +17,7 @@ import { useState } from 'react';
 import { CrudPage } from '@/components/crud-page';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import type { FieldDef } from '@/components/entity-form';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, PersonAvatar } from '@/components/ui';
 import { enumOptions, fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
@@ -39,6 +40,7 @@ const fields: FieldDef[] = [
 export default function StudentsPage() {
   const groups = useAll<GroupRow>('/admin/groups');
   const [face, setFace] = useState<StudentRow | null>(null);
+  const qc = useQueryClient();
 
   return (
     <>
@@ -75,13 +77,16 @@ export default function StudentsPage() {
         {
           label: f.fullName,
           render: (s) => (
-            <div>
-              <div className="font-medium">
-                {s.firstName} {s.lastName}
+            <div className="flex items-center gap-3">
+              <PersonAvatar name={fullName(s)} src={s.photoPath} onClick={() => setFace(s)} label={uz.face.photo} />
+              <div>
+                <div className="font-medium">
+                  {s.firstName} {s.lastName}
+                </div>
+                {s.studentProfile?.birthDate && (
+                  <div className="text-xs text-sand-500">{formatDateOnly(s.studentProfile.birthDate)}</div>
+                )}
               </div>
-              {s.studentProfile?.birthDate && (
-                <div className="text-xs text-sand-500">{formatDateOnly(s.studentProfile.birthDate)}</div>
-              )}
             </div>
           ),
         },
@@ -101,7 +106,17 @@ export default function StudentsPage() {
         { label: f.createdAt, render: (s) => formatDateTashkent(s.createdAt), className: 'whitespace-nowrap' },
       ]}
     />
-    {face && <FacePhotoModal studentId={face.id} name={fullName(face)} onClose={() => setFace(null)} />}
+    {face && (
+      <FacePhotoModal
+        studentId={face.id}
+        name={fullName(face)}
+        onClose={() => {
+          setFace(null);
+          // yangi rasm ro'yxatda ham ko'rinsin
+          void qc.invalidateQueries({ queryKey: ['/admin/students'] });
+        }}
+      />
+    )}
     </>
   );
 }

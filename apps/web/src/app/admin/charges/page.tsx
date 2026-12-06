@@ -8,6 +8,7 @@ import { Badge, Button, Input } from '@/components/ui';
 import { api } from '@/lib/api';
 import { chargeFormSchema, StudentLink, SumLine, useMembershipOptions } from '@/lib/finance';
 import { fullName } from '@/lib/options';
+import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.finance;
 const ENDPOINT = '/admin/finance/charges';
@@ -18,14 +19,14 @@ function GenerateButton() {
   const [month, setMonth] = useState(currentMonth());
   const [busy, setBusy] = useState(false);
   async function run() {
-    if (!confirm(t.generateConfirm(formatMonth(month)))) return;
+    if (!(await confirmDialog({ message: t.generateConfirm(formatMonth(month)) }))) return;
     setBusy(true);
     try {
       const r = await api.post<{ created: number; skipped: number }>(`${ENDPOINT}/generate`, { month });
-      alert(t.generated(r.created, r.skipped));
+      toast.success(t.generated(r.created, r.skipped));
       qc.invalidateQueries({ queryKey: [ENDPOINT] });
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     } finally {
       setBusy(false);
     }

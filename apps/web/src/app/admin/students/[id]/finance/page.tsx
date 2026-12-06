@@ -10,6 +10,7 @@ import { EntityForm } from '@/components/entity-form';
 import { StudentFinanceView } from '@/components/finance-views';
 import { Button, ErrorText, PageHeader, Spinner, BackLink } from '@/components/ui';
 import { api } from '@/lib/api';
+import { promptDialog, toast } from '@/components/feedback';
 
 const t = uz.finance;
 
@@ -22,9 +23,9 @@ export default function AdminStudentFinance() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['/admin/finance/students', id] });
 
   async function voidExcused(excusedId: string) {
-    const reason = prompt(t.voidReason)?.trim();
+    const reason = await promptDialog({ title: t.voidReason, required: true, tone: 'danger', confirmLabel: uz.common.yes });
     if (!reason) return;
-    await api.post(`/admin/finance/excused/${excusedId}/void`, { reason }).catch((e) => alert(e.message));
+    await api.post(`/admin/finance/excused/${excusedId}/void`, { reason }).catch(toast.error);
     refresh();
   }
 

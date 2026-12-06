@@ -7,6 +7,7 @@ import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKin
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Spinner, Toggle } from './ui';
+import { toast } from '@/components/feedback';
 
 const t = uz.notify;
 
@@ -59,7 +60,7 @@ export function NotificationsPage() {
     const muted = new Set(settings.data?.muted ?? []);
     if (muted.has(kind)) muted.delete(kind);
     else muted.add(kind);
-    await api.put('/me/notification-settings', { muted: [...muted] }).catch((e) => alert(e.message));
+    await api.put('/me/notification-settings', { muted: [...muted] }).catch(toast.error);
     qc.invalidateQueries({ queryKey: ['/me/notification-settings'] });
   };
 

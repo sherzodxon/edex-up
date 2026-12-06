@@ -8,6 +8,7 @@ import { SalaryCard } from '@/components/finance-views';
 import { Button, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { promptDialog, toast } from '@/components/feedback';
 
 const t = uz.finance;
 
@@ -24,16 +25,16 @@ export default function SalariesPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['/admin/finance/salaries'] });
 
   async function voidAdjustment(id: string) {
-    const reason = prompt(t.voidReason)?.trim();
+    const reason = await promptDialog({ title: t.voidReason, required: true, tone: 'danger', confirmLabel: uz.common.yes });
     if (!reason) return;
-    await api.post(`/admin/finance/adjustments/${id}/void`, { reason }).catch((e) => alert(e.message));
+    await api.post(`/admin/finance/adjustments/${id}/void`, { reason }).catch(toast.error);
     refresh();
   }
 
   async function voidPayout(id: string) {
-    const reason = prompt(t.voidReason)?.trim();
+    const reason = await promptDialog({ title: t.voidReason, required: true, tone: 'danger', confirmLabel: uz.common.yes });
     if (!reason) return;
-    await api.post(`/admin/finance/payouts/${id}/void`, { reason }).catch((e) => alert(e.message));
+    await api.post(`/admin/finance/payouts/${id}/void`, { reason }).catch(toast.error);
     refresh();
   }
 

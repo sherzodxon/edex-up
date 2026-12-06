@@ -2,8 +2,11 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
-import { Badge, Button, Card, cx, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { History, ShoppingBag, Store } from 'lucide-react';
+import { ShopCard } from '@/components/shop-card';
+import { Badge, Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.coins;
 const s = uz.shop;
@@ -17,12 +20,12 @@ export default function MyCoinsPage() {
   const balance = coins.data?.balance ?? 0;
 
   async function buy(item: ShopItem) {
-    if (!confirm(s.confirmBuy(item.name, item.price))) return;
+    if (!(await confirmDialog({ title: uz.shop.buy, message: s.confirmBuy(item.name, item.price), confirmLabel: uz.shop.buy }))) return;
     try {
       await api.post('/student/shop/orders', { itemId: item.id });
-      alert(s.bought);
+      toast.success(s.bought);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     }
     ['/student/coins', '/student/shop/items', '/student/shop/orders'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   }
@@ -38,29 +41,17 @@ export default function MyCoinsPage() {
 
       <h2 className="mb-2 font-semibold">{uz.nav.shop}</h2>
       {items.isLoading && <Spinner />}
-      {items.data?.length === 0 && <p className="mb-4 text-sm text-sand-500">{s.noItems}</p>}
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {items.data?.map((i) => {
-          const out = i.stock === 0;
-          return (
-            <Card key={i.id} className="flex flex-col">
-              <h3 className="font-semibold">{i.name}</h3>
-              {i.description && <p className="mt-1 text-sm text-ink-muted">{i.description}</p>}
-              <div className="mt-auto flex items-center justify-between pt-3">
-                <b className="text-brand-700">{t.coin(i.price)}</b>
-                <Button size="sm" disabled={out || balance < i.price} onClick={() => buy(i)}>
-                  {out ? s.outOfStock : s.buy}
-                </Button>
-              </div>
-            </Card>
-          );
-        })}
+      {items.data?.length === 0 && <EmptyState icon={Store} text={s.noItems} />}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {items.data?.map((i) => (
+          <ShopCard key={i.id} item={i} balance={balance} onBuy={() => buy(i)} />
+        ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <h3 className="mb-2 font-semibold">{s.myOrders}</h3>
-          {orders.data?.length === 0 && <p className="text-sm text-sand-500">{s.noOrders}</p>}
+          {orders.data?.length === 0 && <EmptyState bare small icon={ShoppingBag} text={s.noOrders} />}
           <ul className="divide-y divide-sand-100 text-sm">
             {orders.data?.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 py-2">
@@ -75,7 +66,7 @@ export default function MyCoinsPage() {
         </Card>
         <Card>
           <h3 className="mb-2 font-semibold">{t.history}</h3>
-          {coins.data?.history.length === 0 && <p className="text-sm text-sand-500">{t.noHistory}</p>}
+          {coins.data?.history.length === 0 && <EmptyState bare small icon={History} text={t.noHistory} />}
           <ul className="divide-y divide-sand-100 text-sm">
             {coins.data?.history.map((h) => (
               <li key={h.id} className={cx('flex items-center justify-between gap-2 py-2', h.voidedAt && 'text-sand-400 line-through')}>

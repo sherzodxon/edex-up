@@ -1,15 +1,21 @@
 'use client';
 
 import { shopItemCreateSchema, shopItemUpdateSchema, uz, type ShopItem } from '@edex/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { Store } from 'lucide-react';
 import { CrudPage } from '@/components/crud-page';
+import { ShopImageCell } from '@/components/shop-card';
 import { Badge } from '@/components/ui';
 
 const t = uz.shop;
 
 export default function ShopPage() {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ['/admin/coins/shop/items'] });
   return (
     <CrudPage<ShopItem>
       title={uz.nav.shop}
+      emptyIcon={Store}
       createLabel={t.newItem}
       endpoint="/admin/coins/shop/items"
       fields={[
@@ -30,6 +36,7 @@ export default function ShopPage() {
         isActive: i.isActive,
       })}
       columns={[
+        { label: t.image, render: (i) => <ShopImageCell item={i} onChange={refresh} /> },
         { label: t.name, render: (i) => <span className="font-medium">{i.name}</span> },
         { label: t.price, render: (i) => uz.coins.coin(i.price) },
         { label: t.stock, render: (i) => (i.stock === null ? t.unlimited : i.stock === 0 ? <Badge tone="red">{t.outOfStock}</Badge> : i.stock) },

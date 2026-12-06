@@ -1,14 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Download } from 'lucide-react';
+import { AlertTriangle, ClipboardList, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { currentMonth, formatDateTimeTashkent, toQuery, uz, type MonthControlRow } from '@edex/shared';
 import { api, downloadFile } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { ExamStatusBadge, pct } from '@/components/exam/status';
-import { Badge, Button, cx, ErrorText, Input, PageHeader } from '@/components/ui';
+import { Badge, Button, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 
 const t = uz.exam;
 
@@ -89,7 +89,7 @@ export default function AdminExamsPage() {
           </tbody>
         </table>
         {(list.isLoading || list.data?.length === 0) && (
-          <p className="p-6 text-center text-sm text-sand-500">{list.isLoading ? uz.common.loading : uz.common.empty}</p>
+          list.isLoading ? <Spinner /> : <EmptyState bare small icon={ClipboardList} text={uz.common.empty} />
         )}
       </div>
     </>

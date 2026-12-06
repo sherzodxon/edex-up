@@ -22,6 +22,7 @@ import { ExcelImport } from './excel-import';
 import { GenerateFromPlan } from './generate-from-plan';
 import { QuestionForm } from './question-form';
 import { RichView } from './rich';
+import { ask, toast } from '@/components/feedback';
 
 const t = uz.exam;
 type Props = { exam: ExamDetail; onChange: (d: ExamDetail) => void };
@@ -203,7 +204,7 @@ function QuestionCard({ q, i, n, exam, a, onEdit }: { q: ExamQuestionRow; i: num
               variant="ghost"
               className="size-8 px-0 text-alert-600"
               aria-label={uz.common.delete}
-              onClick={() => confirm(uz.common.confirmDelete) && a.run(() => api.delete<ExamDetail>(`${base}/${q.id}`))}
+              onClick={() => ask(uz.common.confirmDelete, () => a.run(() => api.delete<ExamDetail>(`${base}/${q.id}`)))}
             >
               <Trash2 className="size-4" aria-hidden />
             </Button>
@@ -241,7 +242,7 @@ export function QuestionsTab({ exam, onChange }: Props) {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => downloadFile(`/teacher/exams/${exam.id}/excel/export`, 'savollar.xlsx').catch((e) => alert(e.message))}
+            onClick={() => downloadFile(`/teacher/exams/${exam.id}/excel/export`, 'savollar.xlsx').catch(toast.error)}
           >
             <Download className="size-4" aria-hidden />
             {t.exportExcel}

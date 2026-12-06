@@ -9,6 +9,7 @@ import { fullName } from '@/lib/options';
 import { EntityForm } from './entity-form';
 import { FileButton } from './lms/file-button';
 import { Button, Card, ErrorText, InfoRow, PageHeader, Spinner } from './ui';
+import { toast } from '@/components/feedback';
 
 const t = uz.profile;
 
@@ -95,7 +96,7 @@ export function ProfilePage() {
           onSubmit={async (data) => {
             await api.post('/me/password', data);
             setForm(null);
-            alert(t.passwordChanged);
+            toast.success(t.passwordChanged);
           }}
           onClose={() => setForm(null)}
         />

@@ -10,6 +10,7 @@ import { PasswordModal } from '@/components/password-modal';
 import { Badge, Button } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
+import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.face;
 const deviceSchema = z.object({
@@ -34,21 +35,21 @@ export default function FaceDevicesPage() {
   const [simulating, setSimulating] = useState<FaceDevice | null>(null);
 
   async function rotate(d: FaceDevice) {
-    if (!confirm(t.confirmRotate)) return;
+    if (!(await confirmDialog({ message: t.confirmRotate, tone: 'danger', confirmLabel: t.rotateKey }))) return;
     try {
       const r = await api.post<{ deviceKey: string }>(`/admin/face/devices/${d.id}/rotate-key`);
       setKey({ login: null, password: r.deviceKey });
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     }
   }
 
   async function test(d: FaceDevice) {
     try {
       const r = await api.post<{ model: string | null; firmware: string | null }>(`/admin/face/devices/${d.id}/test`);
-      alert(t.testOk(r.model ?? '?', r.firmware ?? '?'));
+      toast.success(t.testOk(r.model ?? '?', r.firmware ?? '?'));
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     }
     refresh();
   }
@@ -56,9 +57,9 @@ export default function FaceDevicesPage() {
   async function sync() {
     try {
       const r = await api.post<{ students: number }>('/admin/face/sync');
-      alert(t.synced(r.students));
+      toast.success(t.synced(r.students));
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     }
   }
 
@@ -141,7 +142,7 @@ export default function FaceDevicesPage() {
               `/admin/face/devices/${simulating.id}/simulate`,
               data,
             );
-            alert(`${t.resultLabel[r.result]}${r.groups.length ? `: ${r.groups.join(', ')}` : ''}`);
+            toast.info(`${t.resultLabel[r.result]}${r.groups.length ? `: ${r.groups.join(', ')}` : ''}`);
             setSimulating(null);
           }}
           onClose={() => setSimulating(null)}

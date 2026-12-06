@@ -154,7 +154,11 @@ packages/
 - Ha/yo'q sozlamalar faqat `Toggle` (web `components/ui.tsx`, Mentor — RN `Switch` brend rangida). Oddiy checkbox ishlatilmaydi.
 - Ro'yxatdan bir nechta tanlash — `SelectRow` (butun qator bosiladi). Variant tanlash — maxsus radio kartalar.
 - Ikonkalar: web — `lucide-react`, Mentor — `@expo/vector-icons` (Ionicons). Matnli belgilar (✕ ✓ ← → ★ ◆) ishlatilmaydi.
-- Orqaga — `BackLink`, bo'sh holat — `EmptyState`, select — chevronli `Select`.
+- Orqaga — `BackLink`, bo'sh holat — `EmptyState` (rasmli; karta ichida `bare`, ixcham `small`), select — chevronli `Select`.
+  Oddiy "ma'lumot yo'q" matni yozilmaydi.
+- Web: brauzer `confirm/alert/prompt` ishlatilmaydi — `components/feedback.tsx`: `ask(matn, onYes)` (o'chirish), `confirmDialog`, `promptDialog`,
+  `toast.success/error/info` (tepadan chiqadi). Yangi bildirishnoma ham tepada ko'rinadi (shell). Xavfli tugma — `Button variant="destructive"`.
+- Odam rasmi — `PersonAvatar` (profil rasmi, o'quvchida bo'lmasa yuz rasmi; API `photoPath`). Do'kon — rasmli to'r (`components/shop-card.tsx`).
 - Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
 - Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).
 

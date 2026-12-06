@@ -20,6 +20,7 @@ import { EntityForm, type FieldDef } from '../entity-form';
 import { Badge, Button, Card, ErrorText, Modal, Spinner } from '../ui';
 import { FileButton } from './file-button';
 import { confirmDelete, useLms } from './use-lms';
+import { toast } from '@/components/feedback';
 
 const t = uz.lms;
 const MB = 1024 * 1024;
@@ -61,7 +62,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
               <span className="font-medium">{fullName(student)}</span>
               {s ? (
                 <div className="flex gap-1">
-                  <Button size="sm" variant="secondary" onClick={() => openDownload(`${base}/${s.id}/file-url`).catch((e) => alert(e.message))}>
+                  <Button size="sm" variant="secondary" onClick={() => openDownload(`${base}/${s.id}/file-url`).catch(toast.error)}>
                     {t.download}
                   </Button>
                   <Button size="sm" onClick={() => setGrading(s)}>
@@ -186,7 +187,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => openDownload(`${base}/${a.id}/submissions/${mine.id}/file-url`).catch((e) => alert(e.message))}
+                  onClick={() => openDownload(`${base}/${a.id}/submissions/${mine.id}/file-url`).catch(toast.error)}
                 >
                   {t.download}: {mine.file.originalName}
                 </Button>

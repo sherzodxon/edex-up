@@ -38,6 +38,8 @@ export type StudentRow = {
   phone: string;
   isActive: boolean;
   createdAt: string;
+  /** ro'yxatda: profil yoki yuz rasmi */
+  photoPath?: string | null;
   studentProfile: {
     birthDate: string | null;
     parentName: string | null;
@@ -55,6 +57,7 @@ export type TeacherRow = {
   username: string;
   isActive: boolean;
   createdAt: string;
+  photoPath?: string | null;
   teacherProfile: { salaryPercent: number; note: string | null } | null;
   _count: { teachingGroups: number };
 };
@@ -344,7 +347,7 @@ export type CoinStudent = { student: Person; balance: number };
 
 export type AwardResult = { txIds: string[]; amount: number };
 
-export type ShopItem = { id: string; name: string; description: string | null; price: number; stock: number | null; isActive: boolean };
+export type ShopItem = { id: string; name: string; description: string | null; price: number; stock: number | null; isActive: boolean; imagePath: string | null };
 
 export type ShopOrderRow = {
   id: string;

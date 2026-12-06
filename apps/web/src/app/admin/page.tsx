@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, GraduationCap, Lightbulb, Trophy, Users, UsersRound, UserCheck, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import { formatMonth, formatSum, uz, type AdminStats } from '@edex/shared';
 import { api } from '@/lib/api';
 import { Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
@@ -87,7 +87,7 @@ const STATUS_TONE = { ACTIVE: 'bg-brand-600', FROZEN: 'bg-amber-500', LEFT: 'bg-
 function StatusBar({ s }: { s: AdminStats['byStatus'] }) {
   const keys = ['ACTIVE', 'FROZEN', 'LEFT'] as const;
   const total = keys.reduce((a, k) => a + s[k], 0);
-  if (!total) return <p className="text-sm text-ink-muted">{t.dashNoData}</p>;
+  if (!total) return <EmptyState bare small icon={Users} text={t.dashNoData} />;
   return (
     <div className="space-y-3">
       <div className="flex h-4 gap-0.5 overflow-hidden rounded-full">
@@ -161,7 +161,7 @@ export default function AdminDashboard() {
               {d.byCourse.length ? (
                 <HBars rows={d.byCourse.map((c) => ({ label: c.name, sub: t.dashGroups(c.groups), value: c.students, display: t.dashStudentsN(c.students) }))} />
               ) : (
-                <p className="text-sm text-ink-muted">{t.dashNoData}</p>
+                <EmptyState bare small icon={BookOpen} text={t.dashNoData} />
               )}
             </Section>
             <Section title={t.dashTeacherTop} hint={t.dashTeacherTopHint}>

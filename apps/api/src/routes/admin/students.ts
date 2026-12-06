@@ -6,7 +6,7 @@ import { sweepLater } from '../../services/storage';
 import { dateOrNull, paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
 import { studentSelect } from '../../lib/selects';
-import { assertIdentity, assertUserRole, revokeAllSessions } from '../../services/users';
+import { assertIdentity, assertUserRole, revokeAllSessions, withPhoto } from '../../services/users';
 
 export const studentsRouter = Router();
 
@@ -21,7 +21,7 @@ studentsRouter.get('/', async (req, res) => {
   res.json(
     await paged(
       q,
-      (p) => prisma.user.findMany({ where, select: studentSelect, orderBy: { createdAt: 'desc' }, ...p }),
+      async (p) => (await prisma.user.findMany({ where, select: studentSelect, orderBy: { createdAt: 'desc' }, ...p })).map((u) => withPhoto(u, req.auth!.userId)),
       () => prisma.user.count({ where }),
     ),
   );

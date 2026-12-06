@@ -270,6 +270,7 @@ model StoredFile {
   examReference MonthlyExam[] @relation("ExamReference")
   examStarter   MonthlyExam[] @relation("ExamStarter")
   projectSubmission ProjectSubmission?
+  shopItemImage ShopItem? @relation("ShopItemImage")
 }
 
 /// Video dars (asosan kompyuter kurslari)
@@ -622,6 +623,9 @@ model ShopItem {
   /// null — cheksiz
   stock       Int?
   isActive    Boolean     @default(true)
+  /// mahsulot rasmi (do'kon to'rida ko'rinadi)
+  imageFileId String?     @unique
+  image       StoredFile? @relation("ShopItemImage", fields: [imageFileId], references: [id], onDelete: SetNull)
   createdAt   DateTime    @default(now())
   orders      ShopOrder[]
 }
