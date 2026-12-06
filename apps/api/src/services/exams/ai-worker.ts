@@ -144,6 +144,7 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
     }
 
     const sub = await prisma.submission.findUniqueOrThrow({ where: { id: job.targetId }, include: { file: true, assignment: true } });
+    if (!sub.file) throw new Error('submission has no zip');
     const student = await readZip(await fileBytes(sub.file.key));
     const params = buildHomeworkParams({ model: job.model, title: sub.assignment.title, description: sub.assignment.description, student });
     let res = await call(params);

@@ -1,5 +1,7 @@
 import type {
+  AssignmentCheck,
   AssistantPermission,
+  SubmissionFormat,
   AttendanceStatus,
   CoinRuleKind,
   NotificationKind,
@@ -171,10 +173,18 @@ export type MySubmission = {
   id: string;
   submittedAt: string;
   aiStatus?: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+  /** AI izohi (ball yo'q) — o'quvchi ham darhol ko'radi */
   aiResult?: { summary: string; strengths: string[]; weaknesses: string[]; suggestions: string[] } | null;
   grade: number | null;
   feedback: string | null;
-  file: FileMeta;
+  file: FileMeta | null;
+  githubUrl: string | null;
+  githubSha: string | null;
+  url: string | null;
+  text: string | null;
+  images: { id: string; path: string }[];
+  attempts: number;
+  late: boolean;
 };
 
 export type Assignment = {
@@ -184,6 +194,13 @@ export type Assignment = {
   dueAt: string | null;
   maxSizeMb: number;
   aiHelp: boolean;
+  checkMode: AssignmentCheck;
+  formats: SubmissionFormat[];
+  maxAttempts: number;
+  /** IN_CLASS: tekshiriladigan dars kuni */
+  checkDate: string | null;
+  /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */
+  homework?: { id: string } | null;
   _count: { submissions: number };
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];

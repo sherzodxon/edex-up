@@ -5,7 +5,9 @@ import {
   EXAM_TYPES,
   EXPENSE_CATEGORIES,
   ASSISTANT_PERMISSIONS,
+  ASSIGNMENT_CHECKS,
   GROUP_STATUSES,
+  SUBMISSION_FORMATS,
   PAYMENT_METHODS,
   STUDENT_STATUSES,
   ATTENDANCE_STATUSES,
@@ -168,15 +170,30 @@ const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate }
 export const lessonCreateSchema = z.object({ title: text, body: optText, position });
 export const lessonUpdateSchema = lessonCreateSchema.partial();
 
-export const assignmentCreateSchema = z.object({
+const assignmentBase = z.object({
   title: text,
+  /** vazifa mazmuni — har doim yoziladi (keyingi darsda tekshirilsa ham) */
   description: optText,
   dueAt: isoDateTime.nullish(),
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
-  /** Uyga vazifa "AI yordam" (Claude Haiku) — standart o'chiq */
-  aiHelp: z.boolean().default(false),
+  checkMode: z.enum(ASSIGNMENT_CHECKS).default('MANUAL'),
+  formats: z.array(z.enum(SUBMISSION_FORMATS)).max(SUBMISSION_FORMATS.length).default(['ZIP']),
+  maxAttempts: int.min(1, e.minOne).max(10).default(3),
+  /** IN_CLASS: tekshiriladigan dars kuni; bo'sh — keyingi dars (jadvaldan) */
+  checkDate: dateString.nullish(),
 });
-export const assignmentUpdateSchema = assignmentCreateSchema.partial();
+/** Platformada tekshirilsa — kamida bitta format */
+const needsFormat = (v: { checkMode?: string; formats?: string[] }) => v.checkMode === 'IN_CLASS' || v.formats === undefined || v.formats.length > 0;
+export const assignmentCreateSchema = assignmentBase.refine(needsFormat, { message: e.required, path: ['formats'] });
+export const assignmentUpdateSchema = assignmentBase.partial().refine(needsFormat, { message: e.required, path: ['formats'] });
+
+/** O'quvchi: havola / GitHub / matn (zip va rasm — fayl so'rovlari bilan) */
+const httpUrl = z.string().trim().url(e.invalidUrl).max(1000).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl);
+export const submissionPartsSchema = z.object({
+  url: httpUrl.nullish(),
+  githubUrl: httpUrl.refine((u) => /^https:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+/i.test(u), e.invalidUrl).nullish(),
+  text: z.string().trim().max(20_000).nullish(),
+});
 
 export const gradeSchema = z.object({
   grade: percent.nullish(),

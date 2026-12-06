@@ -1,0 +1,374 @@
+'use client';
+
+import { BotMessageSquare, CalendarCheck, Code2, ExternalLink, FileArchive, GitBranch, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ApiError,
+  ASSIGNMENT_CHECKS,
+  assignmentCreateSchema,
+  assignmentUpdateSchema,
+  formatBytes,
+  formatDateOnly,
+  formatDateTimeTashkent,
+  isoToTashkentLocal,
+  MAX_SUBMISSION_IMAGES,
+  SUBMISSION_FORMATS,
+  tashkentLocalToIso,
+  toDateInput,
+  uz,
+  type Assignment,
+  type AssignmentCheck,
+  type MySubmission,
+  type SubmissionFormat,
+} from '@edex/shared';
+import { api, openDownload } from '@/lib/api';
+import { toast } from '../feedback';
+import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
+import { FileButton } from './file-button';
+
+const t = uz.task;
+const l = uz.lms;
+const MB = 1024 * 1024;
+
+export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: CalendarCheck, MANUAL: UserCheck, AI: BotMessageSquare };
+export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type };
+
+// ---------- Ustoz: vazifa formasi ----------
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string };
+
+export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
+  const [d, setD] = useState<Draft>(
+    editing
+      ? {
+          title: editing.title,
+          description: editing.description ?? '',
+          checkMode: editing.checkMode,
+          formats: editing.formats,
+          dueAt: isoToTashkentLocal(editing.dueAt),
+          checkDate: toDateInput(editing.checkDate),
+          maxAttempts: String(editing.maxAttempts),
+          maxSizeMb: String(editing.maxSizeMb),
+        }
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10' },
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const inClass = d.checkMode === 'IN_CLASS';
+  const toggle = (f: SubmissionFormat) => setD({ ...d, formats: d.formats.includes(f) ? d.formats.filter((x) => x !== f) : [...d.formats, f] });
+
+  async function save() {
+    const payload = {
+      title: d.title,
+      description: d.description.trim() || null,
+      checkMode: d.checkMode,
+      formats: inClass ? [] : d.formats,
+      dueAt: d.dueAt ? tashkentLocalToIso(d.dueAt) : null,
+      checkDate: inClass && d.checkDate ? d.checkDate : null,
+      maxAttempts: Number(d.maxAttempts),
+      maxSizeMb: Number(d.maxSizeMb),
+    };
+    const parsed = (editing ? assignmentUpdateSchema : assignmentCreateSchema).safeParse(payload);
+    if (!parsed.success) {
+      setErrors(Object.fromEntries(Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0] ?? ''])));
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    setError(undefined);
+    try {
+      await (editing ? api.patch(`${base}/${editing.id}`, parsed.data) : api.post(base, parsed.data));
+      toast.success(uz.common.saved);
+      onSaved();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.errors.unknown);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={editing ? uz.common.edit : l.newAssignment} onClose={onClose} wide>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-3">
+          <Field label={l.assignmentTitle} error={errors.title}>
+            <Input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} />
+          </Field>
+          <Field label={l.description} hint={inClass ? t.checkHint.IN_CLASS : undefined}>
+            <Textarea rows={9} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
+          </Field>
+        </div>
+        <div className="space-y-3">
+          <div className="space-y-1.5" role="radiogroup" aria-label={t.checkMode}>
+            <div className="text-sm font-medium text-ink-soft">{t.checkMode}</div>
+            {ASSIGNMENT_CHECKS.map((m) => {
+              const Icon = CHECK_ICON[m];
+              const on = d.checkMode === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setD({ ...d, checkMode: m })}
+                  className={cx('flex w-full items-start gap-3 rounded-xl p-3 text-left ring-1 transition-colors', on ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-sand-200 hover:bg-sand-50')}
+                >
+                  <Icon className={cx('mt-0.5 size-5 shrink-0', on ? 'text-brand-600' : 'text-ink-muted')} aria-hidden />
+                  <span>
+                    <span className="block text-sm font-semibold">{t.check[m]}</span>
+                    <span className="block text-xs text-ink-muted">{t.checkHint[m]}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {inClass ? (
+            <Field label={t.checkDate} hint={t.checkDateHint}>
+              <Input type="date" value={d.checkDate} onChange={(e) => setD({ ...d, checkDate: e.target.value })} />
+            </Field>
+          ) : (
+            <>
+              <Field label={t.formats} hint={t.formatsHint} error={errors.formats}>
+                <span className="grid grid-cols-2 gap-1.5">
+                  {SUBMISSION_FORMATS.map((f) => (
+                    <SelectRow key={f} selected={d.formats.includes(f)} onToggle={() => toggle(f)}>
+                      {t.format[f]}
+                    </SelectRow>
+                  ))}
+                </span>
+              </Field>
+              <div className="grid grid-cols-3 gap-2">
+                <Field label={l.dueAt}>
+                  <Input type="datetime-local" value={d.dueAt} onChange={(e) => setD({ ...d, dueAt: e.target.value })} />
+                </Field>
+                <Field label={t.maxAttempts} error={errors.maxAttempts}>
+                  <Input type="number" min={1} max={10} value={d.maxAttempts} onChange={(e) => setD({ ...d, maxAttempts: e.target.value })} />
+                </Field>
+                {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
+                  <Field label={l.maxSizeMb} error={errors.maxSizeMb}>
+                    <Input type="number" min={1} max={100} value={d.maxSizeMb} onChange={(e) => setD({ ...d, maxSizeMb: e.target.value })} />
+                  </Field>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          {uz.common.cancel}
+        </Button>
+        <Button onClick={save} disabled={busy}>
+          {busy ? uz.common.loading : uz.common.save}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Vazifa belgilari: usul, formatlar, muddat */
+export function AssignmentMeta({ a }: { a: Assignment }) {
+  const Icon = CHECK_ICON[a.checkMode];
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+      <Badge tone={a.checkMode === 'AI' ? 'brand' : a.checkMode === 'IN_CLASS' ? 'amber' : 'slate'}>
+        <Icon className="mr-1 size-3" aria-hidden />
+        {t.check[a.checkMode]}
+      </Badge>
+      {a.checkMode === 'IN_CLASS' && a.checkDate && <span>{t.inClassNote(formatDateOnly(a.checkDate))}</span>}
+      {a.formats.map((f) => {
+        const F = FORMAT_ICON[f];
+        return (
+          <span key={f} className="inline-flex items-center gap-1 rounded-full bg-sand-100 px-2 py-0.5">
+            <F className="size-3" aria-hidden />
+            {t.format[f]}
+          </span>
+        );
+      })}
+      {a.dueAt && <span>{`${l.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`}</span>}
+    </span>
+  );
+}
+
+// ---------- Topshiriq ko'rinishi (ustoz va o'quvchi) ----------
+export function SubmissionView({ s, downloadUrl, onRemoveImage }: { s: MySubmission; downloadUrl: string; onRemoveImage?: (id: string) => void }) {
+  return (
+    <div className="space-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+        <Badge tone="brand">{t.submitted}</Badge>
+        {s.late && <Badge tone="amber">{t.late}</Badge>}
+        {s.grade !== null && <Badge tone="green">{`${l.graded}: ${s.grade}`}</Badge>}
+        <span>{formatDateTimeTashkent(s.submittedAt)}</span>
+        <span>· {t.attemptN(s.attempts)}</span>
+      </div>
+      {s.githubUrl && (
+        <a href={s.githubUrl} target="_blank" rel="noreferrer noopener" className="flex items-center gap-1.5 text-brand-700 hover:underline">
+          <GitBranch className="size-4" aria-hidden />
+          <span className="truncate">{s.githubUrl}</span>
+          {s.githubSha && <span className="font-mono text-xs text-ink-muted">{`${t.commit} ${s.githubSha.slice(0, 7)}`}</span>}
+        </a>
+      )}
+      {s.file && (
+        <Button size="sm" variant="secondary" onClick={() => openDownload(downloadUrl).catch(toast.error)}>
+          <Code2 className="size-3.5" aria-hidden />
+          {`${l.download}: ${s.file.originalName} · ${formatBytes(s.file.size)}`}
+        </Button>
+      )}
+      {s.url && (
+        <a href={s.url} target="_blank" rel="noreferrer noopener" className="flex items-center gap-1.5 break-all text-brand-700 hover:underline">
+          <ExternalLink className="size-4 shrink-0" aria-hidden />
+          {s.url}
+        </a>
+      )}
+      {s.text && <p className="rounded-xl bg-white p-3 whitespace-pre-wrap ring-1 ring-sand-200">{s.text}</p>}
+      {s.images.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {s.images.map((img) => (
+            <span key={img.id} className="relative">
+              <a href={`/api${img.path}`} target="_blank" rel="noreferrer noopener">
+                <img src={`/api${img.path}`} alt="" className="size-24 rounded-xl object-cover ring-1 ring-sand-200" />
+              </a>
+              {onRemoveImage && (
+                <button
+                  type="button"
+                  aria-label={uz.common.delete}
+                  onClick={() => onRemoveImage(img.id)}
+                  className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-white text-alert-600 shadow ring-1 ring-sand-200"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+      <AiFeedback s={s} />
+    </div>
+  );
+}
+
+/** AI izohi (ball yo'q): o'quvchi ham darhol ko'radi — muddatgacha tuzatib qayta yuborishi mumkin. */
+export function AiFeedback({ s }: { s: MySubmission }) {
+  if (!s.aiStatus || s.aiStatus === 'NONE') return null;
+  return (
+    <div className="rounded-xl bg-brand-50/60 p-3 text-xs ring-1 ring-brand-100">
+      <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
+        <Sparkles className="size-3.5 text-brand-600" aria-hidden />
+        {t.aiFeedback}
+      </div>
+      {(s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING') && <p className="text-ink-muted">{t.aiPending}</p>}
+      {s.aiStatus === 'FAILED' && <p className="text-ink-muted">{t.aiFailed}</p>}
+      {s.aiResult && (
+        <div className="space-y-1.5 text-ink-soft">
+          <p>{s.aiResult.summary}</p>
+          {s.aiResult.weaknesses.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-4 text-alert-600">
+              {s.aiResult.weaknesses.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          )}
+          {s.aiResult.suggestions.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-4">
+              {s.aiResult.suggestions.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- O'quvchi: topshirish paneli ----------
+function SendField({ label, placeholder, initial, multiline, hint, disabled, onSend }: { label: string; placeholder: string; initial: string; multiline?: boolean; hint?: string; disabled: boolean; onSend: (v: string) => Promise<unknown> }) {
+  const [v, setV] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await onSend(v.trim());
+      toast.success(t.submitted);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Field label={label} hint={hint}>
+      <span className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        {multiline ? (
+          <Textarea rows={4} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} disabled={disabled} />
+        ) : (
+          <Input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} disabled={disabled} />
+        )}
+        <Button variant="secondary" className="shrink-0" disabled={disabled || busy || !v.trim() || v.trim() === initial} onClick={send}>
+          {busy ? uz.common.loading : t.send}
+        </Button>
+      </span>
+    </Field>
+  );
+}
+
+export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine: MySubmission | undefined; base: string; onChange: () => void }) {
+  if (a.checkMode === 'IN_CLASS')
+    return (
+      <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+        <CalendarCheck className="size-4 shrink-0" aria-hidden />
+        {a.checkDate ? t.inClassNote(formatDateOnly(a.checkDate)) : t.check.IN_CLASS}
+      </p>
+    );
+  const url = `${base}/${a.id}/submission`;
+  const graded = mine?.grade != null;
+  const left = a.maxAttempts - (mine?.attempts ?? 0);
+  const noMore = !!mine && left <= 0;
+  const put = (body: object) => api.put(url, body).then(onChange);
+  return (
+    <div className="mt-3 space-y-3 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">
+      {mine && (
+        <SubmissionView
+          s={mine}
+          downloadUrl={`${base}/${a.id}/submissions/${mine.id}/file-url`}
+          onRemoveImage={graded ? undefined : (id) => api.delete(`${url}/images/${id}`).then(onChange).catch(toast.error)}
+        />
+      )}
+      {mine?.grade != null && (
+        <p className="text-sm">
+          {l.yourGrade}: <b>{mine.grade}</b>
+          {mine.feedback && <span className="block text-ink-muted">{mine.feedback}</span>}
+        </p>
+      )}
+      {graded ? (
+        <p className="text-xs text-ink-muted">{t.graded}</p>
+      ) : (
+        <>
+          <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>
+          {a.formats.includes('ZIP') && !noMore && (
+            <FileButton
+              label={mine?.file && !mine.githubUrl ? l.resubmitZip : l.submitZip}
+              variant="secondary"
+              accept=".zip,application/zip"
+              endpoint={url}
+              maxBytes={a.maxSizeMb * MB}
+              onDone={onChange}
+            />
+          )}
+          {a.formats.includes('GITHUB') && (
+            <SendField label={t.format.GITHUB} placeholder={t.githubPlaceholder} hint={t.githubHint} initial={mine?.githubUrl ?? ''} disabled={noMore} onSend={(v) => put({ githubUrl: v })} />
+          )}
+          {a.formats.includes('LINK') && <SendField label={t.format.LINK} placeholder={t.linkPlaceholder} initial={mine?.url ?? ''} disabled={noMore} onSend={(v) => put({ url: v })} />}
+          {a.formats.includes('TEXT') && <SendField label={t.format.TEXT} placeholder={t.textPlaceholder} initial={mine?.text ?? ''} multiline disabled={noMore} onSend={(v) => put({ text: v })} />}
+          {a.formats.includes('IMAGE') && (mine?.images.length ?? 0) < MAX_SUBMISSION_IMAGES && (
+            <div className="flex flex-wrap items-center gap-2">
+              <FileButton label={t.addImage} variant="secondary" accept="image/jpeg,image/png" endpoint={`${url}/images`} maxBytes={10 * MB} onDone={onChange} />
+              <span className="text-xs text-ink-muted">{t.imagesHint(MAX_SUBMISSION_IMAGES)}</span>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

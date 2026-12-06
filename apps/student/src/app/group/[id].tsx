@@ -132,7 +132,7 @@ function Assignments({ groupId }: { groupId: string }) {
           <Card key={a.id}>
             <Text style={s.name}>{a.title}</Text>
             <Text style={[s.muted, { fontSize: 12 }]}>
-              {[a.dueAt && `${t.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`, t.zipHint(a.maxSizeMb)].filter(Boolean).join(' · ')}
+              {[uz.task.check[a.checkMode], a.dueAt && `${t.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`, a.formats.map((f) => uz.task.format[f]).join(', ')].filter(Boolean).join(' · ')}
             </Text>
             {a.description && <Text style={s.muted}>{a.description}</Text>}
             {mine && (
@@ -142,11 +142,16 @@ function Assignments({ groupId }: { groupId: string }) {
                   {late && <Badge text={t.late} tone="amber" />}
                   {mine.grade !== null && <Badge text={`${t.graded}: ${mine.grade}`} />}
                 </View>
-                <Text style={[s.muted, { fontSize: 12 }]}>{`${mine.file.originalName} · ${formatDateTimeTashkent(mine.submittedAt)}`}</Text>
+                <Text style={[s.muted, { fontSize: 12 }]}>{`${mine.file?.originalName ?? mine.githubUrl ?? mine.url ?? uz.task.submitted} · ${formatDateTimeTashkent(mine.submittedAt)}`}</Text>
                 {mine.feedback && <Text style={s.muted}>{mine.feedback}</Text>}
               </View>
             )}
-            {mine?.grade == null && (
+            {a.checkMode === 'IN_CLASS' && !!a.checkDate && <Text style={[s.muted, { color: c.amber600 }]}>{uz.task.inClassNote(formatDateOnly(a.checkDate))}</Text>}
+            {/* shortcut: ilovada hozircha faqat zip; boshqa formatlar — web (4-bosqichda ilovaga) */}
+            {a.checkMode !== 'IN_CLASS' && a.formats.some((f) => f !== 'ZIP') && mine?.grade == null && (
+              <Text style={[s.muted, { fontSize: 12 }]}>{uz.task.otherFormatsOnWeb}</Text>
+            )}
+            {a.checkMode !== 'IN_CLASS' && a.formats.includes('ZIP') && mine?.grade == null && (
               <Btn
                 label={busy === a.id ? uz.common.loading : mine ? t.resubmitZip : t.submitZip}
                 icon="cloud-upload"

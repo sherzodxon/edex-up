@@ -286,6 +286,7 @@ model StoredFile {
   examReference MonthlyExam[] @relation("ExamReference")
   examStarter   MonthlyExam[] @relation("ExamStarter")
   projectSubmission ProjectSubmission?
+  submissionImage SubmissionImage?
   shopItemImage ShopItem? @relation("ShopItemImage")
 }
 
@@ -315,11 +316,20 @@ model Assignment {
   dueAt       DateTime?
   /// ustoz sozlaydi, standart 10 MB
   maxSizeMb   Int          @default(10)
-  /// Uyga vazifa uchun ixtiyoriy "AI yordam" (claude-haiku); standart o'chiq
+  /// eski maydon: checkMode === AI bilan bir xil saqlanadi
   aiHelp      Boolean      @default(false)
+  /// IN_CLASS — keyingi darsda tekshiriladi (Homework orqali), MANUAL — platformada ustoz, AI — platformada AI taklifi + ustoz
+  checkMode   AssignmentCheck @default(MANUAL)
+  /// qabul qilinadigan formatlar: ZIP | GITHUB | LINK | IMAGE | TEXT (@edex/shared SUBMISSION_FORMATS)
+  formats     String[]     @default(["ZIP"])
+  /// muddatgacha necha marta yuborish mumkin
+  maxAttempts Int          @default(3)
+  /// IN_CLASS: tekshiriladigan dars kuni (Tashkent sanasi)
+  checkDate   DateTime?    @db.Date
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
+  homework    Homework?
 
   @@index([groupId])
 }
@@ -330,8 +340,21 @@ model Submission {
   assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId    String
   student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  fileId       String     @unique
-  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// zip (o'quvchi yuklagan yoki GitHub nusxasi)
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// GitHub repo (topshirilgan paytdagi commit nusxasi `file`da)
+  githubUrl    String?
+  githubSha    String?
+  /// havola (Figma, deploy)
+  url          String?
+  /// matnli javob
+  text         String?
+  images       SubmissionImage[]
+  /// yuborishlar soni (zip, GitHub, havola, matn)
+  attempts     Int        @default(1)
+  /// muddatdan keyin yuborilgan
+  late         Boolean    @default(false)
   submittedAt  DateTime   @default(now())
   /// 0–100, ustoz baholaydi
   grade        Int?
@@ -770,6 +793,9 @@ model LessonGrade {
 /// Dars kuni uchun uy vazifasi; har bir o'quvchining bajarish foizi
 model Homework {
   id          String           @id @default(cuid())
+  /// "keyingi darsda tekshiriladi" vazifasidan yaratilgan bo'lsa
+  assignmentId String?         @unique
+  assignment  Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   groupId     String
   group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   date        DateTime         @db.Date
@@ -1313,4 +1339,22 @@ model GroupAssistant {
 
   @@id([groupId, userId])
   @@index([userId])
+}
+
+enum AssignmentCheck {
+  IN_CLASS
+  MANUAL
+  AI
+}
+
+/// Topshiriq rasmlari (qayta kodlangan JPEG, EXIF'siz)
+model SubmissionImage {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  position     Int        @default(0)
+
+  @@index([submissionId])
 }

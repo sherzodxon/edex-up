@@ -38,6 +38,14 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
+/** Vazifani tekshirish: keyingi darsda / platformada ustoz / platformada AI taklifi + ustoz */
+export const ASSIGNMENT_CHECKS = ['IN_CLASS', 'MANUAL', 'AI'] as const;
+export type AssignmentCheck = (typeof ASSIGNMENT_CHECKS)[number];
+/** O'quvchi qanday topshiradi (bir nechtasi birga bo'lishi mumkin) */
+export const SUBMISSION_FORMATS = ['ZIP', 'GITHUB', 'LINK', 'IMAGE', 'TEXT'] as const;
+export type SubmissionFormat = (typeof SUBMISSION_FORMATS)[number];
+export const MAX_SUBMISSION_IMAGES = 10;
+
 export const EXAM_KINDS = ['TEST', 'PROJECT', 'MIXED', 'OFFLINE'] as const;
 export const EXAM_STATUSES = ['NOT_CREATED', 'DRAFT', 'SCHEDULED', 'ACTIVE', 'GRADING', 'FINISHED'] as const;
 export const FINISH_REASONS = ['SUBMITTED', 'TIME_UP', 'VIOLATION', 'AUTO'] as const;
