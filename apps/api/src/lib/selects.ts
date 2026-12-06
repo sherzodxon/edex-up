@@ -9,7 +9,8 @@ export const studentSelect = {
   phone: true,
   isActive: true,
   createdAt: true,
-  studentProfile: { select: { birthDate: true, parentName: true, parentPhone: true, note: true, status: true } },
+  avatarFileId: true,
+  studentProfile: { select: { birthDate: true, parentName: true, parentPhone: true, note: true, status: true, facePhotoId: true } },
   studentGroups: { where: { leftAt: null }, select: { group: { select: { id: true, name: true } } } },
 } satisfies Prisma.UserSelect;
 
@@ -20,6 +21,7 @@ export const teacherSelect = {
   username: true,
   isActive: true,
   createdAt: true,
+  avatarFileId: true,
   teacherProfile: { select: { salaryPercent: true, note: true } },
   _count: { select: { teachingGroups: { where: { status: 'ACTIVE' } } } },
 } satisfies Prisma.UserSelect;

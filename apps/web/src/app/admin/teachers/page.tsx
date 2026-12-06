@@ -3,7 +3,7 @@
 import { teacherCreateSchema, teacherUpdateSchema, uz, type TeacherRow } from '@edex/shared';
 import { CrudPage } from '@/components/crud-page';
 import type { FieldDef } from '@/components/entity-form';
-import { Badge } from '@/components/ui';
+import { Badge, PersonAvatar } from '@/components/ui';
 
 const f = uz.fields;
 
@@ -37,7 +37,17 @@ export default function TeachersPage() {
         isActive: t.isActive,
       })}
       columns={[
-        { label: f.fullName, render: (t) => <span className="font-medium">{t.firstName} {t.lastName}</span> },
+        {
+          label: f.fullName,
+          render: (t) => (
+            <span className="flex items-center gap-3">
+              <PersonAvatar name={`${t.firstName} ${t.lastName}`} src={t.photoPath} />
+              <span className="font-medium">
+                {t.firstName} {t.lastName}
+              </span>
+            </span>
+          ),
+        },
         { label: f.username, render: (t) => <span className="font-mono">{t.username}</span> },
         { label: f.salaryPercent, render: (t) => `${t.teacherProfile?.salaryPercent ?? 0}%` },
         { label: uz.nav.groups, render: (t) => t._count.teachingGroups },

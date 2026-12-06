@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Users } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -18,10 +18,11 @@ import {
 } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
 import { GroupContent } from '@/components/lms/group-content';
-import { Badge, Button, Card, ErrorText, InfoRow, PageHeader, Spinner, BackLink } from '@/components/ui';
+import { BackLink, Badge, Button, Card, EmptyState, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
+import { ask, toast } from '@/components/feedback';
 
 const f = uz.fields;
 
@@ -40,7 +41,7 @@ export default function GroupDetailPage() {
   const remove = useMutation({
     mutationFn: (studentId: string) => api.delete(`${key}/students/${studentId}`),
     onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
 
   if (group.isLoading) return <Spinner />;
@@ -89,7 +90,7 @@ export default function GroupDetailPage() {
             {uz.nav.students} ({g.students.length})
           </h2>
           {g.students.length === 0 ? (
-            <p className="text-sm text-sand-500">{uz.common.empty}</p>
+            <EmptyState bare small icon={Users} text={uz.common.empty} />
           ) : (
             <ul className="divide-y divide-sand-100">
               {g.students.map((m) => (
@@ -104,7 +105,7 @@ export default function GroupDetailPage() {
                   <Button
                     size="sm"
                     variant="danger"
-                    onClick={() => confirm(uz.admin.confirmRemoveStudent) && remove.mutate(m.studentId)}
+                    onClick={() => ask(uz.admin.confirmRemoveStudent, () => remove.mutate(m.studentId))}
                   >
                     {uz.admin.removeStudent}
                   </Button>

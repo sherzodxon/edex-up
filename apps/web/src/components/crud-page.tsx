@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, KeyRound, LoaderCircle, Pencil, Trash2 } from 'lucide-react';
+import { Ban, KeyRound, LoaderCircle, Pencil, Trash2, type LucideIcon } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
@@ -8,7 +8,8 @@ import { toQuery, uz, type Paginated } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef, type FormValues, type Option } from './entity-form';
 import { PasswordModal, type IssuedPassword } from './password-modal';
-import { Badge, Button, Input, PageHeader, Select } from './ui';
+import { Badge, Button, EmptyState, Input, PageHeader, Select } from './ui';
+import { ask, promptDialog, toast } from '@/components/feedback';
 
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode; className?: string };
 /** month — input[type=month] (YYYY-MM) */
@@ -16,6 +17,8 @@ export type FilterDef = { name: string; label: string; options?: Option[]; type?
 
 type Props<T extends { id: string }> = {
   title: string;
+  /** bo'sh ro'yxat rasmi ustidagi ikonka */
+  emptyIcon?: LucideIcon;
   createLabel: string;
   endpoint: string;
   columns: Column<T>[];
@@ -73,22 +76,28 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
 
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`${p.endpoint}/${id}`),
-    onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onSuccess: () => {
+      toast.success(uz.common.deleted);
+      refresh();
+    },
+    onError: toast.error,
   });
   const voidRow = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`${p.endpoint}/${id}/void`, { reason }),
-    onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onSuccess: () => {
+      toast.success(uz.common.done);
+      refresh();
+    },
+    onError: toast.error,
   });
-  const askVoid = (id: string) => {
-    const reason = prompt(uz.finance.voidReason)?.trim();
+  const askVoid = async (id: string) => {
+    const reason = await promptDialog({ title: uz.finance.voidReason, required: true, tone: 'danger', confirmLabel: uz.common.yes });
     if (reason) voidRow.mutate({ id, reason });
   };
   const reset = useMutation({
     mutationFn: (id: string) => api.post<IssuedPassword>(`/admin/users/${id}/reset-password`),
     onSuccess: setIssued,
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
 
   async function save(data: unknown) {
@@ -99,6 +108,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         : await api.patch<Saved>(`${p.endpoint}/${(editing as T).id}`, data);
     setEditing(null);
     refresh();
+    if (!res.password) toast.success(uz.common.saved);
     if (res.password) setIssued({ login: res.phone ?? res.username ?? null, password: res.password });
   }
 
@@ -196,7 +206,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => confirm(uz.admin.confirmReset) && reset.mutate(row.id)}
+                        onClick={() => ask(uz.admin.confirmReset, () => reset.mutate(row.id), { title: uz.common.confirmTitle, tone: 'primary', confirmLabel: uz.common.yes })}
                       >
                         <KeyRound className="size-3.5" aria-hidden />
                         {uz.admin.resetPassword}
@@ -220,7 +230,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                         <Button
                           size="sm"
                           variant="danger"
-                          onClick={() => confirm(uz.common.confirmDelete) && remove.mutate(row.id)}
+                          onClick={() => ask(uz.common.confirmDelete, () => remove.mutate(row.id))}
                         >
                           <Trash2 className="size-3.5" aria-hidden />
                           {uz.common.delete}
@@ -234,7 +244,11 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
           </tbody>
         </table>
         {(list.isLoading || data?.items.length === 0) && (
-          <p className="p-6 text-center text-sm text-sand-500">{list.isLoading ? <LoaderCircle className="mx-auto size-5 animate-spin text-brand-600" aria-label={uz.common.loading} /> : uz.common.empty}</p>
+          list.isLoading ? (
+            <p className="p-6 text-center"><LoaderCircle className="mx-auto size-5 animate-spin text-brand-600" aria-label={uz.common.loading} /></p>
+          ) : (
+            <EmptyState bare small icon={p.emptyIcon} text={search ? uz.common.nothingFound : uz.common.empty} />
+          )
         )}
         {list.error && <p className="p-6 text-center text-sm text-alert-600">{list.error.message}</p>}
       </div>

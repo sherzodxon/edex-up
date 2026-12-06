@@ -5,6 +5,7 @@ import { formatDateTimeTashkent, uz, type StudentFace } from '@edex/shared';
 import { api } from '@/lib/api';
 import { FileButton } from './lms/file-button';
 import { Badge, Button, ErrorText, Modal, Spinner } from './ui';
+import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.face;
 const TONE = { PENDING: 'amber', SYNCED: 'green', FAILED: 'red' } as const;
@@ -21,8 +22,8 @@ export function FacePhotoModal({ studentId, name, onClose }: { studentId: string
   };
 
   async function remove() {
-    if (!confirm(t.confirmRemovePhoto)) return;
-    await api.delete(`/admin/face/students/${studentId}/photo`).catch((e) => alert(e.message));
+    if (!(await confirmDialog({ title: uz.common.deleteTitle, message: t.confirmRemovePhoto, tone: 'danger', confirmLabel: uz.common.delete }))) return;
+    await api.delete(`/admin/face/students/${studentId}/photo`).catch(toast.error);
     refresh();
   }
 

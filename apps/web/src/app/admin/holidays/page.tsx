@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { currentMonth, formatDateOnly, todayTashkent, uz, weekdayOf, type HolidayRow } from '@edex/shared';
 import { Button, Card, cx, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { promptDialog, toast } from '@/components/feedback';
 
 const t = uz.holidays;
 
@@ -19,9 +20,9 @@ export default function HolidaysPage() {
   const set = useMutation({
     mutationFn: ({ date, title }: { date: string; title: string }) => api.put(`/admin/holidays/${date}`, { title }),
     onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
-  const del = useMutation({ mutationFn: (date: string) => api.delete(`/admin/holidays/${date}`), onSuccess: refresh, onError: (e) => alert(e.message) });
+  const del = useMutation({ mutationFn: (date: string) => api.delete(`/admin/holidays/${date}`), onSuccess: refresh, onError: toast.error });
 
   const byDate = new Map((list.data ?? []).map((h) => [h.date, h]));
   const days = Array.from({ length: new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
@@ -87,8 +88,8 @@ export default function HolidaysPage() {
                     variant="ghost"
                     aria-label={uz.common.edit}
                     className="size-8 px-0"
-                    onClick={() => {
-                      const title = prompt(t.name, h.title)?.trim();
+                    onClick={async () => {
+                      const title = await promptDialog({ title: t.name, defaultValue: h.title, required: true, confirmLabel: uz.common.save });
                       if (title) set.mutate({ date: h.date, title });
                     }}
                   >

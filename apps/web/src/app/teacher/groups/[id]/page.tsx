@@ -1,10 +1,12 @@
 'use client';
 
+import { Users } from 'lucide-react';
+
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { formatPhone, uz, type GroupDetail } from '@edex/shared';
 import { GroupContent } from '@/components/lms/group-content';
-import { Card, ErrorText, PageHeader, Spinner, BackLink } from '@/components/ui';
+import { BackLink, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
@@ -26,7 +28,7 @@ export default function TeacherGroupDetail() {
           <h2 className="mb-2 font-semibold">
             {uz.nav.students} ({g.students.length})
           </h2>
-          {g.students.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+          {g.students.length === 0 && <EmptyState bare small icon={Users} text={uz.common.empty} />}
           <ol className="divide-y divide-sand-100">
             {g.students.map((m, i) => (
               <li key={m.studentId} className="flex justify-between gap-2 py-2 text-sm">

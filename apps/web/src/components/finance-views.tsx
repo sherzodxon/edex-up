@@ -1,9 +1,11 @@
 'use client';
 
+import { Banknote, ReceiptText } from 'lucide-react';
+
 import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatPhone, formatSum, uz, type SalaryRow, type StudentFinance } from '@edex/shared';
 import { Balance } from '@/lib/finance';
 import { fullName } from '@/lib/options';
-import { Badge, Card, cx, InfoRow } from './ui';
+import { Badge, Card, cx, EmptyState, InfoRow } from './ui';
 
 const t = uz.finance;
 
@@ -33,7 +35,7 @@ export function StudentFinanceView({
 
       <Card className="lg:col-span-2">
         <h3 className="mb-2 font-semibold">{t.paymentsList}</h3>
-        {data.payments.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+        {data.payments.length === 0 && <EmptyState bare small icon={Banknote} text={uz.common.empty} />}
         <ul className="divide-y divide-sand-100 text-sm">
           {data.payments.map((p) => (
             <li key={p.id} className={cx('flex justify-between gap-3 py-2', p.voidedAt && 'text-sand-400 line-through')}>
@@ -48,7 +50,7 @@ export function StudentFinanceView({
 
       <Card className="lg:col-span-3">
         <h3 className="mb-2 font-semibold">{t.chargesList}</h3>
-        {data.charges.length === 0 && <p className="text-sm text-sand-500">{uz.common.empty}</p>}
+        {data.charges.length === 0 && <EmptyState bare small icon={ReceiptText} text={uz.common.empty} />}
         <ul className="divide-y divide-sand-100 text-sm">
           {data.charges.map((c) => (
             <li key={c.id} className={cx('flex justify-between gap-3 py-2', c.voidedAt && 'text-sand-400 line-through')}>

@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, UsersRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { formatDateOnly, formatPhone, uz, type MyGroup, type StudentMe } from '@edex/shared';
-import { Card, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
+import { Card, EmptyState, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList, WeekGrid } from '@/components/week-grid';
 import { api } from '@/lib/api';
@@ -49,7 +49,7 @@ export default function StudentHome() {
         <div className="space-y-3 lg:col-span-2">
           <h2 className="font-semibold">{uz.nav.myGroups}</h2>
           <ErrorText>{groups.error?.message}</ErrorText>
-          {groups.data?.length === 0 && <p className="text-sm text-sand-500">{uz.student.noGroups}</p>}
+          {groups.data?.length === 0 && <EmptyState icon={UsersRound} text={uz.student.noGroups} />}
           <div className="grid gap-3 md:grid-cols-2">
             {groups.data?.map(({ group: g }) => (
               <Card key={g.id}>

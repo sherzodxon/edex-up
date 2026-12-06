@@ -4,7 +4,7 @@ import { audit } from '../lib/audit';
 import { personSelect, slotsInclude, studentSelect } from '../lib/selects';
 import { shopOrderCreateSchema, uz } from '@edex/shared';
 import { HttpError } from '../lib/http';
-import { coinBalance, coinTxSelect, lockStudent } from '../services/coins';
+import { coinBalance, coinTxSelect, lockStudent, shopItemView } from '../services/coins';
 import { studentFinance } from '../services/finance';
 import { adminIds, notifyLater } from '../services/notify';
 
@@ -50,8 +50,9 @@ studentRouter.get('/coins', async (req, res) => {
   res.json({ balance, history });
 });
 
-studentRouter.get('/shop/items', async (_req, res) => {
-  res.json(await prisma.shopItem.findMany({ where: { isActive: true }, orderBy: { price: 'asc' } }));
+studentRouter.get('/shop/items', async (req, res) => {
+  const items = await prisma.shopItem.findMany({ where: { isActive: true }, orderBy: { price: 'asc' } });
+  res.json(items.map((i) => shopItemView(i, req.auth!.userId)));
 });
 
 studentRouter.get('/shop/orders', async (req, res) => {

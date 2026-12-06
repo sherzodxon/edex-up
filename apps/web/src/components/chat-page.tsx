@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, MessageSquarePlus, Send } from 'lucide-react';
+import { ChevronLeft, MessageCircle, MessageSquarePlus, MessagesSquare, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, uz, type ChatContacts, type ChatListItem, type ChatMessageRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
-import { Badge, Button, Card, cx, ErrorText, Input, Modal, PageHeader, Spinner } from './ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Spinner } from './ui';
+import { toast } from '@/components/feedback';
 
 const t = uz.chat;
 const POLL_MS = 5000;
@@ -44,7 +45,7 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {msgs.isLoading && <Spinner />}
-        {msgs.data?.length === 0 && <p className="text-center text-sm text-sand-500">{t.empty}</p>}
+        {msgs.data?.length === 0 && <EmptyState bare small icon={MessageCircle} text={t.empty} />}
         {msgs.data?.map((m) => (
           <div key={m.id} className={cx('flex', m.mine ? 'justify-end' : 'justify-start')}>
             <div className={cx('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'bg-brand-600 text-white' : 'bg-sand-100 text-ink')}>
@@ -83,7 +84,7 @@ function NewChat({ onOpen, onClose }: { onOpen: (id: string) => void; onClose: (
       const r = await api.post<{ id: string }>('/chats/direct', { userId });
       onOpen(r.id);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     }
   };
   const Section = ({ title, people }: { title: string; people: { id: string; firstName: string; lastName: string; role?: string }[] }) =>
@@ -168,7 +169,9 @@ export function ChatPage() {
         {current ? (
           <Thread key={current.id} chat={current} onBack={() => setOpenId(null)} />
         ) : (
-          <Card className="hidden h-[70dvh] place-items-center text-sm text-sand-500 md:grid">{t.empty}</Card>
+          <Card className="hidden h-[70dvh] place-items-center md:grid">
+            <EmptyState bare icon={MessagesSquare} text={t.empty} />
+          </Card>
         )}
       </div>
       {creating && (

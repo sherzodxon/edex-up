@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardPen, CornerDownRight } from 'lucide-react';
+import { ClipboardPen, CornerDownRight, ListTree } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateOnly, formatDateTimeTashkent, uz, type PlanMonitor } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
@@ -63,7 +63,7 @@ export default function PlanMonitorPage() {
                 ))}
               </tbody>
             </table>
-            {!d.groups.length && <p className="p-6 text-center text-sm text-sand-500">{uz.common.empty}</p>}
+            {!d.groups.length && <EmptyState bare small icon={ListTree} text={uz.common.empty} />}
           </div>
 
           <section>

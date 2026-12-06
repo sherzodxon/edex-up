@@ -119,6 +119,7 @@ export async function sweepOrphanFiles() {
       submission: { is: null },
       facePhotoOf: { is: null },
       avatarOf: { is: null },
+      shopItemImage: { is: null },
       projectSubmission: { is: null },
       examQuestionImage: { none: {} },
       bankQuestionImage: { none: {} },

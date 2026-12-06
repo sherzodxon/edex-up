@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uz, type Role } from '@edex/shared';
 import { homeFor, useAuth } from '@/lib/auth';
-import { useNotifications } from './notifications-page';
+import { toast } from './feedback';
+import { hrefFor, useNotifications } from './notifications-page';
 import {
   Activity,
   Banknote,
@@ -90,6 +91,17 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   const [open, setOpen] = useState(false);
   const notif = useNotifications(!!user && user.role === role);
   const unread = user ? (notif.data?.unread ?? 0) : 0;
+  // yangi bildirishnoma kelsa tepada ko'rsatiladi (birinchi yuklashdagilar emas)
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const items = notif.data?.items;
+    if (!items || !user) return;
+    if (seen.current) {
+      for (const n of items.filter((x) => !x.readAt && !seen.current!.has(x.id)).slice(0, 3))
+        toast.notice(n.title, n.body, () => router.push(hrefFor(user.role, n.data)));
+    }
+    seen.current = new Set(items.map((x) => x.id));
+  }, [notif.data, user, router]);
 
   useEffect(() => {
     if (loading) return;

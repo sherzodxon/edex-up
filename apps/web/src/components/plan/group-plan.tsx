@@ -9,6 +9,7 @@ import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, S
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
+import { ask } from '@/components/feedback';
 
 const t = uz.plan;
 const ICON = { done: CheckCircle2, today: CircleDot, partial: TimerReset, upcoming: Circle } as const;
@@ -127,7 +128,7 @@ function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanRe
           <Button size="sm" variant="ghost" aria-label={t.edit} onClick={() => setEdit(true)}>
             <Pencil className="size-3.5" aria-hidden />
           </Button>
-          <Button size="sm" variant="ghost" aria-label={t.deleteReport} onClick={() => confirm(t.confirmDeleteReport) && run(() => api.delete(url))}>
+          <Button size="sm" variant="ghost" aria-label={t.deleteReport} onClick={() => ask(t.confirmDeleteReport, () => run(() => api.delete(url)))}>
             <Trash2 className="size-3.5" aria-hidden />
           </Button>
         </span>
@@ -248,7 +249,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => confirm(t.confirmDeleteExtra) && api.delete(`/groups/${ctx.groupId}/plan/extras/${item.id}`).then(ctx.refresh)}
+                      onClick={() => ask(t.confirmDeleteExtra, () => api.delete(`/groups/${ctx.groupId}/plan/extras/${item.id}`).then(ctx.refresh))}
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                       {uz.common.delete}

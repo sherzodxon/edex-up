@@ -9,6 +9,7 @@ import { LessonEditor } from '@/components/plan/lesson-editor';
 import { LessonView } from '@/components/plan/lesson-view';
 import { BackLink, Button, Card, cx, EmptyState, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { api, downloadFile, uploadFile } from '@/lib/api';
+import { ask, confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.plan;
 
@@ -35,7 +36,7 @@ export default function CoursePlanPage() {
       setSelected(l.id);
       setEditing(true);
     },
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
   const remove = useMutation({
     mutationFn: (lid: string) => api.delete(`/admin/plan-lessons/${lid}`),
@@ -44,7 +45,7 @@ export default function CoursePlanPage() {
       setEditing(false);
       refresh();
     },
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
   const move = useMutation({
     mutationFn: ({ l, dir }: { l: PlanLessonRow; dir: -1 | 1 }) => {
@@ -54,7 +55,7 @@ export default function CoursePlanPage() {
       return api.post(`/admin/courses/${id}/plan/reorder`, { ids });
     },
     onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
 
   async function onFile(f: File | undefined) {
@@ -62,13 +63,13 @@ export default function CoursePlanPage() {
     setImporting(true);
     try {
       const drafts = await uploadFile<PlanLessonDraft[]>('/admin/plan/parse', f);
-      if (confirm(t.importConfirm(drafts.length))) {
+      if (await confirmDialog({ message: t.importConfirm(drafts.length), confirmLabel: t.import })) {
         await api.put(`/admin/courses/${id}/plan`, drafts);
         setSelected(null);
         await refresh();
       }
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     } finally {
       setImporting(false);
       if (file.current) file.current.value = '';
@@ -95,7 +96,7 @@ export default function CoursePlanPage() {
               <FileText className="size-3.5" aria-hidden />
               {t.templateMd}
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => downloadFile('/admin/plan/template.xlsx', 'kurs-rejasi-shablon.xlsx').catch((e) => alert(e.message))}>
+            <Button variant="secondary" size="sm" onClick={() => downloadFile('/admin/plan/template.xlsx', 'kurs-rejasi-shablon.xlsx').catch(toast.error)}>
               <FileSpreadsheet className="size-3.5" aria-hidden />
               {t.templateXlsx}
             </Button>
@@ -186,7 +187,7 @@ export default function CoursePlanPage() {
                   <Pencil className="size-3.5" aria-hidden />
                   {uz.common.edit}
                 </Button>
-                <Button size="sm" variant="danger" onClick={() => confirm(t.confirmDelete) && remove.mutate(current.id)}>
+                <Button size="sm" variant="danger" onClick={() => ask(t.confirmDelete, () => remove.mutate(current.id))}>
                   <Trash2 className="size-3.5" aria-hidden />
                   {uz.common.delete}
                 </Button>

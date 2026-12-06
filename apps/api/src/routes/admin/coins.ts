@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import {
@@ -15,7 +17,9 @@ import {
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { coinTxSelect } from '../../services/coins';
+import { coinTxSelect, shopItemView } from '../../services/coins';
+import { storage, sweepLater } from '../../services/storage';
+import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { notifyLater } from '../../services/notify';
 import { assertUserRole } from '../../services/users';
 
@@ -104,7 +108,7 @@ coinsAdminRouter.get('/shop/items', async (req, res) => {
   res.json(
     await paged(
       q,
-      (p) => prisma.shopItem.findMany({ where, orderBy: [{ isActive: 'desc' }, { price: 'asc' }], ...p }),
+      async (p) => (await prisma.shopItem.findMany({ where, orderBy: [{ isActive: 'desc' }, { price: 'asc' }], ...p })).map((i) => shopItemView(i, req.auth!.userId)),
       () => prisma.shopItem.count({ where }),
     ),
   );
@@ -113,13 +117,39 @@ coinsAdminRouter.post('/shop/items', async (req, res) => {
   const d = shopItemCreateSchema.parse(req.body);
   const item = await prisma.shopItem.create({ data: d });
   await audit(prisma, req.auth!.userId, 'shopItem.create', 'ShopItem', item.id, d);
-  res.status(201).json(item);
+  res.status(201).json(shopItemView(item, req.auth!.userId));
 });
 coinsAdminRouter.patch('/shop/items/:id', async (req, res) => {
   const d = shopItemUpdateSchema.parse(req.body);
   const item = await prisma.shopItem.update({ where: { id: String(req.params.id) }, data: d });
   await audit(prisma, req.auth!.userId, 'shopItem.update', 'ShopItem', item.id, d);
-  res.json(item);
+  res.json(shopItemView(item, req.auth!.userId));
+});
+
+/** Mahsulot rasmi: JPG/PNG ≤5 MB, eskisi `sweepOrphanFiles` bilan o'chadi. */
+coinsAdminRouter.post('/shop/items/:id/image', async (req, res) => {
+  const id = String(req.params.id);
+  if (!(await prisma.shopItem.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
+  const file = await receiveFile(req, res, 5 * MB);
+  const kind = await assertKind(file, ['jpg', 'png'], uz.face.invalidPhoto);
+  const key = `shop/${randomUUID()}.${kind}`;
+  try {
+    await storage.put(file.path, key);
+  } finally {
+    await rm(file.path, { force: true });
+  }
+  const stored = await prisma.storedFile.create({ data: { key, originalName: file.originalname, mime: MIME[kind], size: file.size, uploadedById: req.auth!.userId } });
+  const item = await prisma.shopItem.update({ where: { id }, data: { imageFileId: stored.id } });
+  await audit(prisma, req.auth!.userId, 'shopItem.image', 'ShopItem', id);
+  sweepLater();
+  res.json(shopItemView(item, req.auth!.userId));
+});
+coinsAdminRouter.delete('/shop/items/:id/image', async (req, res) => {
+  const item = await prisma.shopItem.update({ where: { id: String(req.params.id) }, data: { imageFileId: null } }).catch(() => {
+    throw notFound();
+  });
+  sweepLater();
+  res.json(shopItemView(item, req.auth!.userId));
 });
 coinsAdminRouter.delete('/shop/items/:id', async (req, res) => {
   await prisma.shopItem.delete({ where: { id: String(req.params.id) } });

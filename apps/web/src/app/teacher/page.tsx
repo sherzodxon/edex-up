@@ -1,9 +1,11 @@
 'use client';
 
+import { UsersRound } from 'lucide-react';
+
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
-import { Badge, Card, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
@@ -20,7 +22,7 @@ export default function TeacherGroups() {
       <PageHeader title={uz.nav.myGroups} />
       <ErrorText>{groups.error?.message}</ErrorText>
       {groups.isLoading && <Spinner />}
-      {groups.data?.length === 0 && <p className="text-sm text-sand-500">{uz.teacher.noGroups}</p>}
+      {groups.data?.length === 0 && <EmptyState icon={UsersRound} text={uz.teacher.noGroups} />}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {groups.data?.map((g) => (
           <Link key={g.id} href={`/teacher/groups/${g.id}`}>

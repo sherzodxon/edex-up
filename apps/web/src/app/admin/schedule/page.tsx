@@ -16,6 +16,7 @@ import { Button, ErrorText, PageHeader, Select } from '@/components/ui';
 import { WeekGrid } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
+import { ask, toast } from '@/components/feedback';
 
 const f = uz.fields;
 const weekdayOptions = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: uz.weekdays[d] }));
@@ -37,7 +38,7 @@ export default function SchedulePage() {
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/schedule/${id}`),
     onSuccess: refresh,
-    onError: (e) => alert(e.message),
+    onError: toast.error,
   });
 
   const items = (slots.data ?? []).map((s) => ({
@@ -91,8 +92,7 @@ export default function SchedulePage() {
       <WeekGrid
         items={items}
         onItemClick={(item) =>
-          confirm(`${item.title} · ${uz.weekdays[item.weekday]} ${item.startTime}–${item.endTime}\n\n${uz.admin.confirmDeleteSlot}`) &&
-          remove.mutate(item.id)
+          ask(`${item.title} · ${uz.weekdays[item.weekday]} ${item.startTime}–${item.endTime}\n\n${uz.admin.confirmDeleteSlot}`, () => remove.mutate(item.id))
         }
       />
 

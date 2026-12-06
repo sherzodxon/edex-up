@@ -8,6 +8,7 @@ import { api, downloadFile, openDownload } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Badge, Button, Card, ErrorText, Field, Input, Modal, Spinner, Textarea } from '../ui';
 import { pct } from './status';
+import { ask } from '@/components/feedback';
 
 const t = uz.exam;
 
@@ -250,7 +251,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
             </Button>
           )}
           {!readOnly && (
-            <Button size="sm" disabled={busy} onClick={() => confirm(t.finalizeHint) && call(() => api.post<ExamResults>(`${base}/finalize`))}>
+            <Button size="sm" disabled={busy} onClick={() => ask(t.finalizeHint, () => call(() => api.post<ExamResults>(`${base}/finalize`)), { title: uz.common.confirmTitle, tone: 'primary', confirmLabel: t.finalize })}>
               {t.finalize}
             </Button>
           )}
@@ -331,11 +332,15 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
                         size="sm"
                         variant="danger"
                         onClick={() =>
-                          confirm(t.retakeCancel) &&
-                          api
-                            .delete(`/admin/exams/${examId}/retakes/${r.retake.openRetakeId}`)
-                            .then(() => res.refetch())
-                            .catch((e) => setError(e.message))
+                          ask(
+                            t.retakeCancel,
+                            () =>
+                              api
+                                .delete(`/admin/exams/${examId}/retakes/${r.retake.openRetakeId}`)
+                                .then(() => res.refetch())
+                                .catch((e) => setError(e.message)),
+                            { title: uz.common.confirmTitle, confirmLabel: uz.common.yes },
+                          )
                         }
                       >
                         {t.retakeCancel}

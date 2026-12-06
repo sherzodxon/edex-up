@@ -6,6 +6,7 @@ import { formatDateTimeTashkent, SHOP_ORDER_STATUSES, toQuery, uz, type Paginate
 import { Badge, Button, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.shop;
 const TONE = { PENDING: 'amber', DELIVERED: 'green', CANCELLED: 'slate' } as const;
@@ -19,8 +20,8 @@ export default function ShopOrdersPage() {
     placeholderData: keepPreviousData,
   });
   const act = async (id: string, action: 'deliver' | 'cancel') => {
-    if (action === 'cancel' && !confirm(t.confirmCancel)) return;
-    await api.post(`/admin/coins/shop/orders/${id}/${action}`).catch((e) => alert(e.message));
+    if (action === 'cancel' && !(await confirmDialog({ message: t.confirmCancel, tone: 'danger', confirmLabel: uz.common.yes }))) return;
+    await api.post(`/admin/coins/shop/orders/${id}/${action}`).catch(toast.error);
     qc.invalidateQueries({ queryKey: ['/admin/coins/shop/orders'] });
   };
 

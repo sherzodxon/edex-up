@@ -7,6 +7,7 @@ import { uz, type Course, type Person } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 import { Button, Card, ErrorText, Field, Input, PageHeader, Select } from '@/components/ui';
+import { ask } from '@/components/feedback';
 
 const t = uz.exam;
 type Limits = {
@@ -122,7 +123,7 @@ export default function ExamLimitsPage() {
                   variant="ghost"
                   className="size-8 px-0 text-alert-600"
                   aria-label={uz.common.delete}
-                  onClick={() => confirm(uz.common.confirmDelete) && run(api.delete(`/admin/exams/limits/rules/${r.id}`))}
+                  onClick={() => ask(uz.common.confirmDelete, () => run(api.delete(`/admin/exams/limits/rules/${r.id}`)))}
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
