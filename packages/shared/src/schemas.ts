@@ -404,3 +404,7 @@ export const lessonReportSchema = z
   })
   .refine((r) => r.status === 'DONE' || r.leftover, { message: uz.plan.leftoverRequired, path: ['leftover'] });
 export const extraLessonSchema = planLessonSchema.omit({ month: true }).extend({ afterLessonId: id.nullable() });
+export const examGenerateSchema = z.object({ topicIds: z.array(id).min(1).max(500), max: z.coerce.number().int().min(1).max(200) });
+export const projectLinkSchema = z.object({
+  url: z.string().trim().url(e.invalidUrl).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl).pipe(z.string().max(1000)),
+});

@@ -43,6 +43,8 @@ async function projectParams(submissionId: string) {
       exam: { include: { criteria: { orderBy: { position: 'asc' } }, referenceFile: true, mockupFile: true } },
     },
   });
+  // havola bilan topshirilgan ish AI'ga yuborilmaydi (navbatga qo'yilmaydi)
+  if (!s.file) throw new Error('submission has no zip');
   const student = await readZip(await fileBytes(s.file.key));
   const reference = s.exam.referenceFile ? (await readZip(await fileBytes(s.exam.referenceFile.key))).files : null;
   const mockup = s.exam.mockupFile

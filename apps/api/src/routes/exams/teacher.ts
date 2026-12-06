@@ -5,6 +5,7 @@ import { prisma, type Prisma } from '@edex/db';
 import {
   criteriaSaveSchema,
   currentMonth,
+  examGenerateSchema,
   examQuestionSchema,
   examUpdateSchema,
   formatDateTimeTashkent,
@@ -13,8 +14,9 @@ import {
   reorderSchema,
   reviewApproveSchema,
   uz,
+  type ExamPlanTopic,
 } from '@edex/shared';
-import { readQuestion } from '@edex/shared/exam';
+import { readQuestion, termQuestions } from '@edex/shared/exam';
 import { z } from 'zod';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
@@ -28,6 +30,7 @@ import { finalizeExam } from '../../services/exams/results';
 import { countError, projectPercent, timesError } from '../../services/exams/rules';
 import { examResults } from '../../services/exams/views';
 import { notifyLater } from '../../services/notify';
+import { groupPlan } from '../../services/plan/core';
 import { storage, sweepLater } from '../../services/storage';
 
 /** /teacher/exams — ustoz o'z guruhlarining oylik imtihonlari. Admin faqat ko'radi (routes/exams/admin.ts). */
@@ -116,7 +119,7 @@ teacherExamsRouter.post('/:id/unschedule', async (req, res) => {
 });
 
 // ---------- Savollar ----------
-async function writeQuestion(tx: Prisma.TransactionClient, examId: string, body: unknown, position: number, questionId?: string) {
+async function writeQuestion(tx: Prisma.TransactionClient, examId: string, body: unknown, position: number, questionId?: string, topic?: string) {
   const d = examQuestionSchema.parse(body);
   const read = readQuestion(d.content, d.options);
   if ('error' in read) throw new HttpError(400, read.error.message);
@@ -130,7 +133,7 @@ async function writeQuestion(tx: Prisma.TransactionClient, examId: string, body:
     });
   } else {
     await tx.examQuestion.create({
-      data: { examId, position, content: q.content as Prisma.InputJsonValue, text: q.text, imageFileId: d.imageFileId ?? null, options: { create: options } },
+      data: { examId, position, content: q.content as Prisma.InputJsonValue, text: q.text, topic: topic ?? null, imageFileId: d.imageFileId ?? null, options: { create: options } },
     });
   }
   return { draft: q, imageFileId: d.imageFileId ?? null, saveToBank: !!d.saveToBank };
@@ -197,6 +200,56 @@ teacherExamsRouter.post('/:id/questions/from-bank', async (req, res) => {
     for (const b of bank) await writeQuestion(tx, id, { content: b.content, options: b.options, imageFileId: b.imageFileId }, pos++);
   });
   res.json(await examDetail(id, me(req).userId));
+});
+
+// ---------- Kurs rejasidan (o'tilgan mavzular) ----------
+async function coveredTopics(groupId: string) {
+  const plan = await groupPlan(groupId);
+  return { plan, covered: plan.items.filter((x) => x.state !== 'upcoming') };
+}
+
+/** Guruhda haqiqatda o'tilgan mavzular (bugungigacha). inMonth — imtihon oyida o'tilganlari (standart tanlov). */
+teacherExamsRouter.get('/:id/plan-topics', async (req, res) => {
+  const e = await assertExamAccess(pid(req), me(req));
+  const { covered } = await coveredTopics(e.groupId);
+  const rows: ExamPlanTopic[] = covered.map((x) => ({
+    id: x.id,
+    title: x.title,
+    kind: x.kind,
+    dates: x.dates,
+    terms: x.terms.filter((t) => t.definition.trim()).length,
+    inMonth: x.dates.some((d) => d.startsWith(e.month)),
+  }));
+  res.json(rows);
+});
+
+/**
+ * Tanlangan o'tilgan mavzular terminlaridan savollar qo'shadi (AI'siz). O'tilmagan mavzu tanlab bo'lmaydi.
+ * Chalg'ituvchilar butun kurs (guruh) terminlaridan. Savol soni chegarasidan oshmaydi.
+ */
+teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
+  const id = pid(req);
+  const e = await assertEditable(id, me(req));
+  const d = examGenerateSchema.parse(req.body);
+  const { plan, covered } = await coveredTopics(e.groupId);
+  const byId = new Map(covered.map((x) => [x.id, x]));
+  const chosen = d.topicIds.map((t) => byId.get(t));
+  if (chosen.some((x) => !x)) throw new HttpError(400, uz.plan.itemNotInPlan);
+  const topics = chosen.map((x) => ({ title: x!.title, terms: x!.terms }));
+
+  const g = await prisma.group.findUniqueOrThrow({ where: { id: e.groupId }, select: { teacherId: true, courseId: true } });
+  const limit = await questionLimit(g.teacherId, g.courseId);
+  let pos = await prisma.examQuestion.count({ where: { examId: id } });
+  const room = limit.max === null ? d.max : Math.min(d.max, limit.max - pos);
+  const qs = termQuestions(topics, plan.items.flatMap((x) => x.terms), room);
+  if (!qs.length) throw new HttpError(400, room <= 0 ? uz.exam.tooMany(limit.max ?? 0, pos) : uz.exam.genEmpty);
+  await prisma.$transaction(async (tx) => {
+    for (const q of qs) await writeQuestion(tx, id, q, pos++, undefined, q.topic);
+  });
+  await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { topics: topics.map((t) => t.title), added: qs.length });
+  const used = new Set(qs.map((q) => q.topic));
+  // ExamGenerateResult (sanalar JSON'da satrga aylanadi)
+  res.json({ exam: await examDetail(id, me(req).userId), added: qs.length, skippedTopics: topics.map((t) => t.title).filter((t) => !used.has(t)) });
 });
 
 /** Savol rasmi: avval yuklanadi, keyin savolga imageFileId bilan biriktiriladi. */
@@ -300,7 +353,7 @@ teacherExamsRouter.get('/:id/results', async (req, res) => {
 teacherExamsRouter.get('/:id/submissions/:sid/file-url', async (req, res) => {
   await assertExamAccess(pid(req), me(req));
   const s = await prisma.projectSubmission.findFirst({ where: { id: pid(req, 'sid'), examId: pid(req) } });
-  if (!s) throw notFound();
+  if (!s?.fileId) throw notFound();
   res.json({ path: `/media/${signMedia({ fid: s.fileId, uid: me(req).userId, dl: true }, 300)}` });
 });
 
@@ -330,7 +383,7 @@ teacherExamsRouter.post('/:id/submissions/:sid/retry-ai', async (req, res) => {
   const id = pid(req);
   const e = await assertExamAccess(id, me(req));
   if (!e.aiReview || !aiEnabled()) throw new HttpError(409, uz.exam.aiStatus.FAILED);
-  const s = await prisma.projectSubmission.findFirst({ where: { id: pid(req, 'sid'), examId: id, approvedAt: null } });
+  const s = await prisma.projectSubmission.findFirst({ where: { id: pid(req, 'sid'), examId: id, approvedAt: null, fileId: { not: null } } });
   if (!s) throw notFound();
   await enqueueProjectReview(s.id, id);
   res.json(await examResults(id, me(req).userId));

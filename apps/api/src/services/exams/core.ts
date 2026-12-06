@@ -77,6 +77,7 @@ export async function examDetail(id: string, uid: string) {
           position: true,
           content: true,
           text: true,
+          topic: true,
           imageFileId: true,
           options: { orderBy: { position: 'asc' }, select: { id: true, content: true, text: true, isCorrect: true } },
         },

@@ -2,3 +2,4 @@
 export * from './content';
 export * from './katex';
 export * from './questions';
+export * from './generate';

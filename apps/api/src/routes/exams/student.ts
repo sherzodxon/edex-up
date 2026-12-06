@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { Router, type Request } from 'express';
 import { Prisma, prisma } from '@edex/db';
-import { answerSaveSchema, attemptSubmitSchema, uz } from '@edex/shared';
+import { answerSaveSchema, attemptSubmitSchema, projectLinkSchema, uz } from '@edex/shared';
 import { HttpError } from '../../lib/http';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { enqueueProjectReview } from '../../services/exams/ai-worker';
@@ -96,10 +96,30 @@ studentExamsRouter.post('/:id/project', async (req, res) => {
     return tx.projectSubmission.upsert({
       where: { examId_studentId: { examId: exam.id, studentId } },
       create: { examId: exam.id, studentId, fileId: f.id },
-      update: { fileId: f.id, submittedAt: new Date(), aiStatus: 'NONE', aiResult: Prisma.DbNull, aiTruncated: false, approvedAt: null, score: null, teacherScores: Prisma.DbNull },
+      update: { fileId: f.id, url: null, submittedAt: new Date(), aiStatus: 'NONE', aiResult: Prisma.DbNull, aiTruncated: false, approvedAt: null, score: null, teacherScores: Prisma.DbNull },
     });
   });
   sweepLater();
   if (exam.aiReview && aiEnabled()) await enqueueProjectReview(s.id, exam.id);
+  res.json(await studentView(exam.id, studentId));
+});
+
+/** Loyiha havolasi (GitHub, Figma, deploy): muddatgacha, zip o'rniga. AI tekshirmaydi — ustoz baholaydi. */
+studentExamsRouter.post('/:id/project-link', async (req, res) => {
+  const exam = await assertParticipant(eid(req), sid(req));
+  if (exam.kind !== 'PROJECT' && exam.kind !== 'MIXED') throw new HttpError(400, uz.exam.errNoProject);
+  if (exam.status !== 'ACTIVE' || !exam.endsAt || new Date() > exam.endsAt) throw new HttpError(409, uz.exam.errEnded);
+  const { url } = projectLinkSchema.parse(req.body);
+  const studentId = sid(req);
+  await prisma.$transaction(async (tx) => {
+    const s = await tx.projectSubmission.upsert({
+      where: { examId_studentId: { examId: exam.id, studentId } },
+      create: { examId: exam.id, studentId, url },
+      update: { url, fileId: null, submittedAt: new Date(), aiStatus: 'NONE', aiResult: Prisma.DbNull, aiTruncated: false, approvedAt: null, score: null, teacherScores: Prisma.DbNull },
+    });
+    // oldingi zip uchun navbatdagi AI tekshiruv endi kerak emas
+    await tx.aiReviewJob.deleteMany({ where: { targetId: s.id, kind: 'EXAM_PROJECT', status: 'PENDING' } });
+  });
+  sweepLater();
   res.json(await studentView(exam.id, studentId));
 });

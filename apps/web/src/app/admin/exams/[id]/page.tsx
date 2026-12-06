@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { formatDateTimeTashkent, formatMonth, uz, type ExamResults } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { QuestionsTab } from '@/components/exam/editor-tabs';
 import { ResultsView } from '@/components/exam/results';
 import { ExamStatusBadge } from '@/components/exam/status';
 import { BackLink, Card, InfoRow, PageHeader } from '@/components/ui';
@@ -35,6 +36,15 @@ export default function AdminExamPage() {
           {(e.kind === 'TEST' || e.kind === 'MIXED') && <InfoRow label={t.questions} value={e.questions.length} />}
           {e.kind === 'MIXED' && <InfoRow label={t.testWeight} value={`${e.testWeight}%`} />}
         </Card>
+      )}
+      {e && (e.kind === 'TEST' || e.kind === 'MIXED') && e.questions.length > 0 && (
+        <details className="mb-4 rounded-(--radius-card) bg-white p-4 ring-1 ring-sand-200">
+          <summary className="cursor-pointer text-lg">{`${t.structure} (${e.questions.length})`}</summary>
+          <div className="mt-4">
+            {/* admin faqat ko'radi */}
+            <QuestionsTab exam={{ ...e, editable: false }} onChange={() => {}} />
+          </div>
+        </details>
       )}
       <ResultsView examId={id} admin />
     </>

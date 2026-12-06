@@ -1,11 +1,11 @@
 'use client';
 
-import { AlertTriangle, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink } from 'lucide-react';
+import { AlertTriangle, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink, Link2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
 import { api } from '@/lib/api';
 import { FileButton } from '../lms/file-button';
-import { Badge, Button, Card, cx, ErrorText, Modal } from '../ui';
+import { Badge, Button, Card, cx, ErrorText, Input, Modal } from '../ui';
 import { RichView } from './rich';
 import { pct } from './status';
 
@@ -278,6 +278,38 @@ export function TestOutcome({ view }: { view: StudentExamView }) {
   );
 }
 
+function LinkForm({ examId, initial, onUpdate }: { examId: string; initial: string; onUpdate: (v: StudentExamView) => void }) {
+  const [url, setUrl] = useState(initial);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      onUpdate(await api.post<StudentExamView>(`/student/exams/${examId}/project-link`, { url }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={send} className="space-y-1.5">
+      <div className="text-xs font-medium text-ink-muted">{t.orLink}</div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t.linkPlaceholder} aria-label={t.sendLink} aria-invalid={!!error} />
+        <Button type="submit" variant="secondary" disabled={busy || !url.trim()} className="shrink-0">
+          <Link2 className="size-4" aria-hidden />
+          {t.sendLink}
+        </Button>
+      </div>
+      <p className="text-xs text-ink-muted">{t.linkNoAi}</p>
+      <ErrorText>{error}</ErrorText>
+    </form>
+  );
+}
+
 export function ProjectPart({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: StudentExamView) => void }) {
   const p = view.project;
   if (!p) return null;
@@ -304,16 +336,31 @@ export function ProjectPart({ view, onUpdate }: { view: StudentExamView; onUpdat
           </Button>
         )}
       </div>
-      {p.submission && <p className="text-sm text-ink-muted">{`${p.submission.fileName} · ${formatDateTimeTashkent(p.submission.submittedAt)}`}</p>}
+      {p.submission && (
+        <p className="flex items-center gap-1.5 text-sm break-all text-ink-muted">
+          {p.submission.url ? (
+            <a href={p.submission.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-brand-700 hover:underline">
+              <Link2 className="size-4 shrink-0" aria-hidden />
+              {p.submission.url}
+            </a>
+          ) : (
+            p.submission.fileName
+          )}
+          <span className="shrink-0">{`· ${formatDateTimeTashkent(p.submission.submittedAt)}`}</span>
+        </p>
+      )}
       {p.canUpload && (
-        <FileButton
-          variant="primary"
-          label={p.submission ? t.reupload : t.uploadProject}
-          accept=".zip,application/zip"
-          maxBytes={p.maxZipMb * 1024 * 1024}
-          endpoint={`/student/exams/${view.id}/project`}
-          onDone={(v) => onUpdate(v as StudentExamView)}
-        />
+        <>
+          <FileButton
+            variant="primary"
+            label={p.submission ? t.reupload : t.uploadProject}
+            accept=".zip,application/zip"
+            maxBytes={p.maxZipMb * 1024 * 1024}
+            endpoint={`/student/exams/${view.id}/project`}
+            onDone={(v) => onUpdate(v as StudentExamView)}
+          />
+          <LinkForm examId={view.id} initial={p.submission?.url ?? ''} onUpdate={onUpdate} />
+        </>
       )}
     </Card>
   );

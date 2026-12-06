@@ -943,6 +943,8 @@ model ExamQuestion {
   position    Int
   content     Json
   text        String
+  /// kurs rejasidagi mavzu nomi (o'tilgan mavzulardan tuzilgan savol) — admin tuzilmani shu bo'yicha ko'radi
+  topic       String?
   imageFileId String?
   imageFile   StoredFile?  @relation(fields: [imageFileId], references: [id], onDelete: SetNull)
   options     ExamOption[]
@@ -1102,8 +1104,11 @@ model ProjectSubmission {
   exam           MonthlyExam @relation(fields: [examId], references: [id], onDelete: Cascade)
   studentId      String
   student        User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  fileId         String      @unique
-  file           StoredFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// zip yoki havola — bittasi (oxirgi topshirilgani)
+  fileId         String?     @unique
+  file           StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// loyiha havolasi (GitHub, Figma, deploy). AI tekshirmaydi — ustoz baholaydi
+  url            String?
   submittedAt    DateTime    @default(now())
   aiStatus       AiStatus    @default(NONE)
   /// Zod bilan tekshirilgan AI javobi
