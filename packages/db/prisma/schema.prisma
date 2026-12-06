@@ -327,6 +327,8 @@ model Assignment {
   maxAttempts Int          @default(3)
   /// IN_CLASS: tekshiriladigan dars kuni (Tashkent sanasi)
   checkDate   DateTime?    @db.Date
+  /// zip/GitHub'da bo'lishi shart fayllar (masalan index.html)
+  requiredFiles String[]   @default([])
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
@@ -357,6 +359,8 @@ model Submission {
   attempts     Int        @default(1)
   /// muddatdan keyin yuborilgan
   late         Boolean    @default(false)
+  /// kod validatori natijasi (services/tasks/validate.ts) — zip/GitHub'da
+  validation   Json?
   submittedAt  DateTime   @default(now())
   /// 0–100, ustoz baholaydi
   grade        Int?

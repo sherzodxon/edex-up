@@ -182,6 +182,8 @@ const assignmentBase = z.object({
   maxAttempts: int.min(1, e.minOne).max(10).default(3),
   /** IN_CLASS: tekshiriladigan dars kuni; bo'sh — keyingi dars (jadvaldan) */
   checkDate: dateString.nullish(),
+  /** zip/GitHub'da bo'lishi shart fayllar */
+  requiredFiles: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   /** ustoz materiallari: Figma maket, namuna sayt (to'liq almashtiriladi; rasmlar — alohida yuklanadi) */
   links: z.array(z.object({ url: httpUrl, title: z.string().trim().max(120).nullish() })).max(10).optional(),
 });

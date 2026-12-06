@@ -23,7 +23,8 @@ import { notifyGroupStudents } from '../../services/notify';
 import { memberOnly, staffOnly } from './access';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { enqueueHomeworkReview } from '../../services/exams/ai-worker';
-import { readZip, ZipError } from '../../services/exams/zip';
+import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
+import { validateFiles } from '../../services/tasks/validate';
 import { nextLessonDate, reencodeImage, storeBuffer } from '../../services/tasks/files';
 import { parseGithubUrl, snapshotRepo } from '../../services/tasks/github';
 
@@ -42,6 +43,7 @@ const submissionSelect = {
   text: true,
   attempts: true,
   late: true,
+  validation: true,
   file: { select: { id: true, originalName: true, size: true } },
   images: { select: { id: true, fileId: true }, orderBy: { position: 'asc' as const } },
 } as const;
@@ -255,6 +257,9 @@ assignmentsRouter.get('/:id/submissions', staffOnly, async (req, res) => {
   res.json(members.map((m) => ({ student: m.student, submission: byStudent.get(m.student.id) ?? null })));
 });
 
+/** Kod validatori (kod ishga tushirilmaydi) — natija topshiriqda saqlanadi */
+const check = (a: { requiredFiles: string[] }, c: ZipContents) => validateFiles(c.allFiles, c.allNames, { requiredFiles: a.requiredFiles }) as unknown as Prisma.InputJsonValue;
+
 /** O'quvchi: zip topshirish (eski yo'l — ilovalar ham shuni ishlatadi). */
 assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
   const a = await findAssignment(param(req, 'id'), param(req, 'gid'));
@@ -268,8 +273,9 @@ assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
     throw new HttpError(400, uz.errors.invalidZip);
   }
   await assertKind(file, ['zip'], uz.errors.invalidZip);
+  let contents: ZipContents;
   try {
-    await readZip(await storage.readTmp(file.path));
+    contents = await readZip(await storage.readTmp(file.path));
   } catch (e) {
     await rm(file.path, { force: true });
     if (e instanceof ZipError) throw new HttpError(400, e.code === 'UNSAFE_PATH' ? uz.exam.errZipUnsafe : uz.exam.errBadZip);
@@ -283,7 +289,7 @@ assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
   }
   const stored = await prisma.storedFile.create({ data: { key, originalName: file.originalname, mime: MIME.zip, size: file.size, uploadedById: studentId } });
   // zip yuklansa GitHub nusxasi o'rnini egallaydi
-  res.status(201).json(await saveSubmission(a, studentId, existing, { fileId: stored.id, githubUrl: null, githubSha: null }, true));
+  res.status(201).json(await saveSubmission(a, studentId, existing, { fileId: stored.id, githubUrl: null, githubSha: null, validation: check(a, contents) }, true));
 });
 
 /** O'quvchi: havola / GitHub (commit nusxasi) / matn. Faqat vazifa qabul qiladigan formatlar. */
@@ -303,7 +309,7 @@ assignmentsRouter.put('/:id/submission', memberOnly, async (req, res) => {
     const snap = await snapshotRepo(d.githubUrl, Math.max(a.maxSizeMb, 20) * MB);
     const repo = parseGithubUrl(d.githubUrl)!;
     const stored = await storeBuffer(snap.zip, `submissions/${a.id}/${randomUUID()}.zip`, `${repo.repo}-${snap.sha.slice(0, 7)}.zip`, MIME.zip, studentId);
-    Object.assign(data, { githubUrl: d.githubUrl, githubSha: snap.sha, fileId: stored.id });
+    Object.assign(data, { githubUrl: d.githubUrl, githubSha: snap.sha, fileId: stored.id, validation: check(a, snap.contents) });
   } else if (d.githubUrl === null) Object.assign(data, { githubUrl: null, githubSha: null });
   res.json(await saveSubmission(a, studentId, existing, data, true));
 });

@@ -4,7 +4,7 @@
  */
 import { uz } from '@edex/shared';
 import { HttpError } from '../../lib/http';
-import { readZip, ZipError } from '../exams/zip';
+import { readZip, ZipError, type ZipContents } from '../exams/zip';
 
 const ALLOWED = new Set(['api.github.com', 'codeload.github.com']);
 const NAME = /^[\w.-]{1,100}$/;
@@ -40,7 +40,7 @@ async function gh(url: string) {
 }
 
 /** Commit SHA va zip (hajm chegarasi bilan). Zip xavfsizligi (zip-slip, hajm) darhol tekshiriladi. */
-export async function snapshotRepo(url: string, maxBytes: number): Promise<{ sha: string; zip: Buffer }> {
+export async function snapshotRepo(url: string, maxBytes: number): Promise<{ sha: string; zip: Buffer; contents: ZipContents }> {
   const p = parseGithubUrl(url);
   if (!p) throw new HttpError(400, uz.task.githubBad);
   const c = await gh(`https://api.github.com/repos/${p.owner}/${p.repo}/commits/${encodeURIComponent(p.ref ?? 'HEAD')}`).catch((e) => {
@@ -65,11 +65,12 @@ export async function snapshotRepo(url: string, maxBytes: number): Promise<{ sha
     chunks.push(Buffer.from(chunk));
   }
   const zip = Buffer.concat(chunks);
+  let contents: ZipContents;
   try {
-    await readZip(zip);
+    contents = await readZip(zip);
   } catch (e) {
     if (e instanceof ZipError) throw new HttpError(400, e.code === 'UNSAFE_PATH' ? uz.exam.errZipUnsafe : uz.exam.errBadZip);
     throw e;
   }
-  return { sha, zip };
+  return { sha, zip, contents };
 }

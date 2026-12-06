@@ -1,6 +1,6 @@
 'use client';
 
-import { BotMessageSquare, CalendarCheck, Code2, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   ApiError,
@@ -20,6 +20,7 @@ import {
   type AssignmentCheck,
   type MySubmission,
   type SubmissionFormat,
+  type ValidationReport,
 } from '@edex/shared';
 import { api, openDownload } from '@/lib/api';
 import { ask, toast } from '../feedback';
@@ -34,7 +35,7 @@ export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: Calen
 export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type };
 
 // ---------- Ustoz: vazifa formasi ----------
-type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[] };
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string };
 
 export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
   const [d, setD] = useState<Draft>(
@@ -47,10 +48,11 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           dueAt: isoToTashkentLocal(editing.dueAt),
           checkDate: toDateInput(editing.checkDate),
           links: editing.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
+          requiredFiles: editing.requiredFiles.join(', '),
           maxAttempts: String(editing.maxAttempts),
           maxSizeMb: String(editing.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [] },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '' },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -68,6 +70,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
       checkDate: inClass && d.checkDate ? d.checkDate : null,
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
+      requiredFiles: d.requiredFiles.split(',').map((x) => x.trim()).filter(Boolean),
       links: d.links.filter((x) => x.url.trim()).map((x) => ({ url: x.url.trim(), title: x.title.trim() || null })),
     };
     const parsed = (editing ? assignmentUpdateSchema : assignmentCreateSchema).safeParse(payload);
@@ -174,6 +177,11 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                   </Field>
                 )}
               </div>
+              {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
+                <Field label={t.requiredFiles} hint={t.requiredFilesHint} error={errors.requiredFiles}>
+                  <Input placeholder="index.html, style.css" value={d.requiredFiles} onChange={(e) => setD({ ...d, requiredFiles: e.target.value })} />
+                </Field>
+              )}
             </>
           )}
         </div>
@@ -319,7 +327,47 @@ export function SubmissionView({ s, downloadUrl, onRemoveImage }: { s: MySubmiss
           ))}
         </div>
       )}
+      {s.validation && <ValidationPanel r={s.validation} />}
       <AiFeedback s={s} />
+    </div>
+  );
+}
+
+/** Kod validatori natijasi: fayl bo'yicha, qator bilan (kod ishga tushirilmaydi). */
+export function ValidationPanel({ r }: { r: ValidationReport }) {
+  const [open, setOpen] = useState(r.errors > 0);
+  const byFile = new Map<string, ValidationReport['issues']>();
+  for (const i of r.issues) byFile.set(i.file, [...(byFile.get(i.file) ?? []), i]);
+  const ok = !r.issues.length;
+  return (
+    <div className={cx('rounded-xl p-3 text-xs ring-1', ok ? 'bg-brand-50/60 ring-brand-100' : r.errors ? 'bg-alert-50 ring-alert-500/20' : 'bg-amber-50 ring-amber-200')}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-1.5 text-left font-semibold text-ink" disabled={ok}>
+        {ok ? <ShieldCheck className="size-4 text-brand-600" aria-hidden /> : <ShieldAlert className={cx('size-4', r.errors ? 'text-alert-600' : 'text-amber-600')} aria-hidden />}
+        {t.validation}:
+        <span className="font-normal text-ink-soft">{ok ? t.valOk(r.checked) : t.valCounts(r.errors, r.warnings, r.checked)}</span>
+        {!ok && <ChevronDown className={cx('ml-auto size-4 text-ink-muted transition-transform', open && 'rotate-180')} aria-hidden />}
+      </button>
+      {open && !ok && (
+        <div className="mt-2 space-y-2">
+          {[...byFile].map(([file, list]) => (
+            <div key={file}>
+              <div className="font-mono font-semibold text-ink">{file}</div>
+              <ul className="mt-0.5 space-y-0.5">
+                {list.map((i, k) => (
+                  <li key={k} className="flex gap-2">
+                    <span className={cx('w-10 shrink-0 font-mono', i.severity === 'error' ? 'text-alert-600' : 'text-amber-700')}>{i.line ? `:${i.line}` : '—'}</span>
+                    <span className="text-ink-soft">
+                      {i.message}
+                      {i.detail && <span className="ml-1.5 font-mono text-[11px] text-ink-muted">({i.detail})</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <p className="text-ink-muted">{t.valHint}</p>
+        </div>
+      )}
     </div>
   );
 }

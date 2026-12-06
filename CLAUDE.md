@@ -270,3 +270,11 @@ packages/
 - Web: `components/lms/assignment-parts.tsx` (forma, topshiriq ko'rinishi, o'quvchi paneli). Ilovada hozircha faqat zip.
 - Ustoz materiallari: `AssignmentAttachment` — havola (formada `links`, to'liq almashtiriladi; Figma maket, namuna) yoki rasm
   (`POST|DELETE .../attachments/images|:aid`, staff, qayta kodlangan, ≤10). Hammaga ko'rinadi (web `Materials`, o'quvchi ilovasi).
+
+## Texnik eslatmalar (vazifa, 2-bosqich — validator)
+- `services/tasks/validate.ts` (`validateFiles`, testlar shu yerda): kod ISHGA TUSHIRILMAYDI. HTML — parse5 xatolari + teglar balansi (`tagBalance`),
+  alt/title/lang/viewport; CSS — css-tree; JS/TS/JSX — TypeScript parser (`parseDiagnostics`, qatorga bitta); JSON; majburiy fayllar (`Assignment.requiredFiles`);
+  .env (xato), node_modules, bajariladigan fayllar; maxfiy kalitlar (AWS, GitHub, Google, Stripe, AI, Slack, Telegram, private key, ochiq parol) — niqoblanadi.
+- Natija `Submission.validation` (zip va GitHub nusxasida), o'quvchi ham ko'radi (web `ValidationPanel`). AI promptiga `<validator>` bo'lib beriladi —
+  AI xatolarni fayl:qator bilan tushuntiradi. `typescript`, `parse5`, `css-tree` — api `dependencies` (prod'da kerak).
+- `readZip` endi `allFiles` (barcha matn fayllar) va `allNames` (.env, node_modules bilan) ham qaytaradi.

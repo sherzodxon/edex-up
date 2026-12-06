@@ -185,7 +185,12 @@ export type MySubmission = {
   images: { id: string; path: string }[];
   attempts: number;
   late: boolean;
+  /** kod validatori (zip/GitHub) */
+  validation: ValidationReport | null;
 };
+
+export type ValidationIssue = { file: string; line?: number; severity: 'error' | 'warning'; rule: string; message: string; detail?: string };
+export type ValidationReport = { errors: number; warnings: number; checked: number; issues: ValidationIssue[] };
 
 export type Assignment = {
   id: string;
@@ -199,6 +204,7 @@ export type Assignment = {
   maxAttempts: number;
   /** IN_CLASS: tekshiriladigan dars kuni */
   checkDate: string | null;
+  requiredFiles: string[];
   /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */
   homework?: { id: string } | null;
   /** ustoz materiallari: havola (url) yoki rasm (imagePath) */
