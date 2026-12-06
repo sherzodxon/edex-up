@@ -297,3 +297,9 @@ packages/
 - Ko'chirmachilik: `services/tasks/similarity.ts` (MinHash, 64 xesh, 5 tokenli bo'laklar, izohlarsiz; testlar shu yerda). Izi `Submission.fingerprint`
   zip/GitHub fayllari va matndan yuborishda hisoblanadi. `GET .../assignments/:id/similarity` (staff) — ≥50% juftlar; web «O'xshashlik».
 - O'quvchi ilovasi: `src/task.tsx` — GitHub, havola, matn, flag, rasm (expo-image-picker), AI tekshiruvi va izohi (ballarsiz). Zip — guruh ekranida.
+
+## PWA va ilova ikonkalari (2026-12-07)
+- iOS uchun App Store hozircha yo'q — web panellar alohida PWA: `/manifests/{app|admin|teacher|student}` (`lib/pwa.ts`, rol layout'i `roleMetadata`).
+  Rol layout'lari server fayl (metadata), menyu va shell — `<role>-shell.tsx` (client). Nomlar `uz.pwa`.
+- Ikonkalar: admin — asosiy logo; Mentor — qiya oq kartochkada kesik yulduz (yashil gradient); EdEx Up — krem fonda yashil «U» va oltin yulduz.
+  Web: `public/icons/{mentor,student}-{48,180,192,512,maskable-512}.png`; Expo `assets/` (adaptiv foreground belgisi 78% — xavfsiz doira).

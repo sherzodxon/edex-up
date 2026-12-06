@@ -2,6 +2,8 @@
 export const uz = {
   appName: 'EdEx Up',
   appDescription: "EdEx Academy o'quv markazi boshqaruv tizimi",
+  /** O'rnatiladigan web ilova (PWA) nomlari — har panel alohida */
+  pwa: { admin: 'EdEx Up Admin', teacher: 'EdEx Up Mentor', student: 'EdEx Up' },
   common: {
     save: 'Saqlash',
     cancel: 'Bekor qilish',

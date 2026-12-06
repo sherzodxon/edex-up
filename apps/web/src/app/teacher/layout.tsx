@@ -1,27 +1,6 @@
-'use client';
+import { roleMetadata } from '@/lib/pwa';
+import Shell from './teacher-shell';
 
-import { canDo, uz } from '@edex/shared';
-import { RoleShell } from '@/components/shell';
-import { useAuth } from '@/lib/auth';
-
-export default function TeacherLayout({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  // yordamchi ustoz — ruxsati yo'q bo'limlar menyuda ko'rinmaydi
-  const nav = [
-    { href: '/teacher', label: uz.nav.myGroups },
-    ...(canDo(user, 'EXAMS')
-      ? [
-          { href: '/teacher/exams', label: uz.exam.titles },
-          { href: '/teacher/bank', label: uz.exam.bank },
-        ]
-      : []),
-    { href: '/teacher/salary', label: uz.nav.mySalary },
-    { href: '/teacher/chat', label: uz.chat.title },
-    { href: '/teacher/profile', label: uz.profile.title },
-  ];
-  return (
-    <RoleShell role="TEACHER" nav={nav}>
-      {children}
-    </RoleShell>
-  );
-}
+// o'z manifesti va ikonkasi: panel alohida ilova sifatida o'rnatiladi
+export const metadata = roleMetadata('teacher');
+export default Shell;
