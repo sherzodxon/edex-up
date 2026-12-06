@@ -56,7 +56,7 @@ export async function listChats(me: Me) {
     where: { OR: [{ kind: 'DIRECT', members: { some: { userId: me.userId } } }, { kind: 'GROUP', groupId: { in: groupIds } }] },
     include: {
       group: { select: { name: true, course: { select: { name: true } } } },
-      members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true } } } },
+      members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true, phone: true } } } },
       messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true } },
     },
     orderBy: { lastMessageAt: 'desc' },
@@ -70,13 +70,19 @@ export async function listChats(me: Me) {
         where: { chatId: c.id, senderId: { not: me.userId }, ...(mine?.lastReadAt && { createdAt: { gt: mine.lastReadAt } }) },
       });
       const last = c.messages[0];
+      // o'qildi belgisi (DIRECT): ikkinchi tomon oxirgi xabarimni o'qiganmi
+      const otherRead = c.members.find((m) => m.userId !== me.userId)?.lastReadAt;
       return {
         id: c.id,
         kind: c.kind,
         title: c.kind === 'GROUP' ? (c.group?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
         subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : other ? uz.roles[other.role] : null,
-        lastMessage: last ? { text: last.text, createdAt: last.createdAt, mine: last.senderId === me.userId } : null,
+        lastMessage: last
+          ? { text: last.text, createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
+          : null,
         unread,
+        // ustoz/admin o'quvchiga qo'ng'iroq qilishi uchun
+        phone: c.kind === 'DIRECT' && me.role !== 'STUDENT' && other?.role === 'STUDENT' ? other.phone : null,
       };
     }),
   );
@@ -166,4 +172,29 @@ export function notifyChatMessage(
       { kind: 'CHAT', title, body: text.length > 140 ? `${text.slice(0, 137)}…` : text, data: { screen: 'chat', id: chat.id } },
     );
   })().catch((e) => console.error('[notify chat]', e));
+}
+
+/**
+ * O'qildi belgilari (Telegram kabi): mening xabarimni kimlar o'qidi.
+ * DIRECT — ikkinchi a'zo; GROUP — guruh ustozi va faol o'quvchilari (adminlar hisobga kirmaydi). O'qish = `ChatMember.lastReadAt` ≥ xabar vaqti.
+ */
+export async function readReceipts(chat: { id: string; kind: 'DIRECT' | 'GROUP'; groupId: string | null }, meId: string) {
+  const reads = await prisma.chatMember.findMany({ where: { chatId: chat.id }, select: { userId: true, lastReadAt: true, user: { select: personSelect } } });
+  let people: { id: string; firstName: string; lastName: string }[];
+  if (chat.kind === 'GROUP' && chat.groupId) {
+    const g = await prisma.group.findUnique({
+      where: { id: chat.groupId },
+      select: { teacher: { select: personSelect }, students: { where: { leftAt: null }, select: { student: { select: personSelect } } } },
+    });
+    people = [...(g?.teacher ? [g.teacher] : []), ...(g?.students.map((x) => x.student) ?? [])];
+  } else people = reads.map((r) => r.user);
+  people = people.filter((p) => p.id !== meId);
+  const lastRead = new Map(reads.map((r) => [r.userId, r.lastReadAt]));
+  return (createdAt: Date) => {
+    const readers = people.filter((p) => {
+      const at = lastRead.get(p.id);
+      return !!at && at >= createdAt;
+    });
+    return { readCount: readers.length, total: people.length, readers: readers.slice(0, 30).map((p) => `${p.firstName} ${p.lastName}`) };
+  };
 }

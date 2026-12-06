@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { recordViews } from './views';
 import { prisma } from '@edex/db';
 import { lessonCreateSchema, lessonUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
@@ -111,6 +112,8 @@ lessonsRouter.delete('/:id/video', staffOnly, async (req, res) => {
 lessonsRouter.get('/:id/video-url', async (req, res) => {
   const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
   if (!lesson.videoFileId) throw notFound();
+  // o'quvchi videoni ochdi — ustoz "ko'rdi" deb ko'radi
+  if (req.groupAccess === 'member') await recordViews(param(req, 'gid'), req.auth!.userId, 'LESSON', [lesson.id]);
   const file = await prisma.storedFile.findUniqueOrThrow({ where: { id: lesson.videoFileId }, select: { key: true } });
   if (file.key.startsWith(BUNNY_PREFIX)) {
     // HLS (Bunny Stream): `url` to'liq manzil, `path` yo'q

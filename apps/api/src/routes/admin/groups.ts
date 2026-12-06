@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupUpdateSchema, uz } from '@edex/shared';
+import { groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
@@ -39,7 +39,7 @@ groupsRouter.get('/:id', async (req, res) => {
       students: {
         where: { leftAt: null },
         orderBy: { joinedAt: 'asc' },
-        select: { studentId: true, joinedAt: true, discountPercent: true, student: { select: { ...personSelect, phone: true } } },
+        select: { studentId: true, joinedAt: true, discountPercent: true, teacherPercent: true, student: { select: { ...personSelect, phone: true } } },
       },
     },
   });
@@ -120,6 +120,18 @@ groupsRouter.post('/:id/students', async (req, res) => {
     await audit(tx, req.auth!.userId, 'group.addStudent', 'Group', groupId, d);
   });
   res.status(201).json({ ok: true });
+});
+
+/** Imtiyoz: chegirma / to'lovdan ozod va shu o'quvchi uchun ustoz ulushi. Keyingi hisoblash va to'lovlarga ta'sir qiladi (eskilari o'zgarmaydi). */
+groupsRouter.patch('/:id/students/:studentId', async (req, res) => {
+  const { id: groupId, studentId } = req.params;
+  const d = groupStudentTermsSchema.parse(req.body);
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.groupStudent.updateMany({ where: { groupId, studentId, leftAt: null }, data: d });
+    if (!r.count) throw notFound();
+    await audit(tx, req.auth!.userId, 'group.studentTerms', 'Group', groupId, { studentId, ...d });
+  });
+  res.status(204).end();
 });
 
 groupsRouter.delete('/:id/students/:studentId', async (req, res) => {

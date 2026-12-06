@@ -104,7 +104,10 @@ export type GroupRow = {
 export type GroupMember = {
   studentId: string;
   joinedAt: string;
+  /** 100 — to'lovdan ozod */
   discountPercent: number;
+  /** shu o'quvchi uchun ustoz ulushi; null — ustozning umumiy foizi */
+  teacherPercent: number | null;
   student: Person & { phone: string };
 };
 
@@ -433,11 +436,16 @@ export type ChatListItem = {
   kind: 'DIRECT' | 'GROUP';
   title: string;
   subtitle: string | null;
-  lastMessage: { text: string; createdAt: string; mine: boolean } | null;
+  /** read — DIRECT'da ikkinchi tomon o'qigan (mening xabarim) */
+  lastMessage: { text: string; createdAt: string; mine: boolean; read: boolean } | null;
   unread: number;
+  /** ustoz/admin uchun DIRECT suhbatdagi o'quvchi telefoni (qo'ng'iroq) */
+  phone: string | null;
 };
 
-export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean };
+/** receipt — faqat mening xabarlarimda: nechta qabul qiluvchi o'qidi (DIRECT'da total 1) */
+export type ChatReceipt = { readCount: number; total: number; readers: string[] };
+export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean; receipt?: ChatReceipt };
 
 export type ChatContacts = {
   staff: (Person & { role: Role })[];
@@ -654,3 +662,6 @@ export type PlanActivity = {
   text: string;
 };
 export type PlanMonitor = { groups: PlanMonitorRow[]; activity: PlanActivity[] };
+
+/** Ustoz uchun: kim ko'rdi (dars/vazifa bo'yicha) */
+export type ContentViews = { students: (Person & { phone: string })[]; items: Record<string, { studentId: string; at: string }[]> };

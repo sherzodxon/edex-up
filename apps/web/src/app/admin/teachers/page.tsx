@@ -12,7 +12,7 @@ const fields: FieldDef[] = [
   { name: 'lastName', label: f.lastName },
   { name: 'username', label: f.username, placeholder: 'aziz.k' },
   { name: 'password', label: f.password, type: 'password', hint: f.passwordHint, createOnly: true },
-  { name: 'salaryPercent', label: f.salaryPercent, type: 'number' },
+  { name: 'salaryPercent', label: f.salaryPercent, type: 'number', hint: f.salaryPercentHint },
   { name: 'note', label: f.note, type: 'textarea' },
   { name: 'isActive', label: f.isActive, type: 'checkbox', editOnly: true },
 ];

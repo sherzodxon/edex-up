@@ -77,6 +77,7 @@ model User {
   chatMembers    ChatMember[]
   chatMessages   ChatMessage[]
   planReports    GroupLessonReport[]
+  contentViews   ContentView[]
   extraLessons   GroupExtraLesson[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices    PushDevice[]
@@ -196,6 +197,7 @@ model Group {
   homeworks   Homework[]
   chat        Chat?
   lessonReports GroupLessonReport[]
+  contentViews  ContentView[]
   extraLessons  GroupExtraLesson[]
 
   @@index([teacherId])
@@ -209,7 +211,10 @@ model GroupStudent {
   student         User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   joinedAt        DateTime  @default(now())
   leftAt          DateTime?
+  /// 0–100; 100 — to'lovdan ozod
   discountPercent Int       @default(0)
+  /// shu o'quvchi to'lovlaridan ustoz ulushi (%); null — ustozning umumiy foizi
+  teacherPercent  Int?
 
   @@id([groupId, studentId])
   @@index([studentId])
@@ -1259,4 +1264,26 @@ model GroupExtraLesson {
   updatedAt     DateTime    @updatedAt
 
   @@index([groupId])
+}
+
+enum ContentViewKind {
+  LESSON
+  ASSIGNMENT
+}
+
+/// O'quvchi darsni (video ochdi / matnli darsni ko'rdi) yoki vazifani ko'rgani — ustoz kim ko'rmaganini biladi.
+model ContentView {
+  id        String          @id @default(cuid())
+  kind      ContentViewKind
+  /// Lesson.id yoki Assignment.id
+  itemId    String
+  groupId   String
+  group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  firstAt   DateTime        @default(now())
+  lastAt    DateTime        @default(now())
+
+  @@unique([kind, itemId, studentId])
+  @@index([groupId, kind])
 }

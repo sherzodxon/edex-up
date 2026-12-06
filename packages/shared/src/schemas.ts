@@ -136,6 +136,12 @@ export const groupStudentAddSchema = z.object({
   joinedAt: dateString.optional(),
 });
 
+/** O'quvchining guruhdagi imtiyozi: chegirma (100 — to'lovdan ozod) va shu o'quvchi uchun ustoz ulushi (null — umumiy foiz). */
+export const groupStudentTermsSchema = z.object({
+  discountPercent: percent,
+  teacherPercent: percent.nullable(),
+});
+
 // --- Dars jadvali ---
 export const scheduleSlotCreateSchema = z
   .object({
@@ -408,3 +414,6 @@ export const examGenerateSchema = z.object({ topicIds: z.array(id).min(1).max(50
 export const projectLinkSchema = z.object({
   url: z.string().trim().url(e.invalidUrl).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl).pipe(z.string().max(1000)),
 });
+export const CONTENT_VIEW_KINDS = ['LESSON', 'ASSIGNMENT'] as const;
+export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
+export const contentViewSchema = z.object({ kind: z.enum(CONTENT_VIEW_KINDS), itemIds: z.array(id).min(1).max(200) });

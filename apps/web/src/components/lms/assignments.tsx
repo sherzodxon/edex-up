@@ -1,7 +1,8 @@
 'use client';
 
-import { Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { ClipboardList, Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { SeenButton, useReportViews, useViews } from './seen';
 import {
   assignmentCreateSchema,
   assignmentUpdateSchema,
@@ -17,7 +18,7 @@ import {
 import { api, openDownload } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { EntityForm, type FieldDef } from '../entity-form';
-import { Badge, Button, Card, ErrorText, Modal, Spinner } from '../ui';
+import { Badge, Button, Card, EmptyState, ErrorText, Modal, Spinner } from '../ui';
 import { FileButton } from './file-button';
 import { confirmDelete, useLms } from './use-lms';
 import { toast } from '@/components/feedback';
@@ -120,6 +121,8 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
   const [editing, setEditing] = useState<Assignment | 'new' | null>(null);
   const [viewing, setViewing] = useState<Assignment | null>(null);
   const base = `/groups/${groupId}/assignments`;
+  const views = useViews(groupId, 'ASSIGNMENT', staff);
+  useReportViews(groupId, 'ASSIGNMENT', list.data?.map((a) => a.id), !staff);
 
   return (
     <div className="space-y-3">
@@ -130,7 +133,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
       )}
       <ErrorText>{list.error?.message}</ErrorText>
       {list.isLoading && <Spinner />}
-      {list.data?.length === 0 && <p className="text-sm text-sand-500">{t.noAssignments}</p>}
+      {list.data?.length === 0 && <EmptyState icon={ClipboardList} text={t.noAssignments} />}
 
       {list.data?.map((a) => {
         const mine = a.submissions?.[0];
@@ -145,7 +148,8 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                   {staff && ` · ${t.submissions}: ${a._count.submissions}`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                {staff && <SeenButton views={views.data} itemId={a.id} title={a.title} />}
                 {staff ? (
                   <>
                     <Button size="sm" onClick={() => setViewing(a)}>

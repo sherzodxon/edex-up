@@ -1,9 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, MessageCircle, MessageSquarePlus, MessagesSquare, Send } from 'lucide-react';
+import { Check, CheckCheck, ChevronLeft, MessageCircle, MessageSquarePlus, MessagesSquare, Phone, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { formatDateTimeTashkent, uz, type ChatContacts, type ChatListItem, type ChatMessageRow } from '@edex/shared';
+import { formatDateTimeTashkent, formatPhone, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Spinner } from './ui';
@@ -11,6 +11,18 @@ import { toast } from '@/components/feedback';
 
 const t = uz.chat;
 const POLL_MS = 5000;
+
+/** Telegram kabi: bitta belgi — yuborildi, ikkita — o'qildi; guruhda nechta a'zo o'qigani (ustiga olib borilsa — kimlar). */
+function Ticks({ r, group }: { r: ChatReceipt; group: boolean }) {
+  const read = r.readCount > 0;
+  const label = group ? t.readBy(r.readCount, r.total) : read ? t.read : t.sent;
+  return (
+    <span className="inline-flex items-center gap-0.5" title={group && r.readers.length ? `${t.readers}: ${r.readers.join(', ')}` : label} aria-label={label}>
+      {read ? <CheckCheck className="size-3.5" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
+      {group && r.total > 0 && <span className="font-mono">{`${r.readCount}/${r.total}`}</span>}
+    </span>
+  );
+}
 
 function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
   const qc = useQueryClient();
@@ -38,10 +50,18 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
         <button type="button" className="text-sm text-brand-700 md:hidden" onClick={onBack}>
           <ChevronLeft className="inline size-4" aria-hidden /> {uz.common.back}
         </button>
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="font-semibold">{chat.title}</div>
           {chat.subtitle && <div className="text-xs text-ink-muted">{chat.subtitle}</div>}
         </div>
+        {chat.phone && (
+          <a href={`tel:${chat.phone}`} title={formatPhone(chat.phone)}>
+            <Button size="sm" variant="secondary">
+              <Phone className="size-3.5" aria-hidden />
+              {t.call}
+            </Button>
+          </a>
+        )}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {msgs.isLoading && <Spinner />}
@@ -51,8 +71,9 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
             <div className={cx('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'bg-brand-600 text-white' : 'bg-sand-100 text-ink')}>
               {!m.mine && chat.kind === 'GROUP' && <div className="text-xs font-semibold text-brand-700">{fullName(m.sender)}</div>}
               <div className="whitespace-pre-wrap">{m.text}</div>
-              <div className={cx('mt-0.5 text-right text-[10px]', m.mine ? 'text-white/70' : 'text-ink-muted')}>
+              <div className={cx('mt-0.5 flex items-center justify-end gap-1 text-[10px]', m.mine ? 'text-white/75' : 'text-ink-muted')}>
                 {formatDateTimeTashkent(m.createdAt)}
+                {m.mine && m.receipt && <Ticks r={m.receipt} group={chat.kind === 'GROUP'} />}
               </div>
             </div>
           </div>
@@ -156,8 +177,13 @@ export function ChatPage() {
                       {c.title}
                       {c.kind === 'GROUP' && <Badge tone="brand">{t.groupChat}</Badge>}
                     </span>
-                    <span className="block truncate text-xs text-ink-muted">
-                      {c.lastMessage ? `${c.lastMessage.mine ? `${t.you}: ` : ''}${c.lastMessage.text}` : (c.subtitle ?? '')}
+                    <span className="flex items-center gap-1 truncate text-xs text-ink-muted">
+                      {c.lastMessage?.mine && c.kind === 'DIRECT' && (
+                        <span className={c.lastMessage.read ? 'text-brand-600' : undefined}>
+                          {c.lastMessage.read ? <CheckCheck className="size-3.5" aria-label={t.read} /> : <Check className="size-3.5" aria-label={t.sent} />}
+                        </span>
+                      )}
+                      <span className="truncate">{c.lastMessage ? `${c.lastMessage.mine ? `${t.you}: ` : ''}${c.lastMessage.text}` : (c.subtitle ?? '')}</span>
                     </span>
                   </span>
                   {c.unread > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{c.unread}</span>}
