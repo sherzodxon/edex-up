@@ -4,6 +4,7 @@ import {
   ENABLED_PAYMENT_METHODS,
   EXAM_TYPES,
   EXPENSE_CATEGORIES,
+  ASSISTANT_PERMISSIONS,
   GROUP_STATUSES,
   PAYMENT_METHODS,
   STUDENT_STATUSES,
@@ -98,6 +99,9 @@ const teacherBase = z.object({
   username: usernameSchema,
   salaryPercent: percent,
   note: optText,
+  /** yordamchi ustoz va uning ruxsatlari */
+  isAssistant: z.boolean().default(false),
+  permissions: z.array(z.enum(ASSISTANT_PERMISSIONS)).max(ASSISTANT_PERMISSIONS.length).default([]),
 });
 export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
 export const teacherUpdateSchema = teacherBase.partial().extend({ isActive: z.boolean().optional() });
@@ -126,6 +130,8 @@ export const groupCreateSchema = z.object({
   startDate: dateString,
   endDate: dateString.nullish(),
   status: z.enum(GROUP_STATUSES).default('ACTIVE'),
+  /** yordamchi ustozlar (to'liq almashtiriladi) */
+  assistantIds: z.array(id).max(10).optional(),
 });
 export const groupUpdateSchema = groupCreateSchema.partial();
 
@@ -150,6 +156,8 @@ export const scheduleSlotCreateSchema = z
     startTime: timeString,
     endTime: timeString,
     roomId: z.string().min(1).nullish(),
+    /** darsni yordamchi ustoz o'tadi */
+    assistantId: z.string().min(1).nullish(),
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 

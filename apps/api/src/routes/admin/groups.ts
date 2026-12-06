@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
+import { assertAssistants } from '../../services/assistants';
 import { groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
@@ -48,8 +49,9 @@ groupsRouter.get('/:id', async (req, res) => {
 });
 
 groupsRouter.post('/', async (req, res) => {
-  const d = groupCreateSchema.parse(req.body);
+  const { assistantIds, ...d } = groupCreateSchema.parse(req.body);
   await assertUserRole(d.teacherId, 'TEACHER', notTeacher);
+  await assertAssistants(assistantIds ?? []);
   const course = await prisma.course.findUnique({ where: { id: d.courseId } });
   if (!course) throw notFound();
 
@@ -60,10 +62,11 @@ groupsRouter.post('/', async (req, res) => {
         monthlyPrice: d.monthlyPrice ?? course.monthlyPrice,
         startDate: new Date(d.startDate),
         endDate: dateOrNull(d.endDate),
+        ...(assistantIds?.length && { assistants: { create: assistantIds.map((userId) => ({ userId })) } }),
       },
       include: groupInclude,
     });
-    await audit(tx, req.auth!.userId, 'group.create', 'Group', g.id, d);
+    await audit(tx, req.auth!.userId, 'group.create', 'Group', g.id, { ...d, assistantIds });
     return g;
   });
   await ensureGroupSlot(group.id);
@@ -72,10 +75,11 @@ groupsRouter.post('/', async (req, res) => {
 
 groupsRouter.patch('/:id', async (req, res) => {
   const id = req.params.id;
-  const d = groupUpdateSchema.parse(req.body);
+  const { assistantIds, ...d } = groupUpdateSchema.parse(req.body);
   const current = await prisma.group.findUnique({ where: { id } });
   if (!current) throw notFound();
   if (d.teacherId) await assertUserRole(d.teacherId, 'TEACHER', notTeacher);
+  if (assistantIds) await assertAssistants(assistantIds);
 
   const teacherId = d.teacherId ?? current.teacherId;
   const roomId = d.roomId === undefined ? current.roomId : d.roomId;
@@ -84,12 +88,18 @@ groupsRouter.patch('/:id', async (req, res) => {
   if (status === 'ACTIVE' && changed) await assertGroupSlotsFree(id, teacherId, roomId);
 
   const group = await prisma.$transaction(async (tx) => {
+    if (assistantIds) {
+      // to'liq almashtiriladi; olib tashlangan yordamchi o'tadigan darslar guruh ustoziga qaytadi
+      await tx.groupAssistant.deleteMany({ where: { groupId: id, userId: { notIn: assistantIds } } });
+      await tx.scheduleSlot.updateMany({ where: { groupId: id, assistantId: { notIn: assistantIds } }, data: { assistantId: null } });
+      await tx.groupAssistant.createMany({ data: assistantIds.map((userId) => ({ groupId: id, userId })), skipDuplicates: true });
+    }
     const g = await tx.group.update({
       where: { id },
       data: { ...d, startDate: dateOrNull(d.startDate) ?? undefined, endDate: dateOrNull(d.endDate) },
       include: groupInclude,
     });
-    await audit(tx, req.auth!.userId, 'group.update', 'Group', id, d);
+    await audit(tx, req.auth!.userId, 'group.update', 'Group', id, { ...d, ...(assistantIds && { assistantIds }) });
     return g;
   });
   res.json(group);

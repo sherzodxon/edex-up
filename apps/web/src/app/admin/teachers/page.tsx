@@ -23,6 +23,7 @@ export default function TeachersPage() {
       title={uz.nav.teachers}
       createLabel={uz.admin.newTeacher}
       endpoint="/admin/teachers"
+      initialFilters={{ assistant: '0' }}
       canResetPassword
       fields={fields}
       createSchema={teacherCreateSchema}

@@ -25,18 +25,21 @@ const statusOptions = enumOptions(GROUP_STATUSES, uz.groupStatus);
 
 export default function GroupsPage() {
   const courses = useAll<Course>('/admin/courses');
-  const teachers = useAll<TeacherRow>('/admin/teachers');
+  const teachers = useAll<TeacherRow>('/admin/teachers', '&assistant=0');
+  const assistants = useAll<TeacherRow>('/admin/teachers', '&assistant=1');
   const rooms = useAll<Room>('/admin/rooms');
 
   const courseOptions = (courses.data ?? []).map((c) => ({ value: c.id, label: c.name }));
   const teacherOptions = (teachers.data ?? []).map((t) => ({ value: t.id, label: fullName(t) }));
   const roomOptions = (rooms.data ?? []).map((r) => ({ value: r.id, label: r.name }));
+  const assistantOptions = (assistants.data ?? []).map((t) => ({ value: t.id, label: fullName(t) }));
 
   const fields: FieldDef[] = [
     { name: 'name', label: f.name, placeholder: 'DS-2' },
     { name: 'courseId', label: f.course, type: 'select', options: courseOptions },
     { name: 'teacherId', label: f.teacher, type: 'select', options: teacherOptions },
     { name: 'roomId', label: f.room, type: 'select', options: roomOptions },
+    ...(assistantOptions.length ? [{ name: 'assistantIds', label: uz.assistant.assistants, type: 'checklist' as const, options: assistantOptions }] : []),
     { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money', hint: f.monthlyPriceHint },
     { name: 'startDate', label: f.startDate, type: 'date' },
     { name: 'endDate', label: f.endDate, type: 'date' },
@@ -62,6 +65,7 @@ export default function GroupsPage() {
         courseId: g.courseId ?? '',
         teacherId: g.teacherId ?? '',
         roomId: g.roomId ?? '',
+        assistantIds: g.assistants?.map((a) => a.user.id) ?? [],
         monthlyPrice: String(g.monthlyPrice),
         startDate: toDateInput(g.startDate),
         endDate: toDateInput(g.endDate),

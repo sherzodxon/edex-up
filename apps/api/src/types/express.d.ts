@@ -6,6 +6,8 @@ declare global {
       auth?: { userId: string; role: Role; sessionId: string };
       /** /groups/:gid/* ichida: staff = admin yoki guruh ustozi, member = guruhdagi o'quvchi */
       groupAccess?: 'staff' | 'member';
+      /** yordamchi ustoz ruxsatlari (staff bo'lsa); null/undefined — cheklovsiz */
+      perms?: import('@edex/shared').AssistantPermission[] | null;
     }
   }
 }

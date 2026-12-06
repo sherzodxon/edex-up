@@ -24,6 +24,7 @@ import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { enqueueProjectReview } from '../../services/exams/ai-worker';
 import { aiEnabled } from '../../services/exams/ai-config';
+import { allows, permsOf, teacherGroupsWhere } from '../../services/assistants';
 import { assertEditable, assertExamAccess, ensureMonthSlots, examDetail, examRoster, questionLimit, summarySelect } from '../../services/exams/core';
 import { buildWorkbook, previewWorkbook } from '../../services/exams/excel';
 import { finalizeExam } from '../../services/exams/results';
@@ -41,9 +42,10 @@ const pid = (req: Request, k = 'id') => String(req.params[k]);
 teacherExamsRouter.get('/', async (req, res) => {
   const { month = currentMonth() } = monthQuerySchema.parse(req.query);
   if (month === currentMonth()) await ensureMonthSlots(month);
+  if (!allows(await permsOf(me(req).userId), 'EXAMS')) return void res.json([]);
   res.json(
     await prisma.monthlyExam.findMany({
-      where: { month, group: { teacherId: me(req).userId } },
+      where: { month, group: teacherGroupsWhere(me(req).userId) },
       select: summarySelect,
       orderBy: { group: { name: 'asc' } },
     }),

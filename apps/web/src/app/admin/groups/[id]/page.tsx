@@ -146,6 +146,7 @@ export default function GroupDetailPage() {
           <h2 className="mb-2 font-semibold">{uz.admin.groupInfo}</h2>
           <InfoRow label={f.course} value={(g.course?.name ?? uz.lms.noCourse)} />
           <InfoRow label={f.teacher} value={fullName(g.teacher)} />
+          {!!g.assistants?.length && <InfoRow label={uz.assistant.assistants} value={g.assistants.map((a) => fullName(a.user)).join(', ')} />}
           <InfoRow label={f.room} value={g.room?.name} />
           <InfoRow label={f.monthlyPrice} value={formatSum(g.monthlyPrice)} />
           <InfoRow label={f.startDate} value={formatDateOnly(g.startDate)} />

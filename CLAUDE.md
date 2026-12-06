@@ -237,3 +237,13 @@ packages/
   O'quvchi ilovasi o'z ranglari (binafsha, `theme.ts`) va suzuvchi pastki menyu bilan; Mentor — yashil, oddiy menyu.
   O'quvchi video pleyeri — `src/video.tsx` (o'z boshqaruvi, ±10 s, tezlik, to'liq ekran; `nativeControls` yo'q).
 - `/media/:token` javobida `Cross-Origin-Resource-Policy: cross-origin` (havola tokenli; Expo web dev'da video/rasm ochilishi uchun).
+
+## Yordamchi ustoz va admin shrifti (2026-12-06)
+- Admin panel shrifti — Fredoka (matn, sarlavha, sidebar, oynalar): `html[data-role='ADMIN']` (shell o'rnatadi, globals.css). Ustoz/o'quvchi panellari o'zgarmagan.
+- Yordamchi ustoz = `TEACHER` + `TeacherProfile.isAssistant` + `permissions` (`ASSISTANT_PERMISSIONS`: ATTENDANCE, GRADES, HOMEWORK, COINS, LESSONS, PLAN, EXAMS, CHAT).
+  Alohida rol emas — Mentor va `/teacher` kabinetidan foydalanadi. Admin: «Yordamchi ustozlar» (`/admin/teachers?assistant=1`).
+- Guruhga biriktirish: `GroupAssistant` (guruh formasida `assistantIds`, to'liq almashtiriladi). Jadvalda `ScheduleSlot.assistantId` — darsni yordamchi o'tadi
+  (to'qnashuv tekshiruvida u band hisoblanadi).
+- Ruxsat: `groupAccess` yordamchini staff qiladi va `req.perms` beradi; `need(perm)` (routes/lms/index.ts) bo'lim bo'yicha 403.
+  Ustoz ro'yxatlari `teacherGroupsWhere(uid)` (services/assistants.ts) — ustoz yoki yordamchi guruhlari. Chat — CHAT, imtihon — EXAMS.
+- Klientda: `canDo(user, perm)` (`@edex/shared`) — web GroupContent/teacher menyu, Mentor guruh tablari va «Natijalar»/imtihonlar.

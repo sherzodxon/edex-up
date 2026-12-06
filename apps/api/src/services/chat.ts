@@ -2,6 +2,7 @@ import { prisma, type Role } from '@edex/db';
 import { uz } from '@edex/shared';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect } from '../lib/selects';
+import { allows, permsOf, teacherGroupsWhere } from './assistants';
 import { notifyLater } from './notify';
 
 /**
@@ -14,8 +15,11 @@ type Me = { userId: string; role: Role };
 /** Shu foydalanuvchi ko'ra oladigan guruhlar */
 async function myGroupIds(me: Me) {
   if (me.role === 'ADMIN') return (await prisma.group.findMany({ where: { status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
-  if (me.role === 'TEACHER')
-    return (await prisma.group.findMany({ where: { teacherId: me.userId, status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+  if (me.role === 'TEACHER') {
+    // yordamchi ustoz — faqat CHAT ruxsati bo'lsa (o'z guruhlari)
+    if (!allows(await permsOf(me.userId), 'CHAT')) return [];
+    return (await prisma.group.findMany({ where: { ...teacherGroupsWhere(me.userId), status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+  }
   return (await prisma.groupStudent.findMany({ where: { studentId: me.userId, leftAt: null }, select: { groupId: true } })).map((g) => g.groupId);
 }
 
@@ -27,7 +31,9 @@ export async function canDirect(me: Me, otherId: string) {
   if (me.role === 'TEACHER' && other.role === 'TEACHER') return true;
   const [teacherId, studentId] = me.role === 'TEACHER' ? [me.userId, otherId] : [otherId, me.userId];
   if (me.role === other.role) return false; // o'quvchi ↔ o'quvchi yo'q
-  return !!(await prisma.groupStudent.findFirst({ where: { studentId, leftAt: null, group: { teacherId, status: 'ACTIVE' } } }));
+  // ustoz yoki yordamchi (CHAT ruxsati bilan) — o'z guruhining o'quvchisi bilan
+  if (!allows(await permsOf(teacherId), 'CHAT')) return false;
+  return !!(await prisma.groupStudent.findFirst({ where: { studentId, leftAt: null, group: { ...teacherGroupsWhere(teacherId), status: 'ACTIVE' } } }));
 }
 
 export async function assertChatAccess(me: Me, chatId: string) {

@@ -4,9 +4,11 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import {
+  canDo,
   currentMonth,
   todayTashkent,
   uz,
+  type AssistantPermission,
   type AttendanceDay,
   type AttendanceStatus,
   type AwardResult,
@@ -19,6 +21,7 @@ import {
   type Person,
 } from '@edex/shared';
 import { api } from '../../api';
+import { useAuth } from '../../auth';
 import { GroupPlanView } from '../../plan';
 import { c } from '../../theme';
 import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
@@ -374,14 +377,29 @@ export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const group = (qc.getQueryData<{ groups: GroupRow[] }>(['home'])?.groups ?? []).find((g) => g.id === id);
-  const [tab, setTab] = useState<Tab>('plan');
+  const { user } = useAuth();
+  // yordamchi ustoz — faqat ruxsat berilgan bo'limlar; reyting hammaga
+  const items = (
+    [
+      { key: 'plan', label: uz.plan.title, icon: 'book-outline', perm: 'PLAN' },
+      { key: 'attendance', label: uz.attendance.tab, icon: 'calendar-outline', perm: 'ATTENDANCE' },
+      { key: 'grades', label: uz.grades.tab, icon: 'star-outline', perm: 'GRADES' },
+      { key: 'homework', label: uz.homework.tab, icon: 'create-outline', perm: 'HOMEWORK' },
+      { key: 'rating', label: uz.leaderboard.tab, icon: 'trophy-outline', perm: null },
+      { key: 'coins', label: uz.coins.tab, icon: 'diamond-outline', perm: 'COINS' },
+    ] as { key: Tab; label: string; icon: IconName; perm: AssistantPermission | null }[]
+  ).filter((x) => !x.perm || canDo(user, x.perm));
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = picked && items.some((x) => x.key === picked) ? picked : items[0].key;
+  const canCoins = canDo(user, 'COINS');
 
   return (
     <Screen>
       <Stack.Screen
         options={{
           title: group?.name ?? '',
-          headerRight: () => (
+          headerRight: () =>
+            canCoins && (
             <Pressable
               onPress={() => setTab('coins')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f3a521', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 }}
@@ -390,19 +408,12 @@ export default function GroupScreen() {
               <Ionicons name="add" size={18} color={c.white} />
               <Ionicons name="diamond" size={16} color={c.white} />
             </Pressable>
-          ),
+            ),
         }}
       />
       {group?.course && <Text style={[s.muted, { marginTop: -6 }]}>{group.course.name}</Text>}
       <Segmented
-        items={[
-          { key: 'plan', label: uz.plan.title, icon: 'book-outline' },
-          { key: 'attendance', label: uz.attendance.tab, icon: 'calendar-outline' },
-          { key: 'grades', label: uz.grades.tab, icon: 'star-outline' },
-          { key: 'homework', label: uz.homework.tab, icon: 'create-outline' },
-          { key: 'rating', label: uz.leaderboard.tab, icon: 'trophy-outline' },
-          { key: 'coins', label: uz.coins.tab, icon: 'diamond-outline' },
-        ]}
+        items={items}
         value={tab}
         onChange={setTab}
       />

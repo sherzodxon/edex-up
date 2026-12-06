@@ -5,6 +5,7 @@ import { notFound } from '../lib/http';
 import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
+import { teacherGroupsWhere } from '../services/assistants';
 import { weekdayOf } from '../services/finance-rules';
 import { teacherRatings } from '../services/rating';
 import { avatarPath } from './me';
@@ -15,7 +16,7 @@ export const teacherRouter = Router();
 
 teacherRouter.get('/groups', async (req, res) => {
   const groups = await prisma.group.findMany({
-    where: { teacherId: req.auth!.userId },
+    where: teacherGroupsWhere(req.auth!.userId),
     include: { ...groupInclude, slots: slotsInclude },
     orderBy: [{ status: 'asc' }, { name: 'asc' }],
   });
@@ -24,7 +25,7 @@ teacherRouter.get('/groups', async (req, res) => {
 
 teacherRouter.get('/groups/:id', async (req, res) => {
   const group = await prisma.group.findFirst({
-    where: { id: req.params.id, teacherId: req.auth!.userId },
+    where: { id: req.params.id, ...teacherGroupsWhere(req.auth!.userId) },
     include: {
       ...groupInclude,
       slots: slotsInclude,
@@ -54,7 +55,7 @@ teacherRouter.get('/home', async (req, res) => {
   const [user, groups, [salary], ratings, unread] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: uid }, select: { ...personSelect, avatarFileId: true } }),
     prisma.group.findMany({
-      where: { teacherId: uid, status: 'ACTIVE' },
+      where: { ...teacherGroupsWhere(uid), status: 'ACTIVE' },
       include: { ...groupInclude, slots: slotsInclude },
       orderBy: { name: 'asc' },
     }),
@@ -80,7 +81,7 @@ teacherRouter.get('/students', async (req, res) => {
   const { q } = listQuerySchema.parse(req.query);
   const words = q?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
   const members = await prisma.groupStudent.findMany({
-    where: { leftAt: null, group: { teacherId: req.auth!.userId, status: 'ACTIVE' } },
+    where: { leftAt: null, group: { ...teacherGroupsWhere(req.auth!.userId), status: 'ACTIVE' } },
     select: {
       group: { select: { id: true, name: true } },
       student: { select: { ...personSelect, phone: true, avatarFileId: true, studentProfile: { select: { facePhotoId: true } } } },

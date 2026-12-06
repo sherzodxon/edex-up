@@ -28,6 +28,7 @@ export default function SchedulePage() {
 
   const rooms = useAll<Room>('/admin/rooms');
   const teachers = useAll<TeacherRow>('/admin/teachers');
+  const assistants = (teachers.data ?? []).filter((t) => t.teacherProfile?.isAssistant);
   const groups = useAll<GroupRow>('/admin/groups', '&status=ACTIVE');
   const slots = useQuery({
     queryKey: ['/admin/schedule', filter],
@@ -47,7 +48,8 @@ export default function SchedulePage() {
     startTime: s.startTime,
     endTime: s.endTime,
     title: s.group.name,
-    subtitle: `${fullName(s.group.teacher)} · ${s.room?.name ?? s.group.room?.name ?? uz.common.none}`,
+    // yordamchi o'tadigan dars — uning ismi
+    subtitle: `${fullName(s.assistant ?? s.group.teacher)}${s.assistant ? ` (${uz.assistant.badge})` : ''} · ${s.room?.name ?? s.group.room?.name ?? uz.common.none}`,
     colorKey: s.group.id,
   }));
 
@@ -105,6 +107,9 @@ export default function SchedulePage() {
             { name: 'startTime', label: f.startTime, type: 'time' },
             { name: 'endTime', label: f.endTime, type: 'time' },
             { name: 'roomId', label: f.room, type: 'select', hint: uz.admin.slotRoomHint, options: (rooms.data ?? []).map((r) => ({ value: r.id, label: r.name })) },
+            ...(assistants.length
+              ? [{ name: 'assistantId', label: uz.assistant.slotAssistant, type: 'select' as const, hint: uz.assistant.slotAssistantHint, options: assistants.map((a) => ({ value: a.id, label: fullName(a) })) }]
+              : []),
           ]}
           initial={{ weekday: '1', startTime: '14:00', endTime: '16:00' }}
           schema={scheduleSlotCreateSchema}

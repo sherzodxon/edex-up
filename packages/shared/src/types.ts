@@ -1,4 +1,5 @@
 import type {
+  AssistantPermission,
   AttendanceStatus,
   CoinRuleKind,
   NotificationKind,
@@ -23,6 +24,8 @@ export type AuthUser = {
   lastName: string;
   username: string | null;
   phone: string | null;
+  /** ustozda: yordamchi bo'lsa ruxsatlar (`assistantPerms`, `canDo`) */
+  teacherProfile?: { isAssistant: boolean; permissions: string[] } | null;
 };
 
 export type AuthResponse = { accessToken: string; refreshToken: string; user: AuthUser };
@@ -58,8 +61,8 @@ export type TeacherRow = {
   isActive: boolean;
   createdAt: string;
   photoPath?: string | null;
-  teacherProfile: { salaryPercent: number; note: string | null } | null;
-  _count: { teachingGroups: number };
+  teacherProfile: { salaryPercent: number; note: string | null; isAssistant: boolean; permissions: AssistantPermission[] } | null;
+  _count: { teachingGroups: number; assistingGroups?: number };
 };
 
 export type Course = {
@@ -83,6 +86,9 @@ export type SlotRow = {
   endTime: string;
   roomId: string | null;
   room: Room | null;
+  /** darsni yordamchi ustoz o'tadi */
+  assistantId?: string | null;
+  assistant?: Person | null;
 };
 
 export type GroupRow = {
@@ -98,6 +104,8 @@ export type GroupRow = {
   course: Course | null;
   teacher: Person | null;
   room: Room | null;
+  /** yordamchi ustozlar */
+  assistants?: { user: Person }[];
   _count: { students: number };
 };
 

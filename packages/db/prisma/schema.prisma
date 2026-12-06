@@ -78,6 +78,8 @@ model User {
   chatMessages   ChatMessage[]
   planReports    GroupLessonReport[]
   contentViews   ContentView[]
+  assistingGroups GroupAssistant[]
+  assistantSlots ScheduleSlot[] @relation("SlotAssistant")
   extraLessons   GroupExtraLesson[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices    PushDevice[]
@@ -118,6 +120,10 @@ model TeacherProfile {
   user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// 0–100, admin belgilaydi
   salaryPercent Int     @default(0)
+  /// yordamchi ustoz: faqat `permissions` dagi bo'limlar (asosiy ustozda e'tiborsiz)
+  isAssistant   Boolean  @default(false)
+  /// ATTENDANCE | GRADES | HOMEWORK | COINS | LESSONS | PLAN | EXAMS | CHAT (@edex/shared ASSISTANT_PERMISSIONS)
+  permissions   String[] @default([])
   note          String?
   telegram      String?
   instagram     String?
@@ -198,6 +204,7 @@ model Group {
   chat        Chat?
   lessonReports GroupLessonReport[]
   contentViews  ContentView[]
+  assistants    GroupAssistant[]
   extraLessons  GroupExtraLesson[]
 
   @@index([teacherId])
@@ -232,6 +239,9 @@ model ScheduleSlot {
   /// bo'sh bo'lsa guruh xonasi ishlatiladi
   roomId    String?
   room      Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// shu darsni yordamchi ustoz o'tadi (bo'sh — guruh ustozi)
+  assistantId String?
+  assistant   User?   @relation("SlotAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
 
   @@index([weekday])
   @@index([groupId])
@@ -1286,4 +1296,16 @@ model ContentView {
 
   @@unique([kind, itemId, studentId])
   @@index([groupId, kind])
+}
+
+/// Guruhga biriktirilgan yordamchi ustoz (bir guruhda bir nechta bo'lishi mumkin). Ruxsatlar — TeacherProfile.permissions.
+model GroupAssistant {
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([groupId, userId])
+  @@index([userId])
 }

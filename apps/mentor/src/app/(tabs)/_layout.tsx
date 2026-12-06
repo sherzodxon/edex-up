@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
-import { uz, type ChatListItem } from '@edex/shared';
+import { canDo, uz, type ChatListItem } from '@edex/shared';
 import { api } from '../../api';
+import { useAuth } from '../../auth';
 import { c } from '../../theme';
 import type { IconName } from '../../ui';
 
@@ -12,6 +13,7 @@ const icon = (name: IconName) =>
   };
 
 export default function TabsLayout() {
+  const { user } = useAuth();
   const chats = useQuery({ queryKey: ['chats'], queryFn: () => api.get<ChatListItem[]>('/chats'), refetchInterval: 10_000 });
   const unread = (chats.data ?? []).reduce((n, x) => n + x.unread, 0);
   return (
@@ -30,7 +32,8 @@ export default function TabsLayout() {
         name="chat"
         options={{ title: uz.chat.title, tabBarIcon: icon('chatbubble'), tabBarBadge: unread ? unread : undefined }}
       />
-      <Tabs.Screen name="results" options={{ title: uz.teacherHome.resultsTab, tabBarIcon: icon('clipboard') }} />
+      {/* yordamchi ustozda uy vazifasi ruxsati bo'lmasa — yashirin */}
+      <Tabs.Screen name="results" options={{ title: uz.teacherHome.resultsTab, tabBarIcon: icon('clipboard'), href: canDo(user, 'HOMEWORK') ? undefined : null }} />
       <Tabs.Screen name="profile" options={{ title: uz.profile.title, tabBarIcon: icon('person') }} />
     </Tabs>
   );

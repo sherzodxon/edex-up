@@ -3,6 +3,7 @@ import { currentMonth, monthRange, uz } from '@edex/shared';
 import { HttpError, notFound } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { signMedia } from '../../lib/tokens';
+import { allows, permsOf } from '../assistants';
 import { defaultKind, effectiveLimit } from './rules';
 
 /** Oy uchun barcha faol guruhlarga slot (takror chaqirilsa ham dublikat yo'q: unique(groupId, month)). */
@@ -102,7 +103,11 @@ export async function examDetail(id: string, uid: string) {
 export async function assertExamAccess(id: string, auth: { userId: string; role: string }) {
   const e = await prisma.monthlyExam.findUnique({ where: { id }, include: { group: { select: { teacherId: true, name: true } } } });
   if (!e) throw notFound();
-  if (auth.role !== 'ADMIN' && e.group.teacherId !== auth.userId) throw new HttpError(403, uz.errors.forbidden);
+  if (auth.role !== 'ADMIN' && e.group.teacherId !== auth.userId) {
+    // yordamchi ustoz — guruhga biriktirilgan va EXAMS ruxsati bo'lsa
+    const assistant = await prisma.groupAssistant.findUnique({ where: { groupId_userId: { groupId: e.groupId, userId: auth.userId } } });
+    if (!assistant || !allows(await permsOf(auth.userId), 'EXAMS')) throw new HttpError(403, uz.errors.forbidden);
+  }
   return e;
 }
 

@@ -44,3 +44,16 @@ export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 export type CourseType = (typeof COURSE_TYPES)[number];
 export type ExamType = (typeof EXAM_TYPES)[number];
 export type GroupStatus = (typeof GROUP_STATUSES)[number];
+
+/** Yordamchi ustoz ruxsatlari (admin belgilaydi). Asosiy ustozda hammasi bor. */
+export const ASSISTANT_PERMISSIONS = ['ATTENDANCE', 'GRADES', 'HOMEWORK', 'COINS', 'LESSONS', 'PLAN', 'EXAMS', 'CHAT'] as const;
+export type AssistantPermission = (typeof ASSISTANT_PERMISSIONS)[number];
+
+/** null — cheklovsiz (admin yoki asosiy ustoz); massiv — yordamchi ustoz ruxsatlari. */
+export function assistantPerms(user: { role: string; teacherProfile?: { isAssistant: boolean; permissions: string[] } | null } | null | undefined) {
+  return user?.role === 'TEACHER' && user.teacherProfile?.isAssistant ? (user.teacherProfile.permissions as AssistantPermission[]) : null;
+}
+export const canDo = (user: Parameters<typeof assistantPerms>[0], p: AssistantPermission) => {
+  const perms = assistantPerms(user);
+  return !perms || perms.includes(p);
+};
