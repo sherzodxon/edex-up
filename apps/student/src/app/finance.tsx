@@ -15,7 +15,7 @@ function Row({ left, sub, right, voided, tone }: { left: string; sub?: string; r
         <Text style={[s.name, { fontSize: 15 }, voided ? { textDecorationLine: 'line-through' } : null]}>{left}</Text>
         {sub && <Text style={[s.muted, { fontSize: 12 }]}>{sub}</Text>}
       </View>
-      <Text style={{ fontWeight: '800', fontSize: 15, color: tone ?? c.ink }}>{right}</Text>
+      <Text style={{ fontFamily: 'Onest_800ExtraBold', fontSize: 15, color: tone ?? c.ink }}>{right}</Text>
     </View>
   );
 }
@@ -32,12 +32,12 @@ export default function Finance() {
       {d && (
         <>
           <View style={{ backgroundColor: d.balance < 0 ? c.alert600 : c.brand600, borderRadius: 24, padding: 20, gap: 6 }}>
-            <Text style={{ color: '#ffffffcc', fontWeight: '700', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 30, fontWeight: '800' }}>{formatSum(d.balance)}</Text>
-            <Text style={{ color: '#ffffffdd', fontWeight: '600' }}>{`${t.charged}: ${formatSum(d.charged)} · ${t.paid}: ${formatSum(d.paid)}`}</Text>
+            <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
+            <Text style={{ color: c.white, fontSize: 30, fontFamily: 'Onest_800ExtraBold' }}>{formatSum(d.balance)}</Text>
+            <Text style={{ color: '#ffffffdd', fontFamily: 'Onest_600SemiBold' }}>{`${t.charged}: ${formatSum(d.charged)} · ${t.paid}: ${formatSum(d.paid)}`}</Text>
           </View>
 
-          <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.paymentsList.toUpperCase()}</Text>
+          <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.paymentsList.toUpperCase()}</Text>
           <Card>
             {d.payments.length === 0 && <Empty icon="cash-outline" text={uz.common.empty} />}
             {d.payments.map((p) => (
@@ -45,7 +45,7 @@ export default function Finance() {
             ))}
           </Card>
 
-          <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.chargesList.toUpperCase()}</Text>
+          <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.chargesList.toUpperCase()}</Text>
           <Card>
             {d.charges.length === 0 && <Empty icon="receipt-outline" text={uz.common.empty} />}
             {d.charges.map((x) => (
@@ -62,7 +62,7 @@ export default function Finance() {
 
           {d.excused.length > 0 && (
             <>
-              <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.excused.toUpperCase()}</Text>
+              <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.excused.toUpperCase()}</Text>
               <Card>
                 {d.excused.map((e) => (
                   <Row

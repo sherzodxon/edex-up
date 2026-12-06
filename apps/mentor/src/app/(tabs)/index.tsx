@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatSum, uz, type NotificationList, type TeacherHome } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
+import { TodayTopics } from '../../plan';
 import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from '../../ui';
 
 const t = uz.teacherHome;
@@ -40,7 +41,7 @@ export default function Home() {
               <Ionicons name="notifications-outline" size={22} color={c.ink} />
               {unreadNotif > 0 && (
                 <View style={{ position: 'absolute', top: -4, right: -4, backgroundColor: c.alert600, borderRadius: 10, paddingHorizontal: 6 }}>
-                  <Text style={{ color: c.white, fontSize: 11, fontWeight: '700' }}>{unreadNotif}</Text>
+                  <Text style={{ color: c.white, fontSize: 11, fontFamily: 'Onest_700Bold' }}>{unreadNotif}</Text>
                 </View>
               )}
             </Pressable>
@@ -52,7 +53,7 @@ export default function Home() {
 
         <View style={[s.row, { alignSelf: 'flex-start', backgroundColor: c.white, borderRadius: 999, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, paddingVertical: 8 }]}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: d.todayLessons ? c.brand500 : c.sand400 }} />
-          <Text style={{ fontWeight: '600', color: c.ink }}>{t.todayLessons(d.todayLessons)}</Text>
+          <Text style={{ fontFamily: 'Onest_600SemiBold', color: c.ink }}>{t.todayLessons(d.todayLessons)}</Text>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -63,7 +64,7 @@ export default function Home() {
               </View>
               <Text style={s.muted}>{t.rating}</Text>
             </View>
-            <Text style={{ fontSize: 30, fontWeight: '800', color: c.ink }}>{d.rating.score ?? '—'}</Text>
+            <Text style={{ fontSize: 30, fontFamily: 'Onest_800ExtraBold', color: c.ink }}>{d.rating.score ?? '—'}</Text>
             <Text style={[s.muted, { fontSize: 12 }]}>
               {d.rating.rank ? t.ratingRank(d.rating.rank, d.rating.total) : t.ratingNone}
             </Text>
@@ -80,12 +81,14 @@ export default function Home() {
                 <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.inkMuted} />
               </Pressable>
             </View>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={{ fontSize: 22, fontFamily: 'Onest_800ExtraBold', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit>
               {hidden ? '••••••' : formatSum(d.salary.total)}
             </Text>
             <Text style={[s.muted, { fontSize: 12 }]}>{monthName(d.salary.month)}</Text>
           </Card>
         </View>
+
+        <TodayTopics />
 
         <View style={s.rowBetween}>
           <Text style={s.h2}>
@@ -123,7 +126,7 @@ export default function Home() {
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={s.muted}>{g.course?.name}</Text>
                   {slot && (
-                    <Text style={{ fontWeight: '700', color: c.ink }}>
+                    <Text style={{ fontFamily: 'Onest_700Bold', color: c.ink }}>
                       {slot.startTime} – {slot.endTime}
                     </Text>
                   )}

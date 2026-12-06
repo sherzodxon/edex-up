@@ -48,14 +48,14 @@ export default function TopicScreen() {
             </Card>
           )}
 
-          <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{`${t.vocab} (${tp.vocab.length})`.toUpperCase()}</Text>
+          <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{`${t.vocab} (${tp.vocab.length})`.toUpperCase()}</Text>
           <Card>
             {tp.vocab.length === 0 && <Empty icon="language-outline" text={t.noVocab} />}
             {tp.vocab.map((v) => (
               <View key={v.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.sand100 }}>
                 <Text style={s.name}>
                   {v.word}
-                  <Text style={{ fontWeight: '400', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
+                  <Text style={{ fontFamily: 'Onest_400Regular', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
                 </Text>
                 {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }]}>{v.example}</Text>}
               </View>
@@ -64,7 +64,7 @@ export default function TopicScreen() {
 
           {tp.questions.length > 0 && (
             <>
-              <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{`${t.test} (${tp.questions.length})`.toUpperCase()}</Text>
+              <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{`${t.test} (${tp.questions.length})`.toUpperCase()}</Text>
               {tp.questions.map((x, i) => {
                 const r = byQ.get(x.id);
                 return (
@@ -94,7 +94,7 @@ export default function TopicScreen() {
                           <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.brand600 : c.sand300, alignItems: 'center', justifyContent: 'center' }}>
                             {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand600 }} />}
                           </View>
-                          <Text style={{ fontSize: 15, color: c.ink, flexShrink: 1, fontWeight: right ? '700' : '400' }}>{o}</Text>
+                          <Text style={{ fontSize: 15, color: c.ink, flexShrink: 1, fontFamily: right ? 'Onest_700Bold' : 'Delius_400Regular' }}>{o}</Text>
                         </Pressable>
                       );
                     })}
@@ -111,7 +111,7 @@ export default function TopicScreen() {
                       setAnswers({});
                     }}
                   >
-                    <Text style={{ color: c.brand700, fontWeight: '700' }}>{t.startTest}</Text>
+                    <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{t.startTest}</Text>
                   </Pressable>
                 </Card>
               ) : (
@@ -122,7 +122,7 @@ export default function TopicScreen() {
 
           {tp.attempts.length > 0 && (
             <>
-              <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.attempts.toUpperCase()}</Text>
+              <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.attempts.toUpperCase()}</Text>
               <Card>
                 {tp.attempts.map((a) => (
                   <View key={a.id} style={[s.rowBetween, { paddingVertical: 6 }]}>

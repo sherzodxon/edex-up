@@ -18,12 +18,13 @@ import {
   type Lesson,
   type Unit,
 } from '@edex/shared';
+import { GroupPlanView } from '../../plan';
 import { api, mediaUrl, uploadFile } from '../../api';
 import { c } from '../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
 
 const t = uz.lms;
-type Tab = 'lessons' | 'units' | 'assignments' | 'attendance';
+type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
@@ -215,6 +216,7 @@ export default function GroupScreen() {
   const g = useQuery({ queryKey: ['lms', id, 'info'], queryFn: () => api.get<GroupInfo>(`/groups/${id}`) });
   const type = g.data?.course?.type;
   const tabs = [
+    { key: 'plan' as Tab, label: uz.plan.passed, icon: 'book' as const },
     ...(type !== 'LANGUAGE' ? [{ key: 'lessons' as Tab, label: t.tabLessons, icon: 'play-circle' as const }] : []),
     ...(type !== 'COMPUTER' ? [{ key: 'units' as Tab, label: t.tabUnits, icon: 'layers' as const }] : []),
     { key: 'assignments' as Tab, label: t.tabAssignments, icon: 'document-text' as const },
@@ -235,6 +237,7 @@ export default function GroupScreen() {
             {g.data.teacher ? ` · ${g.data.teacher.firstName} ${g.data.teacher.lastName}` : ''}
           </Text>
           <Segmented items={tabs} value={active} onChange={setTab} />
+          {active === 'plan' && <GroupPlanView gid={id} staff={false} />}
           {active === 'lessons' && <Lessons groupId={id} />}
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}

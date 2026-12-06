@@ -44,7 +44,7 @@ export default function Notifications() {
       <ErrorBox error={q.error} />
       {q.data && q.data.unread > 0 && (
         <Pressable onPress={readAll}>
-          <Text style={{ color: c.brand700, fontWeight: '700', textAlign: 'right' }}>{uz.notify.readAll}</Text>
+          <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold', textAlign: 'right' }}>{uz.notify.readAll}</Text>
         </Pressable>
       )}
       {q.data?.items.length === 0 && <Empty icon="notifications-off-outline" text={uz.notify.empty} />}

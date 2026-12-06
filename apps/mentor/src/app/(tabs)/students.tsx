@@ -24,14 +24,14 @@ export default function Students() {
           <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name="people-outline" size={24} color={c.brand700} />
             <View>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: c.ink }}>{list.data?.length ?? '…'}</Text>
+              <Text style={{ fontSize: 22, fontFamily: 'Onest_800ExtraBold', color: c.ink }}>{list.data?.length ?? '…'}</Text>
               <Text style={[s.muted, { fontSize: 12 }]}>{t.totalStudents}</Text>
             </View>
           </Card>
           <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name="alert-circle-outline" size={24} color={c.alert600} />
             <View>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: c.alert600 }}>{list.data ? debtors : '…'}</Text>
+              <Text style={{ fontSize: 22, fontFamily: 'Onest_800ExtraBold', color: c.alert600 }}>{list.data ? debtors : '…'}</Text>
               <Text style={[s.muted, { fontSize: 12 }]}>{t.debtors}</Text>
             </View>
           </Card>
@@ -61,7 +61,7 @@ export default function Students() {
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
               <Badge text={item.groups.map((g) => g.name).join(', ')} />
-              <Text style={{ fontWeight: '700', color: item.balance < 0 ? c.alert600 : c.inkMuted }}>
+              <Text style={{ fontFamily: 'Onest_700Bold', color: item.balance < 0 ? c.alert600 : c.inkMuted }}>
                 {item.balance < 0 ? `−${formatSum(-item.balance)}` : formatSum(item.balance)}
               </Text>
             </View>

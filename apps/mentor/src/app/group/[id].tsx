@@ -19,10 +19,11 @@ import {
   type Person,
 } from '@edex/shared';
 import { api } from '../../api';
+import { GroupPlanView } from '../../plan';
 import { c } from '../../theme';
 import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
 
-type Tab = 'attendance' | 'grades' | 'homework' | 'rating' | 'coins';
+type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins';
 const name = (p: Person) => `${p.lastName} ${p.firstName}`;
 
 /** Pastdan chiqadigan tanlov oynasi */
@@ -132,7 +133,7 @@ function GradesTab({ gid }: { gid: string }) {
           </View>
           <View style={[s.row, { gap: 4, backgroundColor: score ? c.amber50 : c.sand100, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }]}>
             <Ionicons name="star" size={16} color={score ? c.amber600 : c.sand400} />
-            <Text style={{ fontWeight: '700', color: c.ink }}>{score ?? uz.grades.none}</Text>
+            <Text style={{ fontFamily: 'Onest_700Bold', color: c.ink }}>{score ?? uz.grades.none}</Text>
           </View>
         </Card>
       ))}
@@ -179,7 +180,7 @@ function HomeworkTab({ gid }: { gid: string }) {
       <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
       <Pressable onPress={() => setAdding(true)} style={[s.card, s.row, { borderStyle: 'dashed', borderColor: c.brand500, backgroundColor: c.brand50 }]}>
         <Ionicons name="add" size={22} color={c.brand700} />
-        <Text style={{ color: c.brand700, fontWeight: '700' }}>{uz.homework.add(dm)}</Text>
+        <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{uz.homework.add(dm)}</Text>
       </Pressable>
       {q.isLoading && <Loading />}
       {q.data && q.data.homeworks.length === 0 && <Empty icon="document-text-outline" text={uz.homework.empty} />}
@@ -277,7 +278,7 @@ function RatingTab({ gid }: { gid: string }) {
       {rows.map((r, i) => (
         <Card key={r.student.id} style={[s.rowBetween, i === 0 ? { borderColor: c.brand500, borderWidth: 1.5 } : null]}>
           <View style={[s.row, { flexShrink: 1 }]}>
-            <Text style={{ width: 22, fontWeight: '700', color: c.inkMuted }}>{i + 1}</Text>
+            <Text style={{ width: 22, fontFamily: 'Onest_700Bold', color: c.inkMuted }}>{i + 1}</Text>
             <Avatar name={name(r.student)} size={42} />
             <View style={{ flexShrink: 1, gap: 4 }}>
               <Text style={s.name}>{name(r.student)}</Text>
@@ -362,7 +363,7 @@ function CoinsTab({ gid }: { gid: string }) {
         <View style={[s.rowBetween, { backgroundColor: c.brand50, padding: 12, borderRadius: 14 }]}>
           <Text style={{ color: c.brand700, flexShrink: 1 }}>{uz.coins.given(last.n, last.r.amount)}</Text>
           <Pressable onPress={undo} hitSlop={10}>
-            <Text style={{ color: c.brand700, fontWeight: '700' }}>{uz.coins.undo}</Text>
+            <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{uz.coins.undo}</Text>
           </Pressable>
         </View>
       )}
@@ -375,7 +376,7 @@ export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const group = (qc.getQueryData<{ groups: GroupRow[] }>(['home'])?.groups ?? []).find((g) => g.id === id);
-  const [tab, setTab] = useState<Tab>('attendance');
+  const [tab, setTab] = useState<Tab>('plan');
 
   return (
     <Screen>
@@ -397,6 +398,7 @@ export default function GroupScreen() {
       {group?.course && <Text style={[s.muted, { marginTop: -6 }]}>{group.course.name}</Text>}
       <Segmented
         items={[
+          { key: 'plan', label: uz.plan.title, icon: 'book-outline' },
           { key: 'attendance', label: uz.attendance.tab, icon: 'calendar-outline' },
           { key: 'grades', label: uz.grades.tab, icon: 'star-outline' },
           { key: 'homework', label: uz.homework.tab, icon: 'create-outline' },
@@ -406,6 +408,7 @@ export default function GroupScreen() {
         value={tab}
         onChange={setTab}
       />
+      {tab === 'plan' && <GroupPlanView gid={id} staff />}
       {tab === 'attendance' && <AttendanceTab gid={id} />}
       {tab === 'grades' && <GradesTab gid={id} />}
       {tab === 'homework' && <HomeworkTab gid={id} />}

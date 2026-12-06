@@ -37,8 +37,8 @@ export default function Coins() {
       <Screen>
         <Title>{uz.nav.myCoins}</Title>
         <View style={{ backgroundColor: c.brand600, borderRadius: 24, padding: 20 }}>
-          <Text style={{ color: '#ffffffcc', fontWeight: '700', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
-          <Text style={{ color: c.white, fontSize: 40, fontWeight: '800' }}>{coins.isLoading ? '—' : balance}</Text>
+          <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
+          <Text style={{ color: c.white, fontSize: 40, fontFamily: 'Onest_800ExtraBold' }}>{coins.isLoading ? '—' : balance}</Text>
         </View>
         <Segmented<Tab>
           items={[
@@ -61,7 +61,7 @@ export default function Coins() {
                   <Text style={s.name}>{i.name}</Text>
                   {i.description && <Text style={s.muted}>{i.description}</Text>}
                   <View style={[s.rowBetween, { marginTop: 6 }]}>
-                    <Text style={{ fontSize: 18, fontWeight: '800', color: c.brand700 }}>{t.coin(i.price)}</Text>
+                    <Text style={{ fontSize: 18, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{t.coin(i.price)}</Text>
                     <View style={{ minWidth: 120 }}>
                       <Btn label={out ? sh.outOfStock : sh.buy} disabled={out || balance < i.price} onPress={() => buy(i)} />
                     </View>
@@ -96,7 +96,7 @@ export default function Coins() {
                   <Text style={[s.name, h.voidedAt ? { textDecorationLine: 'line-through' } : null]}>{h.reason}</Text>
                   <Text style={s.muted}>{formatDateTimeTashkent(h.createdAt)}</Text>
                 </View>
-                <Text style={{ fontSize: 18, fontWeight: '800', color: h.voidedAt ? c.inkMuted : h.amount < 0 ? c.alert600 : c.brand700 }}>
+                <Text style={{ fontSize: 18, fontFamily: 'Onest_800ExtraBold', color: h.voidedAt ? c.inkMuted : h.amount < 0 ? c.alert600 : c.brand700 }}>
                   {`${h.amount > 0 ? '+' : ''}${h.amount}`}
                 </Text>
               </Card>

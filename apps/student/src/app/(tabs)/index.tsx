@@ -16,6 +16,7 @@ import {
 } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
+import { TodayTopics } from '../../plan';
 import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 
 const t = uz.studentApp;
@@ -56,16 +57,18 @@ export default function Home() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Card style={{ flex: 1, backgroundColor: c.brand600, borderColor: c.brand600 }} onPress={() => router.push('/coins')}>
-            <Text style={{ color: '#ffffffcc', fontWeight: '700', fontSize: 12 }}>{t.coins.toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 28, fontWeight: '800' }}>{coins.data?.balance ?? '—'}</Text>
+            <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 12 }}>{t.coins.toUpperCase()}</Text>
+            <Text style={{ color: c.white, fontSize: 28, fontFamily: 'Onest_800ExtraBold' }}>{coins.data?.balance ?? '—'}</Text>
           </Card>
           <Card style={{ flex: 1 }} onPress={() => router.push('/finance')}>
-            <Text style={[s.muted, { fontWeight: '700', fontSize: 12 }]}>{(balance < 0 ? t.debt : t.balance).toUpperCase()}</Text>
-            <Text style={{ fontSize: 20, fontWeight: '800', color: balance < 0 ? c.alert600 : c.brand700 }} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[s.muted, { fontFamily: 'Onest_700Bold', fontSize: 12 }]}>{(balance < 0 ? t.debt : t.balance).toUpperCase()}</Text>
+            <Text style={{ fontSize: 20, fontFamily: 'Onest_800ExtraBold', color: balance < 0 ? c.alert600 : c.brand700 }} numberOfLines={1} adjustsFontSizeToFit>
               {finance.data ? formatSum(Math.abs(balance)) : '—'}
             </Text>
           </Card>
         </View>
+
+        <TodayTopics />
 
         {upcoming && (
           <Card onPress={() => router.push(`/exam/${upcoming.id}`)} style={[s.rowBetween, { borderColor: c.brand500 }]}>
@@ -82,13 +85,13 @@ export default function Home() {
           </Card>
         )}
 
-        <Text style={[s.muted, { fontWeight: '700', marginTop: 4 }]}>{t.todayLessons.toUpperCase()}</Text>
+        <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.todayLessons.toUpperCase()}</Text>
         <ErrorBox error={groups.error} />
         {groups.data && today.length === 0 && <Empty icon="sunny-outline" text={t.noLessonsToday} />}
         {today.map(({ g, x }) => (
           <Card key={x.id} onPress={() => router.push(`/group/${g.id}`)} style={s.row}>
             <View style={{ alignItems: 'center', minWidth: 56 }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: c.brand700 }}>{x.startTime}</Text>
+              <Text style={{ fontSize: 18, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{x.startTime}</Text>
               <Text style={[s.muted, { fontSize: 12 }]}>{x.endTime}</Text>
             </View>
             <View style={{ flexShrink: 1 }}>

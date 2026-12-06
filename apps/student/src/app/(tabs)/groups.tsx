@@ -25,7 +25,7 @@ export default function Groups() {
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {g.slots.map((x) => (
-                <Text key={x.id} style={{ backgroundColor: '#f2fbe8', color: '#337500', fontWeight: '600', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontSize: 13 }}>
+                <Text key={x.id} style={{ backgroundColor: '#f2fbe8', color: '#337500', fontFamily: 'Onest_600SemiBold', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontSize: 13 }}>
                   {`${uz.weekdaysShort[x.weekday]} ${x.startTime}`}
                 </Text>
               ))}

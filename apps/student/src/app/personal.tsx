@@ -28,7 +28,7 @@ export default function Personal() {
       <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
         <Avatar name={`${user.firstName} ${user.lastName}`} uri={mediaUrl(avatarPath)} size={110} />
         <Pressable onPress={() => pickAvatar(() => ['me', 'home'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })))}>
-          <Text style={{ color: c.brand700, fontWeight: '700', fontSize: 16 }}>{t.changeAvatar}</Text>
+          <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold', fontSize: 16 }}>{t.changeAvatar}</Text>
         </Pressable>
       </Card>
       <Card>
