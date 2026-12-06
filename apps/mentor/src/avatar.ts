@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
-import { uz } from '@edex/shared';
+
 import { uploadImage } from './api';
+import { toast } from './feedback';
 
 /** Galereyadan kvadrat rasm tanlab, profil rasmi sifatida yuklaydi. */
 export async function pickAvatar(onDone: () => void) {
@@ -11,6 +11,6 @@ export async function pickAvatar(onDone: () => void) {
     await uploadImage('/me/avatar', r.assets[0].uri, r.assets[0].mimeType ?? 'image/jpeg');
     onDone();
   } catch (e) {
-    Alert.alert(uz.errors.unknown, (e as Error).message);
+    toast.error(e);
   }
 }

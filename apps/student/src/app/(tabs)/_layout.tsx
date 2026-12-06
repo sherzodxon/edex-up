@@ -20,7 +20,26 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: c.brand600,
         tabBarInactiveTintColor: c.inkMuted,
-        tabBarStyle: { backgroundColor: c.white, borderTopColor: c.sand200 },
+        // o'quvchi ilovasi: suzib turadigan dumaloq panel (Mentor'da oddiy panel)
+        tabBarStyle: {
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: 14,
+          height: 66,
+          paddingTop: 6,
+          paddingBottom: 8,
+          borderRadius: 26,
+          borderTopWidth: 0,
+          backgroundColor: c.white,
+          shadowColor: c.brand700,
+          shadowOpacity: 0.18,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 10,
+        },
+        tabBarItemStyle: { borderRadius: 20 },
+        tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 11 },
         sceneStyle: { backgroundColor: c.sand50 },
       }}
     >

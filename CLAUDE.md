@@ -225,3 +225,15 @@ packages/
 - Mentor guruh ekrani standart tabi — "Kurs rejasi". O'quvchi ilovasida loyiha havolasini yuborish mumkin (zip — faqat web).
 - Shriftlar (`src/fonts.ts`, `useFonts` root layout'da): Onest (matn, `fontFamily: 'Onest_700Bold'` kabi — `fontWeight` ishlatilmaydi, Android'da ishlamaydi),
   Marcellus (`s.title`, `s.h2`), JetBrains Mono (sana, termin), o'quvchi ilovasida Delius (test matni, `rich.tsx`).
+
+## Imtiyoz, o'qildi belgilari, mobil UI (2026-12-06)
+- Imtiyoz: `GroupStudent.discountPercent` (100 — to'lovdan ozod) va `teacherPercent` (null — ustozning umumiy `salaryPercent`).
+  `PATCH /admin/groups/:id/students/:sid` (web: guruh → «Imtiyoz»). To'lovda `Payment.teacherPercent` = o'quvchi ulushi ?? ustoz foizi. Eski yozuvlar o'zgarmaydi.
+- Chat o'qildi: `ChatMember.lastReadAt` asosida; xabarda `receipt {readCount,total,readers}` (faqat o'zimnikida), ro'yxatda `lastMessage.read`.
+  Guruhda total = ustoz + faol o'quvchilar (adminlar kirmaydi). Ustoz/admin DIRECT'da o'quvchi telefoni (`phone`) — qo'ng'iroq tugmasi.
+- Ko'rdi: `ContentView` (LESSON | ASSIGNMENT). Video — `video-url` ochilganda serverda; matnli dars va vazifa — ro'yxat ko'rsatilganda `POST /groups/:gid/views`.
+  Ustoz: `GET /groups/:gid/views?kind=` → web «Ko'rdi n/t» (kim ko'rmadi + qo'ng'iroq). Video dars ixtiyoriy («Matnli dars»).
+- Mobil: `src/feedback.tsx` (ikkala ilovada bir xil) — `ask`, `toast`, `notice`; tizim `Alert` ishlatilmaydi. `Empty` — rasmli.
+  O'quvchi ilovasi o'z ranglari (binafsha, `theme.ts`) va suzuvchi pastki menyu bilan; Mentor — yashil, oddiy menyu.
+  O'quvchi video pleyeri — `src/video.tsx` (o'z boshqaruvi, ±10 s, tezlik, to'liq ekran; `nativeControls` yo'q).
+- `/media/:token` javobida `Cross-Origin-Resource-Policy: cross-origin` (havola tokenli; Expo web dev'da video/rasm ochilishi uchun).

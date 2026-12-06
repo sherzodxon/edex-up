@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-nat
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { uz } from '@edex/shared';
 import { AuthProvider, useAuth } from '../auth';
+import { FeedbackHost } from '../feedback';
 import { FONTS } from '../fonts';
 import { c } from '../theme';
 import { Btn, ErrorBox, Loading, Logo, s } from '../ui';
@@ -82,6 +83,7 @@ export default function RootLayout() {
         <AuthProvider>
           <StatusBar style="dark" />
           <Gate />
+          <FeedbackHost />
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -6,11 +6,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
+import { ask } from './feedback';
 
 const t = uz.plan;
 const MONO = 'JetBrainsMono_500Medium';
@@ -191,16 +192,7 @@ export function TodayTopics() {
 }
 
 // ---------- Hisobot (ustoz) ----------
-function confirmAsk(message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
-    return;
-  }
-  Alert.alert(message, undefined, [
-    { text: uz.common.cancel, style: 'cancel' },
-    { text: uz.common.delete, style: 'destructive', onPress: onYes },
-  ]);
-}
+const confirmAsk = (message: string, onYes: () => void) => ask(uz.common.deleteTitle, message, uz.common.delete, onYes, true);
 
 function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
   gid: string;
@@ -235,7 +227,7 @@ function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
   ];
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#0f1a0a55' }} onPress={onClose} />
+      <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
       <ScrollView style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
         <Text style={s.h2}>{t.reportTitle}</Text>
@@ -480,7 +472,7 @@ const st = {
   h: { fontSize: 20, lineHeight: 26, fontFamily: 'Marcellus_400Regular', marginTop: 4 } as TextStyle,
   h3: { fontSize: 16, fontFamily: 'Onest_700Bold', marginTop: 2 } as TextStyle,
   code: { fontFamily: MONO, fontSize: 13, backgroundColor: c.sand100, color: c.brand700 } as TextStyle,
-  pre: { backgroundColor: '#14210d', borderRadius: 14, flexGrow: 0 },
+  pre: { backgroundColor: '#1d1838', borderRadius: 14, flexGrow: 0 },
   quote: { borderLeftWidth: 3, borderLeftColor: c.brand500, backgroundColor: c.brand50, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },
   terms: { backgroundColor: c.sand50, borderRadius: 16, borderWidth: 1, borderColor: c.sand200, padding: 12, gap: 8 },
   chip: { fontFamily: MONO, fontSize: 12, color: c.brand700, backgroundColor: c.brand50, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' } as TextStyle,

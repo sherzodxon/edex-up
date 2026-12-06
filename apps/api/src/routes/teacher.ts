@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { currentMonth, listQuerySchema, monthQuerySchema, todayTashkent } from '@edex/shared';
 import { notFound } from '../lib/http';
+import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
 import { weekdayOf } from '../services/finance-rules';
@@ -80,7 +81,10 @@ teacherRouter.get('/students', async (req, res) => {
   const words = q?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
   const members = await prisma.groupStudent.findMany({
     where: { leftAt: null, group: { teacherId: req.auth!.userId, status: 'ACTIVE' } },
-    select: { group: { select: { id: true, name: true } }, student: { select: { ...personSelect, phone: true } } },
+    select: {
+      group: { select: { id: true, name: true } },
+      student: { select: { ...personSelect, phone: true, avatarFileId: true, studentProfile: { select: { facePhotoId: true } } } },
+    },
   });
   const byStudent = new Map<string, { student: (typeof members)[number]['student']; groups: { id: string; name: string }[] }>();
   for (const m of members) {
@@ -99,7 +103,16 @@ teacherRouter.get('/students', async (req, res) => {
   const p = sum(paid);
   const rows = [...byStudent.values()]
     .filter((r) => words.every((w) => `${r.student.firstName} ${r.student.lastName} ${r.student.phone}`.toLowerCase().includes(w)))
-    .map((r) => ({ ...r, balance: (p.get(r.student.id) ?? 0) - (c.get(r.student.id) ?? 0) }))
+    .map((r) => {
+      // rasm: profil rasmi, bo'lmasa yuz rasmi (id'lar javobga chiqmaydi)
+      const { avatarFileId, studentProfile, ...student } = r.student;
+      const fid = avatarFileId ?? studentProfile?.facePhotoId ?? null;
+      return {
+        ...r,
+        student: { ...student, photoPath: fid ? `/media/${signMedia({ fid, uid: req.auth!.userId }, 6 * 3600)}` : null },
+        balance: (p.get(r.student.id) ?? 0) - (c.get(r.student.id) ?? 0),
+      };
+    })
     .sort((a, b) => a.student.lastName.localeCompare(b.student.lastName));
   res.json(rows);
 });

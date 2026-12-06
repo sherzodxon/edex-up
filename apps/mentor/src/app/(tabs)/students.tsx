@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FlatList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatPhone, formatSum, uz, type TeacherStudentRow } from '@edex/shared';
-import { api } from '../../api';
+import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { Avatar, Badge, Card, Empty, ErrorBox, Loading, s, Title } from '../../ui';
 
@@ -51,7 +51,7 @@ export default function Students() {
         renderItem={({ item }) => (
           <Card style={s.rowBetween}>
             <View style={[s.row, { flexShrink: 1 }]}>
-              <Avatar name={`${item.student.lastName} ${item.student.firstName}`} size={44} />
+              <Avatar name={`${item.student.lastName} ${item.student.firstName}`} uri={mediaUrl(item.student.photoPath)} size={44} />
               <View style={{ flexShrink: 1 }}>
                 <Text style={s.name} numberOfLines={1}>
                   {item.student.lastName} {item.student.firstName}

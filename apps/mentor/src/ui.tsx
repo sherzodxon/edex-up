@@ -137,14 +137,49 @@ export function MonthStepper({ value, onChange, max }: { value: string; onChange
   );
 }
 
-export function Empty({ icon = 'search-outline', text }: { icon?: IconName; text: string }) {
+/** Bo'sh holat: brend rangidagi rasm (kartalar to'plami + mavzu ikonkasi) va matn. */
+export function Empty({ icon = 'search-outline', text, hint }: { icon?: IconName; text: string; hint?: string }) {
   return (
     <View style={s.empty}>
-      <Ionicons name={icon} size={40} color={c.sand400} />
-      <Text style={s.muted}>{text}</Text>
+      <View style={{ width: 150, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', width: 132, height: 92, borderRadius: 46, backgroundColor: c.brand50 }} />
+        <View style={{ position: 'absolute', bottom: 2, width: 96, height: 10, borderRadius: 5, backgroundColor: c.sand200, opacity: 0.7 }} />
+        <View style={[st.emptyCard, { transform: [{ rotate: '-8deg' }, { translateX: -10 }] }]} />
+        <View style={[st.emptyCard, { transform: [{ rotate: '6deg' }, { translateX: 8 }], borderColor: c.sand300 }]}>
+          <View style={{ width: 34, height: 5, borderRadius: 3, backgroundColor: c.sand200 }} />
+          <View style={{ width: 24, height: 5, borderRadius: 3, backgroundColor: c.sand100, marginTop: 6 }} />
+        </View>
+        <View style={{ position: 'absolute', top: 6, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: c.brand500 }} />
+        <View style={{ position: 'absolute', top: 16, left: 14, width: 7, height: 7, borderRadius: 4, backgroundColor: '#f6c96a' }} />
+        <View style={st.emptyBadge}>
+          <Ionicons name={icon} size={20} color={c.white} />
+        </View>
+      </View>
+      <Text style={{ fontFamily: 'Onest_600SemiBold', fontSize: 15, color: c.ink, textAlign: 'center' }}>{text}</Text>
+      {!!hint && <Text style={[s.muted, { fontSize: 12, textAlign: 'center' }]}>{hint}</Text>}
     </View>
   );
 }
+
+const st = StyleSheet.create({
+  emptyCard: { position: 'absolute', width: 70, height: 56, borderRadius: 12, backgroundColor: c.white, borderWidth: 2, borderColor: c.sand200, padding: 12 },
+  emptyBadge: {
+    position: 'absolute',
+    right: 22,
+    bottom: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: c.brand600,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: c.brand700,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+});
 
 export const Loading = () => <ActivityIndicator style={{ marginTop: 32 }} color={c.brand600} />;
 
@@ -203,7 +238,7 @@ export const s = StyleSheet.create({
   segText: { fontFamily: 'Onest_600SemiBold', color: c.ink },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: c.white, borderRadius: 16, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, minHeight: 48 },
   stepperText: { fontSize: 16, fontFamily: 'Onest_600SemiBold', color: c.ink },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 40 },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: 28, paddingHorizontal: 16 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 12, fontFamily: 'Onest_700Bold' },
 });

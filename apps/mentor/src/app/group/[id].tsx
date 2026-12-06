@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import {
   currentMonth,
   todayTashkent,
@@ -22,6 +22,7 @@ import { api } from '../../api';
 import { GroupPlanView } from '../../plan';
 import { c } from '../../theme';
 import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
+import { ask, toast } from '../../feedback';
 
 type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins';
 const name = (p: Person) => `${p.lastName} ${p.firstName}`;
@@ -57,7 +58,7 @@ function AttendanceTab({ gid }: { gid: string }) {
     try {
       await api.put(`/groups/${gid}/attendance`, { date, records: [{ studentId, status }] });
     } catch (e) {
-      Alert.alert(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     }
     qc.invalidateQueries({ queryKey: key });
   };
@@ -117,7 +118,7 @@ function GradesTab({ gid }: { gid: string }) {
     try {
       await api.put(`/groups/${gid}/grades`, { date, studentId: who.id, score });
     } catch (e) {
-      Alert.alert(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     }
     qc.invalidateQueries({ queryKey: key });
   };
@@ -169,7 +170,7 @@ function HomeworkTab({ gid }: { gid: string }) {
     try {
       await fn();
     } catch (e) {
-      Alert.alert(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     }
     refresh();
   };
@@ -191,10 +192,7 @@ function HomeworkTab({ gid }: { gid: string }) {
             <Pressable
               hitSlop={10}
               onPress={() =>
-                Alert.alert(h.title, uz.homework.confirmDelete, [
-                  { text: uz.common.cancel, style: 'cancel' },
-                  { text: uz.common.delete, style: 'destructive', onPress: () => run(() => api.delete(`/groups/${gid}/homework/${h.id}`)) },
-                ])
+                ask(h.title, uz.homework.confirmDelete, uz.common.delete, () => run(() => api.delete(`/groups/${gid}/homework/${h.id}`)), true)
               }
             >
               <Ionicons name="trash-outline" size={20} color={c.alert600} />

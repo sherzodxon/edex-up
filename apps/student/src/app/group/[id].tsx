@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
@@ -19,16 +18,18 @@ import {
   type Unit,
 } from '@edex/shared';
 import { GroupPlanView } from '../../plan';
-import { api, mediaUrl, uploadFile } from '../../api';
+import { LessonVideo } from '../../video';
+import { api, mediaUrl, reportViews, uploadFile } from '../../api';
 import { c } from '../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
+import { toast } from '../../feedback';
 
 const t = uz.lms;
 type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
-function Video({ groupId, lessonId }: { groupId: string; lessonId: string }) {
+function Video({ groupId, lessonId, title }: { groupId: string; lessonId: string; title: string }) {
   const [uri, setUri] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -37,24 +38,17 @@ function Video({ groupId, lessonId }: { groupId: string; lessonId: string }) {
       .then((r) => setUri(r.url ?? mediaUrl(r.path)))
       .catch(setError);
   }, [groupId, lessonId]);
-  const player = useVideoPlayer(uri ? { uri } : null);
   if (error) return <ErrorBox error={error} />;
   if (!uri) return <Loading />;
-  return (
-    <VideoView
-      player={player}
-      nativeControls
-      contentFit="contain"
-      fullscreenOptions={{ enable: true }}
-      allowsPictureInPicture={false}
-      style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
-    />
-  );
+  return <LessonVideo uri={uri} title={title} />;
 }
 
 function Lessons({ groupId }: { groupId: string }) {
   const q = useQuery({ queryKey: ['lms', groupId, 'lessons'], queryFn: () => api.get<Lesson[]>(`/groups/${groupId}/lessons`) });
   const [open, setOpen] = useState<string | null>(null);
+  // matnli darslar ro'yxatda o'qiladi (video — ochilganda serverda belgilanadi)
+  const textIds = (q.data ?? []).filter((l) => !l.videoFile).map((l) => l.id).join(',');
+  useEffect(() => reportViews(groupId, 'LESSON', textIds ? textIds.split(',') : []), [groupId, textIds]);
   if (q.isLoading) return <Loading />;
   return (
     <>
@@ -70,7 +64,7 @@ function Lessons({ groupId }: { groupId: string }) {
             {l.videoFile && <Ionicons name={open === l.id ? 'chevron-up' : 'play-circle'} size={30} color={c.brand600} />}
           </Pressable>
           {l.body && <Text style={s.muted}>{l.body}</Text>}
-          {open === l.id && <Video groupId={groupId} lessonId={l.id} />}
+          {open === l.id && <Video groupId={groupId} lessonId={l.id} title={l.title} />}
         </Card>
       ))}
     </>
@@ -107,6 +101,8 @@ function Assignments({ groupId }: { groupId: string }) {
   const key = ['lms', groupId, 'assignments'];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Assignment[]>(`/groups/${groupId}/assignments`) });
   const [busy, setBusy] = useState<string | null>(null);
+  const ids = (q.data ?? []).map((a) => a.id).join(',');
+  useEffect(() => reportViews(groupId, 'ASSIGNMENT', ids ? ids.split(',') : []), [groupId, ids]);
 
   async function submit(a: Assignment) {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'application/x-zip-compressed'], copyToCacheDirectory: true });
@@ -118,7 +114,7 @@ function Assignments({ groupId }: { groupId: string }) {
       await uploadFile(`/groups/${groupId}/assignments/${a.id}/submission`, f.uri, f.name || 'ish.zip', 'application/zip');
       qc.invalidateQueries({ queryKey: key });
     } catch (e) {
-      notice(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     } finally {
       setBusy(null);
     }

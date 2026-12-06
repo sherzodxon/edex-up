@@ -1,9 +1,10 @@
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, TextInput } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { uz } from '@edex/shared';
 import { api } from '../api';
 import { Btn, Card, ErrorBox, Screen, s } from '../ui';
+import { toast } from '../feedback';
 
 const t = uz.profile;
 
@@ -16,7 +17,7 @@ export default function Password() {
     setError(undefined);
     try {
       await api.post('/me/password', form);
-      Alert.alert(t.password, t.passwordChanged);
+      toast.success(t.passwordChanged);
       router.back();
     } catch (e) {
       setError(e);

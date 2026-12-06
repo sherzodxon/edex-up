@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -65,7 +66,10 @@ export default function ChatList() {
                       {item.kind === 'GROUP' && <Badge text={t.groupChat} />}
                     </View>
                     <Text style={s.muted} numberOfLines={1}>
-                      {item.lastMessage ? `${item.lastMessage.mine ? `${t.you}: ` : ''}${item.lastMessage.text}` : (item.subtitle ?? '')}
+                      {item.lastMessage?.mine && item.kind === 'DIRECT' && (
+                        <Ionicons name={item.lastMessage.read ? 'checkmark-done' : 'checkmark'} size={13} color={item.lastMessage.read ? c.brand600 : c.inkMuted} />
+                      )}
+                      {item.lastMessage ? ` ${item.lastMessage.mine ? `${t.you}: ` : ''}${item.lastMessage.text}` : (item.subtitle ?? '')}
                     </Text>
                   </View>
                 </View>

@@ -414,7 +414,7 @@ export type TeacherHome = {
 };
 
 export type TeacherStudentRow = {
-  student: Person & { phone: string };
+  student: Person & { phone: string; photoPath?: string | null };
   groups: { id: string; name: string }[];
   balance: number;
 };

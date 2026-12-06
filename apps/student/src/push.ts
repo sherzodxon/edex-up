@@ -24,7 +24,7 @@ export async function registerPush() {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'EdEx Up',
         importance: Notifications.AndroidImportance.HIGH,
-        lightColor: '#53BC00',
+        lightColor: '#5B4BE6',
       });
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
