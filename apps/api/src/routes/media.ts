@@ -19,6 +19,8 @@ mediaRouter.get('/:token', async (req, res) => {
   }
   const file = await prisma.storedFile.findUnique({ where: { id: payload.fid } });
   if (!file) throw notFound();
+  // havola tokenli (qisqa muddatli) — ilovalar (Expo web) boshqa origin'dan video/rasm sifatida ocha olsin
+  res.set('Cross-Origin-Resource-Policy', 'cross-origin');
   const disposition = payload.dl ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}` : 'inline';
 
   // R2: ruxsat shu yerda tekshirildi — fayl to'g'ridan-to'g'ri bulutdan, token qolgan muddatigacha

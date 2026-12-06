@@ -21,6 +21,7 @@ import {
   DoorOpen,
   Gem,
   GraduationCap,
+  HandHelping,
   HandCoins,
   History,
   LayoutDashboard,
@@ -53,6 +54,7 @@ const ICONS: Record<string, LucideIcon> = {
   student: UserRound,
   students: Users,
   teachers: GraduationCap,
+  assistants: HandHelping,
   courses: BookOpen,
   groups: UsersRound,
   rooms: DoorOpen,
@@ -91,6 +93,13 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   const [open, setOpen] = useState(false);
   const notif = useNotifications(!!user && user.role === role);
   const unread = user ? (notif.data?.unread ?? 0) : 0;
+  // rolga xos shrift (admin — Fredoka, globals.css)
+  useEffect(() => {
+    document.documentElement.dataset.role = role;
+    return () => {
+      delete document.documentElement.dataset.role;
+    };
+  }, [role]);
   // yangi bildirishnoma kelsa tepada ko'rsatiladi (birinchi yuklashdagilar emas)
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {

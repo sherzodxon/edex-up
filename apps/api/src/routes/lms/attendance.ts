@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, todayTashkent, uz } from '@edex/shared';
+import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, todayTashkent, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { markAttendance } from '../../services/attendance';
+import { notifyLater } from '../../services/notify';
 import { lessonDates, weekdayOf } from '../../services/finance-rules';
 import { staffOnly } from './access';
 
@@ -56,6 +57,18 @@ attendanceRouter.put('/', staffOnly, async (req, res) => {
     await markAttendance(tx, { groupId, date: d.date, records: d.records, actorId, source: 'MANUAL' });
     await audit(tx, actorId, 'attendance.save', 'Group', groupId, { date: d.date, count: d.records.length });
   });
+  // "kelmadi" — o'quvchiga (kuniga bir marta)
+  const absent = d.records.filter((r) => r.status === 'ABSENT').map((r) => r.studentId);
+  if (absent.length) {
+    const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+    notifyLater(absent, {
+      kind: 'ATTENDANCE',
+      title: uz.notify.absentTitle(g?.name ?? ''),
+      body: uz.notify.absentBody(formatDateOnly(d.date)),
+      data: { screen: 'group', id: groupId },
+      dedupeKey: `absent:${groupId}:${d.date}`,
+    });
+  }
   res.status(204).end();
 });
 

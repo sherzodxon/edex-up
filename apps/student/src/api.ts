@@ -87,3 +87,8 @@ export async function uploadFile<T>(path: string, uri: string, name: string, mim
   if (!res.ok) throw new Error(data?.error ?? 'Xatolik');
   return data as T;
 }
+
+/** Matnli dars/vazifa ko'rildi — ustoz "kim ko'rmadi"ni biladi. Xato bo'lsa jim (asosiy ishni to'xtatmaydi). */
+export function reportViews(groupId: string, kind: 'LESSON' | 'ASSIGNMENT', itemIds: string[]) {
+  if (itemIds.length) void api.post(`/groups/${groupId}/views`, { kind, itemIds: itemIds.slice(0, 200) }).catch(() => undefined);
+}

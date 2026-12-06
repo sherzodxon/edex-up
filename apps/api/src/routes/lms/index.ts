@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { groupAccess } from './access';
+import { groupAccess, need } from './access';
 import { assignmentsRouter } from './assignments';
 import { attendanceRouter } from './attendance';
 import { coinsRouter } from './coins';
@@ -10,6 +10,7 @@ import { gradesRouter } from './grades';
 import { lessonsRouter } from './lessons';
 import { planRouter } from './plan';
 import { unitsRouter } from './units';
+import { viewsRouter } from './views';
 
 /** /groups/:gid/* — admin, guruh ustozi va guruh o'quvchilari uchun umumiy LMS API. */
 export const lmsRouter = Router({ mergeParams: true });
@@ -25,10 +26,15 @@ lmsRouter.get('/', async (req, res) => {
   res.json({ ...group, access: req.groupAccess });
 });
 
-lmsRouter.use('/lessons', lessonsRouter);
-lmsRouter.use('/plan', planRouter);
-lmsRouter.use('/assignments', assignmentsRouter);
-lmsRouter.use('/attendance', attendanceRouter);
-lmsRouter.use('/coins', coinsRouter);
+// yordamchi ustoz — faqat ruxsat berilgan bo'limlar
+lmsRouter.use('/lessons', need('LESSONS'), lessonsRouter);
+lmsRouter.use('/plan', need('PLAN'), planRouter);
+lmsRouter.use('/assignments', need('LESSONS'), assignmentsRouter);
+lmsRouter.use('/attendance', need('ATTENDANCE'), attendanceRouter);
+lmsRouter.use('/coins', need('COINS'), coinsRouter);
+lmsRouter.use('/views', need('LESSONS'), viewsRouter);
+lmsRouter.use('/grades', need('GRADES'));
+lmsRouter.use('/homework', need('HOMEWORK'));
+lmsRouter.use(['/units', '/topics', '/vocab', '/questions'], need('LESSONS'));
 lmsRouter.use('/', gradesRouter);
 lmsRouter.use('/', unitsRouter);

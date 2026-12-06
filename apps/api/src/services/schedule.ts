@@ -17,7 +17,8 @@ async function loadSlots(where: Prisma.ScheduleSlotWhereInput): Promise<SlotLike
     startTime: s.startTime,
     endTime: s.endTime,
     roomId: s.roomId ?? s.group.roomId,
-    teacherId: s.group.teacherId,
+    // darsni yordamchi o'tsa — u band (asosiy ustoz emas)
+    teacherId: s.assistantId ?? s.group.teacherId,
   }));
 }
 
@@ -39,7 +40,7 @@ export async function assertGroupSlotsFree(groupId: string, teacherId: string | 
   if (!own.length) return;
   const others = await loadSlots({ groupId: { not: groupId }, weekday: { in: [...new Set(own.map((s) => s.weekday))] } });
   for (const s of own) {
-    const hit = findConflicts({ ...s, groupName: '', roomId: s.roomId ?? roomId, teacherId }, others)[0];
+    const hit = findConflicts({ ...s, groupName: '', roomId: s.roomId ?? roomId, teacherId: s.assistantId ?? teacherId }, others)[0];
     if (hit) throw conflictError(hit);
   }
 }

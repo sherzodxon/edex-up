@@ -11,6 +11,7 @@ import { AI_MODELS, aiEnabled, costMicroUsd } from './ai-config';
 import { buildHomeworkParams, buildReviewParams, parseHomework, parseReview, type CriterionInput } from './ai';
 import { storage } from '../storage';
 import { readZip } from './zip';
+import { buildTaskParams, parseTaskReview } from '../tasks/ai-task';
 
 export const MAX_AI_ATTEMPTS = 3;
 const fileBytes = (key: string) => storage.readBuffer(key);
@@ -29,8 +30,10 @@ export async function enqueueProjectReview(submissionId: string, examId: string)
   ]);
 }
 
-export async function enqueueHomeworkReview(submissionId: string) {
-  await prisma.aiReviewJob.create({ data: { kind: 'HOMEWORK', targetId: submissionId, model: AI_MODELS.homework } });
+export async function enqueueHomeworkReview(submissionId: string, model: string = AI_MODELS.homework) {
+  // eski kutilayotgan ish (oldingi yuborish) keraksiz
+  await prisma.aiReviewJob.deleteMany({ where: { targetId: submissionId, kind: 'HOMEWORK', status: 'PENDING' } });
+  await prisma.aiReviewJob.create({ data: { kind: 'HOMEWORK', targetId: submissionId, model } });
   await prisma.submission.update({ where: { id: submissionId }, data: { aiStatus: 'PENDING' } });
 }
 
@@ -118,9 +121,9 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
   try {
     let usage = { input: 0, output: 0 };
     const call = async (params: Anthropic.MessageCreateParamsNonStreaming) => {
-      // Sonnet 5.5: rad etilsa server o'zi mos modelda davom etadi; Haiku'da bu imkoniyat yo'q
+      // Opus 5.5 / Sonnet 5.5: rad etilsa server o'zi mos modelda davom etadi; Haiku'da bu imkoniyat yo'q
       const res =
-        params.model === 'claude-sonnet-5-5'
+        params.model === 'claude-sonnet-5-5' || params.model === 'claude-opus-5-5'
           ? await anthropic().beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as Anthropic.Beta.MessageCreateParamsNonStreaming)
           : await anthropic().messages.create(params);
       usage = { input: usage.input + res.usage.input_tokens, output: usage.output + res.usage.output_tokens };
@@ -143,9 +146,60 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
       return;
     }
 
-    const sub = await prisma.submission.findUniqueOrThrow({ where: { id: job.targetId }, include: { file: true, assignment: true } });
+    const sub = await prisma.submission.findUniqueOrThrow({
+      where: { id: job.targetId },
+      include: {
+        file: true,
+        images: { include: { file: true }, orderBy: { position: 'asc' } },
+        assignment: { include: { criteria: { orderBy: { position: 'asc' } }, attachments: { include: { file: true }, orderBy: { position: 'asc' } } } },
+      },
+    });
+    const validation = (sub.validation as { issues?: { file: string; line?: number; severity: string; message: string }[] } | null)?.issues;
+
+    // Mezonli vazifa (AI usuli): kod, matn, havola, rasmlar (ustoz maketi bilan solishtirish)
+    if (sub.assignment.criteria.length) {
+      const zip = sub.file ? await readZip(await fileBytes(sub.file.key)) : null;
+      const b64 = async (key: string) => (await fileBytes(key)).toString('base64');
+      const a = sub.assignment;
+      const criteria = a.criteria.map((c) => ({ id: c.id, name: c.name, description: c.description, maxPoints: c.maxPoints }));
+      const params = buildTaskParams({
+        model: job.model,
+        title: a.title,
+        description: a.description,
+        criteria,
+        materials: {
+          links: a.attachments.filter((x) => x.url).map((x) => `${x.title ? `${x.title}: ` : ''}${x.url}`),
+          images: await Promise.all(a.attachments.filter((x) => x.file).slice(0, 4).map((x) => b64(x.file!.key))),
+        },
+        student: {
+          files: zip?.files ?? [],
+          listing: zip?.listing ?? [],
+          truncated: zip?.truncated ?? false,
+          validation: validation ?? [],
+          text: sub.text,
+          url: sub.url,
+          githubUrl: sub.githubUrl,
+          images: await Promise.all(sub.images.map((x) => b64(x.file.key))),
+        },
+      });
+      let res = await call(params);
+      let review = parseTaskReview(res.content, res.stop_reason, criteria);
+      if (!review) {
+        res = await call(params);
+        review = parseTaskReview(res.content, res.stop_reason, criteria);
+      }
+      await addUsage(job.id, job.model, usage, false);
+      if (!review) return failOrRetry(job, 'AI javobi talabga mos emas');
+      await prisma.$transaction([
+        prisma.aiReviewJob.update({ where: { id: job.id }, data: { status: 'DONE', error: null } }),
+        prisma.submission.update({ where: { id: job.targetId }, data: { aiStatus: 'DONE', aiResult: review as unknown as Prisma.InputJsonValue } }),
+      ]);
+      return;
+    }
+
+    if (!sub.file) throw new Error('submission has no zip');
     const student = await readZip(await fileBytes(sub.file.key));
-    const params = buildHomeworkParams({ model: job.model, title: sub.assignment.title, description: sub.assignment.description, student });
+    const params = buildHomeworkParams({ model: job.model, title: sub.assignment.title, description: sub.assignment.description, student, validation });
     let res = await call(params);
     let fb = parseHomework(res.content, res.stop_reason);
     if (!fb) {

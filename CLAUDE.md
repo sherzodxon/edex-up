@@ -225,3 +225,75 @@ packages/
 - Mentor guruh ekrani standart tabi — "Kurs rejasi". O'quvchi ilovasida loyiha havolasini yuborish mumkin (zip — faqat web).
 - Shriftlar (`src/fonts.ts`, `useFonts` root layout'da): Onest (matn, `fontFamily: 'Onest_700Bold'` kabi — `fontWeight` ishlatilmaydi, Android'da ishlamaydi),
   Marcellus (`s.title`, `s.h2`), JetBrains Mono (sana, termin), o'quvchi ilovasida Delius (test matni, `rich.tsx`).
+
+## Imtiyoz, o'qildi belgilari, mobil UI (2026-12-06)
+- Imtiyoz: `GroupStudent.discountPercent` (100 — to'lovdan ozod) va `teacherPercent` (null — ustozning umumiy `salaryPercent`).
+  `PATCH /admin/groups/:id/students/:sid` (web: guruh → «Imtiyoz»). To'lovda `Payment.teacherPercent` = o'quvchi ulushi ?? ustoz foizi. Eski yozuvlar o'zgarmaydi.
+- Chat o'qildi: `ChatMember.lastReadAt` asosida; xabarda `receipt {readCount,total,readers}` (faqat o'zimnikida), ro'yxatda `lastMessage.read`.
+  Guruhda total = ustoz + faol o'quvchilar (adminlar kirmaydi). Ustoz/admin DIRECT'da o'quvchi telefoni (`phone`) — qo'ng'iroq tugmasi.
+- Ko'rdi: `ContentView` (LESSON | ASSIGNMENT). Video — `video-url` ochilganda serverda; matnli dars va vazifa — ro'yxat ko'rsatilganda `POST /groups/:gid/views`.
+  Ustoz: `GET /groups/:gid/views?kind=` → web «Ko'rdi n/t» (kim ko'rmadi + qo'ng'iroq). Video dars ixtiyoriy («Matnli dars»).
+- Mobil: `src/feedback.tsx` (ikkala ilovada bir xil) — `ask`, `toast`, `notice`; tizim `Alert` ishlatilmaydi. `Empty` — rasmli.
+  O'quvchi ilovasi o'z ranglari (binafsha, `theme.ts`) va suzuvchi pastki menyu bilan; Mentor — yashil, oddiy menyu.
+  O'quvchi video pleyeri — `src/video.tsx` (o'z boshqaruvi, ±10 s, tezlik, to'liq ekran; `nativeControls` yo'q).
+- `/media/:token` javobida `Cross-Origin-Resource-Policy: cross-origin` (havola tokenli; Expo web dev'da video/rasm ochilishi uchun).
+
+## Yordamchi ustoz va admin shrifti (2026-12-06)
+- Admin panel shrifti — Fredoka (matn, sarlavha, sidebar, oynalar): `html[data-role='ADMIN']` (shell o'rnatadi, globals.css). Ustoz/o'quvchi panellari o'zgarmagan.
+- Yordamchi ustoz = `TEACHER` + `TeacherProfile.isAssistant` + `permissions` (`ASSISTANT_PERMISSIONS`: ATTENDANCE, GRADES, HOMEWORK, COINS, LESSONS, PLAN, EXAMS, CHAT).
+  Alohida rol emas — Mentor va `/teacher` kabinetidan foydalanadi. Admin: «Yordamchi ustozlar» (`/admin/teachers?assistant=1`).
+- Guruhga biriktirish: `GroupAssistant` (guruh formasida `assistantIds`, to'liq almashtiriladi). Jadvalda `ScheduleSlot.assistantId` — darsni yordamchi o'tadi
+  (to'qnashuv tekshiruvida u band hisoblanadi).
+- Ruxsat: `groupAccess` yordamchini staff qiladi va `req.perms` beradi; `need(perm)` (routes/lms/index.ts) bo'lim bo'yicha 403.
+  Ustoz ro'yxatlari `teacherGroupsWhere(uid)` (services/assistants.ts) — ustoz yoki yordamchi guruhlari. Chat — CHAT, imtihon — EXAMS.
+- Klientda: `canDo(user, perm)` (`@edex/shared`) — web GroupContent/teacher menyu, Mentor guruh tablari va «Natijalar»/imtihonlar.
+
+## Grafiklar, eslatmalar, kurs chati (2026-12-06)
+- Dashboard grafiklari — Recharts, `apps/web/src/components/charts.tsx` (to'lovlar, kurslar, o'quvchilar holati halqasi, davomat ko'rsatkichi). Ranglar — CSS tokenlar.
+- Ustoz eslatmalari (`TASK`, `services/notify/tasks.ts`, har 5 daqiqada): darsdan 30 daqiqa keyin davomat/baho yo'q (dam olish kuni emas);
+  oy oxiri (20, 24, 27, oxirgi 2 kun, 10:00 dan) oylik imtihon NOT_CREATED/DRAFT; oluvchi — ustoz + shu ruxsatli yordamchilar (+ darsni o'tgan yordamchi).
+- O'quvchiga yangi push turlari: `LESSON` (yangi dars/vazifa), `ATTENDANCE` (kelmadi, kuniga bir marta), vazifa muddatiga <24 soat (HOMEWORK, topshirmaganlarga).
+  Dars eslatmasida bugungi mavzu (kurs rejasi). Hammasi dedupeKey bilan.
+- Kurs chati: `ChatKind.COURSE` (`Chat.courseId`) — kursning faol guruhlari ustozlari, yordamchilari, o'quvchilari va adminlar. Avtomatik yaratiladi (`ensureCourseChats`).
+
+## Vazifa tekshirish tartibi — qarorlar (2026-12-06)
+- Usullar: `IN_CLASS` (keyingi darsda; `Homework` avtomatik — Mentor'da baho %), `MANUAL` (platformada ustoz), `AI` (AI izoh + ball taklifi, baho faqat ustoz tasdig'i bilan).
+- Formatlar (bir nechtasi): ZIP, GITHUB (topshirilgan commit nusxasi saqlanadi), LINK, IMAGE (≤10, qayta kodlangan JPEG), TEXT. Flag (kiber) — 4-bosqich.
+- O'quvchi AI izohini darhol ko'radi (ball yo'q); muddatgacha `maxAttempts` (standart 3) marta yuboradi; kechikkan — "Kechikdi" belgisi bilan qabul.
+- Kod serverda ISHGA TUSHIRILMAYDI (faqat o'qib tekshirish + AI). Testlarni bajarish — keyinroq alohida izolyatsiyalangan runner bilan.
+- 0–100% baho (ustoz reytingi shunga bog'liq).
+
+## Texnik eslatmalar (vazifa, 1-bosqich)
+- API: `POST /groups/:gid/assignments/:id/submission` (zip, eski yo'l), `PUT .../submission {url, githubUrl, text}`, `POST|DELETE .../submission/images[/:imgId]`.
+  Urinish — zip/GitHub/havola/matn; rasm qo'shish hisoblanmaydi. Baholangan topshiriq o'zgarmaydi. Usulni topshiriq/baho bo'lsa o'zgartirib bo'lmaydi.
+- GitHub: `services/tasks/github.ts` — faqat `https://github.com/owner/repo`, so'rov faqat api.github.com/codeload.github.com (SSRF yo'q), hajm chegarasi, `readZip` xavfsizligi. `GITHUB_TOKEN` ixtiyoriy (limit).
+- Web: `components/lms/assignment-parts.tsx` (forma, topshiriq ko'rinishi, o'quvchi paneli). Ilovada hozircha faqat zip.
+- Ustoz materiallari: `AssignmentAttachment` — havola (formada `links`, to'liq almashtiriladi; Figma maket, namuna) yoki rasm
+  (`POST|DELETE .../attachments/images|:aid`, staff, qayta kodlangan, ≤10). Hammaga ko'rinadi (web `Materials`, o'quvchi ilovasi).
+
+## Texnik eslatmalar (vazifa, 2-bosqich — validator)
+- `services/tasks/validate.ts` (`validateFiles`, testlar shu yerda): kod ISHGA TUSHIRILMAYDI. HTML — parse5 xatolari + teglar balansi (`tagBalance`),
+  alt/title/lang/viewport; CSS — css-tree; JS/TS/JSX — TypeScript parser (`parseDiagnostics`, qatorga bitta); JSON; majburiy fayllar (`Assignment.requiredFiles`);
+  .env (xato), node_modules, bajariladigan fayllar; maxfiy kalitlar (AWS, GitHub, Google, Stripe, AI, Slack, Telegram, private key, ochiq parol) — niqoblanadi.
+- Natija `Submission.validation` (zip va GitHub nusxasida), o'quvchi ham ko'radi (web `ValidationPanel`). AI promptiga `<validator>` bo'lib beriladi —
+  AI xatolarni fayl:qator bilan tushuntiradi. `typescript`, `parse5`, `css-tree` — api `dependencies` (prod'da kerak).
+- `readZip` endi `allFiles` (barcha matn fayllar) va `allNames` (.env, node_modules bilan) ham qaytaradi.
+
+## Texnik eslatmalar (vazifa, 3-bosqich — AI mezonlar bilan)
+- AI usulida mezonlar majburiy (`AssignmentCriterion`: nomi, tavsifi, maks. ball; formada `criteria`, to'liq almashtiriladi).
+- `services/tasks/ai-task.ts` (testlar shu yerda): `buildTaskParams` — topshiriq, mezonlar, ustoz materiallari (havola + ≤4 maket rasmi), validator, kod (zip/GitHub),
+  matn, havola (ochilmaydi), o'quvchi rasmlari (base64 JPEG). Strict tool `submit_task_review` + `tool_choice: auto` (forced tool Opus 5.5'da 400), `effort: medium`.
+  `parseTaskReview` — har mezon bir marta, 0..maks; `percent` = ballar yig'indisi / maks. Noto'g'ri — bir marta qayta so'raladi.
+- Model `AI_MODELS.task` (standart `claude-opus-5-5`, `AI_TASK_MODEL` bilan o'zgaradi); Opus/Sonnet 5.5'da server-side refusal fallback (`fallbacks: 'default'`).
+- Navbat: AI usulida har hisoblanadigan yuborishda (zip, GitHub, havola, matn) yoki `POST .../submission/check` (masalan faqat rasm) — urinish hisoblanadi.
+  Eski kutilayotgan ish o'chiriladi. Kalit yo'q bo'lsa navbatga qo'yilmaydi (ustoz qo'lda).
+- Ko'rinish: ustoz — mezon ballari, `percent` (baho formasi shu bilan to'ladi, ustoz o'zgartirib saqlaydi); o'quvchi — `hideScores` (ballar va foizsiz):
+  xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar.
+
+## Texnik eslatmalar (vazifa, 4-bosqich — flag, ko'chirmachilik, ilova)
+- FLAG (CTF): ustoz `flag` yozadi, bazada faqat `Assignment.flagHash` = sha256(`id:flag` kichik harfda, trim). Klientga xesh emas, `hasFlag` ketadi.
+  O'quvchi `PUT .../submission {flag}` — `timingSafeEqual`, natija `Submission.flagOk`; flagning o'zi saqlanmaydi, har yuborish urinish hisoblanadi.
+- Laboratoriya hisoboti — alohida format emas: Matn + Rasm (skrinshot).
+- Ko'chirmachilik: `services/tasks/similarity.ts` (MinHash, 64 xesh, 5 tokenli bo'laklar, izohlarsiz; testlar shu yerda). Izi `Submission.fingerprint`
+  zip/GitHub fayllari va matndan yuborishda hisoblanadi. `GET .../assignments/:id/similarity` (staff) — ≥50% juftlar; web «O'xshashlik».
+- O'quvchi ilovasi: `src/task.tsx` — GitHub, havola, matn, flag, rasm (expo-image-picker), AI tekshiruvi va izohi (ballarsiz). Zip — guruh ekranida.

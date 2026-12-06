@@ -4,7 +4,10 @@ import {
   ENABLED_PAYMENT_METHODS,
   EXAM_TYPES,
   EXPENSE_CATEGORIES,
+  ASSISTANT_PERMISSIONS,
+  ASSIGNMENT_CHECKS,
   GROUP_STATUSES,
+  SUBMISSION_FORMATS,
   PAYMENT_METHODS,
   STUDENT_STATUSES,
   ATTENDANCE_STATUSES,
@@ -98,6 +101,9 @@ const teacherBase = z.object({
   username: usernameSchema,
   salaryPercent: percent,
   note: optText,
+  /** yordamchi ustoz va uning ruxsatlari */
+  isAssistant: z.boolean().default(false),
+  permissions: z.array(z.enum(ASSISTANT_PERMISSIONS)).max(ASSISTANT_PERMISSIONS.length).default([]),
 });
 export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
 export const teacherUpdateSchema = teacherBase.partial().extend({ isActive: z.boolean().optional() });
@@ -126,6 +132,8 @@ export const groupCreateSchema = z.object({
   startDate: dateString,
   endDate: dateString.nullish(),
   status: z.enum(GROUP_STATUSES).default('ACTIVE'),
+  /** yordamchi ustozlar (to'liq almashtiriladi) */
+  assistantIds: z.array(id).max(10).optional(),
 });
 export const groupUpdateSchema = groupCreateSchema.partial();
 
@@ -136,6 +144,12 @@ export const groupStudentAddSchema = z.object({
   joinedAt: dateString.optional(),
 });
 
+/** O'quvchining guruhdagi imtiyozi: chegirma (100 — to'lovdan ozod) va shu o'quvchi uchun ustoz ulushi (null — umumiy foiz). */
+export const groupStudentTermsSchema = z.object({
+  discountPercent: percent,
+  teacherPercent: percent.nullable(),
+});
+
 // --- Dars jadvali ---
 export const scheduleSlotCreateSchema = z
   .object({
@@ -144,6 +158,8 @@ export const scheduleSlotCreateSchema = z
     startTime: timeString,
     endTime: timeString,
     roomId: z.string().min(1).nullish(),
+    /** darsni yordamchi ustoz o'tadi */
+    assistantId: z.string().min(1).nullish(),
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 
@@ -154,15 +170,49 @@ const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate }
 export const lessonCreateSchema = z.object({ title: text, body: optText, position });
 export const lessonUpdateSchema = lessonCreateSchema.partial();
 
-export const assignmentCreateSchema = z.object({
+const httpUrl = z.string().trim().url(e.invalidUrl).max(1000).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl);
+const assignmentBase = z.object({
   title: text,
+  /** vazifa mazmuni — har doim yoziladi (keyingi darsda tekshirilsa ham) */
   description: optText,
   dueAt: isoDateTime.nullish(),
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
-  /** Uyga vazifa "AI yordam" (Claude Haiku) — standart o'chiq */
-  aiHelp: z.boolean().default(false),
+  checkMode: z.enum(ASSIGNMENT_CHECKS).default('MANUAL'),
+  formats: z.array(z.enum(SUBMISSION_FORMATS)).max(SUBMISSION_FORMATS.length).default(['ZIP']),
+  maxAttempts: int.min(1, e.minOne).max(10).default(3),
+  /** IN_CLASS: tekshiriladigan dars kuni; bo'sh — keyingi dars (jadvaldan) */
+  checkDate: dateString.nullish(),
+  /** AI usulida mezonlar (to'liq almashtiriladi) */
+  criteria: z
+    .array(z.object({ name: text.pipe(z.string().max(120)), description: z.string().trim().max(500).nullish(), maxPoints: int.min(1, e.minOne).max(100) }))
+    .max(20)
+    .optional(),
+  /** FLAG: to'g'ri javob (faqat xeshi saqlanadi); null — o'chirish, yo'q — o'zgarmaydi */
+  flag: z.string().trim().min(3).max(200).nullish(),
+  /** zip/GitHub'da bo'lishi shart fayllar */
+  requiredFiles: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+  /** ustoz materiallari: Figma maket, namuna sayt (to'liq almashtiriladi; rasmlar — alohida yuklanadi) */
+  links: z.array(z.object({ url: httpUrl, title: z.string().trim().max(120).nullish() })).max(10).optional(),
 });
-export const assignmentUpdateSchema = assignmentCreateSchema.partial();
+/** Platformada tekshirilsa — kamida bitta format */
+const needsFormat = (v: { checkMode?: string; formats?: string[] }) => v.checkMode === 'IN_CLASS' || v.formats === undefined || v.formats.length > 0;
+/** AI usulida kamida bitta mezon */
+const needsCriteria = (v: { checkMode?: string; criteria?: unknown[] }) => v.checkMode !== 'AI' || v.criteria === undefined || v.criteria.length > 0;
+export const assignmentCreateSchema = assignmentBase
+  .refine(needsFormat, { message: e.required, path: ['formats'] })
+  .refine((v) => v.checkMode !== 'AI' || (v.criteria?.length ?? 0) > 0, { message: e.required, path: ['criteria'] });
+export const assignmentUpdateSchema = assignmentBase
+  .partial()
+  .refine(needsFormat, { message: e.required, path: ['formats'] })
+  .refine(needsCriteria, { message: e.required, path: ['criteria'] });
+
+/** O'quvchi: havola / GitHub / matn (zip va rasm — fayl so'rovlari bilan) */
+export const submissionPartsSchema = z.object({
+  url: httpUrl.nullish(),
+  githubUrl: httpUrl.refine((u) => /^https:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+/i.test(u), e.invalidUrl).nullish(),
+  text: z.string().trim().max(20_000).nullish(),
+  flag: z.string().trim().min(1).max(200).optional(),
+});
 
 export const gradeSchema = z.object({
   grade: percent.nullish(),
@@ -408,3 +458,6 @@ export const examGenerateSchema = z.object({ topicIds: z.array(id).min(1).max(50
 export const projectLinkSchema = z.object({
   url: z.string().trim().url(e.invalidUrl).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl).pipe(z.string().max(1000)),
 });
+export const CONTENT_VIEW_KINDS = ['LESSON', 'ASSIGNMENT'] as const;
+export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
+export const contentViewSchema = z.object({ kind: z.enum(CONTENT_VIEW_KINDS), itemIds: z.array(id).min(1).max(200) });

@@ -9,8 +9,10 @@ import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/compo
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export default function TeacherGroups() {
+  const { user } = useAuth();
   const groups = useQuery({
     queryKey: ['/teacher/groups'],
     queryFn: () => api.get<Omit<GroupDetail, 'students'>[]>('/teacher/groups'),
@@ -29,7 +31,10 @@ export default function TeacherGroups() {
             <Card className="h-full transition hover:ring-brand-600">
               <div className="mb-1 flex items-center justify-between">
                 <h2 className="font-semibold">{g.name}</h2>
-                <Badge tone={g.status === 'ACTIVE' ? 'green' : 'slate'}>{uz.groupStatus[g.status]}</Badge>
+                <span className="flex gap-1">
+                  {g.teacherId !== user?.id && <Badge tone="amber">{uz.assistant.badge}</Badge>}
+                  <Badge tone={g.status === 'ACTIVE' ? 'green' : 'slate'}>{uz.groupStatus[g.status]}</Badge>
+                </span>
               </div>
               <p className="mb-3 text-sm text-sand-500">
                 {(g.course?.name ?? uz.lms.noCourse)} · {uz.fields.studentsCount}: {g._count.students}

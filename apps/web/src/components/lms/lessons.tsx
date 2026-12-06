@@ -1,20 +1,21 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, FileText, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatBytes, lessonCreateSchema, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef } from '../entity-form';
-import { Button, Card, ErrorText, Spinner } from '../ui';
+import { Button, Card, EmptyState, ErrorText, Spinner } from '../ui';
 import { VideoPlayer as PlayerUi } from '../video-player';
 import { FileButton } from './file-button';
+import { SeenButton, useReportViews, useViews } from './seen';
 import { confirmDelete, useLms } from './use-lms';
 
 const t = uz.lms;
 const MAX_VIDEO_BYTES = 1024 * 1024 * 1024;
 const fields: FieldDef[] = [
   { name: 'title', label: t.lessonTitle },
-  { name: 'body', label: t.lessonBody, type: 'textarea' },
+  { name: 'body', label: t.lessonBody, type: 'textarea', hint: t.videoOptional },
   { name: 'position', label: t.position, type: 'number' },
 ];
 
@@ -44,6 +45,9 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
   const [editing, setEditing] = useState<Lesson | 'new' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const base = `/groups/${groupId}/lessons`;
+  const views = useViews(groupId, 'LESSON', staff);
+  // matnli darslar ro'yxatda o'qiladi; video darslar video ochilganda serverda belgilanadi
+  useReportViews(groupId, 'LESSON', lessons.data?.filter((l) => !l.videoFile).map((l) => l.id), !staff);
 
   return (
     <div className="space-y-3">
@@ -54,7 +58,7 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
       )}
       <ErrorText>{lessons.error?.message}</ErrorText>
       {lessons.isLoading && <Spinner />}
-      {lessons.data?.length === 0 && <p className="text-sm text-sand-500">{t.noLessons}</p>}
+      {lessons.data?.length === 0 && <EmptyState icon={BookOpen} text={t.noLessons} hint={staff ? t.videoOptional : undefined} />}
 
       {lessons.data?.map((l, i) => (
         <Card key={l.id}>
@@ -64,11 +68,17 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
                 <span className="mr-2 text-sand-400">{i + 1}.</span>
                 {l.title}
               </h3>
-              <p className="text-xs text-sand-500">
-                {l.videoFile ? `${l.videoFile.originalName} · ${formatBytes(l.videoFile.size)}` : t.noVideo}
-              </p>
+              {l.videoFile ? (
+                staff && <p className="text-xs text-sand-500">{`${l.videoFile.originalName} · ${formatBytes(l.videoFile.size)}`}</p>
+              ) : (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-sand-100 px-2 py-0.5 text-xs text-ink-muted">
+                  <FileText className="size-3" aria-hidden />
+                  {t.textLesson}
+                </p>
+              )}
             </div>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap items-center gap-1">
+              {staff && <SeenButton views={views.data} itemId={l.id} title={l.title} />}
               {l.videoFile && (
                 <Button size="sm" onClick={() => setOpen(open === l.id ? null : l.id)}>
                   {open === l.id ? t.hide : t.watch}

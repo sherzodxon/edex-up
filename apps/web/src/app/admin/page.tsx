@@ -2,13 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
-import { formatMonth, formatSum, uz, type AdminStats } from '@edex/shared';
+import { uz, type AdminStats } from '@edex/shared';
+import { AttendanceGauge, CourseBars, PaymentsChart, StatusDonut } from '@/components/charts';
 import { api } from '@/lib/api';
 import { Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 
 const t = uz.admin;
 const pct = (x: number) => Math.round(x * 100);
-const short = (n: number) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10} mln` : n >= 1e3 ? `${Math.round(n / 1e3)} ming` : String(n));
 
 function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: React.ReactNode }) {
   return (
@@ -33,78 +33,6 @@ function Section({ title, hint, children, className }: { title: string; hint?: s
       </div>
       {children}
     </Card>
-  );
-}
-
-/** Ustunli diagramma: bitta qator (to'lovlar), qiymat — hover'da va oxirgi ustunda. */
-function PaymentsChart({ data }: { data: AdminStats['payments'] }) {
-  const max = Math.max(1, ...data.map((d) => d.sum));
-  return (
-    <div className="flex h-56 items-end gap-3">
-      {data.map((d, i) => {
-        const last = i === data.length - 1;
-        return (
-          <div key={d.month} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${formatMonth(d.month)}: ${formatSum(d.sum)}`}>
-            <span className={cx('font-mono text-xs tabular-nums', last ? 'font-semibold text-ink' : 'text-ink-muted opacity-0 group-hover:opacity-100')}>
-              {short(d.sum)}
-            </span>
-            <div
-              className={cx('w-full max-w-14 rounded-t-md transition-colors', last ? 'bg-brand-600' : 'bg-brand-300 group-hover:bg-brand-500')}
-              style={{ height: `${Math.max(2, (d.sum / max) * 100)}%` }}
-            />
-            <span className="truncate text-xs text-ink-muted">{formatMonth(d.month).split(' ')[0]}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function HBars({ rows }: { rows: { label: string; sub?: string; value: number; display: string }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <ul className="space-y-3">
-      {rows.map((r) => (
-        <li key={r.label} title={`${r.label}: ${r.display}`}>
-          <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-            <span className="truncate font-medium">
-              {r.label}
-              {r.sub && <span className="ml-2 text-xs font-normal text-ink-muted">{r.sub}</span>}
-            </span>
-            <span className="shrink-0 font-mono text-xs tabular-nums text-ink-soft">{r.display}</span>
-          </div>
-          <div className="h-2 rounded-full bg-sand-100">
-            <div className="h-2 rounded-full bg-brand-600" style={{ width: `${Math.max(1, (r.value / max) * 100)}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const STATUS_TONE = { ACTIVE: 'bg-brand-600', FROZEN: 'bg-amber-500', LEFT: 'bg-sand-400' } as const;
-
-function StatusBar({ s }: { s: AdminStats['byStatus'] }) {
-  const keys = ['ACTIVE', 'FROZEN', 'LEFT'] as const;
-  const total = keys.reduce((a, k) => a + s[k], 0);
-  if (!total) return <EmptyState bare small icon={Users} text={t.dashNoData} />;
-  return (
-    <div className="space-y-3">
-      <div className="flex h-4 gap-0.5 overflow-hidden rounded-full">
-        {keys.map((k) => s[k] > 0 && <div key={k} className={STATUS_TONE[k]} style={{ width: `${(s[k] / total) * 100}%` }} title={`${uz.studentStatus[k]}: ${s[k]}`} />)}
-      </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {keys.map((k) => (
-          <li key={k} className="flex items-center gap-2">
-            <span className={cx('size-2.5 rounded-full', STATUS_TONE[k])} aria-hidden />
-            {uz.studentStatus[k]}
-            <span className="font-mono tabular-nums text-ink-muted">
-              {s[k]} · {Math.round((s[k] / total) * 100)}%
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -159,7 +87,7 @@ export default function AdminDashboard() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Section title={t.dashByCourse}>
               {d.byCourse.length ? (
-                <HBars rows={d.byCourse.map((c) => ({ label: c.name, sub: t.dashGroups(c.groups), value: c.students, display: t.dashStudentsN(c.students) }))} />
+                <CourseBars data={d.byCourse} />
               ) : (
                 <EmptyState bare small icon={BookOpen} text={t.dashNoData} />
               )}
@@ -185,14 +113,19 @@ export default function AdminDashboard() {
                   ))}
                 </ol>
               ) : (
-                <EmptyState icon={Trophy} text={t.dashNoData} />
+                <EmptyState bare small icon={Trophy} text={t.dashNoData} />
               )}
             </Section>
           </div>
 
-          <Section title={t.dashByStatus}>
-            <StatusBar s={d.byStatus} />
-          </Section>
+          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+            <Section title={t.dashByStatus}>
+              {d.byStatus.ACTIVE + d.byStatus.FROZEN + d.byStatus.LEFT ? <StatusDonut s={d.byStatus} /> : <EmptyState bare small icon={Users} text={t.dashNoData} />}
+            </Section>
+            <Section title={t.statsAttendance}>
+              <AttendanceGauge rate={d.attendanceRate} />
+            </Section>
+          </div>
         </div>
       )}
     </>

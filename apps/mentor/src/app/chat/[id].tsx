@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDateTimeTashkent, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
-import { ErrorBox, Loading, s } from '../../ui';
+import { Empty, ErrorBox, Loading, s } from '../../ui';
 
 export default function ChatThread() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,7 +30,19 @@ export default function ChatThread() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ title: chat?.title ?? uz.chat.title }} />
+      <Stack.Screen
+        options={{
+          title: chat?.title ?? uz.chat.title,
+          // ustoz o'quvchiga qo'ng'iroq qilib ogohlantirishi uchun
+          headerRight: chat?.phone
+            ? () => (
+                <Pressable onPress={() => void Linking.openURL(`tel:${chat.phone}`)} hitSlop={10} accessibilityLabel={uz.chat.call} style={{ padding: 6 }}>
+                  <Ionicons name="call" size={22} color={c.brand600} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       {msgs.isLoading && <Loading />}
       <FlatList
         ref={listRef}
@@ -38,19 +50,28 @@ export default function ChatThread() {
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: 16, gap: 8 }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-        ListEmptyComponent={msgs.data ? <Text style={[s.muted, { textAlign: 'center' }]}>{uz.chat.empty}</Text> : undefined}
+        ListEmptyComponent={msgs.data ? <Empty icon="chatbubbles-outline" text={uz.chat.empty} /> : undefined}
         renderItem={({ item }) => (
           <View style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
             <View style={{ maxWidth: '82%', borderRadius: 18, padding: 10, backgroundColor: item.mine ? c.brand600 : c.white, borderWidth: item.mine ? 0 : 1, borderColor: c.sand200 }}>
-              {!item.mine && chat?.kind === 'GROUP' && item.sender && (
+              {!item.mine && chat?.kind !== 'DIRECT' && item.sender && (
                 <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold', fontSize: 12 }}>
                   {item.sender.firstName} {item.sender.lastName}
                 </Text>
               )}
               <Text style={{ color: item.mine ? c.white : c.ink, fontSize: 15 }}>{item.text}</Text>
-              <Text style={{ color: item.mine ? '#ffffffb3' : c.inkMuted, fontSize: 10, textAlign: 'right', marginTop: 2 }}>
-                {formatDateTimeTashkent(item.createdAt)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 }}>
+                <Text style={{ color: item.mine ? '#ffffffb3' : c.inkMuted, fontSize: 10 }}>{formatDateTimeTashkent(item.createdAt)}</Text>
+                {item.mine && item.receipt && (
+                  // Telegram kabi: bitta belgi — yuborildi, ikkita — o'qildi; guruhda nechta a'zo o'qigani
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={item.receipt.readCount ? uz.chat.read : uz.chat.sent}>
+                    <Ionicons name={item.receipt.readCount ? 'checkmark-done' : 'checkmark'} size={14} color={item.receipt.readCount ? c.white : '#ffffffb3'} />
+                    {chat?.kind !== 'DIRECT' && item.receipt.total > 0 && (
+                      <Text style={{ color: '#ffffffcc', fontSize: 10, fontFamily: 'JetBrainsMono_500Medium' }}>{`${item.receipt.readCount}/${item.receipt.total}`}</Text>
+                    )}
+                  </View>
+                )}
+              </View>
             </View>
           </View>
         )}

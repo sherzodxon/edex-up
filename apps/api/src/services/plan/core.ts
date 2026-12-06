@@ -12,6 +12,7 @@ import {
   type TodayTopic,
 } from '@edex/shared';
 import { aiEnabled } from '../exams/ai-config';
+import { teacherGroupsWhere } from '../assistants';
 
 /** Darslar tartibi: oy, keyin oy ichidagi o'rin. Guruh dars kunlari shu tartibda taqsimlanadi. */
 export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const }];
@@ -109,7 +110,7 @@ export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; t
 export async function todayTopics(userId: string, role: string): Promise<TodayTopic[]> {
   const where =
     role === 'TEACHER'
-      ? { teacherId: userId, status: 'ACTIVE' as const }
+      ? { ...teacherGroupsWhere(userId), status: 'ACTIVE' as const }
       : role === 'STUDENT'
         ? { status: 'ACTIVE' as const, students: { some: { studentId: userId, leftAt: null } } }
         : null;

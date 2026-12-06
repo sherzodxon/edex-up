@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatPhone, uz, type MyProfile } from '@edex/shared';
+import { canDo, formatPhone, uz, type MyProfile } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { pickAvatar } from '../../avatar';
 import { useAuth } from '../../auth';
@@ -31,7 +31,7 @@ function Item({ icon, color, label, value, onPress }: { icon: IconName; color: s
 
 export default function Profile() {
   const qc = useQueryClient();
-  const { logout } = useAuth();
+  const { logout, user: authUser } = useAuth();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MyProfile>('/me') });
   const refresh = () => ['me', 'home'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
@@ -67,7 +67,7 @@ export default function Profile() {
         <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.finance.toUpperCase()}</Text>
         <Card>
           <Item icon="wallet" color={c.brand500} label={uz.salary.title} onPress={() => router.push('/salary')} />
-          <Item icon="clipboard" color={c.brand700} label={uz.exam.titles} onPress={() => router.push('/exams')} />
+          {canDo(authUser, 'EXAMS') && <Item icon="clipboard" color={c.brand700} label={uz.exam.titles} onPress={() => router.push('/exams')} />}
         </Card>
 
         <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>

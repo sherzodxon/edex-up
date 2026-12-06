@@ -9,6 +9,7 @@ import { RichText } from '../../rich';
 import { c } from '../../theme';
 import { ask, Badge, Btn, Card, Empty, ErrorBox, Loading, notice, Screen, s } from '../../ui';
 import { TONE } from '../../exam-tone';
+import { toast } from '../../feedback';
 
 const t = uz.exam;
 const MAX_LEAVES = 3;
@@ -99,7 +100,7 @@ function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: Stude
         onUpdate(await api.post<StudentExamView>(`${base}/submit`, { answers: latest.current, reason }));
       } catch (e) {
         finishing.current = false;
-        notice(uz.errors.unknown, (e as Error).message);
+        toast.error(e);
       }
     },
     [base, onUpdate],
@@ -210,7 +211,7 @@ export default function ExamScreen() {
     try {
       set(await api.post<StudentExamView>(`/student/exams/${id}/start`));
     } catch (e) {
-      notice(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     } finally {
       setBusy(false);
     }

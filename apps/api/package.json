@@ -19,13 +19,16 @@
     "bcryptjs": "^3.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "css-tree": "^3.2.1",
     "exceljs": "^4.4.0",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
+    "parse5": "^8.1.1",
     "sharp": "^0.35.6",
     "tsx": "^4.20.0",
+    "typescript": "5.9.3",
     "yauzl": "^3.4.0",
     "zod": "^3.25.0"
   },
@@ -33,6 +36,7 @@
     "@edex/config": "workspace:*",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
+    "@types/css-tree": "^3.2.0",
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
@@ -40,7 +44,6 @@
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "eslint": "^9.30.0",
-    "typescript": "^5.8.0",
     "vitest": "^3.2.0",
     "yazl": "^3.3.1"
   }

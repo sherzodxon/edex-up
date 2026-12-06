@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { recordViews } from './views';
 import { prisma } from '@edex/db';
 import { lessonCreateSchema, lessonUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
@@ -8,6 +9,7 @@ import { HttpError, notFound, param } from '../../lib/http';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
+import { notifyGroupStudents } from '../../services/notify';
 import { bunny, BUNNY_PREFIX, videoDriver } from '../../services/video';
 import { nextPosition, staffOnly } from './access';
 
@@ -49,6 +51,8 @@ lessonsRouter.post('/', staffOnly, async (req, res) => {
     await audit(tx, req.auth!.userId, 'lesson.create', 'Lesson', l.id, { groupId });
     return l;
   });
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+  notifyGroupStudents(groupId, { kind: 'LESSON', title: uz.notify.newLessonTitle(g?.name ?? ''), body: lesson.title, data: { screen: 'group', id: groupId } });
   res.status(201).json(lesson);
 });
 
@@ -111,6 +115,8 @@ lessonsRouter.delete('/:id/video', staffOnly, async (req, res) => {
 lessonsRouter.get('/:id/video-url', async (req, res) => {
   const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
   if (!lesson.videoFileId) throw notFound();
+  // o'quvchi videoni ochdi — ustoz "ko'rdi" deb ko'radi
+  if (req.groupAccess === 'member') await recordViews(param(req, 'gid'), req.auth!.userId, 'LESSON', [lesson.id]);
   const file = await prisma.storedFile.findUniqueOrThrow({ where: { id: lesson.videoFileId }, select: { key: true } });
   if (file.key.startsWith(BUNNY_PREFIX)) {
     // HLS (Bunny Stream): `url` to'liq manzil, `path` yo'q

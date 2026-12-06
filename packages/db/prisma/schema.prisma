@@ -77,6 +77,9 @@ model User {
   chatMembers    ChatMember[]
   chatMessages   ChatMessage[]
   planReports    GroupLessonReport[]
+  contentViews   ContentView[]
+  assistingGroups GroupAssistant[]
+  assistantSlots ScheduleSlot[] @relation("SlotAssistant")
   extraLessons   GroupExtraLesson[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices    PushDevice[]
@@ -117,6 +120,10 @@ model TeacherProfile {
   user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// 0–100, admin belgilaydi
   salaryPercent Int     @default(0)
+  /// yordamchi ustoz: faqat `permissions` dagi bo'limlar (asosiy ustozda e'tiborsiz)
+  isAssistant   Boolean  @default(false)
+  /// ATTENDANCE | GRADES | HOMEWORK | COINS | LESSONS | PLAN | EXAMS | CHAT (@edex/shared ASSISTANT_PERMISSIONS)
+  permissions   String[] @default([])
   note          String?
   telegram      String?
   instagram     String?
@@ -151,6 +158,7 @@ model Course {
   groups Group[]
   bankQuestions BankQuestion[]
   planLessons PlanLesson[]
+  chat        Chat?
   questionLimitRules QuestionLimitRule[]
 }
 
@@ -196,6 +204,8 @@ model Group {
   homeworks   Homework[]
   chat        Chat?
   lessonReports GroupLessonReport[]
+  contentViews  ContentView[]
+  assistants    GroupAssistant[]
   extraLessons  GroupExtraLesson[]
 
   @@index([teacherId])
@@ -209,7 +219,10 @@ model GroupStudent {
   student         User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   joinedAt        DateTime  @default(now())
   leftAt          DateTime?
+  /// 0–100; 100 — to'lovdan ozod
   discountPercent Int       @default(0)
+  /// shu o'quvchi to'lovlaridan ustoz ulushi (%); null — ustozning umumiy foizi
+  teacherPercent  Int?
 
   @@id([groupId, studentId])
   @@index([studentId])
@@ -227,6 +240,9 @@ model ScheduleSlot {
   /// bo'sh bo'lsa guruh xonasi ishlatiladi
   roomId    String?
   room      Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// shu darsni yordamchi ustoz o'tadi (bo'sh — guruh ustozi)
+  assistantId String?
+  assistant   User?   @relation("SlotAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
 
   @@index([weekday])
   @@index([groupId])
@@ -270,6 +286,8 @@ model StoredFile {
   examReference MonthlyExam[] @relation("ExamReference")
   examStarter   MonthlyExam[] @relation("ExamStarter")
   projectSubmission ProjectSubmission?
+  submissionImage SubmissionImage?
+  assignmentAttachment AssignmentAttachment?
   shopItemImage ShopItem? @relation("ShopItemImage")
 }
 
@@ -299,11 +317,26 @@ model Assignment {
   dueAt       DateTime?
   /// ustoz sozlaydi, standart 10 MB
   maxSizeMb   Int          @default(10)
-  /// Uyga vazifa uchun ixtiyoriy "AI yordam" (claude-haiku); standart o'chiq
+  /// eski maydon: checkMode === AI bilan bir xil saqlanadi
   aiHelp      Boolean      @default(false)
+  /// IN_CLASS — keyingi darsda tekshiriladi (Homework orqali), MANUAL — platformada ustoz, AI — platformada AI taklifi + ustoz
+  checkMode   AssignmentCheck @default(MANUAL)
+  /// qabul qilinadigan formatlar: ZIP | GITHUB | LINK | IMAGE | TEXT (@edex/shared SUBMISSION_FORMATS)
+  formats     String[]     @default(["ZIP"])
+  /// muddatgacha necha marta yuborish mumkin
+  maxAttempts Int          @default(3)
+  /// IN_CLASS: tekshiriladigan dars kuni (Tashkent sanasi)
+  checkDate   DateTime?    @db.Date
+  /// zip/GitHub'da bo'lishi shart fayllar (masalan index.html)
+  requiredFiles String[]   @default([])
+  /// FLAG (CTF): to'g'ri javobning SHA-256 xeshi (tuz — vazifa id). Ochiq matn saqlanmaydi, klientga ketmaydi
+  flagHash      String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
+  homework    Homework?
+  attachments AssignmentAttachment[]
+  criteria    AssignmentCriterion[]
 
   @@index([groupId])
 }
@@ -314,8 +347,27 @@ model Submission {
   assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId    String
   student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  fileId       String     @unique
-  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// zip (o'quvchi yuklagan yoki GitHub nusxasi)
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  /// GitHub repo (topshirilgan paytdagi commit nusxasi `file`da)
+  githubUrl    String?
+  githubSha    String?
+  /// havola (Figma, deploy)
+  url          String?
+  /// matnli javob
+  text         String?
+  images       SubmissionImage[]
+  /// yuborishlar soni (zip, GitHub, havola, matn)
+  attempts     Int        @default(1)
+  /// muddatdan keyin yuborilgan
+  late         Boolean    @default(false)
+  /// kod validatori natijasi (services/tasks/validate.ts) — zip/GitHub'da
+  validation   Json?
+  /// FLAG: oxirgi yuborilgan flag to'g'rimi (flagning o'zi saqlanmaydi)
+  flagOk       Boolean?
+  /// ko'chirmachilik izi (MinHash, services/tasks/similarity.ts)
+  fingerprint  Int[]       @default([])
   submittedAt  DateTime   @default(now())
   /// 0–100, ustoz baholaydi
   grade        Int?
@@ -754,6 +806,9 @@ model LessonGrade {
 /// Dars kuni uchun uy vazifasi; har bir o'quvchining bajarish foizi
 model Homework {
   id          String           @id @default(cuid())
+  /// "keyingi darsda tekshiriladi" vazifasidan yaratilgan bo'lsa
+  assignmentId String?         @unique
+  assignment  Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   groupId     String
   group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   date        DateTime         @db.Date
@@ -805,6 +860,8 @@ model TeacherAdjustment {
 enum ChatKind {
   DIRECT
   GROUP
+  /// kurs chati: shu kursdagi barcha faol guruhlar o'quvchilari, ustozlari va adminlar — fikr almashish
+  COURSE
 }
 
 /// DIRECT — ikki kishi; GROUP — guruh chati (ustoz, guruh o'quvchilari, adminlar)
@@ -813,6 +870,8 @@ model Chat {
   kind          ChatKind
   groupId       String?       @unique
   group         Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  courseId      String?       @unique
+  course        Course?       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lastMessageAt DateTime      @default(now())
   createdAt     DateTime      @default(now())
   members       ChatMember[]
@@ -1259,4 +1318,83 @@ model GroupExtraLesson {
   updatedAt     DateTime    @updatedAt
 
   @@index([groupId])
+}
+
+enum ContentViewKind {
+  LESSON
+  ASSIGNMENT
+}
+
+/// O'quvchi darsni (video ochdi / matnli darsni ko'rdi) yoki vazifani ko'rgani — ustoz kim ko'rmaganini biladi.
+model ContentView {
+  id        String          @id @default(cuid())
+  kind      ContentViewKind
+  /// Lesson.id yoki Assignment.id
+  itemId    String
+  groupId   String
+  group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  firstAt   DateTime        @default(now())
+  lastAt    DateTime        @default(now())
+
+  @@unique([kind, itemId, studentId])
+  @@index([groupId, kind])
+}
+
+/// Guruhga biriktirilgan yordamchi ustoz (bir guruhda bir nechta bo'lishi mumkin). Ruxsatlar — TeacherProfile.permissions.
+model GroupAssistant {
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+enum AssignmentCheck {
+  IN_CLASS
+  MANUAL
+  AI
+}
+
+/// Topshiriq rasmlari (qayta kodlangan JPEG, EXIF'siz)
+model SubmissionImage {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  position     Int        @default(0)
+
+  @@index([submissionId])
+}
+
+/// Ustozning vazifaga biriktirgan materiali: havola (Figma maket, namuna) yoki rasm (skrinshot). Rasm — qayta kodlangan JPEG.
+model AssignmentAttachment {
+  id           String      @id @default(cuid())
+  assignmentId String
+  assignment   Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  url          String?
+  fileId       String?     @unique
+  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  title        String?
+  position     Int         @default(0)
+
+  @@index([assignmentId])
+}
+
+/// AI tekshiruvi mezoni (ustoz belgilaydi): AI har biriga ball taklif qiladi, yakuniy baho — ustoz tasdig'i bilan.
+model AssignmentCriterion {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  description  String?
+  maxPoints    Int
+
+  @@index([assignmentId])
 }

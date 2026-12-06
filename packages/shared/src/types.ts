@@ -1,4 +1,7 @@
 import type {
+  AssignmentCheck,
+  AssistantPermission,
+  SubmissionFormat,
   AttendanceStatus,
   CoinRuleKind,
   NotificationKind,
@@ -23,6 +26,8 @@ export type AuthUser = {
   lastName: string;
   username: string | null;
   phone: string | null;
+  /** ustozda: yordamchi bo'lsa ruxsatlar (`assistantPerms`, `canDo`) */
+  teacherProfile?: { isAssistant: boolean; permissions: string[] } | null;
 };
 
 export type AuthResponse = { accessToken: string; refreshToken: string; user: AuthUser };
@@ -58,8 +63,8 @@ export type TeacherRow = {
   isActive: boolean;
   createdAt: string;
   photoPath?: string | null;
-  teacherProfile: { salaryPercent: number; note: string | null } | null;
-  _count: { teachingGroups: number };
+  teacherProfile: { salaryPercent: number; note: string | null; isAssistant: boolean; permissions: AssistantPermission[] } | null;
+  _count: { teachingGroups: number; assistingGroups?: number };
 };
 
 export type Course = {
@@ -83,6 +88,9 @@ export type SlotRow = {
   endTime: string;
   roomId: string | null;
   room: Room | null;
+  /** darsni yordamchi ustoz o'tadi */
+  assistantId?: string | null;
+  assistant?: Person | null;
 };
 
 export type GroupRow = {
@@ -98,13 +106,18 @@ export type GroupRow = {
   course: Course | null;
   teacher: Person | null;
   room: Room | null;
+  /** yordamchi ustozlar */
+  assistants?: { user: Person }[];
   _count: { students: number };
 };
 
 export type GroupMember = {
   studentId: string;
   joinedAt: string;
+  /** 100 — to'lovdan ozod */
   discountPercent: number;
+  /** shu o'quvchi uchun ustoz ulushi; null — ustozning umumiy foizi */
+  teacherPercent: number | null;
   student: Person & { phone: string };
 };
 
@@ -160,11 +173,43 @@ export type MySubmission = {
   id: string;
   submittedAt: string;
   aiStatus?: 'NONE' | 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
-  aiResult?: { summary: string; strengths: string[]; weaknesses: string[]; suggestions: string[] } | null;
+  /** AI izohi — o'quvchi darhol ko'radi (ballarsiz); ustoz mezon ballari va foiz taklifini ham ko'radi */
+  aiResult?: TaskAiResult | null;
   grade: number | null;
   feedback: string | null;
-  file: FileMeta;
+  file: FileMeta | null;
+  githubUrl: string | null;
+  githubSha: string | null;
+  url: string | null;
+  text: string | null;
+  images: { id: string; path: string }[];
+  attempts: number;
+  late: boolean;
+  /** kod validatori (zip/GitHub) */
+  validation: ValidationReport | null;
+  /** FLAG: oxirgi yuborilgan flag to'g'rimi */
+  flagOk: boolean | null;
 };
+
+/** Ustoz: o'xshash topshiriqlar juftlari (ko'chirmachilik) */
+export type SimilarityPair = { a: Person; b: Person; percent: number };
+
+export type TaskAiIssue = { file: string; line: number; severity: 'error' | 'warning'; message: string; fix: string };
+export type TaskAiResult = {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+  /** mezonlar usuli: aniq xatolar (fayl:qator, qanday tuzatish) */
+  issues?: TaskAiIssue[];
+  /** faqat ustozga: mezon bo'yicha taklif (o'quvchida score yo'q) */
+  criteria?: { criterionId: string; score?: number; comment: string }[];
+  /** faqat ustozga: taklif qilingan foiz */
+  percent?: number;
+};
+
+export type ValidationIssue = { file: string; line?: number; severity: 'error' | 'warning'; rule: string; message: string; detail?: string };
+export type ValidationReport = { errors: number; warnings: number; checked: number; issues: ValidationIssue[] };
 
 export type Assignment = {
   id: string;
@@ -173,6 +218,20 @@ export type Assignment = {
   dueAt: string | null;
   maxSizeMb: number;
   aiHelp: boolean;
+  checkMode: AssignmentCheck;
+  formats: SubmissionFormat[];
+  maxAttempts: number;
+  /** IN_CLASS: tekshiriladigan dars kuni */
+  checkDate: string | null;
+  requiredFiles: string[];
+  /** FLAG o'rnatilganmi (xeshning o'zi klientga ketmaydi) */
+  hasFlag: boolean;
+  /** AI usuli mezonlari */
+  criteria: { id: string; name: string; description: string | null; maxPoints: number }[];
+  /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */
+  homework?: { id: string } | null;
+  /** ustoz materiallari: havola (url) yoki rasm (imagePath) */
+  attachments: { id: string; url: string | null; title: string | null; imagePath: string | null }[];
   _count: { submissions: number };
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];
@@ -411,7 +470,7 @@ export type TeacherHome = {
 };
 
 export type TeacherStudentRow = {
-  student: Person & { phone: string };
+  student: Person & { phone: string; photoPath?: string | null };
   groups: { id: string; name: string }[];
   balance: number;
 };
@@ -430,14 +489,20 @@ export type AdjustmentRow = {
 
 export type ChatListItem = {
   id: string;
-  kind: 'DIRECT' | 'GROUP';
+  /** COURSE — kurs chati (shu kursdagi barcha guruhlar) */
+  kind: 'DIRECT' | 'GROUP' | 'COURSE';
   title: string;
   subtitle: string | null;
-  lastMessage: { text: string; createdAt: string; mine: boolean } | null;
+  /** read — DIRECT'da ikkinchi tomon o'qigan (mening xabarim) */
+  lastMessage: { text: string; createdAt: string; mine: boolean; read: boolean } | null;
   unread: number;
+  /** ustoz/admin uchun DIRECT suhbatdagi o'quvchi telefoni (qo'ng'iroq) */
+  phone: string | null;
 };
 
-export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean };
+/** receipt — faqat mening xabarlarimda: nechta qabul qiluvchi o'qidi (DIRECT'da total 1) */
+export type ChatReceipt = { readCount: number; total: number; readers: string[] };
+export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean; receipt?: ChatReceipt };
 
 export type ChatContacts = {
   staff: (Person & { role: Role })[];
@@ -654,3 +719,6 @@ export type PlanActivity = {
   text: string;
 };
 export type PlanMonitor = { groups: PlanMonitorRow[]; activity: PlanActivity[] };
+
+/** Ustoz uchun: kim ko'rdi (dars/vazifa bo'yicha) */
+export type ContentViews = { students: (Person & { phone: string })[]; items: Record<string, { studentId: string; at: string }[]> };

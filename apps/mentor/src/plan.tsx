@@ -6,11 +6,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
+import { ask } from './feedback';
 
 const t = uz.plan;
 const MONO = 'JetBrainsMono_500Medium';
@@ -191,16 +192,7 @@ export function TodayTopics() {
 }
 
 // ---------- Hisobot (ustoz) ----------
-function confirmAsk(message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
-    return;
-  }
-  Alert.alert(message, undefined, [
-    { text: uz.common.cancel, style: 'cancel' },
-    { text: uz.common.delete, style: 'destructive', onPress: onYes },
-  ]);
-}
+const confirmAsk = (message: string, onYes: () => void) => ask(uz.common.deleteTitle, message, uz.common.delete, onYes, true);
 
 function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
   gid: string;

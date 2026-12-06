@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { uz, type CourseType } from '@edex/shared';
-import { cx } from '../ui';
+import { Lock } from 'lucide-react';
+import { canDo, uz, type AssistantPermission, type CourseType } from '@edex/shared';
+import { useAuth } from '@/lib/auth';
+import { cx, EmptyState } from '../ui';
 import { Assignments } from './assignments';
 import { Attendance } from './attendance';
 import { Coins } from './coins';
@@ -22,16 +24,20 @@ export function GroupContent({
   staff: boolean;
   studentsTab?: React.ReactNode;
 }) {
+  const { user } = useAuth();
+  // yordamchi ustoz — faqat ruxsat berilgan bo'limlar (admin, asosiy ustoz, o'quvchi — hammasi)
+  const can = (p: AssistantPermission) => !staff || canDo(user, p);
   const tabs = [
     ...(studentsTab ? [{ key: 'students', label: uz.lms.tabStudents, node: studentsTab }] : []),
-    { key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> },
-    ...(courseType !== 'LANGUAGE' ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
-    ...(courseType !== 'COMPUTER' ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
-    { key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> },
-    { key: 'attendance', label: uz.attendance.tab, node: <Attendance groupId={groupId} staff={staff} /> },
-    ...(staff ? [{ key: 'coins', label: uz.coins.tab, node: <Coins groupId={groupId} /> }] : []),
+    ...(can('PLAN') ? [{ key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> }] : []),
+    ...(courseType !== 'LANGUAGE' && can('LESSONS') ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
+    ...(courseType !== 'COMPUTER' && can('LESSONS') ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
+    ...(can('LESSONS') ? [{ key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> }] : []),
+    ...(can('ATTENDANCE') ? [{ key: 'attendance', label: uz.attendance.tab, node: <Attendance groupId={groupId} staff={staff} /> }] : []),
+    ...(staff && can('COINS') ? [{ key: 'coins', label: uz.coins.tab, node: <Coins groupId={groupId} /> }] : []),
   ];
-  const [active, setActive] = useState(tabs[0].key);
+  const [active, setActive] = useState(tabs[0]?.key);
+  if (!tabs.length) return <EmptyState icon={Lock} text={uz.assistant.noPermission} />;
 
   return (
     <div>

@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { prisma } from '@edex/db';
-import { uz } from '@edex/shared';
+import { uz, type AssistantPermission } from '@edex/shared';
+import { allows, permsOf } from '../../services/assistants';
 import { HttpError, notFound, param } from '../../lib/http';
 
 /** /groups/:gid/* uchun ruxsat: admin va guruh ustozi — staff, guruhdagi faol o'quvchi — member. */
@@ -11,7 +12,11 @@ export const groupAccess: RequestHandler = async (req, _res, next) => {
   const { role, userId } = req.auth!;
 
   if (role === 'ADMIN' || (role === 'TEACHER' && group.teacherId === userId)) req.groupAccess = 'staff';
-  else if (
+  else if (role === 'TEACHER' && (await prisma.groupAssistant.findUnique({ where: { groupId_userId: { groupId: gid, userId } } }))) {
+    // yordamchi ustoz — staff, lekin faqat ruxsat berilgan bo'limlar (`need`)
+    req.groupAccess = 'staff';
+    req.perms = (await permsOf(userId)) ?? [];
+  } else if (
     role === 'STUDENT' &&
     (await prisma.groupStudent.findFirst({ where: { groupId: gid, studentId: userId, leftAt: null }, select: { groupId: true } }))
   )
@@ -19,6 +24,14 @@ export const groupAccess: RequestHandler = async (req, _res, next) => {
   else throw new HttpError(403, uz.errors.forbidden);
   next();
 };
+
+/** Yordamchi ustozda shu bo'lim ruxsati bo'lmasa — 403 (o'quvchi va asosiy ustozga ta'sir qilmaydi). */
+export const need =
+  (p: AssistantPermission): RequestHandler =>
+  (req, _res, next) => {
+    if (req.groupAccess === 'staff' && !allows(req.perms ?? null, p)) throw new HttpError(403, uz.assistant.noPermission);
+    next();
+  };
 
 export const staffOnly: RequestHandler = (req, _res, next) => {
   if (req.groupAccess !== 'staff') throw new HttpError(403, uz.errors.forbidden);

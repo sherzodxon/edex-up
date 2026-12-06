@@ -2,8 +2,10 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { currentMonth, listQuerySchema, monthQuerySchema, todayTashkent } from '@edex/shared';
 import { notFound } from '../lib/http';
+import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
+import { teacherGroupsWhere } from '../services/assistants';
 import { weekdayOf } from '../services/finance-rules';
 import { teacherRatings } from '../services/rating';
 import { avatarPath } from './me';
@@ -14,7 +16,7 @@ export const teacherRouter = Router();
 
 teacherRouter.get('/groups', async (req, res) => {
   const groups = await prisma.group.findMany({
-    where: { teacherId: req.auth!.userId },
+    where: teacherGroupsWhere(req.auth!.userId),
     include: { ...groupInclude, slots: slotsInclude },
     orderBy: [{ status: 'asc' }, { name: 'asc' }],
   });
@@ -23,7 +25,7 @@ teacherRouter.get('/groups', async (req, res) => {
 
 teacherRouter.get('/groups/:id', async (req, res) => {
   const group = await prisma.group.findFirst({
-    where: { id: req.params.id, teacherId: req.auth!.userId },
+    where: { id: req.params.id, ...teacherGroupsWhere(req.auth!.userId) },
     include: {
       ...groupInclude,
       slots: slotsInclude,
@@ -53,7 +55,7 @@ teacherRouter.get('/home', async (req, res) => {
   const [user, groups, [salary], ratings, unread] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: uid }, select: { ...personSelect, avatarFileId: true } }),
     prisma.group.findMany({
-      where: { teacherId: uid, status: 'ACTIVE' },
+      where: { ...teacherGroupsWhere(uid), status: 'ACTIVE' },
       include: { ...groupInclude, slots: slotsInclude },
       orderBy: { name: 'asc' },
     }),
@@ -79,8 +81,11 @@ teacherRouter.get('/students', async (req, res) => {
   const { q } = listQuerySchema.parse(req.query);
   const words = q?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
   const members = await prisma.groupStudent.findMany({
-    where: { leftAt: null, group: { teacherId: req.auth!.userId, status: 'ACTIVE' } },
-    select: { group: { select: { id: true, name: true } }, student: { select: { ...personSelect, phone: true } } },
+    where: { leftAt: null, group: { ...teacherGroupsWhere(req.auth!.userId), status: 'ACTIVE' } },
+    select: {
+      group: { select: { id: true, name: true } },
+      student: { select: { ...personSelect, phone: true, avatarFileId: true, studentProfile: { select: { facePhotoId: true } } } },
+    },
   });
   const byStudent = new Map<string, { student: (typeof members)[number]['student']; groups: { id: string; name: string }[] }>();
   for (const m of members) {
@@ -99,7 +104,16 @@ teacherRouter.get('/students', async (req, res) => {
   const p = sum(paid);
   const rows = [...byStudent.values()]
     .filter((r) => words.every((w) => `${r.student.firstName} ${r.student.lastName} ${r.student.phone}`.toLowerCase().includes(w)))
-    .map((r) => ({ ...r, balance: (p.get(r.student.id) ?? 0) - (c.get(r.student.id) ?? 0) }))
+    .map((r) => {
+      // rasm: profil rasmi, bo'lmasa yuz rasmi (id'lar javobga chiqmaydi)
+      const { avatarFileId, studentProfile, ...student } = r.student;
+      const fid = avatarFileId ?? studentProfile?.facePhotoId ?? null;
+      return {
+        ...r,
+        student: { ...student, photoPath: fid ? `/media/${signMedia({ fid, uid: req.auth!.userId }, 6 * 3600)}` : null },
+        balance: (p.get(r.student.id) ?? 0) - (c.get(r.student.id) ?? 0),
+      };
+    })
     .sort((a, b) => a.student.lastName.localeCompare(b.student.lastName));
   res.json(rows);
 });

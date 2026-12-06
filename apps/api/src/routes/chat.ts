@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { directChatSchema, messageCreateSchema, messagesQuerySchema } from '@edex/shared';
 import { personSelect } from '../lib/selects';
-import { assertChatAccess, contacts, listChats, markRead, notifyChatMessage, openDirect } from '../services/chat';
+import { assertChatAccess, contacts, listChats, markRead, notifyChatMessage, openDirect, readReceipts } from '../services/chat';
 
 /** /chats — barcha rollar uchun (ruxsatlar services/chat.ts'da). Real vaqt: ilovalar 5 soniyada so'raydi. */
 export const chatRouter = Router();
@@ -31,7 +31,8 @@ chatRouter.get('/:id/messages', async (req, res) => {
     take: 50,
   });
   await markRead(me(req), chat.id);
-  res.json(rows.reverse().map(({ senderId, ...m }) => ({ ...m, mine: senderId === me(req).userId })));
+  const receipt = await readReceipts(chat, me(req).userId);
+  res.json(rows.reverse().map(({ senderId, ...m }) => (senderId === me(req).userId ? { ...m, mine: true, receipt: receipt(m.createdAt) } : { ...m, mine: false })));
 });
 
 chatRouter.post('/:id/messages', async (req, res) => {
@@ -47,5 +48,5 @@ chatRouter.post('/:id/messages', async (req, res) => {
   });
   await markRead(me(req), chat.id);
   notifyChatMessage(chat, msg.sender, text, me(req).userId);
-  res.status(201).json({ ...msg, mine: true });
+  res.status(201).json({ ...msg, mine: true, receipt: { readCount: 0, total: 0, readers: [] } });
 });

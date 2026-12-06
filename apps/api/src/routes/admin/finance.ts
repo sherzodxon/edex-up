@@ -99,7 +99,8 @@ financeRouter.post('/payments', async (req, res) => {
         groupId: d.groupId,
         groupName: group.name,
         teacherId: group.teacherId,
-        teacherPercent: group.teacher?.teacherProfile?.salaryPercent ?? 0,
+        // o'quvchi uchun alohida ulush bo'lsa — o'sha, aks holda ustozning umumiy foizi
+        teacherPercent: membership.teacherPercent ?? group.teacher?.teacherProfile?.salaryPercent ?? 0,
         amount: d.amount,
         method: d.method,
         paidAt: d.paidAt ? new Date(d.paidAt) : undefined,

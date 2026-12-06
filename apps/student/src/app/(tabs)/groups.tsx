@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { uz, type MyGroup } from '@edex/shared';
 import { api } from '../../api';
+import { c } from '../../theme';
 import { Card, Empty, ErrorBox, Loading, Screen, s, Title } from '../../ui';
 
 /** Guruhlarim: har biri — dars jadvali va kontentga kirish. */
@@ -25,7 +26,7 @@ export default function Groups() {
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {g.slots.map((x) => (
-                <Text key={x.id} style={{ backgroundColor: '#f2fbe8', color: '#337500', fontFamily: 'Onest_600SemiBold', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontSize: 13 }}>
+                <Text key={x.id} style={{ backgroundColor: c.brand50, color: c.brand700, fontFamily: 'Onest_600SemiBold', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontSize: 13 }}>
                   {`${uz.weekdaysShort[x.weekday]} ${x.startTime}`}
                 </Text>
               ))}

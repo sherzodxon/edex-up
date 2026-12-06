@@ -61,6 +61,20 @@ h2 {
   letter-spacing: 0.005em;
 }
 
+/* Admin panel: hamma joyda Fredoka (sidebar, sarlavha, oynalar ham — html darajasida, portal'lar uchun) */
+html[data-role='ADMIN'] {
+  --font-sans: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+}
+html[data-role='ADMIN'] body {
+  font-family: var(--font-sans);
+}
+html[data-role='ADMIN'] :is(h1, h2) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
 /* Ingichka scrollbar (sidebar, modal, ro'yxatlar) */
 @utility scrollbar-thin {
   scrollbar-width: thin;

@@ -11,8 +11,11 @@ export const teachersRouter = Router();
 
 teachersRouter.get('/', async (req, res) => {
   const q = listQuerySchema.parse(req.query);
+  // ?assistant=1 — yordamchilar, ?assistant=0 — asosiy ustozlar, yo'q — hammasi
+  const kind = req.query.assistant === '1' ? true : req.query.assistant === '0' ? false : undefined;
   const where: Prisma.UserWhereInput = {
     role: 'TEACHER',
+    ...(kind !== undefined && { teacherProfile: kind ? { isAssistant: true } : { OR: [{ isAssistant: false }] } }),
     AND: personSearch(q.q, (w) => [{ username: { contains: w.toLowerCase() } }]),
   };
   res.json(
@@ -38,11 +41,11 @@ teachersRouter.post('/', async (req, res) => {
         firstName: d.firstName,
         lastName: d.lastName,
         passwordHash,
-        teacherProfile: { create: { salaryPercent: d.salaryPercent, note: d.note } },
+        teacherProfile: { create: { salaryPercent: d.salaryPercent, note: d.note, isAssistant: d.isAssistant, permissions: d.isAssistant ? d.permissions : [] } },
       },
       select: teacherSelect,
     });
-    await audit(tx, req.auth!.userId, 'teacher.create', 'User', u.id, { salaryPercent: d.salaryPercent });
+    await audit(tx, req.auth!.userId, 'teacher.create', 'User', u.id, { salaryPercent: d.salaryPercent, isAssistant: d.isAssistant, permissions: d.permissions });
     return u;
   });
   res.status(201).json({ ...user, password: d.password ? undefined : password });
@@ -53,7 +56,7 @@ teachersRouter.patch('/:id', async (req, res) => {
   const d = teacherUpdateSchema.parse(req.body);
   await assertUserRole(id, 'TEACHER');
 
-  const profile = { salaryPercent: d.salaryPercent, note: d.note };
+  const profile = { salaryPercent: d.salaryPercent, note: d.note, isAssistant: d.isAssistant, permissions: d.permissions };
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.update({
       where: { id },
@@ -70,6 +73,7 @@ teachersRouter.patch('/:id', async (req, res) => {
     await audit(tx, req.auth!.userId, 'teacher.update', 'User', id, {
       fields: Object.keys(d),
       ...(d.salaryPercent !== undefined && { salaryPercent: d.salaryPercent }),
+      ...(d.permissions !== undefined && { permissions: d.permissions }),
     });
     return u;
   });

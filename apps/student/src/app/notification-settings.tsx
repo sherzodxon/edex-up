@@ -7,7 +7,7 @@ import { c } from '../theme';
 import { Card, ErrorBox, Loading, Screen, s } from '../ui';
 
 // Ustozga tegishli turlar (o'quvchi ilovasida boshqa ro'yxat bo'ladi)
-const KINDS: NotificationKind[] = ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'];
+const KINDS: NotificationKind[] = ['CHAT', 'LESSON_REMINDER', 'LESSON', 'ATTENDANCE', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'];
 
 export default function NotificationSettings() {
   const qc = useQueryClient();

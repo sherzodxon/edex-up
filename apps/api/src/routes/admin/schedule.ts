@@ -4,6 +4,7 @@ import { scheduleQuerySchema, scheduleSlotCreateSchema, uz } from '@edex/shared'
 import { audit } from '../../lib/audit';
 import { notFound } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
+import { assertGroupAssistant } from '../../services/assistants';
 import { assertSlotFree } from '../../services/schedule';
 import { notifyLater } from '../../services/notify';
 
@@ -28,13 +29,16 @@ export const scheduleRouter = Router();
 scheduleRouter.get('/', async (req, res) => {
   const q = scheduleQuerySchema.parse(req.query);
   const where: Prisma.ScheduleSlotWhereInput = {
-    group: { status: 'ACTIVE', ...(q.teacherId && { teacherId: q.teacherId }), ...(q.groupId && { id: q.groupId }) },
+    group: { status: 'ACTIVE', ...(q.groupId && { id: q.groupId }) },
+    // ustoz bo'yicha filtr: o'z guruhlari va yordamchi sifatida o'tadigan darslari
+    ...(q.teacherId && { OR: [{ group: { teacherId: q.teacherId } }, { assistantId: q.teacherId }] }),
     ...(q.roomId && { OR: [{ roomId: q.roomId }, { roomId: null, group: { roomId: q.roomId } }] }),
   };
   const slots = await prisma.scheduleSlot.findMany({
     where,
     include: {
       room: true,
+      assistant: { select: personSelect },
       group: { select: { id: true, name: true, teacher: { select: personSelect }, course: { select: { name: true } }, room: true } },
     },
     orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
@@ -54,8 +58,9 @@ scheduleRouter.post('/', async (req, res) => {
     startTime: d.startTime,
     endTime: d.endTime,
     roomId: d.roomId ?? group.roomId,
-    teacherId: group.teacherId,
+    teacherId: d.assistantId ?? group.teacherId,
   });
+  if (d.assistantId) await assertGroupAssistant(group.id, d.assistantId);
 
   const slot = await prisma.$transaction(async (tx) => {
     const s = await tx.scheduleSlot.create({ data: d });

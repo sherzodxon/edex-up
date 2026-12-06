@@ -39,7 +39,8 @@ export function classifyPath(name: string): 'unsafe' | 'skip' | 'text' | 'binary
 }
 
 export type CodeFile = { path: string; content: string };
-export type ZipContents = { files: CodeFile[]; listing: string[]; truncated: boolean };
+/** files — AI token chegarasiga sig'dirilgan; allFiles — barcha matn fayllar (validator uchun); allNames — o'tkazib yuborilganlari bilan (.env, node_modules) */
+export type ZipContents = { files: CodeFile[]; listing: string[]; truncated: boolean; allFiles: CodeFile[]; allNames: string[] };
 
 /** Token chegarasiga sig'diradi: avval muhim fayllar, keyin qisqalari. */
 export function fitBudget(files: CodeFile[], budget = TOKEN_BUDGET): { files: CodeFile[]; truncated: boolean } {
@@ -65,6 +66,7 @@ export function readZip(buffer: Buffer): Promise<ZipContents> {
       if (err || !zip) return reject(new ZipError('BAD_ZIP'));
       const files: CodeFile[] = [];
       const listing: string[] = [];
+      const allNames: string[] = [];
       let count = 0;
       let total = 0;
       const fail = (e: ZipError) => {
@@ -75,7 +77,7 @@ export function readZip(buffer: Buffer): Promise<ZipContents> {
       zip.on('error', (e: Error) => fail(new ZipError(/invalid (relative|absolute) path|absolute path/i.test(e.message) ? 'UNSAFE_PATH' : 'BAD_ZIP')));
       zip.on('end', () => {
         const fitted = fitBudget(files);
-        resolve({ files: fitted.files, listing, truncated: fitted.truncated });
+        resolve({ files: fitted.files, listing, truncated: fitted.truncated, allFiles: files, allNames });
       });
       zip.on('entry', (entry: yauzl.Entry) => {
         const kind = classifyPath(entry.fileName);
@@ -84,6 +86,7 @@ export function readZip(buffer: Buffer): Promise<ZipContents> {
         count += 1;
         total += entry.uncompressedSize;
         if (count > MAX_FILES || total > MAX_UNZIPPED_BYTES) return fail(new ZipError('TOO_BIG'));
+        if (allNames.length < 2000) allNames.push(entry.fileName);
         if (kind !== 'skip') listing.push(entry.fileName);
         if (kind !== 'text' || entry.uncompressedSize > 512 * 1024) return zip.readEntry();
         zip.openReadStream(entry, (e, stream) => {

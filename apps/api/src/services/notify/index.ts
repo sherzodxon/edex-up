@@ -62,3 +62,11 @@ export function notifyLater(userIds: string[], n: NotifyInput) {
 
 export const adminIds = async () =>
   (await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { id: true } })).map((u) => u.id);
+
+/** Guruhning faol o'quvchilariga (fon rejimida). */
+export function notifyGroupStudents(groupId: string, n: NotifyInput) {
+  void prisma.groupStudent
+    .findMany({ where: { groupId, leftAt: null }, select: { studentId: true } })
+    .then((rows) => notify(rows.map((r) => r.studentId), n))
+    .catch((e) => console.error('[notify]', n.kind, e));
+}

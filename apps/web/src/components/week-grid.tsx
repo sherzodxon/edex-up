@@ -121,6 +121,7 @@ export function SlotList({ slots, fallbackRoom }: { slots: SlotRow[]; fallbackRo
           <span className="text-ink-muted">
             {s.startTime}–{s.endTime}
             {(s.room?.name ?? fallbackRoom) && ` · ${s.room?.name ?? fallbackRoom}`}
+            {s.assistant && ` · ${s.assistant.firstName} ${s.assistant.lastName} (${uz.assistant.badge})`}
           </span>
         </li>
       ))}

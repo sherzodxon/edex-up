@@ -1,19 +1,22 @@
-/** Web bilan bir xil tokenlar (apps/web/src/app/globals.css) */
+/**
+ * EdEx Up (o'quvchi) ranglari — Mentor'dan (yashil) farqli: binafsha-ko'k asosiy rang, iliq neytrallar.
+ * Kalit nomlari Mentor bilan bir xil (`brand*`) — umumiy nusxa kod (plan.tsx, ui.tsx) ikkala ilovada ishlaydi.
+ */
 export const c = {
-  brand50: '#f2fbe8',
-  brand500: '#53bc00',
-  brand600: '#429800',
-  brand700: '#337500',
-  ink: '#0f1a0a',
-  inkMuted: '#5f6858',
-  sand50: '#fbfaf7',
-  sand100: '#f5f3ee',
-  sand200: '#e9e6df',
-  sand400: '#aba69b',
-  alert50: '#fdf3f1',
-  alert600: '#a83422',
+  brand50: '#f1efff',
+  brand500: '#7b6cf6',
+  brand600: '#5b4be6',
+  brand700: '#4535c4',
+  ink: '#16132b',
+  inkMuted: '#615d78',
+  sand50: '#f8f7fc',
+  sand100: '#efedf7',
+  sand200: '#e3e0ef',
+  sand400: '#a7a3bb',
+  alert50: '#fff1f2',
+  alert600: '#c0263c',
   white: '#ffffff',
   amber50: '#fff7e6',
   amber600: '#c27803',
-  sand300: '#d7d3c9',
+  sand300: '#d2cee2',
 };

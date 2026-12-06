@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
-import { ask, Badge, Btn, Card, Empty, ErrorBox, notice, Screen, Segmented, s, Title } from '../../ui';
+import { ask, Badge, Btn, Card, Empty, ErrorBox, Screen, Segmented, s, Title } from '../../ui';
+import { toast } from '../../feedback';
 
 const t = uz.coins;
 const sh = uz.shop;
@@ -25,9 +26,9 @@ export default function Coins() {
     ask(sh.buy, sh.confirmBuy(i.name, i.price), sh.buy, async () => {
       try {
         await api.post('/student/shop/orders', { itemId: i.id });
-        notice(sh.bought);
+        toast.success(sh.bought);
       } catch (e) {
-        notice(uz.errors.unknown, (e as Error).message);
+        toast.error(e);
       }
       refresh();
     });

@@ -29,8 +29,22 @@ export const NOTIFICATION_KINDS = [
   'SCHEDULE',
   'LESSON_REMINDER',
   'EXAM',
+  /** ustozga: davomat/baho qo'yilmagan, oylik imtihon tuzilmagan */
+  'TASK',
+  /** o'quvchiga: yangi dars yoki vazifa */
+  'LESSON',
+  /** o'quvchiga: darsga kelmadi */
+  'ATTENDANCE',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** Vazifani tekshirish: keyingi darsda / platformada ustoz / platformada AI taklifi + ustoz */
+export const ASSIGNMENT_CHECKS = ['IN_CLASS', 'MANUAL', 'AI'] as const;
+export type AssignmentCheck = (typeof ASSIGNMENT_CHECKS)[number];
+/** O'quvchi qanday topshiradi (bir nechtasi birga bo'lishi mumkin) */
+export const SUBMISSION_FORMATS = ['ZIP', 'GITHUB', 'LINK', 'IMAGE', 'TEXT', 'FLAG'] as const;
+export type SubmissionFormat = (typeof SUBMISSION_FORMATS)[number];
+export const MAX_SUBMISSION_IMAGES = 10;
 
 export const EXAM_KINDS = ['TEST', 'PROJECT', 'MIXED', 'OFFLINE'] as const;
 export const EXAM_STATUSES = ['NOT_CREATED', 'DRAFT', 'SCHEDULED', 'ACTIVE', 'GRADING', 'FINISHED'] as const;
@@ -44,3 +58,16 @@ export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 export type CourseType = (typeof COURSE_TYPES)[number];
 export type ExamType = (typeof EXAM_TYPES)[number];
 export type GroupStatus = (typeof GROUP_STATUSES)[number];
+
+/** Yordamchi ustoz ruxsatlari (admin belgilaydi). Asosiy ustozda hammasi bor. */
+export const ASSISTANT_PERMISSIONS = ['ATTENDANCE', 'GRADES', 'HOMEWORK', 'COINS', 'LESSONS', 'PLAN', 'EXAMS', 'CHAT'] as const;
+export type AssistantPermission = (typeof ASSISTANT_PERMISSIONS)[number];
+
+/** null — cheklovsiz (admin yoki asosiy ustoz); massiv — yordamchi ustoz ruxsatlari. */
+export function assistantPerms(user: { role: string; teacherProfile?: { isAssistant: boolean; permissions: string[] } | null } | null | undefined) {
+  return user?.role === 'TEACHER' && user.teacherProfile?.isAssistant ? (user.teacherProfile.permissions as AssistantPermission[]) : null;
+}
+export const canDo = (user: Parameters<typeof assistantPerms>[0], p: AssistantPermission) => {
+  const perms = assistantPerms(user);
+  return !perms || perms.includes(p);
+};

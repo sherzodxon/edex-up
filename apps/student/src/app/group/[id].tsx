@@ -2,9 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, Text, View } from 'react-native';
 import {
   currentMonth,
   formatBytes,
@@ -19,16 +18,19 @@ import {
   type Unit,
 } from '@edex/shared';
 import { GroupPlanView } from '../../plan';
-import { api, mediaUrl, uploadFile } from '../../api';
+import { LessonVideo } from '../../video';
+import { api, mediaUrl, reportViews, uploadFile } from '../../api';
+import { AiNotes, FlagBadge, SubmitParts } from '../../task';
 import { c } from '../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
+import { toast } from '../../feedback';
 
 const t = uz.lms;
 type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
-function Video({ groupId, lessonId }: { groupId: string; lessonId: string }) {
+function Video({ groupId, lessonId, title }: { groupId: string; lessonId: string; title: string }) {
   const [uri, setUri] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -37,24 +39,17 @@ function Video({ groupId, lessonId }: { groupId: string; lessonId: string }) {
       .then((r) => setUri(r.url ?? mediaUrl(r.path)))
       .catch(setError);
   }, [groupId, lessonId]);
-  const player = useVideoPlayer(uri ? { uri } : null);
   if (error) return <ErrorBox error={error} />;
   if (!uri) return <Loading />;
-  return (
-    <VideoView
-      player={player}
-      nativeControls
-      contentFit="contain"
-      fullscreenOptions={{ enable: true }}
-      allowsPictureInPicture={false}
-      style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: '#000' }}
-    />
-  );
+  return <LessonVideo uri={uri} title={title} />;
 }
 
 function Lessons({ groupId }: { groupId: string }) {
   const q = useQuery({ queryKey: ['lms', groupId, 'lessons'], queryFn: () => api.get<Lesson[]>(`/groups/${groupId}/lessons`) });
   const [open, setOpen] = useState<string | null>(null);
+  // matnli darslar ro'yxatda o'qiladi (video — ochilganda serverda belgilanadi)
+  const textIds = (q.data ?? []).filter((l) => !l.videoFile).map((l) => l.id).join(',');
+  useEffect(() => reportViews(groupId, 'LESSON', textIds ? textIds.split(',') : []), [groupId, textIds]);
   if (q.isLoading) return <Loading />;
   return (
     <>
@@ -70,7 +65,7 @@ function Lessons({ groupId }: { groupId: string }) {
             {l.videoFile && <Ionicons name={open === l.id ? 'chevron-up' : 'play-circle'} size={30} color={c.brand600} />}
           </Pressable>
           {l.body && <Text style={s.muted}>{l.body}</Text>}
-          {open === l.id && <Video groupId={groupId} lessonId={l.id} />}
+          {open === l.id && <Video groupId={groupId} lessonId={l.id} title={l.title} />}
         </Card>
       ))}
     </>
@@ -107,6 +102,8 @@ function Assignments({ groupId }: { groupId: string }) {
   const key = ['lms', groupId, 'assignments'];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Assignment[]>(`/groups/${groupId}/assignments`) });
   const [busy, setBusy] = useState<string | null>(null);
+  const ids = (q.data ?? []).map((a) => a.id).join(',');
+  useEffect(() => reportViews(groupId, 'ASSIGNMENT', ids ? ids.split(',') : []), [groupId, ids]);
 
   async function submit(a: Assignment) {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'application/x-zip-compressed'], copyToCacheDirectory: true });
@@ -118,7 +115,7 @@ function Assignments({ groupId }: { groupId: string }) {
       await uploadFile(`/groups/${groupId}/assignments/${a.id}/submission`, f.uri, f.name || 'ish.zip', 'application/zip');
       qc.invalidateQueries({ queryKey: key });
     } catch (e) {
-      notice(uz.errors.unknown, (e as Error).message);
+      toast.error(e);
     } finally {
       setBusy(null);
     }
@@ -136,21 +133,46 @@ function Assignments({ groupId }: { groupId: string }) {
           <Card key={a.id}>
             <Text style={s.name}>{a.title}</Text>
             <Text style={[s.muted, { fontSize: 12 }]}>
-              {[a.dueAt && `${t.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`, t.zipHint(a.maxSizeMb)].filter(Boolean).join(' · ')}
+              {[uz.task.check[a.checkMode], a.dueAt && `${t.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`, a.formats.map((f) => uz.task.format[f]).join(', ')].filter(Boolean).join(' · ')}
             </Text>
             {a.description && <Text style={s.muted}>{a.description}</Text>}
+            {/* ustoz materiallari: Figma maket, namuna havola, skrinshot */}
+            {a.attachments.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {a.attachments.map((x) =>
+                  x.imagePath ? (
+                    <Pressable key={x.id} onPress={() => void Linking.openURL(mediaUrl(x.imagePath)!)}>
+                      <Image source={{ uri: mediaUrl(x.imagePath)! }} style={{ width: 120, height: 80, borderRadius: 12, backgroundColor: c.sand100 }} />
+                    </Pressable>
+                  ) : (
+                    <Pressable key={x.id} onPress={() => void Linking.openURL(x.url!)} style={[s.segItem, { paddingVertical: 6 }]}>
+                      <Ionicons name="open-outline" size={16} color={c.brand600} />
+                      <Text style={[s.segText, { color: c.brand700 }]} numberOfLines={1}>
+                        {x.title || x.url}
+                      </Text>
+                    </Pressable>
+                  ),
+                )}
+              </View>
+            )}
             {mine && (
               <View style={{ backgroundColor: c.sand50, borderRadius: 14, padding: 10, gap: 4 }}>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Badge text={t.submitted} />
                   {late && <Badge text={t.late} tone="amber" />}
+                  <FlagBadge mine={mine} />
                   {mine.grade !== null && <Badge text={`${t.graded}: ${mine.grade}`} />}
                 </View>
-                <Text style={[s.muted, { fontSize: 12 }]}>{`${mine.file.originalName} · ${formatDateTimeTashkent(mine.submittedAt)}`}</Text>
+                <Text style={[s.muted, { fontSize: 12 }]}>{`${mine.file?.originalName ?? mine.githubUrl ?? mine.url ?? uz.task.submitted} · ${formatDateTimeTashkent(mine.submittedAt)}`}</Text>
                 {mine.feedback && <Text style={s.muted}>{mine.feedback}</Text>}
+                {mine.grade === null && <AiNotes mine={mine} />}
               </View>
             )}
-            {mine?.grade == null && (
+            {a.checkMode === 'IN_CLASS' && !!a.checkDate && <Text style={[s.muted, { color: c.amber600 }]}>{uz.task.inClassNote(formatDateOnly(a.checkDate))}</Text>}
+            {a.checkMode !== 'IN_CLASS' && mine?.grade == null && (
+              <SubmitParts groupId={groupId} a={a} mine={mine} onChange={() => qc.invalidateQueries({ queryKey: key })} />
+            )}
+            {a.checkMode !== 'IN_CLASS' && a.formats.includes('ZIP') && mine?.grade == null && (
               <Btn
                 label={busy === a.id ? uz.common.loading : mine ? t.resubmitZip : t.submitZip}
                 icon="cloud-upload"

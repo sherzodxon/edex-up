@@ -2,6 +2,8 @@ import { prisma } from '@edex/db';
 import { uz } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
+import { groupPlan } from '../plan/core';
+import { runTeacherTasks } from './tasks';
 
 export const REMIND_BEFORE_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -26,10 +28,14 @@ export async function runLessonReminders(now = new Date()) {
   });
   for (const s of dueReminders(slots, now)) {
     const g = s.group;
-    await notify([...(g.teacherId ? [g.teacherId] : []), ...g.students.map((x) => x.studentId)], {
+    // bugungi mavzu (kurs rejasi bo'lsa) — eslatmaga qo'shiladi
+    const topic = await groupPlan(g.id, { today: date })
+      .then((p) => p.items.find((x) => x.state === 'today')?.title ?? null)
+      .catch(() => null);
+    await notify([...(g.teacherId ? [g.teacherId] : []), ...(s.assistantId ? [s.assistantId] : []), ...g.students.map((x) => x.studentId)], {
       kind: 'LESSON_REMINDER',
       title: uz.notify.reminderTitle(g.name),
-      body: uz.notify.reminderBody(s.startTime, s.room?.name ?? g.room?.name ?? null),
+      body: [uz.notify.reminderBody(s.startTime, s.room?.name ?? g.room?.name ?? null), topic && uz.notify.todayTopic(topic)].filter(Boolean).join('. '),
       data: { screen: 'group', id: g.id },
       dedupeKey: `reminder:${s.id}:${date}`,
     });
@@ -40,4 +46,6 @@ export function startReminderJob() {
   if (process.env.REMINDERS_DISABLED === '1') return;
   // shortcut: bitta API nusxasida ishlaydi; bir nechta server bo'lsa dedupeKey takrorni to'xtatadi
   setInterval(() => runLessonReminders().catch((e) => console.error('[reminders]', e)), 60_000).unref();
+  // ustoz eslatmalari va vazifa muddati — har 5 daqiqada (dedupeKey takrorni to'xtatadi)
+  setInterval(() => runTeacherTasks().catch((e) => console.error('[tasks]', e)), 5 * 60_000).unref();
 }
