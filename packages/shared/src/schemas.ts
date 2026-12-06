@@ -187,6 +187,8 @@ const assignmentBase = z.object({
     .array(z.object({ name: text.pipe(z.string().max(120)), description: z.string().trim().max(500).nullish(), maxPoints: int.min(1, e.minOne).max(100) }))
     .max(20)
     .optional(),
+  /** FLAG: to'g'ri javob (faqat xeshi saqlanadi); null — o'chirish, yo'q — o'zgarmaydi */
+  flag: z.string().trim().min(3).max(200).nullish(),
   /** zip/GitHub'da bo'lishi shart fayllar */
   requiredFiles: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   /** ustoz materiallari: Figma maket, namuna sayt (to'liq almashtiriladi; rasmlar — alohida yuklanadi) */
@@ -209,6 +211,7 @@ export const submissionPartsSchema = z.object({
   url: httpUrl.nullish(),
   githubUrl: httpUrl.refine((u) => /^https:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+/i.test(u), e.invalidUrl).nullish(),
   text: z.string().trim().max(20_000).nullish(),
+  flag: z.string().trim().min(1).max(200).optional(),
 });
 
 export const gradeSchema = z.object({

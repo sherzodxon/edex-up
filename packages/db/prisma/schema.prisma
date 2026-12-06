@@ -329,6 +329,8 @@ model Assignment {
   checkDate   DateTime?    @db.Date
   /// zip/GitHub'da bo'lishi shart fayllar (masalan index.html)
   requiredFiles String[]   @default([])
+  /// FLAG (CTF): to'g'ri javobning SHA-256 xeshi (tuz — vazifa id). Ochiq matn saqlanmaydi, klientga ketmaydi
+  flagHash      String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   submissions Submission[]
@@ -362,6 +364,10 @@ model Submission {
   late         Boolean    @default(false)
   /// kod validatori natijasi (services/tasks/validate.ts) — zip/GitHub'da
   validation   Json?
+  /// FLAG: oxirgi yuborilgan flag to'g'rimi (flagning o'zi saqlanmaydi)
+  flagOk       Boolean?
+  /// ko'chirmachilik izi (MinHash, services/tasks/similarity.ts)
+  fingerprint  Int[]       @default([])
   submittedAt  DateTime   @default(now())
   /// 0–100, ustoz baholaydi
   grade        Int?

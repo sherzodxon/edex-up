@@ -1,6 +1,6 @@
 'use client';
 
-import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ListChecks, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ListChecks, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, Flag, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   ApiError,
@@ -32,10 +32,10 @@ const l = uz.lms;
 const MB = 1024 * 1024;
 
 export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: CalendarCheck, MANUAL: UserCheck, AI: BotMessageSquare };
-export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type };
+export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type, FLAG: Flag };
 
 // ---------- Ustoz: vazifa formasi ----------
-type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; criteria: { name: string; description: string; maxPoints: string }[] };
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; flag: string; criteria: { name: string; description: string; maxPoints: string }[] };
 
 export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
   const [d, setD] = useState<Draft>(
@@ -49,11 +49,12 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           checkDate: toDateInput(editing.checkDate),
           links: editing.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
           requiredFiles: editing.requiredFiles.join(', '),
+          flag: '',
           criteria: editing.criteria.map((c) => ({ name: c.name, description: c.description ?? '', maxPoints: String(c.maxPoints) })),
           maxAttempts: String(editing.maxAttempts),
           maxSizeMb: String(editing.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '', criteria: [] },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -72,6 +73,8 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
       requiredFiles: d.requiredFiles.split(',').map((x) => x.trim()).filter(Boolean),
+      // bo'sh — o'zgarmaydi (xeshi saqlangan)
+      ...(!inClass && d.formats.includes('FLAG') && d.flag.trim() && { flag: d.flag.trim() }),
       criteria: d.checkMode === 'AI' ? d.criteria.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), description: c.description.trim() || null, maxPoints: Number(c.maxPoints) })) : [],
       links: d.links.filter((x) => x.url.trim()).map((x) => ({ url: x.url.trim(), title: x.title.trim() || null })),
     };
@@ -204,6 +207,11 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                   </span>
                 </Field>
               )}
+              {d.formats.includes('FLAG') && (
+                <Field label={t.flag} hint={editing?.hasFlag ? t.flagSet : t.flagHint} error={errors.flag}>
+                  <Input className="font-mono" placeholder={t.flagPlaceholder} value={d.flag} onChange={(e) => setD({ ...d, flag: e.target.value })} autoComplete="off" />
+                </Field>
+              )}
               {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
                 <Field label={t.requiredFiles} hint={t.requiredFilesHint} error={errors.requiredFiles}>
                   <Input placeholder="index.html, style.css" value={d.requiredFiles} onChange={(e) => setD({ ...d, requiredFiles: e.target.value })} />
@@ -309,6 +317,7 @@ export function SubmissionView({ s, downloadUrl, onRemoveImage, criteria }: { s:
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
         <Badge tone="brand">{t.submitted}</Badge>
         {s.late && <Badge tone="amber">{t.late}</Badge>}
+        {s.flagOk !== null && <Badge tone={s.flagOk ? 'green' : 'red'}>{s.flagOk ? t.flagOk : t.flagWrong}</Badge>}
         {s.grade !== null && <Badge tone="green">{`${l.graded}: ${s.grade}`}</Badge>}
         <span>{formatDateTimeTashkent(s.submittedAt)}</span>
         <span>· {t.attemptN(s.attempts)}</span>
@@ -554,6 +563,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
             <SendField label={t.format.GITHUB} placeholder={t.githubPlaceholder} hint={t.githubHint} initial={mine?.githubUrl ?? ''} disabled={noMore} onSend={(v) => put({ githubUrl: v })} />
           )}
           {a.formats.includes('LINK') && <SendField label={t.format.LINK} placeholder={t.linkPlaceholder} initial={mine?.url ?? ''} disabled={noMore} onSend={(v) => put({ url: v })} />}
+          {a.formats.includes('FLAG') && <SendField label={t.format.FLAG} placeholder={t.flagPlaceholder} initial="" disabled={noMore} onSend={(v) => put({ flag: v })} />}
           {a.formats.includes('TEXT') && <SendField label={t.format.TEXT} placeholder={t.textPlaceholder} initial={mine?.text ?? ''} multiline disabled={noMore} onSend={(v) => put({ text: v })} />}
           {a.formats.includes('IMAGE') && (mine?.images.length ?? 0) < MAX_SUBMISSION_IMAGES && (
             <div className="flex flex-wrap items-center gap-2">

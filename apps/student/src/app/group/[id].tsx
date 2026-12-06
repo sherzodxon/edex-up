@@ -20,6 +20,7 @@ import {
 import { GroupPlanView } from '../../plan';
 import { LessonVideo } from '../../video';
 import { api, mediaUrl, reportViews, uploadFile } from '../../api';
+import { AiNotes, FlagBadge, SubmitParts } from '../../task';
 import { c } from '../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
 import { toast } from '../../feedback';
@@ -159,16 +160,17 @@ function Assignments({ groupId }: { groupId: string }) {
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   <Badge text={t.submitted} />
                   {late && <Badge text={t.late} tone="amber" />}
+                  <FlagBadge mine={mine} />
                   {mine.grade !== null && <Badge text={`${t.graded}: ${mine.grade}`} />}
                 </View>
                 <Text style={[s.muted, { fontSize: 12 }]}>{`${mine.file?.originalName ?? mine.githubUrl ?? mine.url ?? uz.task.submitted} · ${formatDateTimeTashkent(mine.submittedAt)}`}</Text>
                 {mine.feedback && <Text style={s.muted}>{mine.feedback}</Text>}
+                {mine.grade === null && <AiNotes mine={mine} />}
               </View>
             )}
             {a.checkMode === 'IN_CLASS' && !!a.checkDate && <Text style={[s.muted, { color: c.amber600 }]}>{uz.task.inClassNote(formatDateOnly(a.checkDate))}</Text>}
-            {/* shortcut: ilovada hozircha faqat zip; boshqa formatlar — web (4-bosqichda ilovaga) */}
-            {a.checkMode !== 'IN_CLASS' && a.formats.some((f) => f !== 'ZIP') && mine?.grade == null && (
-              <Text style={[s.muted, { fontSize: 12 }]}>{uz.task.otherFormatsOnWeb}</Text>
+            {a.checkMode !== 'IN_CLASS' && mine?.grade == null && (
+              <SubmitParts groupId={groupId} a={a} mine={mine} onChange={() => qc.invalidateQueries({ queryKey: key })} />
             )}
             {a.checkMode !== 'IN_CLASS' && a.formats.includes('ZIP') && mine?.grade == null && (
               <Btn

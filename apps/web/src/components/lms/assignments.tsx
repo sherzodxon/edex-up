@@ -1,9 +1,9 @@
 'use client';
 
-import { ClipboardList, Pencil, Trash2 } from 'lucide-react';
+import { ClipboardList, Copy, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SeenButton, useReportViews, useViews } from './seen';
-import { gradeSchema, uz, type Assignment, type MySubmission, type SubmissionRow } from '@edex/shared';
+import { gradeSchema, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { EntityForm } from '../entity-form';
@@ -13,14 +13,42 @@ import { confirmDelete, useLms } from './use-lms';
 
 const t = uz.lms;
 
+/** Ustoz: o'xshash topshiriqlar juftlari (ko'chirmachilik ehtimoli) */
+function SimilarityModal({ groupId, a, onClose }: { groupId: string; a: Assignment; onClose: () => void }) {
+  const pairs = useLms<SimilarityPair[]>(groupId, `/assignments/${a.id}/similarity`);
+  return (
+    <Modal title={uz.task.similarityTitle} onClose={onClose}>
+      <p className="mb-3 text-xs text-ink-muted">{uz.task.similarityHint}</p>
+      <ErrorText>{pairs.error?.message}</ErrorText>
+      {pairs.isLoading && <Spinner />}
+      {pairs.data?.length === 0 && <EmptyState icon={Copy} text={uz.task.similarityNone} bare small />}
+      <ul className="divide-y divide-sand-100">
+        {pairs.data?.map((p) => (
+          <li key={`${p.a.id}-${p.b.id}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+            <span>{`${fullName(p.a)} · ${fullName(p.b)}`}</span>
+            <Badge tone={p.percent >= 80 ? 'red' : 'amber'}>{`${p.percent}%`}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
 /** Ustoz: barcha o'quvchilar, topshiriq fayli va baholash. */
 function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignment; onClose: () => void }) {
   const base = `/groups/${groupId}/assignments/${a.id}/submissions`;
   const rows = useLms<SubmissionRow[]>(groupId, `/assignments/${a.id}/submissions`);
   const [grading, setGrading] = useState<MySubmission | null>(null);
+  const [similar, setSimilar] = useState(false);
 
   return (
     <Modal title={`${t.submissions}: ${a.title}`} onClose={onClose} wide>
+      <div className="flex justify-end">
+        <Button size="sm" variant="secondary" onClick={() => setSimilar(true)}>
+          <Copy className="size-3.5" aria-hidden />
+          {uz.task.similarity}
+        </Button>
+      </div>
       <ErrorText>{rows.error?.message}</ErrorText>
       {rows.isLoading && <Spinner />}
       <ul className="divide-y divide-sand-100">
@@ -43,6 +71,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
           </li>
         ))}
       </ul>
+      {similar && <SimilarityModal groupId={groupId} a={a} onClose={() => setSimilar(false)} />}
       {grading && (
         <EntityForm
           title={t.gradeAction}

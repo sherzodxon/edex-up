@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { Router, type Request } from 'express';
 import { Prisma, prisma } from '@edex/db';
@@ -28,6 +28,7 @@ import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
 import { validateFiles } from '../../services/tasks/validate';
 import { nextLessonDate, reencodeImage, storeBuffer } from '../../services/tasks/files';
 import { parseGithubUrl, snapshotRepo } from '../../services/tasks/github';
+import { fingerprint, similarity } from '../../services/tasks/similarity';
 
 export const assignmentsRouter = Router({ mergeParams: true });
 
@@ -45,6 +46,7 @@ const submissionSelect = {
   attempts: true,
   late: true,
   validation: true,
+  flagOk: true,
   file: { select: { id: true, originalName: true, size: true } },
   images: { select: { id: true, fileId: true }, orderBy: { position: 'asc' as const } },
 } as const;
@@ -117,6 +119,12 @@ async function syncHomework(a: { id: string; groupId: string; title: string; des
   });
 }
 
+/** Flag xeshi: vazifa id bilan tuzlangan; katta-kichik harf va chetdagi bo'sh joy farq qilmaydi */
+const flagHash = (assignmentId: string, flag: string) => createHash('sha256').update(`${assignmentId}:${flag.trim().toLowerCase()}`).digest('hex');
+const flagMatches = (assignmentId: string, flag: string, hash: string) => timingSafeEqual(Buffer.from(flagHash(assignmentId, flag)), Buffer.from(hash));
+/** Klientga: flag xeshi chiqmaydi, faqat bor-yo'qligi */
+const pub = <T extends { flagHash: string | null }>({ flagHash: h, ...a }: T) => ({ ...a, hasFlag: !!h });
+
 async function findAssignment(id: string, groupId: string) {
   const a = await prisma.assignment.findFirst({ where: { id, groupId } });
   if (!a) throw notFound();
@@ -135,7 +143,7 @@ assignmentsRouter.get('/', async (req, res) => {
       criteria: { select: { id: true, name: true, description: true, maxPoints: true }, orderBy: { position: 'asc' } },
     },
     orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
-  }).then((list) => list.map(({ attachments, ...a }) => ({ ...a, attachments: attachments.map((x) => toAttachment(x, uid)) })));
+  }).then((list) => list.map(({ attachments, ...a }) => ({ ...pub(a), attachments: attachments.map((x) => toAttachment(x, uid)) })));
   if (!member) return void res.json(rows);
   // o'quvchi — o'z topshirig'i (AI izohi ham: unda ball yo'q, darhol tuzatib qayta yuborishi uchun)
   const mine = await prisma.submission.findMany({
@@ -174,10 +182,12 @@ async function assignmentData(groupId: string, d: { checkMode?: string; formats?
 
 assignmentsRouter.post('/', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
-  const { links, criteria, ...d } = assignmentCreateSchema.parse(req.body);
+  const { links, criteria, flag, ...d } = assignmentCreateSchema.parse(req.body);
+  if (d.formats?.includes('FLAG') && !flag) throw new HttpError(400, uz.task.flagNeeded);
   const extra = await assignmentData(groupId, d);
   const a = await prisma.$transaction(async (tx) => {
-    const created = await tx.assignment.create({ data: { ...d, ...extra, groupId } });
+    const id = randomUUID();
+    const created = await tx.assignment.create({ data: { ...d, ...extra, id, groupId, flagHash: flag ? flagHash(id, flag) : null } });
     await audit(tx, req.auth!.userId, 'assignment.create', 'Assignment', created.id, { groupId, checkMode: d.checkMode, formats: d.formats });
     return created;
   });
@@ -191,12 +201,13 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
     body: a.dueAt ? uz.notify.dueSoonBody(a.title, formatDateTimeTashkent(a.dueAt)) : a.title,
     data: { screen: 'group', id: groupId },
   });
-  res.status(201).json(a);
+  res.status(201).json(pub(a));
 });
 
 assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
-  const { links, criteria, ...d } = assignmentUpdateSchema.parse(req.body);
+  const { links, criteria, flag, ...d } = assignmentUpdateSchema.parse(req.body);
   const current = await findAssignment(param(req, 'id'), param(req, 'gid'));
+  if ((d.formats ?? current.formats).includes('FLAG') && !flag && !current.flagHash) throw new HttpError(400, uz.task.flagNeeded);
   // usul topshiriq yoki baho bor bo'lsa almashtirilmaydi (natijalar yo'qolmasin)
   if (d.checkMode && d.checkMode !== current.checkMode) {
     const [subs, results] = await Promise.all([
@@ -208,7 +219,7 @@ assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
   const mode = d.checkMode ?? current.checkMode;
   const extra = await assignmentData(current.groupId, { ...d, checkMode: mode, checkDate: d.checkDate === undefined ? (current.checkDate ? dateOf(current.checkDate) : null) : d.checkDate });
   const a = await prisma.$transaction(async (tx) => {
-    const updated = await tx.assignment.update({ where: { id: current.id }, data: { ...d, ...extra } });
+    const updated = await tx.assignment.update({ where: { id: current.id }, data: { ...d, ...extra, ...(flag && { flagHash: flagHash(current.id, flag) }) } });
     if (mode !== 'IN_CLASS') await tx.homework.deleteMany({ where: { assignmentId: current.id } });
     await audit(tx, req.auth!.userId, 'assignment.update', 'Assignment', updated.id, { fields: Object.keys(d) });
     return updated;
@@ -216,7 +227,7 @@ assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
   await syncHomework(a, req.auth!.userId);
   await saveLinks(a.id, links);
   await saveCriteria(a.id, criteria);
-  res.json(a);
+  res.json(pub(a));
 });
 
 assignmentsRouter.delete('/:id', staffOnly, async (req, res) => {
@@ -274,8 +285,27 @@ assignmentsRouter.get('/:id/submissions', staffOnly, async (req, res) => {
   res.json(members.map((m) => ({ student: m.student, submission: byStudent.get(m.student.id) ?? null })));
 });
 
+/** Ustoz: o'xshash topshiriqlar juftlari (izlar bo'yicha, ≥50%), eng o'xshashi birinchi. */
+assignmentsRouter.get('/:id/similarity', staffOnly, async (req, res) => {
+  const a = await findAssignment(param(req, 'id'), param(req, 'gid'));
+  const subs = await prisma.submission.findMany({
+    where: { assignmentId: a.id, NOT: { fingerprint: { isEmpty: true } } },
+    select: { fingerprint: true, student: { select: personSelect } },
+  });
+  const pairs = [];
+  for (let i = 0; i < subs.length; i++)
+    for (let j = i + 1; j < subs.length; j++) {
+      const percent = Math.round(similarity(subs[i].fingerprint, subs[j].fingerprint) * 100);
+      if (percent >= 50) pairs.push({ a: subs[i].student, b: subs[j].student, percent });
+    }
+  res.json(pairs.sort((x, y) => y.percent - x.percent));
+});
+
 /** Kod validatori (kod ishga tushirilmaydi) — natija topshiriqda saqlanadi */
 const check = (a: { requiredFiles: string[] }, c: ZipContents) => validateFiles(c.allFiles, c.allNames, { requiredFiles: a.requiredFiles }) as unknown as Prisma.InputJsonValue;
+
+/** Ko'chirmachilik izi (qisqa ishda bo'sh) */
+const print = (texts: string[]) => fingerprint(texts) ?? [];
 
 /** O'quvchi: zip topshirish (eski yo'l — ilovalar ham shuni ishlatadi). */
 assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
@@ -306,7 +336,7 @@ assignmentsRouter.post('/:id/submission', memberOnly, async (req, res) => {
   }
   const stored = await prisma.storedFile.create({ data: { key, originalName: file.originalname, mime: MIME.zip, size: file.size, uploadedById: studentId } });
   // zip yuklansa GitHub nusxasi o'rnini egallaydi
-  res.status(201).json(await saveSubmission(a, studentId, existing, { fileId: stored.id, githubUrl: null, githubSha: null, validation: check(a, contents) }, true));
+  res.status(201).json(await saveSubmission(a, studentId, existing, { fileId: stored.id, githubUrl: null, githubSha: null, validation: check(a, contents), fingerprint: print(contents.allFiles.map((f) => f.content)) }, true));
 });
 
 /** O'quvchi: havola / GitHub (commit nusxasi) / matn. Faqat vazifa qabul qiladigan formatlar. */
@@ -316,18 +346,24 @@ assignmentsRouter.put('/:id/submission', memberOnly, async (req, res) => {
   if (d.url !== undefined) allow(a, 'LINK');
   if (d.text !== undefined) allow(a, 'TEXT');
   if (d.githubUrl !== undefined) allow(a, 'GITHUB');
+  if (d.flag !== undefined) allow(a, 'FLAG');
   const studentId = req.auth!.userId;
   const existing = await openSubmission(a, studentId, true);
   const data: Prisma.SubmissionUncheckedUpdateInput = {
     ...(d.url !== undefined && { url: d.url || null }),
     ...(d.text !== undefined && { text: d.text || null }),
+    // flagning o'zi saqlanmaydi; har urinish hisoblanadi (tanlab topishga chegara)
+    ...(d.flag !== undefined && { flagOk: !!a.flagHash && flagMatches(a.id, d.flag, a.flagHash) }),
   };
+  const texts: string[] = d.text ? [d.text] : [];
   if (d.githubUrl) {
     const snap = await snapshotRepo(d.githubUrl, Math.max(a.maxSizeMb, 20) * MB);
     const repo = parseGithubUrl(d.githubUrl)!;
     const stored = await storeBuffer(snap.zip, `submissions/${a.id}/${randomUUID()}.zip`, `${repo.repo}-${snap.sha.slice(0, 7)}.zip`, MIME.zip, studentId);
     Object.assign(data, { githubUrl: d.githubUrl, githubSha: snap.sha, fileId: stored.id, validation: check(a, snap.contents) });
+    texts.push(...snap.contents.allFiles.map((f) => f.content));
   } else if (d.githubUrl === null) Object.assign(data, { githubUrl: null, githubSha: null });
+  if (texts.length) data.fingerprint = print(texts);
   res.json(await saveSubmission(a, studentId, existing, data, true));
 });
 

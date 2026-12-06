@@ -187,7 +187,12 @@ export type MySubmission = {
   late: boolean;
   /** kod validatori (zip/GitHub) */
   validation: ValidationReport | null;
+  /** FLAG: oxirgi yuborilgan flag to'g'rimi */
+  flagOk: boolean | null;
 };
+
+/** Ustoz: o'xshash topshiriqlar juftlari (ko'chirmachilik) */
+export type SimilarityPair = { a: Person; b: Person; percent: number };
 
 export type TaskAiIssue = { file: string; line: number; severity: 'error' | 'warning'; message: string; fix: string };
 export type TaskAiResult = {
@@ -219,6 +224,8 @@ export type Assignment = {
   /** IN_CLASS: tekshiriladigan dars kuni */
   checkDate: string | null;
   requiredFiles: string[];
+  /** FLAG o'rnatilganmi (xeshning o'zi klientga ketmaydi) */
+  hasFlag: boolean;
   /** AI usuli mezonlari */
   criteria: { id: string; name: string; description: string | null; maxPoints: number }[];
   /** IN_CLASS: Mentor'dagi uyga vazifa (baho shu orqali) */

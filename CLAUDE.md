@@ -289,3 +289,11 @@ packages/
   Eski kutilayotgan ish o'chiriladi. Kalit yo'q bo'lsa navbatga qo'yilmaydi (ustoz qo'lda).
 - Ko'rinish: ustoz — mezon ballari, `percent` (baho formasi shu bilan to'ladi, ustoz o'zgartirib saqlaydi); o'quvchi — `hideScores` (ballar va foizsiz):
   xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar.
+
+## Texnik eslatmalar (vazifa, 4-bosqich — flag, ko'chirmachilik, ilova)
+- FLAG (CTF): ustoz `flag` yozadi, bazada faqat `Assignment.flagHash` = sha256(`id:flag` kichik harfda, trim). Klientga xesh emas, `hasFlag` ketadi.
+  O'quvchi `PUT .../submission {flag}` — `timingSafeEqual`, natija `Submission.flagOk`; flagning o'zi saqlanmaydi, har yuborish urinish hisoblanadi.
+- Laboratoriya hisoboti — alohida format emas: Matn + Rasm (skrinshot).
+- Ko'chirmachilik: `services/tasks/similarity.ts` (MinHash, 64 xesh, 5 tokenli bo'laklar, izohlarsiz; testlar shu yerda). Izi `Submission.fingerprint`
+  zip/GitHub fayllari va matndan yuborishda hisoblanadi. `GET .../assignments/:id/similarity` (staff) — ≥50% juftlar; web «O'xshashlik».
+- O'quvchi ilovasi: `src/task.tsx` — GitHub, havola, matn, flag, rasm (expo-image-picker), AI tekshiruvi va izohi (ballarsiz). Zip — guruh ekranida.

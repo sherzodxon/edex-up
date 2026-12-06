@@ -42,7 +42,7 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export const ASSIGNMENT_CHECKS = ['IN_CLASS', 'MANUAL', 'AI'] as const;
 export type AssignmentCheck = (typeof ASSIGNMENT_CHECKS)[number];
 /** O'quvchi qanday topshiradi (bir nechtasi birga bo'lishi mumkin) */
-export const SUBMISSION_FORMATS = ['ZIP', 'GITHUB', 'LINK', 'IMAGE', 'TEXT'] as const;
+export const SUBMISSION_FORMATS = ['ZIP', 'GITHUB', 'LINK', 'IMAGE', 'TEXT', 'FLAG'] as const;
 export type SubmissionFormat = (typeof SUBMISSION_FORMATS)[number];
 export const MAX_SUBMISSION_IMAGES = 10;
 
