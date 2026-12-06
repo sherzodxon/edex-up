@@ -9,6 +9,7 @@ import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { MAX_SUBMISSION_IMAGES, uz, type Assignment, type MySubmission } from '@edex/shared';
 import { api, mediaUrl, uploadImage } from './api';
 import { toast } from './feedback';
+import { AiLoader, Rise, useTyped } from './ai-motion';
 import { c } from './theme';
 import { Badge, Btn, s } from './ui';
 
@@ -48,24 +49,28 @@ function SendRow({ label, placeholder, initial, multiline, disabled, onSend }: {
 
 /** AI izohi: xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar. O'quvchiga ball kelmaydi. */
 export function AiNotes({ mine }: { mine: MySubmission }) {
-  if (mine.aiStatus === 'PENDING' || mine.aiStatus === 'RUNNING') return <Text style={[s.muted, { fontSize: 12 }]}>{t.aiPending}</Text>;
+  if (mine.aiStatus === 'PENDING' || mine.aiStatus === 'RUNNING') return <AiLoader label={t.aiPending} />;
   if (mine.aiStatus === 'FAILED') return <Text style={[s.muted, { fontSize: 12 }]}>{t.aiFailed}</Text>;
-  const r = mine.aiResult;
-  if (!r) return null;
+  return mine.aiResult ? <AiBody mine={mine} r={mine.aiResult} /> : null;
+}
+
+/** Xulosa chapdan o'ngga yoziladi, keyin xatolar va maslahatlar ketma-ket chiqadi */
+function AiBody({ mine, r }: { mine: MySubmission; r: NonNullable<MySubmission['aiResult']> }) {
+  const { shown, done } = useTyped(`task:${mine.id}:${mine.submittedAt}`, r.summary);
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.name}>{t.aiFeedback}</Text>
-      {!!r.summary && <Text style={s.muted}>{r.summary}</Text>}
-      {!!r.issues?.length && <Text style={[s.muted, { fontFamily: 'Onest_700Bold' }]}>{t.issues}</Text>}
-      {r.issues?.map((i, k) => (
-        <View key={k} style={{ borderLeftWidth: 3, borderLeftColor: i.severity === 'error' ? c.alert600 : c.amber600, paddingLeft: 8, gap: 2 }}>
+      {!!r.summary && <Text style={s.muted}>{shown}{!done && <Text style={{ color: c.brand600 }}>|</Text>}</Text>}
+      {done && !!r.issues?.length && <Text style={[s.muted, { fontFamily: 'Onest_700Bold' }]}>{t.issues}</Text>}
+      {done && r.issues?.map((i, k) => (
+        <Rise key={k} step={k}><View style={{ borderLeftWidth: 3, borderLeftColor: i.severity === 'error' ? c.alert600 : c.amber600, paddingLeft: 8, gap: 2 }}>
           <Text style={{ fontFamily: 'JetBrainsMono_500Medium', fontSize: 12, color: c.inkMuted }}>{`${i.file}${i.line ? `:${i.line}` : ''}`}</Text>
           <Text style={{ color: c.ink }}>{i.message}</Text>
           {!!i.fix && <Text style={[s.muted, { fontSize: 13 }]}>{`${t.fix}: ${i.fix}`}</Text>}
-        </View>
+        </View></Rise>
       ))}
-      {r.suggestions.map((x, k) => (
-        <Text key={k} style={[s.muted, { fontSize: 13 }]}>{`• ${x}`}</Text>
+      {done && r.suggestions.map((x, k) => (
+        <Rise key={k} step={(r.issues?.length ?? 0) + k}><Text style={[s.muted, { fontSize: 13 }]}>{`• ${x}`}</Text></Rise>
       ))}
     </View>
   );

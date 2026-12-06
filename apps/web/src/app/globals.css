@@ -161,3 +161,35 @@ html[data-role='ADMIN'] :is(h1, h2) {
 @media (prefers-reduced-motion: reduce) {
   [class*='animate-[fb-'] { animation: none !important; }
 }
+
+/* AI xabarlari (components/ai-motion.tsx): yulduzcha loader, yozilish kursori, bloklar ketma-ket chiqishi */
+@keyframes ai-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.55) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+@keyframes ai-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes ai-caret {
+  50% { opacity: 0; }
+}
+@keyframes ai-rise {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.ai-star { animation: ai-twinkle 1.4s ease-in-out infinite; transform-origin: center; }
+.ai-shimmer {
+  background: linear-gradient(90deg, var(--color-ink-muted) 0%, var(--color-ink-muted) 40%, var(--color-brand-500) 50%, var(--color-ink-muted) 60%, var(--color-ink-muted) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 2.2s linear infinite;
+}
+.ai-caret { display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: var(--color-brand-500); animation: ai-caret 0.9s step-end infinite; }
+.ai-rise { animation: ai-rise 0.45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-star, .ai-shimmer, .ai-caret, .ai-rise { animation: none !important; }
+  .ai-shimmer { color: var(--color-ink-muted); }
+}

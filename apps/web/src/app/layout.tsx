@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: uz.appName,
   description: uz.appDescription,
   appleWebApp: { capable: true, title: uz.appName, statusBarStyle: 'default' },
+  manifest: '/manifests/app',
 };
 
 export const viewport: Viewport = { themeColor: '#53BC00', width: 'device-width', initialScale: 1, viewportFit: 'cover' };

@@ -6,12 +6,14 @@ import { api } from '@/lib/api';
 import { confirmDialog, toast } from '@/components/feedback';
 
 /** /groups/:gid/* so'rovlari uchun umumiy kalit va yangilash. */
-export function useLms<T>(groupId: string, path: string, enabled = true) {
+/** `poll` — true qaytarsa har 4 soniyada qayta so'raladi (masalan AI tekshiruvi tugashini kutish) */
+export function useLms<T>(groupId: string, path: string, enabled = true, poll?: (data: T | undefined) => boolean) {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ['lms', groupId, path],
     queryFn: () => api.get<T>(`/groups/${groupId}${path}`),
     enabled,
+    refetchInterval: poll ? (q) => (poll(q.state.data) ? 4000 : false) : undefined,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['lms', groupId] });
   return { ...query, refresh };

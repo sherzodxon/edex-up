@@ -2,6 +2,8 @@
 export const uz = {
   appName: 'EdEx Up',
   appDescription: "EdEx Academy o'quv markazi boshqaruv tizimi",
+  /** O'rnatiladigan web ilova (PWA) nomlari — har panel alohida */
+  pwa: { admin: 'EdEx Up Admin', teacher: 'EdEx Up Mentor', student: 'EdEx Up' },
   common: {
     save: 'Saqlash',
     cancel: 'Bekor qilish',
@@ -170,6 +172,7 @@ export const uz = {
     noReport: "Hisobot yozilmagan — rejadagidek o'tilgan hisoblanadi",
     advice: 'Maslahat',
     askAdvice: 'AI maslahat olish',
+    adviceThinking: 'AI maslahat tayyorlamoqda…',
     aiOff: "AI kaliti hali ulanmagan. Maslahat bo'limi kalit qo'shilgach ishlaydi — hozircha hisobotni o'zingiz yozing.",
     adviceFailed: 'AI javob bermadi, keyinroq urinib ko\'ring',
     extra: "Qo'shimcha",
