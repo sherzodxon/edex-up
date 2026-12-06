@@ -197,3 +197,12 @@ packages/
   `/admin/plan/parse` (fayl → darslar, saqlamaydi), `/admin/plan/template.xlsx`, `/admin/holidays`. Guruh: `/groups/:gid/plan`
   (o'quvchiga faqat o'tilgan va bugungi). Bugungi mavzu: `/me/today-topics` (`services/plan/core.ts`).
 - Web: Markdown faqat `components/plan/markdown.tsx` orqali (react-markdown + remark-gfm, HTML o'chiq).
+
+## Texnik eslatmalar (kurs rejasi, 2-bosqich)
+- Guruh ketma-ketligi = kurs rejasi + ustozning qo'shimcha darslari (`GroupExtraLesson`, `afterLessonId` dan keyin; null — oxirida). Faqat shu guruhga ta'sir qiladi.
+- Dars hisoboti `GroupLessonReport` (guruh+kun bo'yicha bitta): DONE | PARTIAL (+ `leftover`). PARTIAL — mavzu keyingi dars kunida davom etadi, qolganlari suriladi.
+  Hisobotsiz o'tgan dars — rejadagidek o'tilgan. Taqsimlash sof funksiyasi `layoutPlan` / `mergeExtras` (`@edex/shared` `utils/plan.ts`, testlar shu yerda).
+- API: `/groups/:gid/plan/reports/:date` (PUT, DELETE; kelajak sana yo'q), `.../advice` (POST, AI — `services/plan/advice.ts`, model `AI_MODELS.planAdvice`; kalitsiz 409),
+  `/groups/:gid/plan/extras` (POST, PATCH, DELETE). Hammasi staff (guruh ustozi yoki admin) va audit qilinadi. O'quvchiga hisobot va `carry` ketmaydi.
+- Admin nazorati: `GET /admin/plan/monitor` → web `/admin/plan-monitor` (guruhlar holati + so'nggi hisobot/qo'shimcha darslar).
+- Web: dars muharriri `components/plan/lesson-editor.tsx` (kurs rejasi va qo'shimcha dars uchun umumiy).

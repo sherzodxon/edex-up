@@ -88,3 +88,43 @@ export function sessionDates(weekdays: number[], start: string, count: number, h
   }
   return out;
 }
+
+/**
+ * Guruh ketma-ketligi: kurs rejasi + ustozning qo'shimcha darslari (`afterLessonId` darsidan keyin, yaratilish tartibida).
+ * Bog'langan dars yo'q (null yoki o'chirilgan) — reja oxirida.
+ */
+export function mergeExtras<L extends { id: string }, E extends { afterLessonId: string | null }>(lessons: L[], extras: E[]): (L | E)[] {
+  const ids = new Set(lessons.map((l) => l.id));
+  const after = (id: string) => extras.filter((e) => e.afterLessonId === id);
+  return [...lessons.flatMap((l) => [l, ...after(l.id)]), ...extras.filter((e) => !e.afterLessonId || !ids.has(e.afterLessonId))];
+}
+
+export type PlanState = 'done' | 'today' | 'partial' | 'upcoming';
+export type ReportLite = { date: string; itemId: string; status: 'DONE' | 'PARTIAL' };
+
+/**
+ * Mavzularni dars kunlariga taqsimlaydi (hisobotlar bilan).
+ * - hisobot yo'q o'tgan dars — rejadagi mavzu o'tilgan hisoblanadi;
+ * - PARTIAL — o'sha mavzu keyingi dars kunida davom etadi (qolganlari bir kunga suriladi);
+ * - hisobot boshqa mavzuga yozilgan bo'lsa, ketma-ketlik o'sha mavzudan davom etadi.
+ * `dates` — o'sish tartibida (jadval kunlari + hisobot kunlari).
+ */
+export function layoutPlan(itemIds: string[], dates: string[], reports: ReportLite[], today: string) {
+  const byDate = new Map(reports.map((r) => [r.date, r]));
+  const pos = new Map(itemIds.map((id, i) => [id, i]));
+  const out = itemIds.map(() => ({ dates: [] as string[], state: 'upcoming' as PlanState }));
+  let i = 0;
+  for (const d of dates) {
+    const r = byDate.get(d);
+    if (r && pos.has(r.itemId)) i = pos.get(r.itemId)!;
+    if (i >= itemIds.length) break;
+    out[i].dates.push(d);
+    if (r?.status !== 'PARTIAL') i++;
+  }
+  for (const o of out) {
+    const first = o.dates[0];
+    const last = o.dates[o.dates.length - 1];
+    o.state = !first || first > today ? 'upcoming' : o.dates.includes(today) ? 'today' : last < today ? 'done' : 'partial';
+  }
+  return out;
+}

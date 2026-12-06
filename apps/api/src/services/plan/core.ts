@@ -1,5 +1,17 @@
 import { prisma } from '@edex/db';
-import { dateOf, sessionDates, todayTashkent, type GroupPlan, type GroupPlanItem, type PlanLessonRow, type TodayTopic } from '@edex/shared';
+import {
+  dateOf,
+  layoutPlan,
+  mergeExtras,
+  sessionDates,
+  todayTashkent,
+  type GroupPlan,
+  type GroupPlanItem,
+  type PlanLessonRow,
+  type PlanReportRow,
+  type TodayTopic,
+} from '@edex/shared';
+import { aiEnabled } from '../exams/ai-config';
 
 /** Darslar tartibi: oy, keyin oy ichidagi o'rin. Guruh dars kunlari shu tartibda taqsimlanadi. */
 export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const }];
@@ -14,38 +26,83 @@ export const toRow = (l: { id: string; month: number; position: number; title: s
   updatedAt: l.updatedAt.toISOString(),
 });
 
-/** Kurs rejasini guruh jadvaliga yoyadi: i-dars → i-dars kuni (dam olish kunlari tashlab ketiladi). */
+type ReportDb = {
+  date: Date;
+  itemId: string;
+  itemTitle: string;
+  status: 'DONE' | 'PARTIAL';
+  note: string;
+  leftover: string;
+  advice: string | null;
+  updatedAt: Date;
+  author: { firstName: string; lastName: string } | null;
+};
+export const reportInclude = { author: { select: { firstName: true, lastName: true } } } as const;
+export const toReport = (r: ReportDb): PlanReportRow => ({
+  date: dateOf(r.date),
+  itemId: r.itemId,
+  itemTitle: r.itemTitle,
+  status: r.status,
+  note: r.note,
+  leftover: r.leftover,
+  advice: r.advice,
+  authorName: r.author ? `${r.author.firstName} ${r.author.lastName}` : null,
+  updatedAt: r.updatedAt.toISOString(),
+});
+
+/**
+ * Kurs rejasi + guruh qo'shimcha darslari → guruh dars kunlari (dam olish kunlarisiz).
+ * Ustoz hisobotlari: PARTIAL bo'lsa mavzu keyingi darsga davom etadi (`layoutPlan`).
+ */
 export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; today?: string } = {}): Promise<GroupPlan> {
   const group = await prisma.group.findUniqueOrThrow({
     where: { id: groupId },
     select: { startDate: true, endDate: true, course: { select: { id: true, name: true } }, slots: { select: { weekday: true } } },
   });
-  if (!group.course) return { course: null, hasSchedule: group.slots.length > 0, total: 0, done: 0, items: [] };
+  const base = { hasSchedule: group.slots.length > 0, aiEnabled: aiEnabled() };
+  if (!group.course) return { ...base, course: null, total: 0, done: 0, items: [] };
 
   const start = dateOf(group.startDate);
-  const [lessons, holidays] = await Promise.all([
+  const [lessons, extras, reports, holidays] = await Promise.all([
     prisma.planLesson.findMany({ where: { courseId: group.course.id }, orderBy: planOrder }),
+    prisma.groupExtraLesson.findMany({ where: { groupId }, orderBy: { createdAt: 'asc' } }),
+    prisma.groupLessonReport.findMany({ where: { groupId }, orderBy: { date: 'asc' }, include: reportInclude }),
     prisma.holiday.findMany({ where: { date: { gte: group.startDate } }, select: { date: true } }),
   ]);
-  const dates = sessionDates(
+  const monthOf = new Map(lessons.map((l) => [l.id, l.month]));
+  const lastMonth = lessons.at(-1)?.month ?? 1;
+  const seq = mergeExtras(
+    lessons.map((l) => ({ ...toRow(l), kind: 'plan' as const, afterLessonId: null })),
+    extras.map((e) => ({
+      ...toRow({ ...e, month: (e.afterLessonId && monthOf.get(e.afterLessonId)) || lastMonth, position: 0 }),
+      kind: 'extra' as const,
+      afterLessonId: e.afterLessonId,
+    })),
+  );
+  const rows = reports.map(toReport);
+  const scheduled = sessionDates(
     group.slots.map((s) => s.weekday),
     start,
-    lessons.length,
+    seq.length + rows.length + 1,
     new Set(holidays.map((h) => dateOf(h.date))),
     group.endDate ? dateOf(group.endDate) : null,
   );
+  // jadvaldan tashqari kunga yozilgan hisobot ham dars kuni hisoblanadi
+  const dates = [...new Set([...scheduled, ...rows.map((r) => r.date).filter((d) => d >= start)])].sort();
   const today = opts.today ?? todayTashkent();
-  const items: GroupPlanItem[] = lessons.map((l, i) => {
-    const date = dates[i] ?? null;
-    return { ...toRow(l), date, state: !date || date > today ? 'upcoming' : date === today ? 'today' : 'done' };
+  const laid = layoutPlan(seq.map((x) => x.id), dates, rows, today);
+  const byDate = new Map(rows.map((r) => [r.date, r]));
+
+  const items: GroupPlanItem[] = seq.map((x, i) => {
+    const { dates: ds, state } = laid[i];
+    const mine = ds.map((d) => byDate.get(d)).filter((r): r is PlanReportRow => !!r);
+    const prev = ds.filter((d) => d < today).map((d) => byDate.get(d)).at(-1);
+    return { ...x, date: ds[0] ?? null, dates: ds, state, reports: mine, carry: prev?.status === 'PARTIAL' ? prev.leftover : null };
   });
-  return {
-    course: group.course,
-    hasSchedule: group.slots.length > 0,
-    total: items.length,
-    done: items.filter((x) => x.state === 'done').length,
-    items: opts.onlyPassed ? items.filter((x) => x.state !== 'upcoming') : items,
-  };
+  const view = opts.onlyPassed
+    ? items.filter((x) => x.state !== 'upcoming').map((x) => ({ ...x, reports: [], carry: null }))
+    : items;
+  return { ...base, course: group.course, total: items.length, done: items.filter((x) => x.state === 'done').length, items: view };
 }
 
 /** Ustoz (o'z guruhlari) yoki o'quvchi (a'zo guruhlari) uchun bugungi mavzular. */
@@ -63,10 +120,12 @@ export async function todayTopics(userId: string, role: string): Promise<TodayTo
     groups.map(async (g) => {
       const plan = await groupPlan(g.id, { today });
       const lesson = plan.items.find((x) => x.state === 'today') ?? null;
-      const next = plan.items.find((x) => x.state === 'upcoming' && x.date) ?? null;
-      // o'quvchi keyingi mavzuni faqat nomini ko'radi
-      const nextView = next && role === 'STUDENT' ? { ...next, content: '', terms: [] } : next;
-      return { groupId: g.id, groupName: g.name, courseName: g.course?.name ?? null, date: today, lesson, next: nextView };
+      const next = plan.items.find((x) => x.date && x.date > today) ?? null;
+      // o'quvchi keyingi mavzuni faqat nomini ko'radi, hisobotlarni ko'rmaydi
+      const student = role === 'STUDENT';
+      const nextView = next && student ? { ...next, content: '', terms: [], reports: [], carry: null } : next;
+      const lessonView = lesson && student ? { ...lesson, reports: [], carry: null } : lesson;
+      return { groupId: g.id, groupName: g.name, courseName: g.course?.name ?? null, date: today, lesson: lessonView, next: nextView };
     }),
   );
 }
