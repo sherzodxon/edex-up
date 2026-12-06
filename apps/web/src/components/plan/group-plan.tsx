@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, LoaderCircle, Pencil, Plus, Sparkles, Trash2, TimerReset } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Pencil, Plus, Sparkles, Trash2, TimerReset } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -10,6 +10,7 @@ import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
 import { ask } from '@/components/feedback';
+import { AiLoader, TypeText } from '../ai-motion';
 
 const t = uz.plan;
 const ICON = { done: CheckCircle2, today: CircleDot, partial: TimerReset, upcoming: Circle } as const;
@@ -103,6 +104,9 @@ function ReportModal({ ctx, item, dates, report, onClose }: { ctx: Ctx; item: Gr
 function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanReportRow }) {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
+  // AI maslahati so'ralmoqda / hozirgina keldi (faqat yangisi yozilib chiqadi)
+  const [thinking, setThinking] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const [error, setError] = useState<string>();
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -146,10 +150,20 @@ function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanRe
           {t.advice}
         </h4>
         {r.advice ? (
-          <Markdown text={r.advice} />
+          fresh ? <TypeText id={`advice:${ctx.groupId}:${r.date}`} text={r.advice} render={(x) => <Markdown text={x} />} /> : <Markdown text={r.advice} />
+        ) : thinking ? (
+          <AiLoader label={t.adviceThinking} />
         ) : ctx.plan.aiEnabled ? (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => api.post(`${url}/advice`, {}))}>
-            {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              setThinking(true);
+              void run(() => api.post(`${url}/advice`, {}).then(() => setFresh(true))).finally(() => setThinking(false));
+            }}
+          >
+            <Sparkles className="size-3.5" aria-hidden />
             {t.askAdvice}
           </Button>
         ) : (

@@ -303,3 +303,10 @@ packages/
   Rol layout'lari server fayl (metadata), menyu va shell — `<role>-shell.tsx` (client). Nomlar `uz.pwa`.
 - Ikonkalar: admin — asosiy logo; Mentor — qiya oq kartochkada kesik yulduz (yashil gradient); EdEx Up — krem fonda yashil «U» va oltin yulduz.
   Web: `public/icons/{mentor,student}-{48,180,192,512,maskable-512}.png`; Expo `assets/` (adaptiv foreground belgisi 78% — xavfsiz doira).
+
+## AI xabarlari animatsiyasi (2026-12-07)
+- Web `components/ai-motion.tsx`: `AiLoader` (miltillovchi yulduzchalar + yaltiroq yozuv), `useTyped`/`TypeText` (chapdan o'ngga yozilish, kursor), `Rise` (bloklar ketma-ket).
+  Kalitlar globals.css (`ai-*`), prefers-reduced-motion'da o'chadi. Xabar sessiyada bir marta yoziladi (sessionStorage), yozish tugagach belgilanadi.
+- Mobil `src/ai-motion.tsx` — ikkala ilovada bir xil nusxa (RN Animated, «Harakatni kamaytirish»da o'chadi).
+- Ishlatiladi: vazifa AI izohi (web, o'quvchi ilovasi), dars maslahati (web, Mentor — faqat yangi so'ralgani yoziladi), imtihon AI xulosasi (web).
+  AI ishlayotganda ro'yxat har 4 s yangilanadi (`useLms(..., poll)`).

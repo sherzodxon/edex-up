@@ -172,6 +172,7 @@ export const uz = {
     noReport: "Hisobot yozilmagan — rejadagidek o'tilgan hisoblanadi",
     advice: 'Maslahat',
     askAdvice: 'AI maslahat olish',
+    adviceThinking: 'AI maslahat tayyorlamoqda…',
     aiOff: "AI kaliti hali ulanmagan. Maslahat bo'limi kalit qo'shilgach ishlaydi — hozircha hisobotni o'zingiz yozing.",
     adviceFailed: 'AI javob bermadi, keyinroq urinib ko\'ring',
     extra: "Qo'shimcha",

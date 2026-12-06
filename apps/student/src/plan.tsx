@@ -12,6 +12,7 @@ import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
 import { ask } from './feedback';
+import { AiLoader, TypeText } from './ai-motion';
 
 const t = uz.plan;
 const MONO = 'JetBrainsMono_500Medium';
@@ -277,6 +278,9 @@ function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
 function ReportCard({ gid, plan, item, r, onChanged }: { gid: string; plan: GroupPlan; item: GroupPlanItem; r: PlanReportRow; onChanged: () => void }) {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
+  // AI maslahati so'ralmoqda / hozirgina keldi (faqat yangisi yozilib chiqadi)
+  const [thinking, setThinking] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const [error, setError] = useState<unknown>();
   const url = `/groups/${gid}/plan/reports/${r.date}`;
   const run = async (fn: () => Promise<unknown>) => {
@@ -320,9 +324,20 @@ function ReportCard({ gid, plan, item, r, onChanged }: { gid: string; plan: Grou
           <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 12, color: c.inkMuted }}>{t.advice.toUpperCase()}</Text>
         </View>
         {r.advice ? (
-          <Markdown text={r.advice} />
+          fresh ? <TypeText id={`advice:${r.date}:${r.advice.length}`} text={r.advice} render={(x) => <Markdown text={x} />} /> : <Markdown text={r.advice} />
+        ) : thinking ? (
+          <AiLoader label={t.adviceThinking} />
         ) : plan.aiEnabled ? (
-          <Btn variant="secondary" icon="sparkles-outline" label={busy ? uz.common.loading : t.askAdvice} disabled={busy} onPress={() => void run(() => api.post(`${url}/advice`, {}))} />
+          <Btn
+            variant="secondary"
+            icon="sparkles-outline"
+            label={t.askAdvice}
+            disabled={busy}
+            onPress={() => {
+              setThinking(true);
+              void run(() => api.post(`${url}/advice`, {}).then(() => setFresh(true))).finally(() => setThinking(false));
+            }}
+          />
         ) : (
           <Text style={[s.muted, { fontSize: 12 }]}>{t.aiOff}</Text>
         )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AiLoader, Rise, TypeText } from '../ai-motion';
 import { Download, ExternalLink, RefreshCw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, isoToTashkentLocal, tashkentLocalToIso, uz, type ExamResults, type ExamStudentRow } from '@edex/shared';
@@ -48,7 +49,11 @@ function ReviewModal({ data, row, base, onSaved, onClose, readOnly }: {
     <Modal wide title={`${t.review}: ${fullName(row.student)}`} onClose={onClose}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge tone={s.aiStatus === 'DONE' ? 'green' : s.aiStatus === 'FAILED' ? 'red' : 'amber'}>{t.aiStatus[s.aiStatus]}</Badge>
+          {s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING' ? (
+            <AiLoader label={t.aiStatus[s.aiStatus]} />
+          ) : (
+            <Badge tone={s.aiStatus === 'DONE' ? 'green' : s.aiStatus === 'FAILED' ? 'red' : 'amber'}>{t.aiStatus[s.aiStatus]}</Badge>
+          )}
           {s.approvedAt && <Badge tone="brand">{t.approved}</Badge>}
           <span className="text-sand-500">{`${t.submittedAt}: ${formatDateTimeTashkent(s.submittedAt)}`}</span>
           {s.url ? (
@@ -121,10 +126,10 @@ function ReviewModal({ data, row, base, onSaved, onClose, readOnly }: {
               <Sparkles className="size-4 text-brand-600" aria-hidden />
               {t.aiSummary}
             </div>
-            <p>{ai.summary}</p>
-            <p className="text-ink-muted">{`${t.mockupMatch}: ${ai.mockupMatch}`}</p>
-            {ai.strengths.length > 0 && <p className="text-ink-muted">{`${t.strengths}: ${ai.strengths.join('; ')}`}</p>}
-            {ai.weaknesses.length > 0 && <p className="text-ink-muted">{`${t.weaknesses}: ${ai.weaknesses.join('; ')}`}</p>}
+            <TypeText id={`exam:${s.id}:${s.submittedAt}`} text={ai.summary} />
+            <Rise step={1} as="p" className="text-ink-muted">{`${t.mockupMatch}: ${ai.mockupMatch}`}</Rise>
+            {ai.strengths.length > 0 && <Rise step={2} as="p" className="text-ink-muted">{`${t.strengths}: ${ai.strengths.join('; ')}`}</Rise>}
+            {ai.weaknesses.length > 0 && <Rise step={3} as="p" className="text-ink-muted">{`${t.weaknesses}: ${ai.weaknesses.join('; ')}`}</Rise>}
           </Card>
         )}
 

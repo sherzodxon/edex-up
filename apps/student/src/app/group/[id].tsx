@@ -100,7 +100,12 @@ function Units({ groupId }: { groupId: string }) {
 function Assignments({ groupId }: { groupId: string }) {
   const qc = useQueryClient();
   const key = ['lms', groupId, 'assignments'];
-  const q = useQuery({ queryKey: key, queryFn: () => api.get<Assignment[]>(`/groups/${groupId}/assignments`) });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<Assignment[]>(`/groups/${groupId}/assignments`),
+    // AI tekshirayotgan bo'lsa natija chiqquncha so'rab turamiz
+    refetchInterval: (x) => (x.state.data?.some((a) => ['PENDING', 'RUNNING'].includes(a.submissions?.[0]?.aiStatus ?? '')) ? 4000 : false),
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const ids = (q.data ?? []).map((a) => a.id).join(',');
   useEffect(() => reportViews(groupId, 'ASSIGNMENT', ids ? ids.split(',') : []), [groupId, ids]);

@@ -12,6 +12,8 @@ import { Badge, Button, Card, EmptyState, ErrorText, Modal, Spinner } from '../u
 import { confirmDelete, useLms } from './use-lms';
 
 const t = uz.lms;
+/** AI hali ishlayapti — natija chiqquncha so'rab turamiz */
+const aiBusy = (s: MySubmission | null | undefined) => s?.aiStatus === 'PENDING' || s?.aiStatus === 'RUNNING';
 
 /** Ustoz: o'xshash topshiriqlar juftlari (ko'chirmachilik ehtimoli) */
 function SimilarityModal({ groupId, a, onClose }: { groupId: string; a: Assignment; onClose: () => void }) {
@@ -37,7 +39,7 @@ function SimilarityModal({ groupId, a, onClose }: { groupId: string; a: Assignme
 /** Ustoz: barcha o'quvchilar, topshiriq fayli va baholash. */
 function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignment; onClose: () => void }) {
   const base = `/groups/${groupId}/assignments/${a.id}/submissions`;
-  const rows = useLms<SubmissionRow[]>(groupId, `/assignments/${a.id}/submissions`);
+  const rows = useLms<SubmissionRow[]>(groupId, `/assignments/${a.id}/submissions`, true, (d) => !!d?.some((r) => aiBusy(r.submission)));
   const [grading, setGrading] = useState<MySubmission | null>(null);
   const [similar, setSimilar] = useState(false);
 
@@ -96,7 +98,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
 }
 
 export function Assignments({ groupId, staff }: { groupId: string; staff: boolean }) {
-  const list = useLms<Assignment[]>(groupId, '/assignments');
+  const list = useLms<Assignment[]>(groupId, '/assignments', true, (d) => !staff && !!d?.some((a) => aiBusy(a.submissions?.[0])));
   const [editing, setEditing] = useState<Assignment | 'new' | null>(null);
   const [viewing, setViewing] = useState<Assignment | null>(null);
   const base = `/groups/${groupId}/assignments`;

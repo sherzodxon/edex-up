@@ -26,6 +26,7 @@ import { api, openDownload } from '@/lib/api';
 import { ask, toast } from '../feedback';
 import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
 import { FileButton } from './file-button';
+import { AiLoader, Rise, useTyped } from '../ai-motion';
 
 const t = uz.task;
 const l = uz.lms;
@@ -418,37 +419,51 @@ export function AiFeedback({ s, criteria }: { s: MySubmission; criteria?: Assign
         <Sparkles className="size-3.5 text-brand-600" aria-hidden />
         {t.aiFeedback}
       </div>
-      {(s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING') && <p className="text-ink-muted">{t.aiPending}</p>}
+      {(s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING') && <AiLoader label={t.aiPending} className="text-xs" />}
       {s.aiStatus === 'FAILED' && <p className="text-ink-muted">{t.aiFailed}</p>}
-      {s.aiResult && (
-        <div className="space-y-1.5 text-ink-soft">
-          {s.aiResult.percent !== undefined && (
-            <p className="flex items-center gap-2">
-              <Badge tone="brand">{t.aiSuggestion(s.aiResult.percent)}</Badge>
-              <span className="text-ink-muted">{t.aiSuggestionHint}</span>
-            </p>
-          )}
-          <p>{s.aiResult.summary}</p>
-          {!!s.aiResult.criteria?.length && (
-            <ul className="space-y-1 rounded-lg bg-white p-2 ring-1 ring-sand-200">
-              {s.aiResult.criteria.map((c) => {
-                const k = names.get(c.criterionId);
-                return (
-                  <li key={c.criterionId} className="flex gap-2">
-                    <span className="min-w-0 flex-1">
-                      <b className="text-ink">{k?.name ?? t.criterionName}</b>
-                      {c.comment && <span className="text-ink-muted"> — {c.comment}</span>}
-                    </span>
-                    {c.score !== undefined && <span className="shrink-0 font-mono text-ink">{`${c.score}/${k?.maxPoints ?? '?'}`}</span>}
-                  </li>
-                );
+      {s.aiResult && <AiResultBody s={s} result={s.aiResult} names={names} />}
+    </div>
+  );
+}
+
+/** AI natijasi: xulosa chapdan o'ngga yoziladi, keyin qolgan bloklar ketma-ket chiqadi */
+function AiResultBody({ s, result, names }: { s: MySubmission; result: NonNullable<MySubmission['aiResult']>; names: Map<string, Assignment['criteria'][number]> }) {
+  const { shown, done } = useTyped(`task:${s.id}:${s.submittedAt}`, result.summary);
+  let step = 0;
+  return (
+    <div className="space-y-1.5 text-ink-soft">
+      <p className="whitespace-pre-wrap">
+        {shown}
+        {!done && <span className="ai-caret" aria-hidden />}
+      </p>
+      {done && (
+      <>
+      {result.percent !== undefined && (
+        <Rise step={step++} as="p" className="flex items-center gap-2">
+          <Badge tone="brand">{t.aiSuggestion(result.percent)}</Badge>
+          <span className="text-ink-muted">{t.aiSuggestionHint}</span>
+        </Rise>
+      )}
+      {!!result.criteria?.length && (
+        <Rise step={step++}><ul className="space-y-1 rounded-lg bg-white p-2 ring-1 ring-sand-200">
+          {result.criteria.map((c) => {
+            const k = names.get(c.criterionId);
+            return (
+              <li key={c.criterionId} className="flex gap-2">
+                <span className="min-w-0 flex-1">
+                  <b className="text-ink">{k?.name ?? t.criterionName}</b>
+                  {c.comment && <span className="text-ink-muted"> — {c.comment}</span>}
+                </span>
+                {c.score !== undefined && <span className="shrink-0 font-mono text-ink">{`${c.score}/${k?.maxPoints ?? '?'}`}</span>}
+              </li>
+  );
               })}
-            </ul>
+            </ul></Rise>
           )}
-          {!!s.aiResult.issues?.length && (
-            <div className="space-y-1">
+          {!!result.issues?.length && (
+            <Rise step={step++} className="space-y-1">
               <div className="font-semibold text-ink">{t.issues}</div>
-              {s.aiResult.issues.map((i, k) => (
+              {result.issues.map((i, k) => (
                 <div key={k} className="rounded-lg bg-white p-2 ring-1 ring-sand-200">
                   <div className={i.severity === 'error' ? 'text-alert-600' : 'text-amber-700'}>
                     <span className="font-mono">{`${i.file}${i.line ? `:${i.line}` : ''}`}</span> — {i.message}
@@ -456,25 +471,25 @@ export function AiFeedback({ s, criteria }: { s: MySubmission; criteria?: Assign
                   {i.fix && <div className="mt-0.5 whitespace-pre-wrap text-ink-soft"><b>{t.fix}:</b> {i.fix}</div>}
                 </div>
               ))}
-            </div>
+            </Rise>
           )}
-          {!s.aiResult.issues && s.aiResult.weaknesses.length > 0 && (
+          {!result.issues && result.weaknesses.length > 0 && (
             <ul className="list-disc space-y-0.5 pl-4 text-alert-600">
-              {s.aiResult.weaknesses.map((w) => (
+              {result.weaknesses.map((w) => (
                 <li key={w}>{w}</li>
               ))}
             </ul>
           )}
-          {s.aiResult.suggestions.length > 0 && (
-            <ul className="list-disc space-y-0.5 pl-4">
-              {s.aiResult.suggestions.map((w) => (
+          {result.suggestions.length > 0 && (
+            <Rise step={step++}><ul className="list-disc space-y-0.5 pl-4">
+              {result.suggestions.map((w) => (
                 <li key={w}>{w}</li>
               ))}
-            </ul>
+            </ul></Rise>
+          )}
+          </>
           )}
         </div>
-      )}
-    </div>
   );
 }
 
