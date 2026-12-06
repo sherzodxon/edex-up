@@ -14,11 +14,13 @@ import {
   uz,
   type CoursePlan,
   type HolidayRow,
+  type PlanActivity,
+  type PlanMonitor,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { HttpError, notFound, param } from '../../lib/http';
+import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { MB, receiveFile } from '../../lib/upload';
-import { planOrder, toRow } from '../../services/plan/core';
+import { groupPlan, planOrder, toRow } from '../../services/plan/core';
 import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
 
 /** Kurs rejasi (bitta kurs — bitta reja) va dam olish kunlari. Faqat admin. */
@@ -124,12 +126,6 @@ planAdminRouter.get('/plan/template.xlsx', async (_req, res) => {
 });
 
 // ---------- Dam olish kunlari ----------
-const dayParam = (req: { params: object }) => {
-  const d = param(req, 'date');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(new Date(d).getTime())) throw new HttpError(400, uz.errors.validation);
-  return new Date(d);
-};
-
 planAdminRouter.get('/holidays', async (req, res) => {
   const month = monthQuerySchema.parse(req.query).month ?? currentMonth();
   const rows = await prisma.holiday.findMany({
@@ -156,4 +152,65 @@ planAdminRouter.delete('/holidays/:date', async (req, res) => {
     await audit(tx, req.auth!.userId, 'holiday.delete', 'Holiday', param(req, 'date'));
   });
   res.status(204).end();
+});
+
+/** Reja nazorati: faol guruhlar qayerda, ustoz hisobotlari va qo'shimcha darslar. */
+planAdminRouter.get('/plan/monitor', async (_req, res) => {
+  const groups = await prisma.group.findMany({
+    where: { status: 'ACTIVE', courseId: { not: null } },
+    select: { id: true, name: true, course: { select: { name: true } }, teacher: { select: { firstName: true, lastName: true } } },
+    orderBy: { name: 'asc' },
+  });
+  const person = (p: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}` : null);
+  const rows = await Promise.all(
+    groups.map(async (g) => {
+      const plan = await groupPlan(g.id);
+      const reports = plan.items.flatMap((x) => x.reports);
+      return {
+        groupId: g.id,
+        groupName: g.name,
+        courseName: g.course?.name ?? '',
+        teacherName: person(g.teacher),
+        total: plan.total,
+        done: plan.done,
+        partial: plan.items.filter((x) => x.state === 'partial').length,
+        extras: plan.items.filter((x) => x.kind === 'extra').length,
+        reports: reports.length,
+        lastReport: reports.map((r) => r.date).sort().at(-1) ?? null,
+        todayTitle: plan.items.find((x) => x.state === 'today')?.title ?? null,
+      };
+    }),
+  );
+  const author = { select: { firstName: true, lastName: true } };
+  const grp = { select: { id: true, name: true } };
+  const [reps, extras] = await Promise.all([
+    prisma.groupLessonReport.findMany({ orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp } }),
+    prisma.groupExtraLesson.findMany({ orderBy: { createdAt: 'desc' }, take: 30, include: { author, group: grp } }),
+  ]);
+  const activity: PlanActivity[] = [
+    ...reps.map((r) => ({
+      kind: 'report' as const,
+      at: r.updatedAt.toISOString(),
+      groupId: r.group.id,
+      groupName: r.group.name,
+      authorName: person(r.author),
+      title: r.itemTitle,
+      status: r.status,
+      text: [r.note, r.leftover].filter(Boolean).join(' · '),
+    })),
+    ...extras.map((e) => ({
+      kind: 'extra' as const,
+      at: e.createdAt.toISOString(),
+      groupId: e.group.id,
+      groupName: e.group.name,
+      authorName: person(e.author),
+      title: e.title,
+      status: null,
+      text: '',
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 40);
+  const body: PlanMonitor = { groups: rows, activity };
+  res.json(body);
 });

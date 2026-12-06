@@ -581,10 +581,35 @@ export type PlanLessonRow = {
   updatedAt: string;
 };
 export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[] };
-export type GroupPlanItem = PlanLessonRow & { date: string | null; state: 'done' | 'today' | 'upcoming' };
+export type PlanReportRow = {
+  date: string;
+  itemId: string;
+  itemTitle: string;
+  status: 'DONE' | 'PARTIAL';
+  note: string;
+  leftover: string;
+  advice: string | null;
+  authorName: string | null;
+  updatedAt: string;
+};
+export type GroupPlanItem = PlanLessonRow & {
+  /** extra — ustozning shu guruh uchun qo'shimcha darsi */
+  kind: 'plan' | 'extra';
+  afterLessonId: string | null;
+  /** birinchi dars kuni; davom etgan mavzuda `dates` bir nechta */
+  date: string | null;
+  dates: string[];
+  /** partial — boshlangan, keyingi darsda davom etadi */
+  state: 'done' | 'today' | 'partial' | 'upcoming';
+  /** faqat staff'ga */
+  reports: PlanReportRow[];
+  /** oldingi darsdan qolgan qism (oxirgi PARTIAL hisobot) */
+  carry: string | null;
+};
 export type GroupPlan = {
   course: { id: string; name: string } | null;
   hasSchedule: boolean;
+  aiEnabled: boolean;
   total: number;
   done: number;
   /** o'quvchiga faqat o'tilgan va bugungi darslar keladi */
@@ -592,3 +617,28 @@ export type GroupPlan = {
 };
 export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: GroupPlanItem | null; next: GroupPlanItem | null };
 export type HolidayRow = { date: string; title: string };
+export type PlanMonitorRow = {
+  groupId: string;
+  groupName: string;
+  courseName: string;
+  teacherName: string | null;
+  total: number;
+  done: number;
+  /** davom etayotgan (qisman o'tilgan) mavzular */
+  partial: number;
+  extras: number;
+  reports: number;
+  lastReport: string | null;
+  todayTitle: string | null;
+};
+export type PlanActivity = {
+  kind: 'report' | 'extra';
+  at: string;
+  groupId: string;
+  groupName: string;
+  authorName: string | null;
+  title: string;
+  status: 'DONE' | 'PARTIAL' | null;
+  text: string;
+};
+export type PlanMonitor = { groups: PlanMonitorRow[]; activity: PlanActivity[] };

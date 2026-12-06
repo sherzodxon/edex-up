@@ -1,57 +1,316 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, LoaderCircle, Pencil, Plus, Sparkles, Trash2, TimerReset } from 'lucide-react';
 import { useState } from 'react';
-import { formatDateOnly, uz, type GroupPlan, type GroupPlanItem } from '@edex/shared';
+import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
-import { Badge, Card, cx, EmptyState, ErrorText, Spinner } from '../ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Spinner, Textarea } from '../ui';
+import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
+import { Markdown } from './markdown';
 
 const t = uz.plan;
-const ICON = { done: CheckCircle2, today: CircleDot, upcoming: Circle } as const;
+const ICON = { done: CheckCircle2, today: CircleDot, partial: TimerReset, upcoming: Circle } as const;
+const errText = (e: unknown) => (e instanceof ApiError ? e.message : uz.errors.unknown);
 
-function Row({ item, n, open, onToggle }: { item: GroupPlanItem; n: number; open: boolean; onToggle: () => void }) {
-  const Icon = ICON[item.state];
+type Ctx = { groupId: string; plan: GroupPlan; refresh: () => Promise<unknown> };
+
+// ---------- Hisobot ----------
+function ReportModal({ ctx, item, dates, report, onClose }: { ctx: Ctx; item: GroupPlanItem; dates: string[]; report?: PlanReportRow; onClose: () => void }) {
+  const [date, setDate] = useState(report?.date ?? dates.at(-1) ?? '');
+  const existing = report ?? item.reports.find((r) => r.date === date);
+  const [status, setStatus] = useState<'DONE' | 'PARTIAL'>(existing?.status ?? 'DONE');
+  const [note, setNote] = useState(existing?.note ?? '');
+  const [leftover, setLeftover] = useState(existing?.leftover ?? '');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.put(`/groups/${ctx.groupId}/plan/reports/${date}`, { itemId: item.id, status, note, leftover });
+      await ctx.refresh();
+      onClose();
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const options = [
+    { v: 'DONE' as const, label: t.statusDone, hint: t.statusDoneHint, Icon: CheckCircle2 },
+    { v: 'PARTIAL' as const, label: t.statusPartial, hint: t.statusPartialHint, Icon: TimerReset },
+  ];
   return (
-    <li className={cx('rounded-xl ring-1 transition-colors', item.state === 'today' ? 'bg-brand-50 ring-brand-500' : 'bg-white ring-sand-200')}>
+    <Modal title={`${t.reportTitle}: ${item.title}`} onClose={onClose}>
+      <div className="space-y-4">
+        {dates.length > 1 && !report && (
+          <Field label={t.reportDate}>
+            <Select value={date} onChange={(e) => setDate(e.target.value)}>
+              {dates.map((d) => (
+                <option key={d} value={d}>
+                  {formatDateOnly(d)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t.reportTitle}>
+          {options.map(({ v, label, hint, Icon }) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={status === v}
+              onClick={() => setStatus(v)}
+              className={cx(
+                'flex items-start gap-3 rounded-xl p-3 text-left ring-1 transition-colors',
+                status === v ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-sand-200 hover:bg-sand-50',
+              )}
+            >
+              <Icon className={cx('mt-0.5 size-5 shrink-0', status === v ? 'text-brand-600' : 'text-ink-muted')} aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold">{label}</span>
+                <span className="block text-xs text-ink-muted">{hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <Field label={t.note}>
+          <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        {status === 'PARTIAL' && (
+          <Field label={t.leftover} error={error && !leftover.trim() ? t.leftoverRequired : undefined}>
+            <Textarea rows={3} value={leftover} onChange={(e) => setLeftover(e.target.value)} />
+          </Field>
+        )}
+        <ErrorText>{error}</ErrorText>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            {uz.common.cancel}
+          </Button>
+          <Button onClick={save} disabled={busy || !date}>
+            {busy ? uz.common.loading : uz.common.save}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanReportRow }) {
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await fn();
+      await ctx.refresh();
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const url = `/groups/${ctx.groupId}/plan/reports/${r.date}`;
+  return (
+    <div className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-sand-200">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <ClipboardPen className="size-4 text-brand-600" aria-hidden />
+        <span className="font-mono">{formatDateOnly(r.date)}</span>
+        <Badge tone={r.status === 'DONE' ? 'green' : 'amber'}>{r.status === 'DONE' ? t.statusDone : t.statusPartial}</Badge>
+        {r.authorName && <span>{r.authorName}</span>}
+        <span className="ml-auto flex gap-1">
+          <Button size="sm" variant="ghost" aria-label={t.edit} onClick={() => setEdit(true)}>
+            <Pencil className="size-3.5" aria-hidden />
+          </Button>
+          <Button size="sm" variant="ghost" aria-label={t.deleteReport} onClick={() => confirm(t.confirmDeleteReport) && run(() => api.delete(url))}>
+            <Trash2 className="size-3.5" aria-hidden />
+          </Button>
+        </span>
+      </div>
+      {r.note && <p className="text-sm whitespace-pre-line">{r.note}</p>}
+      {r.leftover && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-amber-900">
+          <span className="font-semibold">{t.leftover}: </span>
+          {r.leftover}
+        </p>
+      )}
+      <section className="rounded-lg bg-sand-50 p-3 ring-1 ring-sand-200">
+        <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-soft uppercase">
+          <Lightbulb className="size-3.5 text-brand-600" aria-hidden />
+          {t.advice}
+        </h4>
+        {r.advice ? (
+          <Markdown text={r.advice} />
+        ) : ctx.plan.aiEnabled ? (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => api.post(`${url}/advice`, {}))}>
+            {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
+            {t.askAdvice}
+          </Button>
+        ) : (
+          <p className="text-xs text-ink-muted">{t.aiOff}</p>
+        )}
+      </section>
+      <ErrorText>{error}</ErrorText>
+      {edit && <ReportModal ctx={ctx} item={item} dates={[r.date]} report={r} onClose={() => setEdit(false)} />}
+    </div>
+  );
+}
+
+// ---------- Qo'shimcha dars ----------
+type ExtraDraft = Pick<GroupPlanItem, 'title' | 'content' | 'terms' | 'afterLessonId'>;
+
+function ExtraModal({ ctx, initial, id, onClose }: { ctx: Ctx; initial: ExtraDraft; id?: string; onClose: () => void }) {
+  const anchors = ctx.plan.items.filter((x) => x.kind === 'plan');
+  const base = `/groups/${ctx.groupId}/plan/extras`;
+  return (
+    <Modal title={t.addExtra} onClose={onClose} wide>
+      <p className="mb-4 text-sm text-ink-muted">{t.extraHint}</p>
+      <LessonEditor
+        initial={initial}
+        head={(d, set) => (
+          <Field label={t.extraAfter}>
+            <Select value={d.afterLessonId ?? ''} onChange={(e) => set({ ...d, afterLessonId: e.target.value || null })}>
+              {anchors.map((a, i) => (
+                <option key={a.id} value={a.id}>
+                  {`${t.lesson(i + 1)}: ${a.title}`}
+                </option>
+              ))}
+              <option value="">{t.extraEnd}</option>
+            </Select>
+          </Field>
+        )}
+        onCancel={onClose}
+        onSave={async (d) => {
+          await (id ? api.patch(`${base}/${id}`, d) : api.post(base, d));
+          await ctx.refresh();
+          onClose();
+        }}
+      />
+    </Modal>
+  );
+}
+
+// ---------- Qator ----------
+function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPlanItem; n: number; open: boolean; onToggle: () => void; staff: boolean }) {
+  const Icon = ICON[item.state];
+  const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const today = todayTashkent();
+  const reported = new Set(item.reports.map((r) => r.date));
+  const reportable = item.dates.filter((d) => d <= today && !reported.has(d));
+  const last = item.dates.at(-1);
+  return (
+    <li
+      className={cx(
+        'rounded-xl ring-1 transition-colors',
+        item.state === 'today' ? 'bg-brand-50 ring-brand-500' : item.kind === 'extra' ? 'bg-sand-50 ring-sand-200' : 'bg-white ring-sand-200',
+      )}
+    >
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left">
-        <Icon className={cx('size-5 shrink-0', item.state === 'upcoming' ? 'text-sand-300' : 'text-brand-600')} aria-hidden />
-        <span className="w-14 shrink-0 font-mono text-xs text-ink-muted">{t.lesson(n)}</span>
+        <Icon className={cx('size-5 shrink-0', item.state === 'upcoming' ? 'text-sand-300' : item.state === 'partial' ? 'text-amber-600' : 'text-brand-600')} aria-hidden />
+        <span className="w-14 shrink-0 font-mono text-xs text-ink-muted">{item.kind === 'extra' ? <CornerDownRight className="size-4" aria-hidden /> : t.lesson(n)}</span>
         <span className={cx('min-w-0 flex-1 truncate text-sm font-medium', item.state === 'upcoming' && 'text-ink-soft')}>{item.title}</span>
+        {item.kind === 'extra' && <Badge tone="slate">{t.extra}</Badge>}
         {item.state === 'today' && <Badge tone="brand">{t.today}</Badge>}
-        {item.date && <span className="hidden shrink-0 font-mono text-xs text-ink-muted sm:inline">{formatDateOnly(item.date)}</span>}
+        {item.state === 'partial' && <Badge tone="amber">{t.partial}</Badge>}
+        {item.date && (
+          <span className="hidden shrink-0 font-mono text-xs text-ink-muted sm:inline">
+            {formatDateOnly(item.date)}
+            {last && last !== item.date && ` – ${formatDateOnly(last)}`}
+          </span>
+        )}
         <ChevronDown className={cx('size-4 shrink-0 text-ink-muted transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="border-t border-sand-200 px-5 py-5">
-          <LessonView lesson={item} />
+        <div className="space-y-5 border-t border-sand-200 px-5 py-5">
+          {staff && item.carry && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-amber-900">
+              <span className="font-semibold">{t.carry}: </span>
+              {item.carry}
+            </p>
+          )}
+          <LessonView lesson={item} meta={item.kind === 'extra' ? t.extraHint : undefined} />
+          {staff && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="mr-auto text-lg">{t.report}</h3>
+                {item.kind === 'extra' && (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                      <Pencil className="size-3.5" aria-hidden />
+                      {t.edit}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => confirm(t.confirmDeleteExtra) && api.delete(`/groups/${ctx.groupId}/plan/extras/${item.id}`).then(ctx.refresh)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      {uz.common.delete}
+                    </Button>
+                  </>
+                )}
+                {reportable.length > 0 && (
+                  <Button size="sm" onClick={() => setReporting(true)}>
+                    <ClipboardPen className="size-3.5" aria-hidden />
+                    {t.report}
+                  </Button>
+                )}
+              </div>
+              {item.reports.map((r) => (
+                <ReportCard key={r.date} ctx={ctx} item={item} r={r} />
+              ))}
+              {!item.reports.length && item.state !== 'upcoming' && <p className="text-xs text-ink-muted">{t.noReport}</p>}
+            </section>
+          )}
+          {reporting && <ReportModal ctx={ctx} item={item} dates={reportable} onClose={() => setReporting(false)} />}
+          {editing && <ExtraModal ctx={ctx} id={item.id} initial={item} onClose={() => setEditing(false)} />}
         </div>
       )}
     </li>
   );
 }
 
-/** Guruh rejasi: staff — butun reja sanalari bilan, o'quvchi — faqat o'tilgan mavzular. */
+/** Guruh rejasi: staff — butun reja sanalari, hisobotlar va qo'shimcha darslar bilan; o'quvchi — faqat o'tilgan mavzular. */
 export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boolean }) {
-  const plan = useQuery({ queryKey: [`/groups/${groupId}/plan`], queryFn: () => api.get<GroupPlan>(`/groups/${groupId}/plan`) });
+  const key = `/groups/${groupId}/plan`;
+  const qc = useQueryClient();
+  const plan = useQuery({ queryKey: [key], queryFn: () => api.get<GroupPlan>(key) });
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const d = plan.data;
   if (plan.isLoading) return <Spinner />;
   if (!d) return <ErrorText>{plan.error?.message}</ErrorText>;
   if (!d.course) return <EmptyState text={t.emptyCourse} />;
   if (!d.items.length) return <EmptyState text={staff ? t.empty : t.nothingPassed} />;
 
+  const ctx: Ctx = {
+    groupId,
+    plan: d,
+    refresh: () => Promise.all([qc.invalidateQueries({ queryKey: [key] }), qc.invalidateQueries({ queryKey: ['/me/today-topics'] })]),
+  };
   const opened = open ?? d.items.find((x) => x.state === 'today')?.id ?? null;
   const months = [...new Set(d.items.map((x) => x.month))];
-  const indexOf = new Map(d.items.map((x, i) => [x.id, i + 1]));
+  const planNo = new Map(d.items.filter((x) => x.kind === 'plan').map((x, i) => [x.id, i + 1]));
+  const current = d.items.find((x) => x.state === 'today' || x.state === 'partial') ?? d.items.findLast((x) => x.state === 'done');
   return (
     <div className="space-y-4">
       {staff && (
         <Card className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium">{d.course.name}</span>
-            <span className="font-mono text-ink-muted">{t.progress(d.done, d.total)}</span>
+            <span className="flex items-center gap-3">
+              <span className="font-mono text-ink-muted">{t.progress(d.done, d.total)}</span>
+              <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+                <Plus className="size-3.5" aria-hidden />
+                {t.addExtra}
+              </Button>
+            </span>
           </div>
           <div className="h-2 rounded-full bg-sand-100">
             <div className="h-2 rounded-full bg-brand-600" style={{ width: `${d.total ? (d.done / d.total) * 100 : 0}%` }} />
@@ -71,11 +330,26 @@ export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boole
             {d.items
               .filter((x) => x.month === m)
               .map((x) => (
-                <Row key={x.id} item={x} n={indexOf.get(x.id)!} open={opened === x.id} onToggle={() => setOpen(opened === x.id ? '' : x.id)} />
+                <Row
+                  key={x.id}
+                  ctx={ctx}
+                  item={x}
+                  n={planNo.get(x.id) ?? 0}
+                  staff={staff}
+                  open={opened === x.id}
+                  onToggle={() => setOpen(opened === x.id ? '' : x.id)}
+                />
               ))}
           </ol>
         </section>
       ))}
+      {adding && (
+        <ExtraModal
+          ctx={ctx}
+          initial={{ title: '', content: '', terms: [], afterLessonId: (current?.kind === 'plan' ? current.id : current?.afterLessonId) ?? d.items.find((x) => x.kind === 'plan')?.id ?? null }}
+          onClose={() => setAdding(false)}
+        />
+      )}
     </div>
   );
 }

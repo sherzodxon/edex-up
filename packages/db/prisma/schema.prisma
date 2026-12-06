@@ -76,6 +76,8 @@ model User {
   adjustments    TeacherAdjustment[]
   chatMembers    ChatMember[]
   chatMessages   ChatMessage[]
+  planReports    GroupLessonReport[]
+  extraLessons   GroupExtraLesson[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices    PushDevice[]
   examAttempts   ExamAttempt[]
@@ -193,6 +195,8 @@ model Group {
   lessonGrades LessonGrade[]
   homeworks   Homework[]
   chat        Chat?
+  lessonReports GroupLessonReport[]
+  extraLessons  GroupExtraLesson[]
 
   @@index([teacherId])
   @@index([courseId])
@@ -1187,6 +1191,7 @@ model PlanLesson {
   terms     Json     @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  extras    GroupExtraLesson[]
 
   @@index([courseId, position])
 }
@@ -1196,4 +1201,53 @@ model Holiday {
   date      DateTime @id @db.Date
   title     String
   createdAt DateTime @default(now())
+}
+
+enum LessonReportStatus {
+  DONE
+  PARTIAL
+}
+
+/// Ustozning dars hisoboti (guruh, kun bo'yicha bitta). PARTIAL — mavzu keyingi darsga davom etadi (qolgan qismi `leftover`).
+/// Hisobot yo'q o'tgan dars — rejadagidek o'tilgan hisoblanadi.
+model GroupLessonReport {
+  id        String             @id @default(cuid())
+  groupId   String
+  group     Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  date      DateTime           @db.Date
+  /// PlanLesson yoki GroupExtraLesson id (FK yo'q — mavzu o'chsa ham hisobot qoladi)
+  itemId    String
+  itemTitle String
+  status    LessonReportStatus
+  /// darsda nima qilindi
+  note      String             @default("")
+  /// o'tilmay qolgan qism (PARTIAL)
+  leftover  String             @default("")
+  /// AI maslahati (kalit bo'lsa)
+  advice    String?
+  authorId  String?
+  author    User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([groupId, date])
+}
+
+/// Ustozning o'z guruhi uchun qo'shimcha darsi — boshqa guruhlarga ta'sir qilmaydi. Kurs rejasidagi `afterLessonId` darsidan keyin keladi.
+model GroupExtraLesson {
+  id            String      @id @default(cuid())
+  groupId       String
+  group         Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// null — reja oxirida (bog'langan dars o'chirilsa ham shu)
+  afterLessonId String?
+  afterLesson   PlanLesson? @relation(fields: [afterLessonId], references: [id], onDelete: SetNull)
+  title         String
+  content       String      @default("")
+  terms         Json        @default("[]")
+  authorId      String?
+  author        User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([groupId])
 }

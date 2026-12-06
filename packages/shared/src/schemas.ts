@@ -395,3 +395,12 @@ export const planLessonSchema = z.object({
 export const planReorderSchema = z.object({ ids: z.array(id).min(1).max(1000) });
 export const planImportSchema = z.array(planLessonSchema).min(1).max(1000);
 export const holidaySchema = z.object({ title: text.pipe(z.string().max(120)) });
+export const lessonReportSchema = z
+  .object({
+    itemId: id,
+    status: z.enum(['DONE', 'PARTIAL']),
+    note: z.string().trim().max(4000).default(''),
+    leftover: z.string().trim().max(4000).default(''),
+  })
+  .refine((r) => r.status === 'DONE' || r.leftover, { message: uz.plan.leftoverRequired, path: ['leftover'] });
+export const extraLessonSchema = planLessonSchema.omit({ month: true }).extend({ afterLessonId: id.nullable() });

@@ -65,3 +65,10 @@ export function dateOrNull(v: string | null | undefined) {
 
 /** URL parametri (mergeParams bilan Express tiplari `{}`/`string[]` beradi). */
 export const param = (req: { params: object }, name: string) => String((req.params as Record<string, unknown>)[name]);
+
+/** ":date" (YYYY-MM-DD) → UTC yarim tun Date (@db.Date ustunlari uchun) */
+export const dayParam = (req: { params: object }) => {
+  const d = param(req, 'date');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(new Date(d).getTime())) throw new HttpError(400, uz.errors.validation);
+  return new Date(d);
+};

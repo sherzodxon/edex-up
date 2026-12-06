@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
+import { layoutPlan, mergeExtras, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
 
 describe('parsePlanMarkdown', () => {
   it('oy, dars, konspekt va terminlar', () => {
@@ -52,5 +52,37 @@ describe('sessionDates', () => {
     expect(sessionDates([1, 3, 5], '2026-12-07', 4, new Set(['2026-12-09']))).toEqual(['2026-12-07', '2026-12-11', '2026-12-14', '2026-12-16']);
     expect(sessionDates([1, 3, 5], '2026-12-07', 10, new Set(), '2026-12-11')).toEqual(['2026-12-07', '2026-12-09', '2026-12-11']);
     expect(sessionDates([], '2026-12-07', 3, new Set())).toEqual([]);
+  });
+});
+
+describe('mergeExtras', () => {
+  it("qo'shimcha dars bog'langan darsdan keyin, bog'lanmagani oxirida", () => {
+    const l = [{ id: 'a' }, { id: 'b' }];
+    const e = [
+      { id: 'x', afterLessonId: 'a' },
+      { id: 'y', afterLessonId: null },
+      { id: 'z', afterLessonId: 'a' },
+      { id: 'w', afterLessonId: 'gone' },
+    ];
+    expect(mergeExtras(l, e).map((x) => x.id)).toEqual(['a', 'x', 'z', 'b', 'y', 'w']);
+  });
+});
+
+describe('layoutPlan', () => {
+  const ids = ['a', 'b', 'c'];
+  const dates = ['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-08'];
+  it("hisobotsiz — har kunga bitta mavzu, o'tgani done", () => {
+    const r = layoutPlan(ids, dates, [], '2026-12-03');
+    expect(r.map((x) => x.dates)).toEqual([['2026-12-01'], ['2026-12-03'], ['2026-12-05']]);
+    expect(r.map((x) => x.state)).toEqual(['done', 'today', 'upcoming']);
+  });
+  it('PARTIAL — mavzu keyingi darsga davom etadi, qolganlari suriladi', () => {
+    const r = layoutPlan(ids, dates, [{ date: '2026-12-01', itemId: 'a', status: 'PARTIAL' }], '2026-12-02');
+    expect(r.map((x) => x.dates)).toEqual([['2026-12-01', '2026-12-03'], ['2026-12-05'], ['2026-12-08']]);
+    expect(r[0].state).toBe('partial');
+  });
+  it('boshqa mavzuga yozilgan hisobot ketma-ketlikni o\'sha joydan davom ettiradi', () => {
+    const r = layoutPlan(ids, dates, [{ date: '2026-12-01', itemId: 'b', status: 'DONE' }], '2026-12-10');
+    expect(r.map((x) => x.dates)).toEqual([[], ['2026-12-01'], ['2026-12-03']]);
   });
 });
