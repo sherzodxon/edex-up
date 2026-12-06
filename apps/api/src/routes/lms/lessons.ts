@@ -9,6 +9,7 @@ import { HttpError, notFound, param } from '../../lib/http';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
+import { notifyGroupStudents } from '../../services/notify';
 import { bunny, BUNNY_PREFIX, videoDriver } from '../../services/video';
 import { nextPosition, staffOnly } from './access';
 
@@ -50,6 +51,8 @@ lessonsRouter.post('/', staffOnly, async (req, res) => {
     await audit(tx, req.auth!.userId, 'lesson.create', 'Lesson', l.id, { groupId });
     return l;
   });
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+  notifyGroupStudents(groupId, { kind: 'LESSON', title: uz.notify.newLessonTitle(g?.name ?? ''), body: lesson.title, data: { screen: 'group', id: groupId } });
   res.status(201).json(lesson);
 });
 

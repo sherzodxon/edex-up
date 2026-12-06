@@ -17,3 +17,22 @@ describe('dars eslatmasi', () => {
     expect(dueReminders(slots, new Date('2026-11-30T08:50:00Z')).map((s) => s.id)).toEqual(['a', 'b']);
   });
 });
+
+describe('ustoz eslatmalari', () => {
+  it('darsdan 30 daqiqa keyin', async () => {
+    const { finishedLessons } = await import('./tasks');
+    // 2026-12-07 dushanba, Tashkent 16:29 va 16:30 (dars 14:00–16:00)
+    const slots = [{ weekday: 1, endTime: '16:00' }];
+    expect(finishedLessons(slots, new Date('2026-12-07T11:29:00Z'))).toHaveLength(0);
+    expect(finishedLessons(slots, new Date('2026-12-07T11:30:00Z'))).toHaveLength(1);
+    expect(finishedLessons(slots, new Date('2026-12-08T11:30:00Z'))).toHaveLength(0);
+  });
+  it('oy oxiri kunlari', async () => {
+    const { examReminderDay } = await import('./tasks');
+    expect(examReminderDay('2026-12-20')).toBe(11);
+    expect(examReminderDay('2026-12-21')).toBeNull();
+    expect(examReminderDay('2026-12-30')).toBe(1);
+    expect(examReminderDay('2026-12-31')).toBe(0);
+    expect(examReminderDay('2027-02-27')).toBe(1);
+  });
+});

@@ -247,3 +247,11 @@ packages/
 - Ruxsat: `groupAccess` yordamchini staff qiladi va `req.perms` beradi; `need(perm)` (routes/lms/index.ts) bo'lim bo'yicha 403.
   Ustoz ro'yxatlari `teacherGroupsWhere(uid)` (services/assistants.ts) — ustoz yoki yordamchi guruhlari. Chat — CHAT, imtihon — EXAMS.
 - Klientda: `canDo(user, perm)` (`@edex/shared`) — web GroupContent/teacher menyu, Mentor guruh tablari va «Natijalar»/imtihonlar.
+
+## Grafiklar, eslatmalar, kurs chati (2026-12-06)
+- Dashboard grafiklari — Recharts, `apps/web/src/components/charts.tsx` (to'lovlar, kurslar, o'quvchilar holati halqasi, davomat ko'rsatkichi). Ranglar — CSS tokenlar.
+- Ustoz eslatmalari (`TASK`, `services/notify/tasks.ts`, har 5 daqiqada): darsdan 30 daqiqa keyin davomat/baho yo'q (dam olish kuni emas);
+  oy oxiri (20, 24, 27, oxirgi 2 kun, 10:00 dan) oylik imtihon NOT_CREATED/DRAFT; oluvchi — ustoz + shu ruxsatli yordamchilar (+ darsni o'tgan yordamchi).
+- O'quvchiga yangi push turlari: `LESSON` (yangi dars/vazifa), `ATTENDANCE` (kelmadi, kuniga bir marta), vazifa muddatiga <24 soat (HOMEWORK, topshirmaganlarga).
+  Dars eslatmasida bugungi mavzu (kurs rejasi). Hammasi dedupeKey bilan.
+- Kurs chati: `ChatKind.COURSE` (`Chat.courseId`) — kursning faol guruhlari ustozlari, yordamchilari, o'quvchilari va adminlar. Avtomatik yaratiladi (`ensureCourseChats`).

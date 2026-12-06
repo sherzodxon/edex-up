@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { Router, type Request } from 'express';
 import { prisma } from '@edex/db';
-import { assignmentCreateSchema, assignmentUpdateSchema, gradeSchema, uz } from '@edex/shared';
+import { assignmentCreateSchema, assignmentUpdateSchema, formatDateTimeTashkent, gradeSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
+import { notifyGroupStudents } from '../../services/notify';
 import { memberOnly, staffOnly } from './access';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { enqueueHomeworkReview } from '../../services/exams/ai-worker';
@@ -53,6 +54,13 @@ assignmentsRouter.post('/', staffOnly, async (req, res) => {
     const created = await tx.assignment.create({ data: { ...d, groupId, dueAt: d.dueAt ? new Date(d.dueAt) : null } });
     await audit(tx, req.auth!.userId, 'assignment.create', 'Assignment', created.id, { groupId });
     return created;
+  });
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+  notifyGroupStudents(groupId, {
+    kind: 'LESSON',
+    title: uz.notify.newAssignmentTitle(g?.name ?? ''),
+    body: a.dueAt ? uz.notify.dueSoonBody(a.title, formatDateTimeTashkent(a.dueAt)) : a.title,
+    data: { screen: 'group', id: groupId },
   });
   res.status(201).json(a);
 });

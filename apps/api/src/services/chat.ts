@@ -23,6 +23,26 @@ async function myGroupIds(me: Me) {
   return (await prisma.groupStudent.findMany({ where: { studentId: me.userId, leftAt: null }, select: { groupId: true } })).map((g) => g.groupId);
 }
 
+/** Kurs chatlari: ko'rinadigan guruhlarning kurslari. */
+async function myCourseIds(me: Me) {
+  const groups = await prisma.group.findMany({ where: { id: { in: await myGroupIds(me) }, courseId: { not: null } }, select: { courseId: true } });
+  return [...new Set(groups.map((g) => g.courseId!))];
+}
+
+/** Kurs chati a'zolari: kursning faol guruhlari ustozlari, yordamchilari va o'quvchilari. */
+async function courseMembers(courseId: string) {
+  const groups = await prisma.group.findMany({
+    where: { courseId, status: 'ACTIVE' },
+    select: {
+      teacher: { select: personSelect },
+      assistants: { select: { user: { select: personSelect } } },
+      students: { where: { leftAt: null }, select: { student: { select: personSelect } } },
+    },
+  });
+  const all = groups.flatMap((g) => [...(g.teacher ? [g.teacher] : []), ...g.assistants.map((a) => a.user), ...g.students.map((s) => s.student)]);
+  return [...new Map(all.map((p) => [p.id, p])).values()];
+}
+
 export async function canDirect(me: Me, otherId: string) {
   if (otherId === me.userId) return false;
   const other = await prisma.user.findFirst({ where: { id: otherId, isActive: true }, select: { role: true } });
@@ -42,7 +62,9 @@ export async function assertChatAccess(me: Me, chatId: string) {
   const ok =
     chat.kind === 'DIRECT'
       ? chat.members.some((m) => m.userId === me.userId)
-      : !!chat.groupId && (await myGroupIds(me)).includes(chat.groupId);
+      : chat.kind === 'COURSE'
+        ? !!chat.courseId && (await myCourseIds(me)).includes(chat.courseId)
+        : !!chat.groupId && (await myGroupIds(me)).includes(chat.groupId);
   if (!ok) throw new HttpError(403, uz.errors.forbidden);
   return chat;
 }
@@ -55,13 +77,28 @@ async function ensureGroupChats(groupIds: string[]) {
   if (missing.length) await prisma.chat.createMany({ data: missing.map((groupId) => ({ kind: 'GROUP' as const, groupId })), skipDuplicates: true });
 }
 
+async function ensureCourseChats(courseIds: string[]) {
+  const existing = await prisma.chat.findMany({ where: { courseId: { in: courseIds } }, select: { courseId: true } });
+  const have = new Set(existing.map((c) => c.courseId));
+  const missing = courseIds.filter((c) => !have.has(c));
+  if (missing.length) await prisma.chat.createMany({ data: missing.map((courseId) => ({ kind: 'COURSE' as const, courseId })), skipDuplicates: true });
+}
+
 export async function listChats(me: Me) {
   const groupIds = await myGroupIds(me);
-  await ensureGroupChats(groupIds);
+  const courseIds = await myCourseIds(me);
+  await Promise.all([ensureGroupChats(groupIds), ensureCourseChats(courseIds)]);
   const chats = await prisma.chat.findMany({
-    where: { OR: [{ kind: 'DIRECT', members: { some: { userId: me.userId } } }, { kind: 'GROUP', groupId: { in: groupIds } }] },
+    where: {
+      OR: [
+        { kind: 'DIRECT', members: { some: { userId: me.userId } } },
+        { kind: 'GROUP', groupId: { in: groupIds } },
+        { kind: 'COURSE', courseId: { in: courseIds } },
+      ],
+    },
     include: {
       group: { select: { name: true, course: { select: { name: true } } } },
+      course: { select: { name: true } },
       members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true, phone: true } } } },
       messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true } },
     },
@@ -81,8 +118,8 @@ export async function listChats(me: Me) {
       return {
         id: c.id,
         kind: c.kind,
-        title: c.kind === 'GROUP' ? (c.group?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
-        subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : other ? uz.roles[other.role] : null,
+        title: c.kind === 'GROUP' ? (c.group?.name ?? '') : c.kind === 'COURSE' ? (c.course?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
+        subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : c.kind === 'COURSE' ? uz.chat.courseChatHint : other ? uz.roles[other.role] : null,
         lastMessage: last
           ? { text: last.text, createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
           : null,
@@ -155,7 +192,7 @@ export async function markRead(me: Me, chatId: string) {
 
 /** Yangi xabar: DIRECT — ikkinchi a'zoga; GROUP — ustoz va guruh o'quvchilariga (yuboruvchidan tashqari). */
 export function notifyChatMessage(
-  chat: { id: string; kind: 'DIRECT' | 'GROUP'; groupId: string | null; members: { userId: string }[] },
+  chat: { id: string; kind: 'DIRECT' | 'GROUP' | 'COURSE'; groupId: string | null; courseId: string | null; members: { userId: string }[] },
   sender: { firstName: string; lastName: string } | null,
   text: string,
   senderId: string,
@@ -173,6 +210,11 @@ export function notifyChatMessage(
       to = [...(g.teacherId ? [g.teacherId] : []), ...g.students.map((s) => s.studentId)];
       title = uz.notify.chatGroup(g.name, who);
     }
+    if (chat.kind === 'COURSE' && chat.courseId) {
+      const c = await prisma.course.findUnique({ where: { id: chat.courseId }, select: { name: true } });
+      to = (await courseMembers(chat.courseId)).map((p) => p.id);
+      title = uz.notify.chatGroup(c?.name ?? '', who);
+    }
     notifyLater(
       to.filter((id) => id !== senderId),
       { kind: 'CHAT', title, body: text.length > 140 ? `${text.slice(0, 137)}…` : text, data: { screen: 'chat', id: chat.id } },
@@ -184,7 +226,7 @@ export function notifyChatMessage(
  * O'qildi belgilari (Telegram kabi): mening xabarimni kimlar o'qidi.
  * DIRECT — ikkinchi a'zo; GROUP — guruh ustozi va faol o'quvchilari (adminlar hisobga kirmaydi). O'qish = `ChatMember.lastReadAt` ≥ xabar vaqti.
  */
-export async function readReceipts(chat: { id: string; kind: 'DIRECT' | 'GROUP'; groupId: string | null }, meId: string) {
+export async function readReceipts(chat: { id: string; kind: 'DIRECT' | 'GROUP' | 'COURSE'; groupId: string | null; courseId: string | null }, meId: string) {
   const reads = await prisma.chatMember.findMany({ where: { chatId: chat.id }, select: { userId: true, lastReadAt: true, user: { select: personSelect } } });
   let people: { id: string; firstName: string; lastName: string }[];
   if (chat.kind === 'GROUP' && chat.groupId) {
@@ -193,7 +235,8 @@ export async function readReceipts(chat: { id: string; kind: 'DIRECT' | 'GROUP';
       select: { teacher: { select: personSelect }, students: { where: { leftAt: null }, select: { student: { select: personSelect } } } },
     });
     people = [...(g?.teacher ? [g.teacher] : []), ...(g?.students.map((x) => x.student) ?? [])];
-  } else people = reads.map((r) => r.user);
+  } else if (chat.kind === 'COURSE' && chat.courseId) people = await courseMembers(chat.courseId);
+  else people = reads.map((r) => r.user);
   people = people.filter((p) => p.id !== meId);
   const lastRead = new Map(reads.map((r) => [r.userId, r.lastReadAt]));
   return (createdAt: Date) => {

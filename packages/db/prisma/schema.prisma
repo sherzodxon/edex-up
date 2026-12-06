@@ -158,6 +158,7 @@ model Course {
   groups Group[]
   bankQuestions BankQuestion[]
   planLessons PlanLesson[]
+  chat        Chat?
   questionLimitRules QuestionLimitRule[]
 }
 
@@ -820,6 +821,8 @@ model TeacherAdjustment {
 enum ChatKind {
   DIRECT
   GROUP
+  /// kurs chati: shu kursdagi barcha faol guruhlar o'quvchilari, ustozlari va adminlar — fikr almashish
+  COURSE
 }
 
 /// DIRECT — ikki kishi; GROUP — guruh chati (ustoz, guruh o'quvchilari, adminlar)
@@ -828,6 +831,8 @@ model Chat {
   kind          ChatKind
   groupId       String?       @unique
   group         Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  courseId      String?       @unique
+  course        Course?       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lastMessageAt DateTime      @default(now())
   createdAt     DateTime      @default(now())
   members       ChatMember[]

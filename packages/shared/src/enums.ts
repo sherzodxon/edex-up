@@ -29,6 +29,12 @@ export const NOTIFICATION_KINDS = [
   'SCHEDULE',
   'LESSON_REMINDER',
   'EXAM',
+  /** ustozga: davomat/baho qo'yilmagan, oylik imtihon tuzilmagan */
+  'TASK',
+  /** o'quvchiga: yangi dars yoki vazifa */
+  'LESSON',
+  /** o'quvchiga: darsga kelmadi */
+  'ATTENDANCE',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

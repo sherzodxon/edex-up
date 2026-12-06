@@ -64,6 +64,7 @@ export default function ChatList() {
                         {item.title}
                       </Text>
                       {item.kind === 'GROUP' && <Badge text={t.groupChat} />}
+                      {item.kind === 'COURSE' && <Badge text={t.courseChat} tone="amber" />}
                     </View>
                     <Text style={s.muted} numberOfLines={1}>
                       {item.lastMessage?.mine && item.kind === 'DIRECT' && (

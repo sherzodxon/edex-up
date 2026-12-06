@@ -69,11 +69,11 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
         {msgs.data?.map((m) => (
           <div key={m.id} className={cx('flex', m.mine ? 'justify-end' : 'justify-start')}>
             <div className={cx('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'bg-brand-600 text-white' : 'bg-sand-100 text-ink')}>
-              {!m.mine && chat.kind === 'GROUP' && <div className="text-xs font-semibold text-brand-700">{fullName(m.sender)}</div>}
+              {!m.mine && chat.kind !== 'DIRECT' && <div className="text-xs font-semibold text-brand-700">{fullName(m.sender)}</div>}
               <div className="whitespace-pre-wrap">{m.text}</div>
               <div className={cx('mt-0.5 flex items-center justify-end gap-1 text-[10px]', m.mine ? 'text-white/75' : 'text-ink-muted')}>
                 {formatDateTimeTashkent(m.createdAt)}
-                {m.mine && m.receipt && <Ticks r={m.receipt} group={chat.kind === 'GROUP'} />}
+                {m.mine && m.receipt && <Ticks r={m.receipt} group={chat.kind !== 'DIRECT'} />}
               </div>
             </div>
           </div>
@@ -176,6 +176,7 @@ export function ChatPage() {
                     <span className="flex items-center gap-1.5 font-medium">
                       {c.title}
                       {c.kind === 'GROUP' && <Badge tone="brand">{t.groupChat}</Badge>}
+                      {c.kind === 'COURSE' && <Badge tone="amber">{t.courseChat}</Badge>}
                     </span>
                     <span className="flex items-center gap-1 truncate text-xs text-ink-muted">
                       {c.lastMessage?.mine && c.kind === 'DIRECT' && (

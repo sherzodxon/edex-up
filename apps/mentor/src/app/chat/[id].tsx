@@ -54,7 +54,7 @@ export default function ChatThread() {
         renderItem={({ item }) => (
           <View style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
             <View style={{ maxWidth: '82%', borderRadius: 18, padding: 10, backgroundColor: item.mine ? c.brand600 : c.white, borderWidth: item.mine ? 0 : 1, borderColor: c.sand200 }}>
-              {!item.mine && chat?.kind === 'GROUP' && item.sender && (
+              {!item.mine && chat?.kind !== 'DIRECT' && item.sender && (
                 <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold', fontSize: 12 }}>
                   {item.sender.firstName} {item.sender.lastName}
                 </Text>
@@ -66,7 +66,7 @@ export default function ChatThread() {
                   // Telegram kabi: bitta belgi — yuborildi, ikkita — o'qildi; guruhda nechta a'zo o'qigani
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={item.receipt.readCount ? uz.chat.read : uz.chat.sent}>
                     <Ionicons name={item.receipt.readCount ? 'checkmark-done' : 'checkmark'} size={14} color={item.receipt.readCount ? c.white : '#ffffffb3'} />
-                    {chat?.kind === 'GROUP' && item.receipt.total > 0 && (
+                    {chat?.kind !== 'DIRECT' && item.receipt.total > 0 && (
                       <Text style={{ color: '#ffffffcc', fontSize: 10, fontFamily: 'JetBrainsMono_500Medium' }}>{`${item.receipt.readCount}/${item.receipt.total}`}</Text>
                     )}
                   </View>

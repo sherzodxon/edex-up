@@ -1,0 +1,115 @@
+/**
+ * Ustozga eslatmalar (TASK) va o'quvchiga muddat eslatmasi:
+ * - dars tugaganidan 30 daqiqa o'tib davomat yoki baho yo'q — guruh ustozi (+ ruxsati bor yordamchi, darsni o'tgan yordamchi);
+ * - oy oxiri (20, 24, 27 va oxirgi 2 kun) — oylik imtihon tuzilmagan/rejalashtirilmagan;
+ * - vazifa muddatiga 24 soatdan kam qoldi, topshirilmagan — o'quvchi.
+ * Har biri dedupeKey bilan — qayta ishga tushsa takrorlanmaydi.
+ */
+import { prisma } from '@edex/db';
+import { currentMonth, formatDateTimeTashkent, uz, type AssistantPermission } from '@edex/shared';
+import { tashkentMoment } from '../face/rules';
+import { notify } from './index';
+
+export const AFTER_LESSON_MIN = 30;
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Bugungi, tugaganiga ≥30 daqiqa bo'lgan darslar (sof funksiya). */
+export function finishedLessons<T extends { weekday: number; endTime: string }>(slots: T[], now: Date): T[] {
+  const t = tashkentMoment(now);
+  return slots.filter((s) => s.weekday === t.weekday && t.minute - toMin(s.endTime) >= AFTER_LESSON_MIN);
+}
+
+/** Oy oxiri eslatma kunlari: 20, 24, 27 va oxirgi ikki kun; qaytadi — oy tugashiga qolgan kun yoki null. */
+export function examReminderDay(date: string): number | null {
+  const [y, m, d] = date.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [20, 24, 27, last - 1, last].includes(d) ? last - d : null;
+}
+
+/** Guruh bo'yicha eslatma oluvchilar: ustoz + shu ruxsatli yordamchilar (+ darsni o'tgan yordamchi). */
+async function recipients(groupId: string, perm: AssistantPermission, slotAssistantId?: string | null) {
+  const g = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { teacherId: true, assistants: { select: { userId: true, user: { select: { teacherProfile: { select: { permissions: true } } } } } } },
+  });
+  if (!g) return [];
+  const helpers = g.assistants.filter((a) => a.user.teacherProfile?.permissions.includes(perm)).map((a) => a.userId);
+  return [...new Set([...(g.teacherId ? [g.teacherId] : []), ...helpers, ...(slotAssistantId ? [slotAssistantId] : [])])];
+}
+
+export async function runTeacherTasks(now = new Date()) {
+  const { weekday, date } = tashkentMoment(now);
+  const day = new Date(`${date}T00:00:00Z`);
+  const [slots, holiday] = await Promise.all([
+    prisma.scheduleSlot.findMany({ where: { weekday, group: { status: 'ACTIVE', startDate: { lte: day } } }, include: { group: { select: { id: true, name: true } } } }),
+    prisma.holiday.findUnique({ where: { date: day } }),
+  ]);
+  if (!holiday) {
+    for (const s of finishedLessons(slots, now)) {
+      const [att, grades] = await Promise.all([
+        prisma.attendance.count({ where: { groupId: s.groupId, date: day } }),
+        prisma.lessonGrade.count({ where: { groupId: s.groupId, date: day } }),
+      ]);
+      const data = { screen: 'group' as const, id: s.groupId };
+      if (!att)
+        await notify(await recipients(s.groupId, 'ATTENDANCE', s.assistantId), {
+          kind: 'TASK',
+          title: uz.notify.taskAttendanceTitle(s.group.name),
+          body: uz.notify.taskAttendanceBody(s.startTime),
+          data,
+          dedupeKey: `task:att:${s.id}:${date}`,
+        });
+      if (!grades)
+        await notify(await recipients(s.groupId, 'GRADES', s.assistantId), {
+          kind: 'TASK',
+          title: uz.notify.taskGradesTitle(s.group.name),
+          body: uz.notify.taskGradesBody(s.startTime),
+          data,
+          dedupeKey: `task:grades:${s.id}:${date}`,
+        });
+    }
+  }
+
+  // oy oxiri: 10:00 dan keyin (ertalab bezovta qilmaslik)
+  const left = examReminderDay(date);
+  if (left !== null && tashkentMoment(now).minute >= 600) {
+    const exams = await prisma.monthlyExam.findMany({
+      where: { month: currentMonth(), status: { in: ['NOT_CREATED', 'DRAFT'] }, group: { status: 'ACTIVE' } },
+      select: { id: true, groupId: true, group: { select: { name: true } } },
+    });
+    for (const e of exams)
+      await notify(await recipients(e.groupId, 'EXAMS'), {
+        kind: 'TASK',
+        title: uz.notify.taskExamTitle(e.group.name),
+        body: uz.notify.taskExamBody(left),
+        data: { screen: 'exam', id: e.id },
+        dedupeKey: `task:exam:${e.id}:${date}`,
+      });
+  }
+
+  // vazifa muddati: 24 soatdan kam qoldi, hali topshirilmagan
+  const soon = await prisma.assignment.findMany({
+    where: { dueAt: { gt: now, lte: new Date(now.getTime() + 24 * 3600_000) }, group: { status: 'ACTIVE' } },
+    select: {
+      id: true,
+      title: true,
+      dueAt: true,
+      groupId: true,
+      group: { select: { name: true, students: { where: { leftAt: null }, select: { studentId: true } } } },
+      submissions: { select: { studentId: true } },
+    },
+  });
+  for (const a of soon) {
+    const done = new Set(a.submissions.map((x) => x.studentId));
+    await notify(
+      a.group.students.map((x) => x.studentId).filter((id) => !done.has(id)),
+      {
+        kind: 'HOMEWORK',
+        title: uz.notify.dueSoonTitle(a.group.name),
+        body: uz.notify.dueSoonBody(a.title, formatDateTimeTashkent(a.dueAt!)),
+        data: { screen: 'group', id: a.groupId },
+        dedupeKey: `due:${a.id}`,
+      },
+    );
+  }
+}

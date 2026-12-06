@@ -441,7 +441,8 @@ export type AdjustmentRow = {
 
 export type ChatListItem = {
   id: string;
-  kind: 'DIRECT' | 'GROUP';
+  /** COURSE — kurs chati (shu kursdagi barcha guruhlar) */
+  kind: 'DIRECT' | 'GROUP' | 'COURSE';
   title: string;
   subtitle: string | null;
   /** read — DIRECT'da ikkinchi tomon o'qigan (mening xabarim) */

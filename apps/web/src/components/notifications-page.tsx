@@ -14,8 +14,8 @@ const t = uz.notify;
 /** Rolga qarab sozlanadigan turlar */
 export const KINDS_BY_ROLE: Record<Role, NotificationKind[]> = {
   ADMIN: ['CHAT', 'ORDER'],
-  TEACHER: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'],
-  STUDENT: ['CHAT', 'LESSON_REMINDER', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'],
+  TEACHER: ['CHAT', 'TASK', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'],
+  STUDENT: ['CHAT', 'LESSON_REMINDER', 'LESSON', 'ATTENDANCE', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'],
 };
 
 export function hrefFor(role: Role, d: NotificationData | null): string {
