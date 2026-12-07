@@ -24,7 +24,7 @@ function compactChildren(children: React.ReactNode) {
   // ikonka — aria-hidden'li element (badge yoki boshqa element bo'lsa matn yashirilmaydi)
   const icon = parts.some((p) => isValidElement<{ 'aria-hidden'?: unknown }>(p) && !!p.props['aria-hidden']);
   if (!text || !icon) return null;
-  return { text, children: parts.map((p, i) => (typeof p === 'string' || typeof p === 'number' ? <span key={`t${i}`} className="max-sm:sr-only">{p}</span> : p)) };
+  return { text, children: parts.map((p, i) => (typeof p === 'string' || typeof p === 'number' ? <span key={`t${i}`} className="max-sm:sr-only max-sm:in-[.keep-labels]:not-sr-only">{p}</span> : p)) };
 }
 
 export function Button({ variant = 'primary', size = 'md', className, keepLabel, children, ...props }: ButtonProps) {

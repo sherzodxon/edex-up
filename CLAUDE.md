@@ -164,6 +164,8 @@ packages/
 - Mobil web menyu (`shell.tsx`): chapdan siljib chiqadigan panel, qoraytirilgan fon, ochiqda sahifa aylanmaydi; sahifa almashsa / fon / Esc — yopiladi. Tugma ☰ ↔ ✕.
 - Web `Button`: ikonka (aria-hidden) + matn bo'lsa, <640px da faqat ikonka (matn title/aria-label). `w-full` yoki `keepLabel` — matn qoladi.
   Ro'yxat amallariga ikonka qo'yiladi; oynadagi «Saqlash/Bekor qilish» — matnli. Ilovalarda maydon yonidagi yuborish — `IconBtn`, asosiy amallar — matnli `Btn`.
+- Jadval telefonda gorizontal aylanmaydi: `CrudPage` <640px da ro'yxat (1-ustun + 2-ustun), qator bosilsa «Batafsil» oynasi (barcha ustunlar + amallar).
+  Boshqa jadvallarda ikkinchi darajali ustunlar `max-sm:hidden`, `sm:min-w-[…]`; to'liq ma'lumot element sahifasida.
 
 ## Texnik eslatmalar (6-bosqich — oylik imtihonlar)
 - Slot: `MonthlyExam` @@unique(groupId, month), `ensureMonthSlots` (soatlik) va guruh yaratilganda `ensureGroupSlot`. Oy — Tashkent "YYYY-MM".

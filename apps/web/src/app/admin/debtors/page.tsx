@@ -24,13 +24,13 @@ export default function DebtorsPage() {
         </p>
       )}
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-        <table className="w-full min-w-[560px] text-left text-sm">
+        <table className="w-full sm:min-w-[560px] text-left text-sm">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
             <tr>
               <th className="px-4 py-3 font-medium">{t.student}</th>
-              <th className="px-4 py-3 font-medium">{uz.fields.phone}</th>
-              <th className="px-4 py-3 text-right font-medium">{t.charged}</th>
-              <th className="px-4 py-3 text-right font-medium">{t.paid}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{uz.fields.phone}</th>
+              <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.charged}</th>
+              <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.paid}</th>
               <th className="px-4 py-3 text-right font-medium">{t.debt}</th>
             </tr>
           </thead>
@@ -42,9 +42,9 @@ export default function DebtorsPage() {
                     {fullName(d.student)}
                   </Link>
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap">{formatPhone(d.student.phone)}</td>
-                <td className="px-4 py-3 text-right whitespace-nowrap">{formatSum(d.charged)}</td>
-                <td className="px-4 py-3 text-right whitespace-nowrap">{formatSum(d.paid)}</td>
+                <td className="max-sm:hidden px-4 py-3 whitespace-nowrap">{formatPhone(d.student.phone)}</td>
+                <td className="max-sm:hidden px-4 py-3 text-right whitespace-nowrap">{formatSum(d.charged)}</td>
+                <td className="max-sm:hidden px-4 py-3 text-right whitespace-nowrap">{formatSum(d.paid)}</td>
                 <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-alert-600">{formatSum(-d.balance)}</td>
               </tr>
             ))}

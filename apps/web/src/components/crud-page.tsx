@@ -8,7 +8,7 @@ import { toQuery, uz, type Paginated } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef, type FormValues, type Option } from './entity-form';
 import { PasswordModal, type IssuedPassword } from './password-modal';
-import { Badge, Button, EmptyState, Input, PageHeader, Select } from './ui';
+import { Badge, Button, EmptyState, Input, Modal, PageHeader, Select } from './ui';
 import { ask, promptDialog, toast } from '@/components/feedback';
 
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode; className?: string };
@@ -65,6 +65,8 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
   const q = useDebounced(search);
   const [filters, setFilters] = useState<Record<string, string>>(p.initialFilters ?? {});
   const [editing, setEditing] = useState<T | 'new' | null>(null);
+  // telefonda: qator bosilsa barcha ustunlar va amallar shu oynada
+  const [viewing, setViewing] = useState<T | null>(null);
   const [issued, setIssued] = useState<IssuedPassword | null>(null);
 
   const list = useQuery({
@@ -114,6 +116,48 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
 
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  /** Qator amallari (jadvalda ixcham, «Batafsil» oynasida matn bilan) */
+  const actions = (row: T) => (
+    <>
+      {p.rowActions?.(row)}
+      {p.canResetPassword && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => ask(uz.admin.confirmReset, () => reset.mutate(row.id), { title: uz.common.confirmTitle, tone: 'primary', confirmLabel: uz.common.yes })}
+        >
+          <KeyRound className="size-3.5" aria-hidden />
+          {uz.admin.resetPassword}
+        </Button>
+      )}
+      {p.ledger ? (
+        'voidedAt' in row && row.voidedAt ? (
+          <Badge tone="red">{uz.finance.voided}</Badge>
+        ) : (
+          <Button size="sm" variant="danger" onClick={() => askVoid(row.id)}>
+            <Ban className="size-3.5" aria-hidden />
+            {uz.finance.void}
+          </Button>
+        )
+      ) : (
+        <>
+          <Button size="sm" variant="secondary" onClick={() => setEditing(row)}>
+            <Pencil className="size-3.5" aria-hidden />
+            {uz.common.edit}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+              onClick={() => ask(uz.common.confirmDelete, () => remove.mutate(row.id))}
+          >
+            <Trash2 className="size-3.5" aria-hidden />
+            {uz.common.delete}
+          </Button>
+        </>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -176,7 +220,29 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
       {p.showSum && data?.sum !== undefined && <div className="mb-3">{p.showSum(data.sum)}</div>}
 
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        {/* telefonda: faqat asosiy 2 ustun, qolgani «Batafsil» oynasida — gorizontal scroll yo'q */}
+        <ul className="divide-y divide-sand-100 sm:hidden">
+          {data?.items.map((row) => (
+            <li key={row.id}>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={(e) => !(e.target as HTMLElement).closest('a,button') && setViewing(row)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && (e.preventDefault(), setViewing(row))}
+                className={`flex cursor-pointer items-center gap-3 px-4 py-3 text-sm active:bg-sand-50 ${
+                  'voidedAt' in row && row.voidedAt ? 'text-sand-400 line-through' : ''
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{p.columns[0]?.render(row)}</div>
+                  {p.columns[1] && <div className="mt-0.5 truncate text-xs text-sand-500">{p.columns[1].render(row)}</div>}
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-sand-400" aria-label={uz.common.details} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <table className="hidden w-full min-w-[640px] text-left text-sm sm:table">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
             <tr>
               {p.columns.map((c) => (
@@ -200,44 +266,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                   </td>
                 ))}
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
-                    {p.rowActions?.(row)}
-                    {p.canResetPassword && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => ask(uz.admin.confirmReset, () => reset.mutate(row.id), { title: uz.common.confirmTitle, tone: 'primary', confirmLabel: uz.common.yes })}
-                      >
-                        <KeyRound className="size-3.5" aria-hidden />
-                        {uz.admin.resetPassword}
-                      </Button>
-                    )}
-                    {p.ledger ? (
-                      'voidedAt' in row && row.voidedAt ? (
-                        <Badge tone="red">{uz.finance.voided}</Badge>
-                      ) : (
-                        <Button size="sm" variant="danger" onClick={() => askVoid(row.id)}>
-                          <Ban className="size-3.5" aria-hidden />
-                          {uz.finance.void}
-                        </Button>
-                      )
-                    ) : (
-                      <>
-                        <Button size="sm" variant="secondary" onClick={() => setEditing(row)}>
-                          <Pencil className="size-3.5" aria-hidden />
-                          {uz.common.edit}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => ask(uz.common.confirmDelete, () => remove.mutate(row.id))}
-                        >
-                          <Trash2 className="size-3.5" aria-hidden />
-                          {uz.common.delete}
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                  <div className="flex justify-end gap-1">{actions(row)}</div>
                 </td>
               </tr>
             ))}
@@ -269,6 +298,22 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         </div>
       )}
 
+      {viewing && (
+        <Modal title={uz.common.details} onClose={() => setViewing(null)}>
+          <dl className="divide-y divide-sand-100 text-sm">
+            {p.columns.map((c) => (
+              <div key={c.label} className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-sand-500">{c.label}</dt>
+                <dd className="min-w-0 text-right break-words">{c.render(viewing)}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* amal o'z oynasini ochishidan oldin bu oyna yopiladi */}
+          <div className="keep-labels mt-4 flex flex-wrap justify-end gap-2" onClickCapture={() => setViewing(null)}>
+            {actions(viewing)}
+          </div>
+        </Modal>
+      )}
       {editing && (
         <EntityForm
           title={editing === 'new' ? p.createLabel : uz.common.edit}

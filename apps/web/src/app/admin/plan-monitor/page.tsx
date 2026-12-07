@@ -22,16 +22,16 @@ export default function PlanMonitorPage() {
       {d && (
         <div className="space-y-6">
           <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full sm:min-w-[900px] text-left text-sm">
               <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
                 <tr>
                   <th className="px-4 py-3 font-medium">{uz.nav.groups}</th>
                   <th className="px-4 py-3 font-medium">{t.colProgress}</th>
-                  <th className="px-4 py-3 font-medium">{t.colToday}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t.colPartial}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t.colExtras}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t.colReports}</th>
-                  <th className="px-4 py-3 font-medium">{t.colLastReport}</th>
+                  <th className="max-sm:hidden px-4 py-3 font-medium">{t.colToday}</th>
+                  <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.colPartial}</th>
+                  <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.colExtras}</th>
+                  <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.colReports}</th>
+                  <th className="max-sm:hidden px-4 py-3 font-medium">{t.colLastReport}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand-100">
@@ -54,11 +54,11 @@ export default function PlanMonitorPage() {
                         <div className="h-1.5 rounded-full bg-brand-600" style={{ width: `${g.total ? (g.done / g.total) * 100 : 0}%` }} />
                       </div>
                     </td>
-                    <td className="max-w-56 truncate px-4 py-3">{g.todayTitle ?? <span className="text-ink-muted">{uz.common.none}</span>}</td>
-                    <td className="px-4 py-3 text-right font-mono">{g.partial ? <Badge tone="amber">{g.partial}</Badge> : 0}</td>
-                    <td className="px-4 py-3 text-right font-mono">{g.extras}</td>
-                    <td className="px-4 py-3 text-right font-mono">{g.reports}</td>
-                    <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{g.lastReport ? formatDateOnly(g.lastReport) : uz.common.none}</td>
+                    <td className="max-sm:hidden max-w-56 truncate px-4 py-3">{g.todayTitle ?? <span className="text-ink-muted">{uz.common.none}</span>}</td>
+                    <td className="max-sm:hidden px-4 py-3 text-right font-mono">{g.partial ? <Badge tone="amber">{g.partial}</Badge> : 0}</td>
+                    <td className="max-sm:hidden px-4 py-3 text-right font-mono">{g.extras}</td>
+                    <td className="max-sm:hidden px-4 py-3 text-right font-mono">{g.reports}</td>
+                    <td className="max-sm:hidden px-4 py-3 font-mono text-xs whitespace-nowrap">{g.lastReport ? formatDateOnly(g.lastReport) : uz.common.none}</td>
                   </tr>
                 ))}
               </tbody>

@@ -22,6 +22,7 @@ export const uz = {
     nothingFound: 'Hech narsa topilmadi',
     empty: "Ma'lumot topilmadi",
     actions: 'Amallar',
+    details: 'Batafsil',
     prev: 'Oldingi',
     next: 'Keyingi',
     pageOf: (page: number, pages: number, total: number) => `${page} / ${pages} sahifa · jami ${total}`,
