@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, KeyRound, LoaderCircle, Pencil, Trash2, type LucideIcon } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, KeyRound, LoaderCircle, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
@@ -122,7 +122,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         actions={
           <>
             {p.headerActions}
-            <Button onClick={() => setEditing('new')}>{p.createLabel}</Button>
+            <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />{p.createLabel}</Button>
           </>
         }
       />
@@ -258,10 +258,12 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
           <span>{uz.common.pageOf(page, pages, data.total)}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <ChevronLeft className="size-4" aria-hidden />
               {uz.common.prev}
             </Button>
             <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
               {uz.common.next}
+              <ChevronRight className="size-4" aria-hidden />
             </Button>
           </div>
         </div>

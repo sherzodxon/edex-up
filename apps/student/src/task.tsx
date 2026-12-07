@@ -11,7 +11,7 @@ import { api, mediaUrl, uploadImage } from './api';
 import { toast } from './feedback';
 import { AiLoader, Rise, useTyped } from './ai-motion';
 import { c } from './theme';
-import { Badge, Btn, s } from './ui';
+import { Badge, Btn, IconBtn, s } from './ui';
 
 const t = uz.task;
 
@@ -31,18 +31,21 @@ function SendRow({ label, placeholder, initial, multiline, disabled, onSend }: {
   return (
     <View style={{ gap: 6 }}>
       <Text style={[s.muted, { fontSize: 12 }]}>{label}</Text>
-      <TextInput
-        style={[s.input, multiline && { minHeight: 110, paddingTop: 12, textAlignVertical: 'top' }]}
-        value={v}
-        onChangeText={setV}
-        placeholder={placeholder}
-        placeholderTextColor={c.inkMuted}
-        multiline={multiline}
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!disabled}
-      />
-      <Btn label={busy ? uz.common.loading : t.send} icon="send" variant="secondary" disabled={disabled || busy || !v.trim()} onPress={send} />
+      {/* maydon va yonida faqat ikonkali «Yuborish» */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <TextInput
+          style={[s.input, { flex: 1 }, multiline && { minHeight: 110, paddingTop: 12, textAlignVertical: 'top' }]}
+          value={v}
+          onChangeText={setV}
+          placeholder={placeholder}
+          placeholderTextColor={c.inkMuted}
+          multiline={multiline}
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!disabled}
+        />
+        <IconBtn icon="send" label={t.send} busy={busy} disabled={disabled || !v.trim()} onPress={send} />
+      </View>
     </View>
   );
 }

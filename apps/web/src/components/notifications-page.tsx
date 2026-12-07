@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellOff } from 'lucide-react';
+import { BellOff, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKind, type NotificationList, type Role } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -71,6 +71,7 @@ export function NotificationsPage() {
         actions={
           q.data && q.data.unread > 0 ? (
             <Button variant="secondary" onClick={() => api.post('/me/notifications/read', {}).then(refresh)}>
+              <CheckCheck className="size-4" aria-hidden />
               {t.readAll}
             </Button>
           ) : undefined

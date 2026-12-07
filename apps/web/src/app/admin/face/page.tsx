@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { KeyRound, PlugZap, RefreshCw, ScanFace } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 import { formatDateTimeTashkent, uz, type FaceDevice, type StudentRow } from '@edex/shared';
@@ -74,6 +75,7 @@ export default function FaceDevicesPage() {
         issuedNotice={t.keyNotice}
         headerActions={
           <Button variant="secondary" onClick={sync}>
+            <RefreshCw className="size-4" aria-hidden />
             {t.sync}
           </Button>
         }
@@ -92,13 +94,16 @@ export default function FaceDevicesPage() {
           <>
             {d.host && (
               <Button size="sm" variant="ghost" onClick={() => test(d)}>
+                <PlugZap className="size-4" aria-hidden />
                 {t.test}
               </Button>
             )}
             <Button size="sm" variant="ghost" onClick={() => setSimulating(d)}>
+              <ScanFace className="size-4" aria-hidden />
               {t.simulate}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => rotate(d)}>
+              <KeyRound className="size-4" aria-hidden />
               {t.rotateKey}
             </Button>
           </>

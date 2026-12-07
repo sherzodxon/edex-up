@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarX } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -41,6 +41,7 @@ export default function AdminStudentFinance() {
           onVoidExcused={voidExcused}
           excusedActions={
             <Button size="sm" onClick={() => setAdding(true)}>
+              <CalendarX className="size-4" aria-hidden />
               {t.newExcused}
             </Button>
           }

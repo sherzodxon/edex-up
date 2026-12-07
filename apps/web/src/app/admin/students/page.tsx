@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { ScanFace } from 'lucide-react';
 import {
   formatDateOnly,
   formatDateTashkent,
@@ -47,6 +48,7 @@ export default function StudentsPage() {
     <CrudPage<StudentRow>
       rowActions={(s) => (
         <Button size="sm" variant="ghost" onClick={() => setFace(s)}>
+          <ScanFace className="size-4" aria-hidden />
           {uz.face.photo}
         </Button>
       )}

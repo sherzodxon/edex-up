@@ -1,6 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PackageCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, SHOP_ORDER_STATUSES, toQuery, uz, type Paginated, type ShopOrderRow } from '@edex/shared';
 import { Badge, Button, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
@@ -57,9 +58,11 @@ export default function ShopOrdersPage() {
               {o.status === 'PENDING' && (
                 <>
                   <Button size="sm" onClick={() => act(o.id, 'deliver')}>
+                    <PackageCheck className="size-4" aria-hidden />
                     {t.deliver}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => act(o.id, 'cancel')}>
+                    <X className="size-4" aria-hidden />
                     {t.cancel}
                   </Button>
                 </>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Banknote, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { adjustmentCreateSchema, currentMonth, formatSum, payoutCreateSchema, uz, type SalaryRow } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
@@ -56,9 +57,11 @@ export default function SalariesPage() {
             actions={
               <>
                 <Button size="sm" onClick={() => setPaying(row)}>
+                  <Banknote className="size-4" aria-hidden />
                   {t.newPayout}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => setAdjusting(row)}>
+                  <SlidersHorizontal className="size-4" aria-hidden />
                   {uz.salary.newAdjustment}
                 </Button>
                 {row.payouts

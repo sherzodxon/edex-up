@@ -7,7 +7,7 @@ import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { RichText } from '../../rich';
 import { c } from '../../theme';
-import { ask, Badge, Btn, Card, Empty, ErrorBox, Loading, notice, Screen, s } from '../../ui';
+import { ask, Badge, Btn, Card, Empty, ErrorBox, IconBtn, Loading, notice, Screen, s } from '../../ui';
 import { TONE } from '../../exam-tone';
 import { toast } from '../../feedback';
 
@@ -45,10 +45,12 @@ function ProjectLink({ examId, initial, onUpdate }: { examId: string; initial: s
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{uz.exam.orLink}</Text>
-      <TextInput style={s.input} value={url} onChangeText={setUrl} placeholder={uz.exam.linkPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <TextInput style={[s.input, { flex: 1 }]} value={url} onChangeText={setUrl} placeholder={uz.exam.linkPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+        <IconBtn icon="send" label={uz.exam.sendLink} busy={busy} disabled={!url.trim()} onPress={send} />
+      </View>
       <Text style={[s.muted, { fontSize: 12 }]}>{uz.exam.linkNoAi}</Text>
       <ErrorBox error={error} />
-      <Btn variant="secondary" icon="link-outline" label={busy ? uz.common.loading : uz.exam.sendLink} disabled={busy || !url.trim()} onPress={send} />
     </View>
   );
 }

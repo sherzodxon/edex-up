@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
   scheduleSlotCreateSchema,
@@ -55,7 +56,7 @@ export default function SchedulePage() {
 
   return (
     <>
-      <PageHeader title={uz.nav.schedule} actions={<Button onClick={() => setAdding(true)}>{uz.admin.newSlot}</Button>} />
+      <PageHeader title={uz.nav.schedule} actions={<Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />{uz.admin.newSlot}</Button>} />
 
       <div className="mb-3 flex flex-wrap gap-2">
         <Select

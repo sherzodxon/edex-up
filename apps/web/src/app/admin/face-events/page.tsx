@@ -1,6 +1,6 @@
 'use client';
 
-import { ScanFace } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -70,10 +70,12 @@ export default function FaceEventsPage() {
       {q.data && q.data.total > q.data.pageSize && (
         <div className="mt-3 flex justify-end gap-2">
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft className="size-4" aria-hidden />
             {uz.common.prev}
           </Button>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
             {uz.common.next}
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </div>
       )}

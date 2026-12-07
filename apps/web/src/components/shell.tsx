@@ -31,6 +31,7 @@ import {
   ListOrdered,
   LogOut,
   Menu,
+  X,
   MessageCircle,
   ReceiptText,
   ScanFace,
@@ -112,6 +113,20 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
     seen.current = new Set(items.map((x) => x.id));
   }, [notif.data, user, router]);
 
+  // mobil menyu: sahifa almashsa yopiladi; ochiqda orqa sahifa aylanmaydi, Esc yopadi
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (loading) return;
     if (!user) router.replace('/login');
@@ -137,23 +152,45 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         <div className="flex items-center gap-2 font-semibold tracking-tight">
           <Logo className="size-7" /> {uz.appName}
         </div>
-        <Button variant="secondary" size="sm" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <Menu className="size-4" aria-hidden />
-          {uz.common.menu}
-          {unread > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">{unread}</span>}
-        </Button>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls="side-nav"
+          aria-label={open ? uz.common.close : uz.common.menu}
+          className="relative grid size-10 place-items-center rounded-xl text-ink ring-1 ring-sand-200 transition-colors hover:bg-sand-100"
+        >
+          <Menu className={cx('absolute size-5 transition-all duration-300', open ? 'rotate-90 scale-50 opacity-0' : 'opacity-100')} aria-hidden />
+          <X className={cx('absolute size-5 transition-all duration-300', open ? 'opacity-100' : '-rotate-90 scale-50 opacity-0')} aria-hidden />
+          {unread > 0 && !open && <span className="absolute -top-1 -right-1 grid min-w-4.5 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{unread}</span>}
+        </button>
       </header>
 
+      {/* mobil: qoraytirilgan fon — bosilsa yopiladi */}
+      <div
+        aria-hidden
+        onClick={() => setOpen(false)}
+        className={cx('fixed inset-0 z-40 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 md:hidden', open ? 'opacity-100' : 'pointer-events-none opacity-0')}
+      />
+
       <aside
+        id="side-nav"
         className={cx(
-          open ? 'block' : 'hidden',
-          'border-b border-sand-200 bg-white md:sticky md:top-0 md:flex md:h-dvh md:w-72 md:shrink-0 md:flex-col md:border-r md:border-b-0',
+          // mobil — chapdan siljib chiqadigan panel (yopiqda ko'rinmas va Tab bilan ham kirilmaydi); desktop — doimiy sidebar
+          'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-out',
+          open ? 'visible translate-x-0' : 'invisible -translate-x-full',
+          'md:visible md:sticky md:top-0 md:z-auto md:h-dvh md:max-w-none md:shrink-0 md:translate-x-0 md:border-r md:border-sand-200 md:shadow-none md:transition-none',
         )}
       >
-        <div className="hidden items-center gap-2.5 px-5 py-5 text-lg font-semibold tracking-tight md:flex">
-          <Logo className="size-8" /> {uz.appName}
+        <div className="flex items-center justify-between gap-2.5 px-5 py-4 text-lg font-semibold tracking-tight md:py-5">
+          <span className="flex items-center gap-2.5">
+            <Logo className="size-8" /> {uz.appName}
+          </span>
+          <button type="button" onClick={() => setOpen(false)} aria-label={uz.common.close} className="grid size-9 place-items-center rounded-xl text-ink-muted hover:bg-sand-100 md:hidden">
+            <X className="size-5" aria-hidden />
+          </button>
         </div>
-        <nav className="scrollbar-thin space-y-0.5 overflow-y-auto p-3 md:min-h-0 md:flex-1">
+        <nav className="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
             onClick={() => setOpen(false)}

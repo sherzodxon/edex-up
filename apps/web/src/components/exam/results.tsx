@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AiLoader, Rise, TypeText } from '../ai-motion';
-import { Download, ExternalLink, RefreshCw, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, Eye, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, isoToTashkentLocal, tashkentLocalToIso, uz, type ExamResults, type ExamStudentRow } from '@edex/shared';
 import { api, downloadFile, openDownload } from '@/lib/api';
@@ -183,6 +183,7 @@ function RetakeModal({ examId, row, onDone, onClose }: { examId: string; row: Ex
                 .catch((e) => setError(e.message))
             }
           >
+            <RotateCcw className="size-4" aria-hidden />
             {t.grantRetake}
           </Button>
         </div>
@@ -321,6 +322,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
                           <Badge tone={r.submission.aiStatus === 'FAILED' ? 'red' : 'amber'}>{t.aiStatus[r.submission.aiStatus] === uz.common.none ? t.unapproved : t.aiStatus[r.submission.aiStatus]}</Badge>
                         )}
                         <Button size="sm" variant="secondary" onClick={() => setReview(r.submission!.id)}>
+                          <Eye className="size-4" aria-hidden />
                           {t.review}
                         </Button>
                       </span>

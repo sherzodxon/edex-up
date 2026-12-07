@@ -161,6 +161,9 @@ packages/
 - Odam rasmi — `PersonAvatar` (profil rasmi, o'quvchida bo'lmasa yuz rasmi; API `photoPath`). Do'kon — rasmli to'r (`components/shop-card.tsx`).
 - Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
 - Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).
+- Mobil web menyu (`shell.tsx`): chapdan siljib chiqadigan panel, qoraytirilgan fon, ochiqda sahifa aylanmaydi; sahifa almashsa / fon / Esc — yopiladi. Tugma ☰ ↔ ✕.
+- Web `Button`: ikonka (aria-hidden) + matn bo'lsa, <640px da faqat ikonka (matn title/aria-label). `w-full` yoki `keepLabel` — matn qoladi.
+  Ro'yxat amallariga ikonka qo'yiladi; oynadagi «Saqlash/Bekor qilish» — matnli. Ilovalarda maydon yonidagi yuborish — `IconBtn`, asosiy amallar — matnli `Btn`.
 
 ## Texnik eslatmalar (6-bosqich — oylik imtihonlar)
 - Slot: `MonthlyExam` @@unique(groupId, month), `ensureMonthSlots` (soatlik) va guruh yaratilganda `ensureGroupSlot`. Oy — Tashkent "YYYY-MM".
