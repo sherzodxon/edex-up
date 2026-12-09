@@ -4,6 +4,7 @@ import { currentMonth, formatDateTimeTashkent, uz } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notifyLater } from '../notify';
 import { runAiWorker } from './ai-worker';
+import { finishAbandonedFoundation } from '../foundation';
 import { finishAbandonedAttempts } from './attempts';
 import { ensureMonthSlots, examRoster } from './core';
 import { finalizeBlockers, finalizeExam } from './results';
@@ -12,6 +13,7 @@ import { daysLeftInMonth, SUBMIT_GRACE_MS } from './rules';
 export async function advanceStatuses(now = new Date()) {
   await prisma.monthlyExam.updateMany({ where: { status: 'SCHEDULED', startsAt: { lte: now } }, data: { status: 'ACTIVE' } });
   await finishAbandonedAttempts(now);
+  await finishAbandonedFoundation(now);
   await prisma.monthlyExam.updateMany({
     where: { status: 'ACTIVE', endsAt: { lte: new Date(now.getTime() - SUBMIT_GRACE_MS) } },
     data: { status: 'GRADING' },

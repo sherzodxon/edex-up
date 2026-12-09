@@ -17,6 +17,7 @@ import { bankRouter } from './routes/exams/bank';
 import { studentExamsRouter } from './routes/exams/student';
 import { teacherExamsRouter } from './routes/exams/teacher';
 import { faceRouter } from './routes/face';
+import { foundationRouter } from './routes/foundation';
 import { meRouter } from './routes/me';
 import { lmsRouter } from './routes/lms';
 import { mediaRouter } from './routes/media';
@@ -43,6 +44,7 @@ app.use('/student/exams', requireAuth, requireRole('STUDENT'), studentExamsRoute
 app.use('/admin', requireAuth, requireRole('ADMIN'), adminRouter);
 app.use('/teacher', requireAuth, requireRole('TEACHER'), teacherRouter);
 app.use('/student', requireAuth, requireRole('STUDENT'), studentRouter);
+app.use('/foundation', requireAuth, requireRole('TEACHER', 'ADMIN'), foundationRouter);
 app.use('/groups/:gid', requireAuth, lmsRouter);
 app.use('/media', mediaRouter);
 app.use('/face', faceRouter);

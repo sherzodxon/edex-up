@@ -327,3 +327,12 @@ packages/
 - Model: `FoundationQuestion` (courseId, section), `FoundationExam` (guruhga bitta, oyna startsAt..endsAt), `FoundationAttempt` (number 1|2, savollar snapshot, bo'lim foizlari, verdict, tracks).
 - Sof qoidalar `@edex/shared` `utils/foundation.ts` (testlar shu yerda): `pickFoundationQuestions`, `scoreFoundation`, `foundationVerdict`, `foundationCanStart`, `foundationFinal`.
   Bankda kamida 10/20/20 savol (`FOUNDATION_BANK_MIN`) — qayta topshirishga ham yetsin.
+
+## Texnik eslatmalar (Foundation, 2-bosqich — API)
+- `services/foundation.ts`, `routes/foundation.ts`. Bank: `/foundation/courses/:cid/questions` (GET, POST), `/foundation/questions/:id` (PUT, DELETE),
+  `.../question-image` — admin yoki shu kurs guruhining ustozi/yordamchisi (`assertCourseStaff`). Admin: `GET /foundation/admin/overview`.
+- Guruh: `/groups/:gid/foundation` (lmsRouter ichida). GET — staff: oyna + o'quvchilar natijasi; o'quvchi: oyna, `canStart`, natija, ishlayotgan urinish.
+  PUT/DELETE oyna (staff, EXAMS; urinish bo'lsa o'chmaydi). O'quvchi: `POST start`, `PUT answers`, `POST submit`, `POST leave` (3 → VIOLATION).
+- Urinishga savollar snapshot (variantlar aralashtirilgan); to'g'ri javob klientga ketmaydi; savol bo'yicha natija ko'rsatilmaydi (faqat bo'lim foizlari).
+  Muddat = boshlangan vaqt + 40 daqiqa (+2 daqiqa grace). Tugamaganlar `finishAbandonedFoundation` (exam jobs, har daqiqa) — AUTO.
+- 12 dars o'tganini server tekshirmaydi — oynani ustoz/admin qo'yadi.

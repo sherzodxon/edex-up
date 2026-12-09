@@ -11,6 +11,7 @@ import { lessonsRouter } from './lessons';
 import { planRouter } from './plan';
 import { unitsRouter } from './units';
 import { viewsRouter } from './views';
+import { groupFoundationRouter } from '../foundation';
 
 /** /groups/:gid/* — admin, guruh ustozi va guruh o'quvchilari uchun umumiy LMS API. */
 export const lmsRouter = Router({ mergeParams: true });
@@ -20,7 +21,7 @@ lmsRouter.use(groupAccess);
 lmsRouter.get('/', async (req, res) => {
   const group = await prisma.group.findUnique({
     where: { id: param(req, 'gid') },
-    select: { id: true, name: true, course: { select: { name: true, type: true } }, teacher: { select: personSelect } },
+    select: { id: true, name: true, course: { select: { name: true, type: true, isFoundation: true } }, teacher: { select: personSelect } },
   });
   if (!group) throw notFound();
   res.json({ ...group, access: req.groupAccess });
@@ -33,6 +34,7 @@ lmsRouter.use('/assignments', need('LESSONS'), assignmentsRouter);
 lmsRouter.use('/attendance', need('ATTENDANCE'), attendanceRouter);
 lmsRouter.use('/coins', need('COINS'), coinsRouter);
 lmsRouter.use('/views', need('LESSONS'), viewsRouter);
+lmsRouter.use('/foundation', groupFoundationRouter);
 lmsRouter.use('/grades', need('GRADES'));
 lmsRouter.use('/homework', need('HOMEWORK'));
 lmsRouter.use(['/units', '/topics', '/vocab', '/questions'], need('LESSONS'));
