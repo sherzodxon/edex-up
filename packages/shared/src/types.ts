@@ -756,6 +756,8 @@ export type FoundationStudentView = {
 };
 export type FoundationStaffView = {
   exam: (FoundationWindow & { id: string }) | null;
+  /** kurs rejasi bo'yicha: o'tilgan darslar (12 tagacha), 12-dars kuni (jadval bo'yicha) */
+  lessons: { have: number; done: number; at: string | null };
   students: { student: { id: string; firstName: string; lastName: string }; attempts: number; inProgress: boolean; result: FoundationResult | null }[];
 };
 export type FoundationBankQuestion = {

@@ -880,6 +880,11 @@ export const uz = {
     timeLabel: 'Soat (SS:DD)',
     errTime: "Soatni SS:DD ko'rinishida yozing, masalan 09:30",
     bankWeb: "Savollar banki — web panelda (Foundation savollari).",
+    errPlanShort: (have: number) => `Kurs rejasida kamida 12 dars bo'lishi kerak (hozir ${have} ta). Rejani admin kiritadi.`,
+    errLessonsNotDone: (done: number, at: string | null) =>
+      `Test 12 dars o'tilgach ochiladi: hozircha ${done} / 12${at ? `. 12-dars — ${at}` : ''}`,
+    lessonsProgress: (done: number) => `O'tilgan darslar: ${done} / 12`,
+    lessonsReadyAt: (at: string) => `12-dars — ${at}`,
     notifyWindowTitle: (group: string) => `Yo'nalish testi: ${group}`,
     notifyWindowBody: (from: string, to: string) => `Test ${from} — ${to} oralig'ida ochiq. 25 savol, 40 daqiqa.`,
     notifyResultTitle: (name: string) => `${name} yo'nalish testini topshirdi`,

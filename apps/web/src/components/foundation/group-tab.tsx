@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  formatDateOnly,
   formatDateTimeTashkent,
   isoToTashkentLocal,
   tashkentLocalToIso,
@@ -157,6 +158,10 @@ function WindowForm({ groupId, view, onSaved }: { groupId: string; view: Foundat
         <h2 className="font-semibold">{t.window}</h2>
       </div>
       <p className="text-sm text-ink-muted">{view.exam ? `${formatDateTimeTashkent(view.exam.startsAt)} – ${formatDateTimeTashkent(view.exam.endsAt)}` : t.windowHint}</p>
+      <p className={cx('text-sm font-medium', view.lessons.done >= 12 ? 'text-brand-700' : 'text-amber-700')}>
+        {t.lessonsProgress(view.lessons.done)}
+        {view.lessons.done < 12 && view.lessons.at && ` · ${t.lessonsReadyAt(formatDateOnly(view.lessons.at))}`}
+      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t.startsAt}>
           <DateInput type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} aria-label={t.startsAt} />
