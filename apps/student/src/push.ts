@@ -58,6 +58,7 @@ export function openFromData(data: NotificationData | null | undefined) {
   if (data.screen === 'group' && data.id) return router.push(`/group/${data.id}`);
   if (data.screen === 'coins' || data.screen === 'orders') return router.push('/coins');
   if (data.screen === 'finance') return router.push('/finance');
+  if (data.screen === 'foundation' && data.id) return router.push(`/foundation/${data.id}`);
   if (data.screen === 'exam') return router.push(data.id ? `/exam/${data.id}` : '/exams');
   return router.push('/notifications');
 }

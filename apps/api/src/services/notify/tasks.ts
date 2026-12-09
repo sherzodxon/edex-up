@@ -27,7 +27,7 @@ export function examReminderDay(date: string): number | null {
 }
 
 /** Guruh bo'yicha eslatma oluvchilar: ustoz + shu ruxsatli yordamchilar (+ darsni o'tgan yordamchi). */
-async function recipients(groupId: string, perm: AssistantPermission, slotAssistantId?: string | null) {
+export async function recipients(groupId: string, perm: AssistantPermission, slotAssistantId?: string | null) {
   const g = await prisma.group.findUnique({
     where: { id: groupId },
     select: { teacherId: true, assistants: { select: { userId: true, user: { select: { teacherProfile: { select: { permissions: true } } } } } } },

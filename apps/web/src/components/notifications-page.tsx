@@ -25,6 +25,7 @@ export function hrefFor(role: Role, d: NotificationData | null): string {
     case 'chat':
       return `/${base}/chat`;
     case 'group':
+    case 'foundation':
       return d.id ? `/${base}/groups/${d.id}` : `/${base}`;
     case 'salary':
       return '/teacher/salary';

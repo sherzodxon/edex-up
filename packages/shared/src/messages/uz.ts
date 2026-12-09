@@ -880,6 +880,12 @@ export const uz = {
     timeLabel: 'Soat (SS:DD)',
     errTime: "Soatni SS:DD ko'rinishida yozing, masalan 09:30",
     bankWeb: "Savollar banki — web panelda (Foundation savollari).",
+    notifyWindowTitle: (group: string) => `Yo'nalish testi: ${group}`,
+    notifyWindowBody: (from: string, to: string) => `Test ${from} — ${to} oralig'ida ochiq. 25 savol, 40 daqiqa.`,
+    notifyResultTitle: (name: string) => `${name} yo'nalish testini topshirdi`,
+    notifyResultBody: (total: number, verdict: string, tracks: string) => `${total}% — ${verdict}${tracks ? `. Yo'nalish: ${tracks}` : ''}`,
+    notifyRetakeTitle: 'Qayta topshirish ochildi',
+    notifyRetakeBody: (group: string) => `${group}: yo'nalish testini bir marta qayta topshirishingiz mumkin (boshqa savollar).`,
   },
   exam: {
     title: 'Oylik imtihon',

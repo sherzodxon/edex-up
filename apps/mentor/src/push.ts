@@ -55,7 +55,7 @@ export async function unregisterPush() {
 export function openFromData(data: NotificationData | null | undefined) {
   if (!data) return router.push('/notifications');
   if (data.screen === 'chat' && data.id) return router.push(`/chat/${data.id}`);
-  if (data.screen === 'group' && data.id) return router.push(`/group/${data.id}`);
+  if ((data.screen === 'group' || data.screen === 'foundation') && data.id) return router.push(`/group/${data.id}`);
   if (data.screen === 'salary') return router.push('/salary');
   if (data.screen === 'exam') return router.push(data.id ? `/exam/${data.id}` : '/exams');
   return router.push('/notifications');
