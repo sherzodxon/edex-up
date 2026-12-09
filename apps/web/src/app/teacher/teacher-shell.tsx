@@ -13,6 +13,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
       ? [
           { href: '/teacher/exams', label: uz.exam.titles },
           { href: '/teacher/bank', label: uz.exam.bank },
+          { href: '/teacher/foundation', label: uz.foundation.bank },
         ]
       : []),
     { href: '/teacher/salary', label: uz.nav.mySalary },

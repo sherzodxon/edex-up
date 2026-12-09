@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
-import { canDo, uz, type AssistantPermission, type CourseType } from '@edex/shared';
+import { canDo, uz, type AssistantPermission, type CourseType, type GroupInfo } from '@edex/shared';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cx, EmptyState } from '../ui';
 import { Assignments } from './assignments';
@@ -11,6 +13,7 @@ import { Coins } from './coins';
 import { Lessons } from './lessons';
 import { Units } from './units';
 import { GroupPlanTab } from '../plan/group-plan';
+import { FoundationTab } from '../foundation/group-tab';
 
 /** Guruh kontenti: kompyuter kursida video darslar, til kursida unitlar, ikkalasida vazifalar. */
 export function GroupContent({
@@ -27,6 +30,9 @@ export function GroupContent({
   const { user } = useAuth();
   // yordamchi ustoz — faqat ruxsat berilgan bo'limlar (admin, asosiy ustoz, o'quvchi — hammasi)
   const can = (p: AssistantPermission) => !staff || canDo(user, p);
+  // Foundation kursida — yo'nalish testi tabi (o'quvchi sahifasi bilan bir xil kalit, kesh umumiy)
+  const info = useQuery({ queryKey: ['lms', groupId, 'info'], queryFn: () => api.get<GroupInfo>(`/groups/${groupId}`) });
+  const foundation = !!info.data?.course?.isFoundation;
   const tabs = [
     ...(studentsTab ? [{ key: 'students', label: uz.lms.tabStudents, node: studentsTab }] : []),
     ...(can('PLAN') ? [{ key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> }] : []),
@@ -35,6 +41,7 @@ export function GroupContent({
     ...(can('LESSONS') ? [{ key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> }] : []),
     ...(can('ATTENDANCE') ? [{ key: 'attendance', label: uz.attendance.tab, node: <Attendance groupId={groupId} staff={staff} /> }] : []),
     ...(staff && can('COINS') ? [{ key: 'coins', label: uz.coins.tab, node: <Coins groupId={groupId} /> }] : []),
+    ...(foundation && can('EXAMS') ? [{ key: 'foundation', label: uz.foundation.title, node: <FoundationTab groupId={groupId} staff={staff} /> }] : []),
   ];
   const [active, setActive] = useState(tabs[0]?.key);
   if (!tabs.length) return <EmptyState icon={Lock} text={uz.assistant.noPermission} />;

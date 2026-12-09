@@ -13,6 +13,7 @@ import {
   adminOverview,
   assertCourseStaff,
   bankList,
+  editableCourses,
   registerLeave,
   removeExam,
   saveAnswers,
@@ -31,6 +32,10 @@ const me = (req: Request) => req.auth!;
 
 foundationRouter.get('/admin/overview', requireRole('ADMIN'), async (_req, res) => {
   res.json(await adminOverview());
+});
+
+foundationRouter.get('/courses', async (req, res) => {
+  res.json(await editableCourses(me(req)));
 });
 
 foundationRouter.get('/courses/:cid/questions', async (req, res) => {

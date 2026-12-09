@@ -11,7 +11,15 @@ import { RichEditor } from './rich';
 
 const t = uz.exam;
 
-/** Savol qo'shish/tahrirlash: matn + 4 variant (bittasi to'g'ri) + rasm. */
+type EditableQuestion = {
+  content: unknown;
+  options: { content: unknown; isCorrect?: boolean }[];
+  imageFileId?: string | null;
+  imagePath: string | null;
+};
+export type QuestionBody = { content: RichContent; options: { content: RichContent; isCorrect: boolean }[]; imageFileId: string | null; saveToBank: boolean };
+
+/** Oylik imtihon savoli */
 export function QuestionForm({
   examId,
   question,
@@ -21,6 +29,34 @@ export function QuestionForm({
   examId: string;
   question: ExamQuestionRow | null;
   onSaved: (d: ExamDetail) => void;
+  onClose: () => void;
+}) {
+  const base = `/teacher/exams/${examId}/questions`;
+  return (
+    <QuestionEditor
+      question={question}
+      imageEndpoint={`/teacher/exams/${examId}/question-image`}
+      bankToggle
+      onClose={onClose}
+      onSubmit={async (body) => onSaved(question ? await api.put<ExamDetail>(`${base}/${question.id}`, body) : await api.post<ExamDetail>(base, body))}
+    />
+  );
+}
+
+/** Savol qo'shish/tahrirlash: matn + 4 variant (bittasi to'g'ri) + rasm. `top` — qo'shimcha maydon (masalan bo'lim). */
+export function QuestionEditor({
+  question,
+  imageEndpoint,
+  bankToggle,
+  top,
+  onSubmit,
+  onClose,
+}: {
+  question: EditableQuestion | null;
+  imageEndpoint: string;
+  bankToggle?: boolean;
+  top?: React.ReactNode;
+  onSubmit: (body: QuestionBody) => Promise<void>;
   onClose: () => void;
 }) {
   const [content, setContent] = useState<RichContent>(parseContent(question?.content) ?? emptyContent());
@@ -43,8 +79,7 @@ export function QuestionForm({
     setError(undefined);
     const body = { content, options: options.map((c, i) => ({ content: c, isCorrect: i === correct })), imageFileId: image?.fileId ?? null, saveToBank };
     try {
-      const base = `/teacher/exams/${examId}/questions`;
-      onSaved(question ? await api.put<ExamDetail>(`${base}/${question.id}`, body) : await api.post<ExamDetail>(base, body));
+      await onSubmit(body);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -55,6 +90,7 @@ export function QuestionForm({
   return (
     <Modal wide title={question ? t.editQuestion : t.addQuestion} onClose={onClose}>
       <div className="space-y-4">
+        {top}
         <div className="space-y-1">
           <span className="text-sm font-medium text-ink-soft">{t.questionText}</span>
           <RichEditor value={content} onChange={setContent} placeholder={t.questionText} />
@@ -74,7 +110,7 @@ export function QuestionForm({
               label={t.image}
               accept="image/png,image/jpeg"
               maxBytes={5 * 1024 * 1024}
-              endpoint={`/teacher/exams/${examId}/question-image`}
+              endpoint={imageEndpoint}
               onDone={(r) => setImage(r as { fileId: string; path: string })}
             />
           )}
@@ -104,7 +140,7 @@ export function QuestionForm({
           ))}
         </div>
 
-        {!question && <Toggle checked={saveToBank} onChange={setSaveToBank} label={t.saveToBank} />}
+        {bankToggle && !question && <Toggle checked={saveToBank} onChange={setSaveToBank} label={t.saveToBank} />}
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>

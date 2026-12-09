@@ -92,7 +92,7 @@ export default function StudentExamPage() {
             </Button>
           </Card>
         )}
-        {solving && <Solver view={v} onUpdate={set} />}
+        {solving && <Solver view={v} base={`/student/exams/${v.id}`} storeKey={`exam:${v.id}`} onUpdate={set} />}
         {!solving && <TestOutcome view={v} />}
         {!solving && <ProjectPart view={v} onUpdate={set} />}
         {!solving && <ResultCard view={v} />}

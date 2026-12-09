@@ -56,8 +56,17 @@ export async function bankList(courseId: string, uid: string) {
     counts,
     need: FOUNDATION_COUNT,
     recommended: FOUNDATION_BANK_MIN,
-    items: rows.map(({ imageFileId, ...q }) => ({ ...q, imagePath: imagePath(imageFileId, uid) })),
+    items: rows.map((q) => ({ ...q, imagePath: imagePath(q.imageFileId, uid) })),
   };
+}
+
+/** Savol yozish mumkin bo'lgan Foundation kurslari */
+export async function editableCourses(auth: Auth) {
+  return prisma.course.findMany({
+    where: { isFoundation: true, ...(auth.role === 'ADMIN' ? {} : { groups: { some: teacherGroupsWhere(auth.userId) } }) },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
 }
 
 // ---------- Guruh testi ----------
@@ -145,12 +154,13 @@ const canStartErr = (r: Exclude<ReturnType<typeof foundationCanStart>, { ok: tru
 export async function studentView(groupId: string, studentId: string, now = new Date()) {
   await foundationGroup(groupId);
   const exam = await prisma.foundationExam.findUnique({ where: { groupId } });
-  if (!exam) return { exam: null };
+  if (!exam) return { exam: null, serverNow: now.toISOString() };
   const attempts = await prisma.foundationAttempt.findMany({ where: { examId: exam.id, studentId }, orderBy: { number: 'asc' } });
   const open = attempts.find((a) => !a.finished) ?? null;
   const can = foundationCanStart(exam, attempts, now);
   const final = foundationFinal(attempts);
   return {
+    serverNow: now.toISOString(),
     exam: { startsAt: exam.startsAt, endsAt: exam.endsAt, durationMin: exam.durationMin },
     canStart: can.ok ? { ok: true as const, number: can.number } : { ok: false as const, reason: can.reason, at: can.at ?? null },
     attempts: attempts.filter((a) => a.finished).map(resultOf),

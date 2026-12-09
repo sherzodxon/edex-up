@@ -336,3 +336,10 @@ packages/
 - Urinishga savollar snapshot (variantlar aralashtirilgan); to'g'ri javob klientga ketmaydi; savol bo'yicha natija ko'rsatilmaydi (faqat bo'lim foizlari).
   Muddat = boshlangan vaqt + 40 daqiqa (+2 daqiqa grace). Tugamaganlar `finishAbandonedFoundation` (exam jobs, har daqiqa) — AUTO.
 - 12 dars o'tganini server tekshirmaydi — oynani ustoz/admin qo'yadi.
+
+## Texnik eslatmalar (Foundation, 3-bosqich — web)
+- Kurs formasida «Foundation (yo'nalish testi)» toggle. Foundation guruhida «Yo'nalish testi» tabi (`components/foundation/group-tab.tsx`, GroupContent `isFoundation` bo'yicha):
+  staff — oyna (boshlanish/tugash) va o'quvchilar natijasi; o'quvchi — qoidalar, boshlash, yechish, natija (bo'lim chiziqlari, xulosa, tavsiya, qayta topshirish vaqti).
+- Test yechish — umumiy `Solver` (`components/exam/solve.tsx`, `base` + `storeKey`), savol formasi — umumiy `QuestionEditor` (`question-form.tsx`).
+- Bank: `components/foundation/bank.tsx` — `/admin/foundation/bank`, `/teacher/foundation` (menyu: EXAMS ruxsati). Admin natijalari — `/admin/foundation` (Imtihonlar bo'limi).
+- O'quvchi ilovasida (Expo) hali yo'q — keyingi bosqich.
