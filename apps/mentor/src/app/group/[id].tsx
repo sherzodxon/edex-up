@@ -6,6 +6,9 @@ import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import {
   canDo,
   currentMonth,
+  formatDateTimeTashkent,
+  isoToTashkentLocal,
+  tashkentLocalToIso,
   todayTashkent,
   uz,
   type AssistantPermission,
@@ -14,6 +17,8 @@ import {
   type AwardResult,
   type CoinRule,
   type CoinStudent,
+  type FoundationResult,
+  type FoundationStaffView,
   type GradeDay,
   type GroupRow,
   type HomeworkDay,
@@ -27,7 +32,7 @@ import { c } from '../../theme';
 import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
 import { ask, toast } from '../../feedback';
 
-type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins';
+type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins' | 'foundation';
 const name = (p: Person) => `${p.lastName} ${p.firstName}`;
 
 /** Pastdan chiqadigan tanlov oynasi */
@@ -373,6 +378,115 @@ function CoinsTab({ gid }: { gid: string }) {
   );
 }
 
+const F = uz.foundation;
+const VERDICT_TONE = { PASSED: 'brand', CONDITIONAL: 'amber', FAILED: 'alert' } as const;
+const pct = (n: number | null) => (n === null ? '—' : `${n}%`);
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Sana (stepper) + soat (SS:DD) — Tashkent vaqti */
+function DateTimeRow({ label, date, time, onDate, onTime }: { label: string; date: string; time: string; onDate: (d: string) => void; onTime: (t: string) => void }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.muted}>{label}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <DateStepper value={date} onChange={onDate} />
+        </View>
+        <TextInput style={[s.input, { width: 84, textAlign: 'center' }]} value={time} onChangeText={onTime} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} accessibilityLabel={`${label}: ${F.timeLabel}`} />
+      </View>
+    </View>
+  );
+}
+
+function sectionLine(r: FoundationResult) {
+  return `${F.section.LITERACY} ${pct(r.literacy)} · ${F.section.PROGRAMMING} ${pct(r.programming)} · ${F.section.CYBER} ${pct(r.cyber)}`;
+}
+
+/** Foundation yo'nalish testi: oyna (ustoz ochadi) va o'quvchilar natijasi. Savollar banki — web. */
+function FoundationTab({ gid }: { gid: string }) {
+  const q = useQuery({ queryKey: ['foundation', gid], queryFn: () => api.get<FoundationStaffView>(`/groups/${gid}/foundation`) });
+  const [form, setForm] = useState<{ sd: string; st: string; ed: string; et: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (q.isLoading) return <Loading />;
+  if (!q.data) return <ErrorBox error={q.error} />;
+  const v = q.data;
+  const hasAttempts = v.students.some((x) => x.attempts > 0);
+
+  const open = () => {
+    const a = isoToTashkentLocal(v.exam?.startsAt) || `${todayTashkent()}T09:00`;
+    const b = isoToTashkentLocal(v.exam?.endsAt) || `${todayTashkent()}T21:00`;
+    setForm({ sd: a.slice(0, 10), st: a.slice(11), ed: b.slice(0, 10), et: b.slice(11) });
+  };
+  const save = async () => {
+    if (!form) return;
+    if (!HHMM.test(form.st) || !HHMM.test(form.et)) return toast.error(F.errTime);
+    setBusy(true);
+    try {
+      await api.put(`/groups/${gid}/foundation`, { startsAt: tashkentLocalToIso(`${form.sd}T${form.st}`), endsAt: tashkentLocalToIso(`${form.ed}T${form.et}`) });
+      toast.success(uz.common.saved);
+      setForm(null);
+      q.refetch();
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = () =>
+    ask(F.removeWindow, F.confirmRemove, uz.common.delete, async () => {
+      try {
+        await api.delete(`/groups/${gid}/foundation`);
+        q.refetch();
+      } catch (e) {
+        toast.error(e);
+      }
+    }, true);
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Card style={{ gap: 10 }}>
+        <Text style={s.h2}>{F.window}</Text>
+        {v.exam ? (
+          <Text style={s.name}>{`${formatDateTimeTashkent(v.exam.startsAt)} — ${formatDateTimeTashkent(v.exam.endsAt)}`}</Text>
+        ) : (
+          <Text style={s.muted}>{F.noWindow}</Text>
+        )}
+        <Text style={s.muted}>{F.windowHint}</Text>
+        <Btn label={v.exam ? uz.common.edit : F.openWindow} icon={v.exam ? 'create-outline' : 'time-outline'} variant={v.exam ? 'secondary' : 'primary'} onPress={open} />
+        {v.exam && !hasAttempts && <Btn label={F.removeWindow} icon="trash-outline" variant="danger" onPress={remove} />}
+        <Text style={s.muted}>{F.bankWeb}</Text>
+      </Card>
+
+      <Text style={s.h2}>{F.results}</Text>
+      {v.students.length === 0 && <Empty icon="people-outline" text={uz.common.empty} />}
+      {v.students.map(({ student, attempts, inProgress, result: r }) => (
+        <Card key={student.id} style={{ gap: 6 }}>
+          <View style={s.rowBetween}>
+            <Text style={s.name}>{`${student.lastName} ${student.firstName}`}</Text>
+            {r?.total != null && <Text style={{ fontSize: 18, fontFamily: 'Onest_700Bold', color: c.brand700 }}>{`${r.total}%`}</Text>}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {inProgress && <Badge text={F.inProgress} tone="amber" />}
+            {r?.verdict && <Badge text={F.verdict[r.verdict]} tone={VERDICT_TONE[r.verdict]} />}
+            {!r && !inProgress && <Badge text={F.notTaken} tone="muted" />}
+            {attempts > 0 && <Badge text={F.attemptN(attempts)} tone="muted" />}
+          </View>
+          {r && <Text style={s.muted}>{sectionLine(r)}</Text>}
+          {r && r.verdict !== 'FAILED' && r.tracks.length > 0 && <Text style={s.muted}>{`${F.track}: ${r.tracks.map((x) => F.section[x]).join(', ')}`}</Text>}
+        </Card>
+      ))}
+
+      {form && (
+        <Sheet title={F.window} onClose={() => setForm(null)}>
+          <DateTimeRow label={F.startsAt} date={form.sd} time={form.st} onDate={(sd) => setForm({ ...form, sd })} onTime={(st) => setForm({ ...form, st })} />
+          <DateTimeRow label={F.endsAt} date={form.ed} time={form.et} onDate={(ed) => setForm({ ...form, ed })} onTime={(et) => setForm({ ...form, et })} />
+          <Btn label={F.saveWindow} icon="checkmark" disabled={busy} onPress={save} />
+        </Sheet>
+      )}
+    </View>
+  );
+}
+
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
@@ -387,6 +501,7 @@ export default function GroupScreen() {
       { key: 'homework', label: uz.homework.tab, icon: 'create-outline', perm: 'HOMEWORK' },
       { key: 'rating', label: uz.leaderboard.tab, icon: 'trophy-outline', perm: null },
       { key: 'coins', label: uz.coins.tab, icon: 'diamond-outline', perm: 'COINS' },
+      ...(group?.course?.isFoundation ? [{ key: 'foundation', label: F.title, icon: 'compass-outline', perm: 'EXAMS' }] : []),
     ] as { key: Tab; label: string; icon: IconName; perm: AssistantPermission | null }[]
   ).filter((x) => !x.perm || canDo(user, x.perm));
   const [picked, setTab] = useState<Tab | null>(null);
@@ -423,6 +538,7 @@ export default function GroupScreen() {
       {tab === 'homework' && <HomeworkTab gid={id} />}
       {tab === 'rating' && <RatingTab gid={id} />}
       {tab === 'coins' && <CoinsTab gid={id} />}
+      {tab === 'foundation' && <FoundationTab gid={id} />}
     </Screen>
   );
 }

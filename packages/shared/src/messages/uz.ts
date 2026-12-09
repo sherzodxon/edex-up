@@ -876,6 +876,10 @@ export const uz = {
     taken: 'Topshirgan',
     bankOpen: 'Savollar banki',
     openResult: "Natijani ko'rish",
+    openWindow: 'Oynani ochish',
+    timeLabel: 'Soat (SS:DD)',
+    errTime: "Soatni SS:DD ko'rinishida yozing, masalan 09:30",
+    bankWeb: "Savollar banki — web panelda (Foundation savollari).",
   },
   exam: {
     title: 'Oylik imtihon',
