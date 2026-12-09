@@ -344,3 +344,6 @@ packages/
 - Bank: `components/foundation/bank.tsx` — `/admin/foundation/bank`, `/teacher/foundation` (menyu: EXAMS ruxsati). Admin natijalari — `/admin/foundation` (Imtihonlar bo'limi).
 - O'quvchi ilovasi: guruh ekranida «Yo'nalish testi» tabi (holat + tugma), yechish — `app/foundation/[gid].tsx` (yechayotganda orqaga qaytish yopiq).
   Umumiy `src/solver.tsx` (oylik imtihon ham shuni ishlatadi): ilova fonga o'tsa chiqish sanaladi. Mentor: guruh ekranida «Yo'nalish testi» tabi (EXAMS) — oyna (sana + SS:DD, Tashkent) va o'quvchilar natijasi; savollar banki faqat web.
+- Bildirishnomalar (kind EXAM, `data.screen = 'foundation'`, id = guruh): oyna qo'yilsa/o'zgarsa — faol o'quvchilarga (vaqt bo'yicha dedupe);
+  urinish yakunlansa (har qanday sabab) — ustoz + EXAMS ruxsatli yordamchilarga natija; 1-urinishdan 12 soat o'tib 70% olmaganlarga — «Qayta topshirish ochildi»
+  (`sendFoundationRetakeNotices`, exam jobs). Bosilganda: o'quvchi ilovasi — `/foundation/:gid`, Mentor va web — guruh sahifasi.

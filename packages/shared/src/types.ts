@@ -521,7 +521,7 @@ export type MyProfile = {
 };
 
 // ---------- Bildirishnomalar ----------
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam'; id?: string };
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation'; id?: string };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;

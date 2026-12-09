@@ -6,6 +6,8 @@ import {
   formatDateTimeTashkent,
   FOUNDATION_BANK_MIN,
   FOUNDATION_COUNT,
+  FOUNDATION_PASS,
+  FOUNDATION_RETAKE_AFTER_MS,
   foundationCanStart,
   foundationFinal,
   foundationVerdict,
@@ -20,6 +22,8 @@ import { HttpError, notFound } from '../lib/http';
 import { imagePath } from './exams/core';
 import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
 import { teacherGroupsWhere } from './assistants';
+import { notifyGroupStudents, notifyLater } from './notify';
+import { recipients } from './notify/tasks';
 
 type Tx = Prisma.TransactionClient;
 type Auth = { userId: string; role: Role };
@@ -118,11 +122,21 @@ export async function staffView(groupId: string) {
 export async function setWindow(groupId: string, startsAt: Date, endsAt: Date, actorId: string) {
   await foundationGroup(groupId);
   if (endsAt <= startsAt) throw new HttpError(400, uz.foundation.errEndAfterStart);
-  return prisma.foundationExam.upsert({
+  const exam = await prisma.foundationExam.upsert({
     where: { groupId },
     create: { groupId, startsAt, endsAt, createdById: actorId },
     update: { startsAt, endsAt },
+    include: { group: { select: { name: true } } },
   });
+  // vaqt o'zgarmasa qayta yuborilmaydi
+  notifyGroupStudents(groupId, {
+    kind: 'EXAM',
+    title: uz.foundation.notifyWindowTitle(exam.group.name),
+    body: uz.foundation.notifyWindowBody(formatDateTimeTashkent(startsAt), formatDateTimeTashkent(endsAt)),
+    data: { screen: 'foundation', id: groupId },
+    dedupeKey: `foundation-window:${exam.id}:${startsAt.getTime()}:${endsAt.getTime()}`,
+  });
+  return exam;
 }
 
 export async function removeExam(groupId: string) {
@@ -247,7 +261,29 @@ async function finish(tx: Tx, a: Locked, answers: Record<string, string>, reason
     where: { id: a.id },
     data: { answers, finished: true, finishedAt: at, finishReason: reason, ...s, verdict: v.verdict, tracks: v.tracks },
   });
+  return a.id;
 }
+
+/** Ustoz + EXAMS ruxsatli yordamchilarga natija (tranzaksiya yopilgandan keyin chaqiriladi). */
+async function announceResult(attemptId: string) {
+  const a = await prisma.foundationAttempt.findUnique({
+    where: { id: attemptId },
+    select: { total: true, verdict: true, tracks: true, student: { select: { firstName: true, lastName: true } }, exam: { select: { groupId: true } } },
+  });
+  if (!a?.verdict) return;
+  const f = uz.foundation;
+  const tracks = a.verdict === 'FAILED' ? '' : a.tracks.map((x) => f.section[x]).join(', ');
+  notifyLater(await recipients(a.exam.groupId, 'EXAMS'), {
+    kind: 'EXAM',
+    title: f.notifyResultTitle(`${a.student.firstName} ${a.student.lastName}`),
+    body: f.notifyResultBody(a.total ?? 0, f.verdict[a.verdict], tracks),
+    data: { screen: 'foundation', id: a.exam.groupId },
+    dedupeKey: `foundation-result:${attemptId}`,
+  });
+}
+const announceLater = (id: string | null | undefined) => {
+  if (id) announceResult(id).catch((e) => console.error('[foundation notify]', id, e));
+};
 
 const late = (a: Locked, now: Date) => now.getTime() > a.deadline.getTime() + SUBMIT_GRACE_MS;
 
@@ -261,31 +297,34 @@ export async function saveAnswers(groupId: string, studentId: string, answers: R
 
 /** Yakunlash. Muddatdan keyin kelgan javoblar olinmaydi — serverda saqlanganlar bo'yicha TIME_UP. */
 export async function submitAttempt(groupId: string, studentId: string, answers: Record<string, string>, claimed: 'SUBMITTED' | 'TIME_UP' | 'VIOLATION', now = new Date()) {
-  await prisma.$transaction(async (tx) => {
+  const done = await prisma.$transaction(async (tx) => {
     const a = await lockOpen(tx, groupId, studentId).catch((e) => {
       if (e instanceof HttpError && e.status === 409) return null; // allaqachon yakunlangan — natija ko'rinishda
       throw e;
     });
-    if (!a) return;
+    if (!a) return null;
     if (late(a, now)) return finish(tx, a, a.answers, 'TIME_UP', a.deadline);
     const reason = claimed === 'SUBMITTED' && now > a.deadline ? 'TIME_UP' : claimed;
-    await finish(tx, a, validAnswers(a.questions, { ...a.answers, ...answers }), reason, now);
+    return finish(tx, a, validAnswers(a.questions, { ...a.answers, ...answers }), reason, now);
   });
+  announceLater(done);
 }
 
 /** Sahifadan chiqish serverda sanaladi; 3-chida — VIOLATION bilan yakunlanadi. */
 export async function registerLeave(groupId: string, studentId: string, now = new Date()) {
-  return prisma.$transaction(async (tx) => {
+  const r = await prisma.$transaction(async (tx) => {
     const a = await lockOpen(tx, groupId, studentId);
     const leaves = a.leaves + 1;
     if (leaves >= MAX_PAGE_LEAVES) {
       await tx.foundationAttempt.update({ where: { id: a.id }, data: { leaves } });
       await finish(tx, a, a.answers, 'VIOLATION', now);
-      return { leaves, finished: true };
+      return { leaves, finished: true, id: a.id };
     }
     await tx.foundationAttempt.update({ where: { id: a.id }, data: { leaves } });
-    return { leaves, finished: false };
+    return { leaves, finished: false, id: a.id };
   });
+  if (r.finished) announceLater(r.id);
+  return { leaves: r.leaves, finished: r.finished };
 }
 
 /** Vaqti tugab topshirilmagan urinishlar — saqlangan javoblar bo'yicha AUTO (fon ishi, har daqiqa). */
@@ -296,16 +335,44 @@ export async function finishAbandonedFoundation(now = new Date()) {
   });
   for (const o of open) {
     try {
-      await prisma.$transaction(async (tx) => {
+      const done = await prisma.$transaction(async (tx) => {
         const [a] = await tx.$queryRaw<Locked[]>`
           SELECT "id", "answers", "leaves", "deadline", "questions" FROM "FoundationAttempt" WHERE "id" = ${o.id} AND "finished" = false FOR UPDATE`;
-        if (a) await finish(tx, a, a.answers, 'AUTO', a.deadline);
+        return a ? finish(tx, a, a.answers, 'AUTO', a.deadline) : null;
       });
+      announceLater(done);
     } catch (e) {
       console.error('[foundation sweeper]', o.id, e);
     }
   }
   return open.length;
+}
+
+/**
+ * 1-urinishdan 12 soat o'tgach (70% olmaganlar) — qayta topshirish ochildi (fon ishi, har daqiqa).
+ * Oraliq 6 soat: API uxlab qolsa ham yetib boradi; dedupeKey takrorni to'xtatadi.
+ */
+export async function sendFoundationRetakeNotices(now = new Date()) {
+  const due = new Date(now.getTime() - FOUNDATION_RETAKE_AFTER_MS);
+  const rows = await prisma.foundationAttempt.findMany({
+    where: { number: 1, finished: true, total: { lt: FOUNDATION_PASS }, finishedAt: { lte: due, gt: new Date(due.getTime() - 6 * 3600_000) } },
+    select: { id: true, studentId: true, examId: true, exam: { select: { groupId: true, group: { select: { name: true } } } } },
+  });
+  for (const a of rows) {
+    const [second, member] = await Promise.all([
+      prisma.foundationAttempt.count({ where: { examId: a.examId, studentId: a.studentId, number: 2 } }),
+      prisma.groupStudent.count({ where: { groupId: a.exam.groupId, studentId: a.studentId, leftAt: null } }),
+    ]);
+    if (second || !member) continue;
+    notifyLater([a.studentId], {
+      kind: 'EXAM',
+      title: uz.foundation.notifyRetakeTitle,
+      body: uz.foundation.notifyRetakeBody(a.exam.group.name),
+      data: { screen: 'foundation', id: a.exam.groupId },
+      dedupeKey: `foundation-retake:${a.id}`,
+    });
+  }
+  return rows.length;
 }
 
 /** Admin: barcha Foundation guruhlari, test oynasi va xulosalar soni */
