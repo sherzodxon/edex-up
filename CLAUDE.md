@@ -322,6 +322,7 @@ packages/
 - Xulosa: jami ≥70% — o'tdi, dasturlash/kiberdan yuqorisi taklif qilinadi (teng — ikkalasi); jami 60–69% va bir yo'nalish ≥70% — shartli (majburiyat bilan) o'sha yo'nalishga; qolgani — o'tmadi.
 - Qayta topshirish: 1 marta, 1-urinish tugaganidan ≥12 soat keyin, faqat ≥70% olmaganlar. Yana 25 savol, 1-urinishdagilar tushmaydi. Natija — oxirgi urinish.
 - Yo'nalish guruhiga o'tkazishni admin qo'lda qiladi.
+- 12 darslik reja: `docs/foundation-plan.md` (Markdown import, har darsda 6 ta ta'rifli termin). Admin: Kurslar → Foundation kursi → Kurs rejasi → Yuklash.
 
 ## Texnik eslatmalar (Foundation, 1-bosqich)
 - Model: `FoundationQuestion` (courseId, section), `FoundationExam` (guruhga bitta, oyna startsAt..endsAt), `FoundationAttempt` (number 1|2, savollar snapshot, bo'lim foizlari, verdict, tracks).
