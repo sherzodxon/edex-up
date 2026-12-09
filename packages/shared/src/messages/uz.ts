@@ -890,6 +890,8 @@ export const uz = {
     notifyResultTitle: (name: string) => `${name} yo'nalish testini topshirdi`,
     notifyResultBody: (total: number, verdict: string, tracks: string) => `${total}% — ${verdict}${tracks ? `. Yo'nalish: ${tracks}` : ''}`,
     notifyRetakeTitle: 'Qayta topshirish ochildi',
+    notifyClosingTitle: "Yo'nalish testi tugashiga oz qoldi",
+    notifyClosingBody: (group: string, at: string) => `${group}: test ${at} da yopiladi. Hali boshlamagansiz — 40 daqiqa kerak bo'ladi.`,
     notifyRetakeBody: (group: string) => `${group}: yo'nalish testini bir marta qayta topshirishingiz mumkin (boshqa savollar).`,
   },
   exam: {

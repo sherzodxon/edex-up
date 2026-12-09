@@ -406,6 +406,31 @@ export async function sendFoundationRetakeNotices(now = new Date()) {
   return rows.length;
 }
 
+/** Oyna yopilishiga shuncha qolganda — hali boshlamaganlarga eslatma */
+export const FOUNDATION_CLOSING_NOTICE_MS = 3 * 3600_000;
+
+/** Ochiq oyna yopilishiga ≤3 soat qolsa, urinishi yo'q faol o'quvchilarga (fon ishi, har daqiqa; oyna vaqti bo'yicha dedupe). */
+export async function sendFoundationClosingNotices(now = new Date()) {
+  const exams = await prisma.foundationExam.findMany({
+    where: { startsAt: { lte: now }, endsAt: { gt: now, lte: new Date(now.getTime() + FOUNDATION_CLOSING_NOTICE_MS) } },
+    select: { id: true, groupId: true, endsAt: true, group: { select: { name: true } }, attempts: { select: { studentId: true } } },
+  });
+  for (const e of exams) {
+    const started = new Set(e.attempts.map((a) => a.studentId));
+    const roster = await prisma.groupStudent.findMany({ where: { groupId: e.groupId, leftAt: null }, select: { studentId: true } });
+    const ids = roster.map((r) => r.studentId).filter((id) => !started.has(id));
+    if (!ids.length) continue;
+    notifyLater(ids, {
+      kind: 'EXAM',
+      title: uz.foundation.notifyClosingTitle,
+      body: uz.foundation.notifyClosingBody(e.group.name, formatDateTimeTashkent(e.endsAt)),
+      data: { screen: 'foundation', id: e.groupId },
+      dedupeKey: `foundation-closing:${e.id}:${e.endsAt.getTime()}`,
+    });
+  }
+  return exams.length;
+}
+
 /** Admin: barcha Foundation guruhlari, test oynasi va xulosalar soni */
 export async function adminOverview() {
   const groups = await prisma.group.findMany({
