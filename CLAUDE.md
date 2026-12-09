@@ -342,4 +342,5 @@ packages/
   staff — oyna (boshlanish/tugash) va o'quvchilar natijasi; o'quvchi — qoidalar, boshlash, yechish, natija (bo'lim chiziqlari, xulosa, tavsiya, qayta topshirish vaqti).
 - Test yechish — umumiy `Solver` (`components/exam/solve.tsx`, `base` + `storeKey`), savol formasi — umumiy `QuestionEditor` (`question-form.tsx`).
 - Bank: `components/foundation/bank.tsx` — `/admin/foundation/bank`, `/teacher/foundation` (menyu: EXAMS ruxsati). Admin natijalari — `/admin/foundation` (Imtihonlar bo'limi).
-- O'quvchi ilovasida (Expo) hali yo'q — keyingi bosqich.
+- O'quvchi ilovasi: guruh ekranida «Yo'nalish testi» tabi (holat + tugma), yechish — `app/foundation/[gid].tsx` (yechayotganda orqaga qaytish yopiq).
+  Umumiy `src/solver.tsx` (oylik imtihon ham shuni ishlatadi): ilova fonga o'tsa chiqish sanaladi. Mentor'da Foundation yo'q — web orqali.

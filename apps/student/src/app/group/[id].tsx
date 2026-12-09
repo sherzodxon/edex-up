@@ -13,6 +13,7 @@ import {
   type Assignment,
   type AttendanceMonth,
   type AttendanceStatus,
+  type FoundationStudentView,
   type GroupInfo,
   type Lesson,
   type Unit,
@@ -26,7 +27,7 @@ import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Scree
 import { toast } from '../../feedback';
 
 const t = uz.lms;
-type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance';
+type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'foundation';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
@@ -238,6 +239,33 @@ function Attendance({ groupId }: { groupId: string }) {
   );
 }
 
+/** Foundation yo'nalish testi — qisqa holat; yechish alohida ekranda (orqaga qaytish yopiq) */
+function Foundation({ groupId }: { groupId: string }) {
+  const q = useQuery({ queryKey: ['lms', groupId, '/foundation'], queryFn: () => api.get<FoundationStudentView>(`/groups/${groupId}/foundation`) });
+  const f = uz.foundation;
+  if (q.isLoading) return <Loading />;
+  if (!q.data) return <ErrorBox error={q.error} />;
+  const v = q.data;
+  if (!v.exam) return <Empty icon="compass-outline" text={f.errNoExam} />;
+  const r = v.result;
+  return (
+    <Card style={{ gap: 10 }} onPress={() => router.push(`/foundation/${groupId}`)}>
+      <View style={s.rowBetween}>
+        <Text style={s.h2}>{f.title}</Text>
+        {r ? (
+          <Text style={{ fontSize: 22, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{`${r.total ?? 0}%`}</Text>
+        ) : (
+          <Ionicons name="chevron-forward" size={20} color={c.inkMuted} />
+        )}
+      </View>
+      {r?.verdict && <Badge text={f.verdict[r.verdict]} tone={r.verdict === 'PASSED' ? 'brand' : r.verdict === 'CONDITIONAL' ? 'amber' : 'alert'} />}
+      {r && r.verdict !== 'FAILED' && <Text style={s.name}>{`${f.recommended}: ${r.tracks.map((x) => f.section[x]).join(', ')}`}</Text>}
+      {(v.current || !r) && <Text style={s.muted}>{v.current ? f.inProgress : f.intro}</Text>}
+      <Btn label={v.current ? uz.exam.continue : r ? f.openResult : f.start} icon={r ? 'eye' : 'play'} onPress={() => router.push(`/foundation/${groupId}`)} />
+    </Card>
+  );
+}
+
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const g = useQuery({ queryKey: ['lms', id, 'info'], queryFn: () => api.get<GroupInfo>(`/groups/${id}`) });
@@ -248,6 +276,7 @@ export default function GroupScreen() {
     ...(type !== 'COMPUTER' ? [{ key: 'units' as Tab, label: t.tabUnits, icon: 'layers' as const }] : []),
     { key: 'assignments' as Tab, label: t.tabAssignments, icon: 'document-text' as const },
     { key: 'attendance' as Tab, label: uz.attendance.tab, icon: 'calendar' as const },
+    ...(g.data?.course?.isFoundation ? [{ key: 'foundation' as Tab, label: uz.foundation.title, icon: 'compass' as const }] : []),
   ];
   const [tab, setTab] = useState<Tab | null>(null);
   const active = tab && tabs.some((x) => x.key === tab) ? tab : tabs[0].key;
@@ -269,6 +298,7 @@ export default function GroupScreen() {
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}
           {active === 'attendance' && <Attendance groupId={id} />}
+          {active === 'foundation' && <Foundation groupId={id} />}
         </>
       )}
     </Screen>

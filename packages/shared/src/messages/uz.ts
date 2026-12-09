@@ -875,6 +875,7 @@ export const uz = {
     groups: 'Guruhlar',
     taken: 'Topshirgan',
     bankOpen: 'Savollar banki',
+    openResult: "Natijani ko'rish",
   },
   exam: {
     title: 'Oylik imtihon',
