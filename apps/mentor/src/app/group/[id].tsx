@@ -6,6 +6,7 @@ import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import {
   canDo,
   currentMonth,
+  formatDateOnly,
   formatDateTimeTashkent,
   isoToTashkentLocal,
   tashkentLocalToIso,
@@ -451,6 +452,9 @@ function FoundationTab({ gid }: { gid: string }) {
         ) : (
           <Text style={s.muted}>{F.noWindow}</Text>
         )}
+        <Text style={{ fontSize: 14, fontFamily: 'Onest_600SemiBold', color: v.lessons.done >= 12 ? c.brand700 : c.amber600 }}>
+          {F.lessonsProgress(v.lessons.done) + (v.lessons.done < 12 && v.lessons.at ? ` · ${F.lessonsReadyAt(formatDateOnly(v.lessons.at))}` : '')}
+        </Text>
         <Text style={s.muted}>{F.windowHint}</Text>
         <Btn label={v.exam ? uz.common.edit : F.openWindow} icon={v.exam ? 'create-outline' : 'time-outline'} variant={v.exam ? 'secondary' : 'primary'} onPress={open} />
         {v.exam && !hasAttempts && <Btn label={F.removeWindow} icon="trash-outline" variant="danger" onPress={remove} />}

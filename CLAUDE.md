@@ -335,7 +335,9 @@ packages/
   PUT/DELETE oyna (staff, EXAMS; urinish bo'lsa o'chmaydi). O'quvchi: `POST start`, `PUT answers`, `POST submit`, `POST leave` (3 → VIOLATION).
 - Urinishga savollar snapshot (variantlar aralashtirilgan); to'g'ri javob klientga ketmaydi; savol bo'yicha natija ko'rsatilmaydi (faqat bo'lim foizlari).
   Muddat = boshlangan vaqt + 40 daqiqa (+2 daqiqa grace). Tugamaganlar `finishAbandonedFoundation` (exam jobs, har daqiqa) — AUTO.
-- 12 dars o'tganini server tekshirmaydi — oynani ustoz/admin qo'yadi.
+- 12 dars: server kurs rejasi bo'yicha tekshiradi (`lessonsProgress`, `groupPlan` — jadval, dam olish kunlari, PARTIAL surilishi; bugungi dars o'tilgan hisoblanadi).
+  Oyna qo'yishda — boshlanish kunigacha 12-dars o'tilgan bo'lsin, 1-urinish boshlashda — bugungacha (409). Rejada <12 dars bo'lsa oyna qo'yilmaydi.
+  Staff ko'rinishida `lessons {have, done, at}` (web va Mentor: «O'tilgan darslar: n / 12 · 12-dars — sana»).
 
 ## Texnik eslatmalar (Foundation, 3-bosqich — web)
 - Kurs formasida «Foundation (yo'nalish testi)» toggle. Foundation guruhida «Yo'nalish testi» tabi (`components/foundation/group-tab.tsx`, GroupContent `isFoundation` bo'yicha):

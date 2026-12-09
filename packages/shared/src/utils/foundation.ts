@@ -14,6 +14,8 @@ export const FOUNDATION_PASS = 70;
 /** jami shu oraliqda (60..69) va bir yo'nalish ≥ 70 — shartli o'tish */
 export const FOUNDATION_CONDITIONAL = 60;
 export const FOUNDATION_DURATION_MIN = 40;
+/** test kurs rejasidagi shuncha dars o'tilgach ochiladi */
+export const FOUNDATION_LESSONS = 12;
 export const FOUNDATION_MAX_ATTEMPTS = 2;
 export const FOUNDATION_RETAKE_AFTER_MS = 12 * 60 * 60 * 1000;
 /** Qayta topshirishda eski savollar tushmasligi uchun bankda kamida ikki urinishlik savol kerak */

@@ -3,9 +3,13 @@
 import { randomUUID } from 'node:crypto';
 import { prisma, type Prisma } from '@edex/db';
 import {
+  formatDateOnly,
   formatDateTimeTashkent,
+  isoToTashkentLocal,
+  todayTashkent,
   FOUNDATION_BANK_MIN,
   FOUNDATION_COUNT,
+  FOUNDATION_LESSONS,
   FOUNDATION_PASS,
   FOUNDATION_RETAKE_AFTER_MS,
   foundationCanStart,
@@ -24,6 +28,7 @@ import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
 import { teacherGroupsWhere } from './assistants';
 import { notifyGroupStudents, notifyLater } from './notify';
 import { recipients } from './notify/tasks';
+import { groupPlan } from './plan/core';
 
 type Tx = Prisma.TransactionClient;
 type Auth = { userId: string; role: Role };
@@ -95,6 +100,27 @@ const resultOf = (a: { literacy: number | null; programming: number | null; cybe
   finishedAt: a.finishedAt,
 });
 
+/**
+ * Kurs rejasi bo'yicha 12 dars `date` (Tashkent kuni) gacha o'tilganmi. Bugungi dars o'tilgan hisoblanadi;
+ * PARTIAL hisobotlar keyingi darslarni suradi (groupPlan / layoutPlan).
+ */
+export async function lessonsProgress(groupId: string, date = todayTashkent()) {
+  const plan = (await groupPlan(groupId, { today: date })).items.filter((x) => x.kind === 'plan');
+  const first = plan.slice(0, FOUNDATION_LESSONS);
+  const last = first[FOUNDATION_LESSONS - 1];
+  return {
+    have: plan.length,
+    done: first.filter((x) => x.state === 'done' || x.state === 'today').length,
+    at: last?.dates.at(-1) ?? null,
+  };
+}
+
+async function assertLessonsDone(groupId: string, date: string) {
+  const p = await lessonsProgress(groupId, date);
+  if (p.have < FOUNDATION_LESSONS) throw new HttpError(409, uz.foundation.errPlanShort(p.have));
+  if (p.done < FOUNDATION_LESSONS) throw new HttpError(409, uz.foundation.errLessonsNotDone(p.done, p.at && formatDateOnly(p.at)));
+}
+
 /** Ustoz/admin: guruhdagi faol o'quvchilar va har birining oxirgi natijasi */
 export async function staffView(groupId: string) {
   await foundationGroup(groupId);
@@ -106,6 +132,7 @@ export async function staffView(groupId: string) {
   });
   return {
     exam: exam && { id: exam.id, startsAt: exam.startsAt, endsAt: exam.endsAt, durationMin: exam.durationMin },
+    lessons: await lessonsProgress(groupId),
     students: roster.map(({ student }) => {
       const mine = exam?.attempts.filter((a) => a.studentId === student.id) ?? [];
       const final = finalOf(mine);
@@ -122,6 +149,8 @@ export async function staffView(groupId: string) {
 export async function setWindow(groupId: string, startsAt: Date, endsAt: Date, actorId: string) {
   await foundationGroup(groupId);
   if (endsAt <= startsAt) throw new HttpError(400, uz.foundation.errEndAfterStart);
+  // oyna oldindan qo'yilishi mumkin: 12-dars boshlanish kunigacha o'tilgan bo'lsin
+  await assertLessonsDone(groupId, isoToTashkentLocal(startsAt.toISOString()).slice(0, 10));
   const exam = await prisma.foundationExam.upsert({
     where: { groupId },
     create: { groupId, startsAt, endsAt, createdById: actorId },
@@ -210,6 +239,8 @@ export async function startAttempt(groupId: string, studentId: string, now = new
       throw new HttpError(409, canStartErr(can));
     }
     const g = await foundationGroup(groupId);
+    // reja surilgan bo'lishi mumkin (PARTIAL hisobot) — 1-urinishda yana tekshiriladi
+    if (can.number === 1) await assertLessonsDone(groupId, todayTashkent());
     const bank = await tx.foundationQuestion.findMany({ where: { courseId: g.courseId } });
     const used = attempts.flatMap((a) => (a.questions as SnapQuestion[]).map((q) => q.id));
     const pick = pickFoundationQuestions(bank, used);
