@@ -4,7 +4,7 @@ import { currentMonth, formatDateTimeTashkent, uz } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notifyLater } from '../notify';
 import { runAiWorker } from './ai-worker';
-import { finishAbandonedFoundation, sendFoundationRetakeNotices } from '../foundation';
+import { finishAbandonedFoundation, sendFoundationClosingNotices, sendFoundationRetakeNotices } from '../foundation';
 import { finishAbandonedAttempts } from './attempts';
 import { ensureMonthSlots, examRoster } from './core';
 import { finalizeBlockers, finalizeExam } from './results';
@@ -71,6 +71,7 @@ export async function examTick(now = new Date()) {
   await advanceStatuses(now);
   await sendExamReminders(now);
   await sendFoundationRetakeNotices(now);
+  await sendFoundationClosingNotices(now);
   await runAiWorker();
 }
 
