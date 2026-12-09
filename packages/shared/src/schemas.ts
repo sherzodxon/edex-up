@@ -114,6 +114,7 @@ export const courseCreateSchema = z.object({
   type: z.enum(COURSE_TYPES),
   examType: z.enum(EXAM_TYPES),
   monthlyPrice: money,
+  isFoundation: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
 export const courseUpdateSchema = courseCreateSchema.partial();
@@ -461,3 +462,13 @@ export const projectLinkSchema = z.object({
 export const CONTENT_VIEW_KINDS = ['LESSON', 'ASSIGNMENT'] as const;
 export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
 export const contentViewSchema = z.object({ kind: z.enum(CONTENT_VIEW_KINDS), itemIds: z.array(id).min(1).max(200) });
+
+// ---------- Foundation yo'nalish testi ----------
+export const foundationWindowSchema = z.object({ startsAt: isoDateTime, endsAt: isoDateTime });
+/** content/options formati `readQuestion` (@edex/shared/exam) bilan serverda tekshiriladi */
+export const foundationQuestionSchema = z.object({
+  section: z.enum(['LITERACY', 'PROGRAMMING', 'CYBER']),
+  content: z.unknown(),
+  options: z.array(z.unknown()),
+  imageFileId: z.string().nullish(),
+});

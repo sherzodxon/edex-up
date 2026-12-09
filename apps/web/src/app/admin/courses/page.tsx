@@ -23,6 +23,7 @@ const fields: FieldDef[] = [
   { name: 'type', label: f.type, type: 'select', options: enumOptions(COURSE_TYPES, uz.courseType) },
   { name: 'examType', label: f.examType, type: 'select', options: enumOptions(EXAM_TYPES, uz.examType) },
   { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money' },
+  { name: 'isFoundation', label: f.isFoundation, type: 'checkbox' },
   { name: 'isActive', label: f.isActive, type: 'checkbox' },
 ];
 
@@ -45,11 +46,11 @@ export default function CoursesPage() {
           {uz.plan.open}
         </Link>
       )}
-      toForm={(c) => ({ name: c.name, type: c.type, examType: c.examType, monthlyPrice: String(c.monthlyPrice), isActive: c.isActive })}
+      toForm={(c) => ({ name: c.name, type: c.type, examType: c.examType, monthlyPrice: String(c.monthlyPrice), isFoundation: c.isFoundation, isActive: c.isActive })}
       columns={[
         { label: f.name, render: (c) => <span className="font-medium">{c.name}</span> },
         { label: f.type, render: (c) => uz.courseType[c.type] },
-        { label: f.examType, render: (c) => uz.examType[c.examType] },
+        { label: f.examType, render: (c) => (c.isFoundation ? <Badge tone="brand">{uz.foundation.title}</Badge> : uz.examType[c.examType]) },
         { label: f.monthlyPrice, render: (c) => formatSum(c.monthlyPrice), className: 'whitespace-nowrap' },
         {
           label: f.status,

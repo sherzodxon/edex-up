@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Download, Library, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Library, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toQuery, uz, type Paginated } from '@edex/shared';
 import { api, downloadFile } from '@/lib/api';
@@ -38,7 +38,7 @@ export default function BankPage() {
               <Download className="size-4" aria-hidden />
               {t.exportExcel}
             </Button>
-            <Button onClick={() => setImporting(true)}>{t.importExcel}</Button>
+            <Button onClick={() => setImporting(true)}><FileSpreadsheet className="size-4" aria-hidden />{t.importExcel}</Button>
           </>
         }
       />
@@ -85,10 +85,12 @@ export default function BankPage() {
           <span>{uz.common.pageOf(page, pages, list.data.total)}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <ChevronLeft className="size-4" aria-hidden />
               {uz.common.prev}
             </Button>
             <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
               {uz.common.next}
+              <ChevronRight className="size-4" aria-hidden />
             </Button>
           </div>
         </div>

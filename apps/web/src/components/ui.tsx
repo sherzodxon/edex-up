@@ -2,7 +2,7 @@
 
 import { ChevronLeft, Eye, EyeOff, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState } from 'react';
 import { uz } from '@edex/shared';
 import { LogoMark } from './brand/LogoMark';
 import { DateInput, isPickerType, ListSelect } from './pickers';
@@ -13,12 +13,28 @@ type ButtonProps = React.ComponentProps<'button'> & {
   /** danger — yumshoq (qatordagi o'chirish), destructive — to'q qizil (tasdiqlash oynasida) */
   variant?: 'primary' | 'secondary' | 'danger' | 'destructive' | 'ghost';
   size?: 'sm' | 'md';
+  /** kichik ekranda ham matn qolsin (odatda ikonkali tugmada faqat ikonka qoladi) */
+  keepLabel?: boolean;
 };
 
-export function Button({ variant = 'primary', size = 'md', className, ...props }: ButtonProps) {
+/** Ikonka + matn: kichik ekranda (<640px) matn yashiriladi, lekin title/aria-label bo'lib qoladi */
+function compactChildren(children: React.ReactNode) {
+  const parts = Children.toArray(children);
+  const text = parts.filter((p) => typeof p === 'string' || typeof p === 'number').join('').trim();
+  // ikonka — aria-hidden'li element (badge yoki boshqa element bo'lsa matn yashirilmaydi)
+  const icon = parts.some((p) => isValidElement<{ 'aria-hidden'?: unknown }>(p) && !!p.props['aria-hidden']);
+  if (!text || !icon) return null;
+  return { text, children: parts.map((p, i) => (typeof p === 'string' || typeof p === 'number' ? <span key={`t${i}`} className="max-sm:sr-only max-sm:in-[.keep-labels]:not-sr-only">{p}</span> : p)) };
+}
+
+export function Button({ variant = 'primary', size = 'md', className, keepLabel, children, ...props }: ButtonProps) {
+  // to'liq kenglikdagi tugma (masalan «Chiqish») — matn doim qoladi
+  const compact = keepLabel || className?.includes('w-full') ? null : compactChildren(children);
   return (
     <button
       type="button"
+      title={compact?.text}
+      aria-label={compact ? (props['aria-label'] ?? compact.text) : undefined}
       {...props}
       className={cx(
         'inline-flex items-center justify-center gap-1.5 font-semibold tracking-tight transition-colors duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
@@ -28,9 +44,12 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
         variant === 'danger' && 'bg-alert-50 text-alert-600 hover:ring-1 hover:ring-alert-500/30',
         variant === 'destructive' && 'bg-alert-600 text-white shadow-[0_10px_30px_-12px_rgba(168,52,34,0.6)] hover:bg-alert-500',
         variant === 'ghost' && 'text-ink-muted hover:bg-sand-100',
+        compact && (size === 'sm' ? 'max-sm:min-w-8 max-sm:px-2' : 'max-sm:min-w-11 max-sm:px-3'),
         className,
       )}
-    />
+    >
+      {compact?.children ?? children}
+    </button>
   );
 }
 

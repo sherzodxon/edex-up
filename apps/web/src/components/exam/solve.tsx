@@ -39,9 +39,10 @@ function useServerClock(serverNow: string) {
  * Test yechish: avtosaqlash (1 s kechikish, xato bo'lsa qayta urinish va qurilmada zaxira),
  * sahifadan chiqishni sanash (server ham sanaydi), vaqt tugasa avtomatik yakunlash.
  */
-export function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v: StudentExamView) => void }) {
-  const base = `/student/exams/${view.id}`;
-  const storeKey = `exam:${view.id}`;
+type SolverView = Pick<StudentExamView, 'serverNow' | 'deadline' | 'questions' | 'answers'> & { attempt?: { leaves: number } | null };
+
+/** `base` — answers/submit/leave yo'llari va GET ko'rinish (oylik imtihon va Foundation testi bir xil) */
+export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView; base: string; storeKey: string; onUpdate: (v: V) => void }) {
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     try {
       return { ...view.answers, ...(JSON.parse(localStorage.getItem(storeKey) ?? '{}') as Record<string, string>) };
@@ -89,7 +90,7 @@ export function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v
       if (finishing.current) return;
       finishing.current = true;
       try {
-        const v = await api.post<StudentExamView>(`${base}/submit`, { answers: latest.current, reason });
+        const v = await api.post<V>(`${base}/submit`, { answers: latest.current, reason });
         localStorage.removeItem(storeKey);
         onUpdate(v);
       } catch (e) {
@@ -114,7 +115,7 @@ export function Solver({ view, onUpdate }: { view: StudentExamView; onUpdate: (v
         if (r.finished) {
           finishing.current = true;
           localStorage.removeItem(storeKey);
-          onUpdate(await api.get<StudentExamView>(base));
+          onUpdate(await api.get<V>(base));
         } else {
           setLeaves(r.leaves);
           setWarning(MAX_LEAVES - r.leaves);

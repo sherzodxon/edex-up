@@ -27,6 +27,7 @@ const nav = [
   { href: '/admin/shop', label: uz.nav.shop, section: S.coin },
   { href: '/admin/shop-orders', label: uz.shop.orders, section: S.coin },
   { href: '/admin/exams', label: uz.exam.control, section: S.exam },
+  { href: '/admin/foundation', label: uz.foundation.results, section: S.exam },
   { href: '/admin/exam-limits', label: uz.exam.limits, section: S.exam },
   { href: '/admin/ai-costs', label: uz.exam.aiCosts, section: S.exam },
   { href: '/admin/face', label: uz.face.devices, section: S.face },

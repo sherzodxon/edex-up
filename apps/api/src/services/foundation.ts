@@ -1,0 +1,343 @@
+// Foundation yo'nalish testi: savollar banki, guruh testi, urinishlar. Sof qoidalar — @edex/shared utils/foundation.ts.
+// Urinish qatori har yozuvda FOR UPDATE bilan bloklanadi (kech saqlash, ikkinchi submit va sweeper bir-birini bosmasin).
+import { randomUUID } from 'node:crypto';
+import { prisma, type Prisma } from '@edex/db';
+import {
+  formatDateTimeTashkent,
+  FOUNDATION_BANK_MIN,
+  FOUNDATION_COUNT,
+  foundationCanStart,
+  foundationFinal,
+  foundationVerdict,
+  pickFoundationQuestions,
+  scoreFoundation,
+  uz,
+  type FoundationSection,
+  type Role,
+} from '@edex/shared';
+import { readQuestion } from '@edex/shared/exam';
+import { HttpError, notFound } from '../lib/http';
+import { imagePath } from './exams/core';
+import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
+import { teacherGroupsWhere } from './assistants';
+
+type Tx = Prisma.TransactionClient;
+type Auth = { userId: string; role: Role };
+type SnapOption = { id: string; content: unknown; text: string; isCorrect: boolean };
+type SnapQuestion = { id: string; section: FoundationSection; content: unknown; text: string; imageFileId: string | null; options: SnapOption[] };
+
+// ---------- Bank ----------
+
+/** Admin yoki shu Foundation kursidagi guruh ustozi/yordamchisi */
+export async function assertCourseStaff(courseId: string, auth: Auth) {
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { isFoundation: true } });
+  if (!course) throw notFound();
+  if (!course.isFoundation) throw new HttpError(400, uz.foundation.errNotFoundation);
+  if (auth.role === 'ADMIN') return;
+  if (auth.role !== 'TEACHER' || !(await prisma.group.count({ where: { courseId, ...teacherGroupsWhere(auth.userId) } })))
+    throw new HttpError(403, uz.foundation.errNotCourseStaff);
+}
+
+export function toQuestionData(d: { content?: unknown; options: unknown[]; imageFileId?: string | null }) {
+  const read = readQuestion(d.content, d.options);
+  if ('error' in read) throw new HttpError(400, read.error.message);
+  return {
+    content: read.question.content as Prisma.InputJsonValue,
+    text: read.question.text,
+    options: read.question.options.map((o) => ({ id: randomUUID(), ...o })) as unknown as Prisma.InputJsonValue,
+    imageFileId: d.imageFileId ?? null,
+  };
+}
+
+export async function bankList(courseId: string, uid: string) {
+  const rows = await prisma.foundationQuestion.findMany({ where: { courseId }, orderBy: { createdAt: 'desc' } });
+  const counts = Object.fromEntries((['LITERACY', 'PROGRAMMING', 'CYBER'] as const).map((s) => [s, rows.filter((r) => r.section === s).length]));
+  return {
+    counts,
+    need: FOUNDATION_COUNT,
+    recommended: FOUNDATION_BANK_MIN,
+    items: rows.map((q) => ({ ...q, imagePath: imagePath(q.imageFileId, uid) })),
+  };
+}
+
+/** Savol yozish mumkin bo'lgan Foundation kurslari */
+export async function editableCourses(auth: Auth) {
+  return prisma.course.findMany({
+    where: { isFoundation: true, ...(auth.role === 'ADMIN' ? {} : { groups: { some: teacherGroupsWhere(auth.userId) } }) },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+}
+
+// ---------- Guruh testi ----------
+
+export async function foundationGroup(groupId: string) {
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { id: true, courseId: true, course: { select: { isFoundation: true } } } });
+  if (!g) throw notFound();
+  if (!g.course?.isFoundation || !g.courseId) throw new HttpError(400, uz.foundation.errNotFoundation);
+  return { id: g.id, courseId: g.courseId };
+}
+
+const finalOf = (attempts: Parameters<typeof foundationFinal>[0]) => foundationFinal(attempts);
+const resultOf = (a: { literacy: number | null; programming: number | null; cyber: number | null; total: number | null; verdict: string | null; tracks: string[]; number: number; finishReason: string | null; finishedAt: Date | null }) => ({
+  number: a.number,
+  literacy: a.literacy,
+  programming: a.programming,
+  cyber: a.cyber,
+  total: a.total,
+  verdict: a.verdict,
+  tracks: a.tracks,
+  finishReason: a.finishReason,
+  finishedAt: a.finishedAt,
+});
+
+/** Ustoz/admin: guruhdagi faol o'quvchilar va har birining oxirgi natijasi */
+export async function staffView(groupId: string) {
+  await foundationGroup(groupId);
+  const exam = await prisma.foundationExam.findUnique({ where: { groupId }, include: { attempts: true } });
+  const roster = await prisma.groupStudent.findMany({
+    where: { groupId, leftAt: null },
+    select: { student: { select: { id: true, firstName: true, lastName: true } } },
+    orderBy: { student: { firstName: 'asc' } },
+  });
+  return {
+    exam: exam && { id: exam.id, startsAt: exam.startsAt, endsAt: exam.endsAt, durationMin: exam.durationMin },
+    students: roster.map(({ student }) => {
+      const mine = exam?.attempts.filter((a) => a.studentId === student.id) ?? [];
+      const final = finalOf(mine);
+      return {
+        student,
+        attempts: mine.length,
+        inProgress: mine.some((a) => !a.finished),
+        result: final ? resultOf(final as typeof mine[number]) : null,
+      };
+    }),
+  };
+}
+
+export async function setWindow(groupId: string, startsAt: Date, endsAt: Date, actorId: string) {
+  await foundationGroup(groupId);
+  if (endsAt <= startsAt) throw new HttpError(400, uz.foundation.errEndAfterStart);
+  return prisma.foundationExam.upsert({
+    where: { groupId },
+    create: { groupId, startsAt, endsAt, createdById: actorId },
+    update: { startsAt, endsAt },
+  });
+}
+
+export async function removeExam(groupId: string) {
+  const exam = await prisma.foundationExam.findUnique({ where: { groupId }, include: { _count: { select: { attempts: true } } } });
+  if (!exam) throw notFound();
+  if (exam._count.attempts) throw new HttpError(409, uz.foundation.errHasAttempts);
+  await prisma.foundationExam.delete({ where: { id: exam.id } });
+}
+
+// ---------- O'quvchi ----------
+
+async function examOf(db: Tx | typeof prisma, groupId: string) {
+  const exam = await db.foundationExam.findUnique({ where: { groupId } });
+  if (!exam) throw new HttpError(404, uz.foundation.errNoExam);
+  return exam;
+}
+
+const START_ERR = {
+  notOpen: uz.foundation.errNotOpen,
+  closed: uz.foundation.errClosed,
+  inProgress: uz.foundation.errInProgress,
+  passed: uz.foundation.errPassed,
+  used: uz.foundation.errUsed,
+} as const;
+const canStartErr = (r: Exclude<ReturnType<typeof foundationCanStart>, { ok: true }>) =>
+  r.reason === 'wait' ? uz.foundation.errWait(formatDateTimeTashkent(r.at!)) : START_ERR[r.reason];
+
+/** O'quvchi ko'rinishi: to'g'ri javob hech qachon ketmaydi; savollar faqat ishlayotgan urinishda. */
+export async function studentView(groupId: string, studentId: string, now = new Date()) {
+  await foundationGroup(groupId);
+  const exam = await prisma.foundationExam.findUnique({ where: { groupId } });
+  if (!exam) return { exam: null, serverNow: now.toISOString() };
+  const attempts = await prisma.foundationAttempt.findMany({ where: { examId: exam.id, studentId }, orderBy: { number: 'asc' } });
+  const open = attempts.find((a) => !a.finished) ?? null;
+  const can = foundationCanStart(exam, attempts, now);
+  const final = foundationFinal(attempts);
+  return {
+    serverNow: now.toISOString(),
+    exam: { startsAt: exam.startsAt, endsAt: exam.endsAt, durationMin: exam.durationMin },
+    canStart: can.ok ? { ok: true as const, number: can.number } : { ok: false as const, reason: can.reason, at: can.at ?? null },
+    attempts: attempts.filter((a) => a.finished).map(resultOf),
+    result: final ? resultOf(final) : null,
+    current: open && {
+      number: open.number,
+      deadline: open.deadline,
+      leaves: open.leaves,
+      maxLeaves: MAX_PAGE_LEAVES,
+      answers: open.answers as Record<string, string>,
+      questions: (open.questions as SnapQuestion[]).map((q) => ({
+        id: q.id,
+        section: q.section,
+        content: q.content,
+        text: q.text,
+        imagePath: imagePath(q.imageFileId, studentId),
+        options: q.options.map((o) => ({ id: o.id, content: o.content, text: o.text })),
+      })),
+    },
+  };
+}
+
+/** Urinish boshlash: savollar bankdan tasodifiy (oldingi urinishdagilarsiz), snapshot qilinadi. */
+export async function startAttempt(groupId: string, studentId: string, now = new Date()) {
+  await prisma.$transaction(async (tx) => {
+    const exam = await examOf(tx, groupId);
+    // bir o'quvchi ikki tabda ikki urinish ochmasin
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'foundation_' + exam.id + '_' + studentId}))::text`;
+    const attempts = await tx.foundationAttempt.findMany({ where: { examId: exam.id, studentId } });
+    const can = foundationCanStart(exam, attempts, now);
+    if (!can.ok) {
+      if (can.reason === 'inProgress') return; // klient sahifani yangiladi — davom etadi
+      throw new HttpError(409, canStartErr(can));
+    }
+    const g = await foundationGroup(groupId);
+    const bank = await tx.foundationQuestion.findMany({ where: { courseId: g.courseId } });
+    const used = attempts.flatMap((a) => (a.questions as SnapQuestion[]).map((q) => q.id));
+    const pick = pickFoundationQuestions(bank, used);
+    if (!pick.ok) throw new HttpError(409, uz.foundation.errBank(uz.foundation.section[pick.section], pick.need, pick.have));
+    const shuffle = <T,>(xs: T[]) => xs.map((x) => ({ x, k: Math.random() })).sort((a, b) => a.k - b.k).map((v) => v.x);
+    const questions: SnapQuestion[] = pick.questions.map((q) => ({
+      id: q.id,
+      section: q.section,
+      content: q.content,
+      text: q.text,
+      imageFileId: q.imageFileId,
+      options: shuffle(q.options as unknown as SnapOption[]),
+    }));
+    await tx.foundationAttempt.create({
+      data: {
+        examId: exam.id,
+        studentId,
+        number: can.number,
+        questions: questions as unknown as Prisma.InputJsonValue,
+        startedAt: now,
+        deadline: new Date(now.getTime() + exam.durationMin * 60_000),
+      },
+    });
+  });
+}
+
+type Locked = { id: string; answers: Record<string, string>; leaves: number; deadline: Date; questions: SnapQuestion[] };
+
+async function lockOpen(tx: Tx, groupId: string, studentId: string): Promise<Locked> {
+  const exam = await examOf(tx, groupId);
+  const [row] = await tx.$queryRaw<Locked[]>`
+    SELECT "id", "answers", "leaves", "deadline", "questions" FROM "FoundationAttempt"
+    WHERE "examId" = ${exam.id} AND "studentId" = ${studentId} AND "finished" = false FOR UPDATE`;
+  if (!row) throw new HttpError(409, uz.foundation.errNoAttempt);
+  return row;
+}
+
+/** Faqat shu urinish savollariga mos javoblar */
+function validAnswers(questions: SnapQuestion[], submitted: Record<string, string>) {
+  const out: Record<string, string> = {};
+  for (const q of questions) if (submitted[q.id] && q.options.some((o) => o.id === submitted[q.id])) out[q.id] = submitted[q.id]!;
+  return out;
+}
+
+async function finish(tx: Tx, a: Locked, answers: Record<string, string>, reason: 'SUBMITTED' | 'TIME_UP' | 'VIOLATION' | 'AUTO', at: Date) {
+  const s = scoreFoundation(a.questions, answers);
+  const v = foundationVerdict(s);
+  await tx.foundationAttempt.update({
+    where: { id: a.id },
+    data: { answers, finished: true, finishedAt: at, finishReason: reason, ...s, verdict: v.verdict, tracks: v.tracks },
+  });
+}
+
+const late = (a: Locked, now: Date) => now.getTime() > a.deadline.getTime() + SUBMIT_GRACE_MS;
+
+export async function saveAnswers(groupId: string, studentId: string, answers: Record<string, string>, now = new Date()) {
+  await prisma.$transaction(async (tx) => {
+    const a = await lockOpen(tx, groupId, studentId);
+    if (late(a, now)) throw new HttpError(409, uz.foundation.errTimeUp);
+    await tx.foundationAttempt.update({ where: { id: a.id }, data: { answers: validAnswers(a.questions, answers) } });
+  });
+}
+
+/** Yakunlash. Muddatdan keyin kelgan javoblar olinmaydi — serverda saqlanganlar bo'yicha TIME_UP. */
+export async function submitAttempt(groupId: string, studentId: string, answers: Record<string, string>, claimed: 'SUBMITTED' | 'TIME_UP' | 'VIOLATION', now = new Date()) {
+  await prisma.$transaction(async (tx) => {
+    const a = await lockOpen(tx, groupId, studentId).catch((e) => {
+      if (e instanceof HttpError && e.status === 409) return null; // allaqachon yakunlangan — natija ko'rinishda
+      throw e;
+    });
+    if (!a) return;
+    if (late(a, now)) return finish(tx, a, a.answers, 'TIME_UP', a.deadline);
+    const reason = claimed === 'SUBMITTED' && now > a.deadline ? 'TIME_UP' : claimed;
+    await finish(tx, a, validAnswers(a.questions, { ...a.answers, ...answers }), reason, now);
+  });
+}
+
+/** Sahifadan chiqish serverda sanaladi; 3-chida — VIOLATION bilan yakunlanadi. */
+export async function registerLeave(groupId: string, studentId: string, now = new Date()) {
+  return prisma.$transaction(async (tx) => {
+    const a = await lockOpen(tx, groupId, studentId);
+    const leaves = a.leaves + 1;
+    if (leaves >= MAX_PAGE_LEAVES) {
+      await tx.foundationAttempt.update({ where: { id: a.id }, data: { leaves } });
+      await finish(tx, a, a.answers, 'VIOLATION', now);
+      return { leaves, finished: true };
+    }
+    await tx.foundationAttempt.update({ where: { id: a.id }, data: { leaves } });
+    return { leaves, finished: false };
+  });
+}
+
+/** Vaqti tugab topshirilmagan urinishlar — saqlangan javoblar bo'yicha AUTO (fon ishi, har daqiqa). */
+export async function finishAbandonedFoundation(now = new Date()) {
+  const open = await prisma.foundationAttempt.findMany({
+    where: { finished: false, deadline: { lt: new Date(now.getTime() - SUBMIT_GRACE_MS) } },
+    select: { id: true },
+  });
+  for (const o of open) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        const [a] = await tx.$queryRaw<Locked[]>`
+          SELECT "id", "answers", "leaves", "deadline", "questions" FROM "FoundationAttempt" WHERE "id" = ${o.id} AND "finished" = false FOR UPDATE`;
+        if (a) await finish(tx, a, a.answers, 'AUTO', a.deadline);
+      });
+    } catch (e) {
+      console.error('[foundation sweeper]', o.id, e);
+    }
+  }
+  return open.length;
+}
+
+/** Admin: barcha Foundation guruhlari, test oynasi va xulosalar soni */
+export async function adminOverview() {
+  const groups = await prisma.group.findMany({
+    where: { course: { isFoundation: true } },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      course: { select: { id: true, name: true } },
+      teacher: { select: { id: true, firstName: true, lastName: true } },
+      foundationExam: { select: { startsAt: true, endsAt: true, attempts: { select: { studentId: true, number: true, finished: true, finishedAt: true, total: true, verdict: true, tracks: true } } } },
+      _count: { select: { students: { where: { leftAt: null } } } },
+    },
+    orderBy: { name: 'asc' },
+  });
+  return groups.map(({ foundationExam: exam, _count, ...g }) => {
+    const byStudent = new Map<string, NonNullable<typeof exam>['attempts']>();
+    for (const a of exam?.attempts ?? []) byStudent.set(a.studentId, [...(byStudent.get(a.studentId) ?? []), a]);
+    const finals = [...byStudent.values()].map((xs) => foundationFinal(xs)).filter((x) => !!x);
+    const count = (v: string) => finals.filter((f) => f.verdict === v).length;
+    return {
+      ...g,
+      students: _count.students,
+      exam: exam && { startsAt: exam.startsAt, endsAt: exam.endsAt },
+      taken: finals.length,
+      passed: count('PASSED'),
+      conditional: count('CONDITIONAL'),
+      failed: count('FAILED'),
+      programming: finals.filter((f) => f.verdict !== 'FAILED' && f.tracks.includes('PROGRAMMING')).length,
+      cyber: finals.filter((f) => f.verdict !== 'FAILED' && f.tracks.includes('CYBER')).length,
+    };
+  });
+}

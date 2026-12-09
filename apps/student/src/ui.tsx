@@ -61,6 +61,23 @@ export function Btn({
   );
 }
 
+/** Faqat ikonkali dumaloq tugma (matn — ekran o'quvchi uchun accessibilityLabel). Masalan maydon yonidagi «Yuborish». */
+export function IconBtn({ icon, label, onPress, disabled, busy }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
+      hitSlop={6}
+      style={({ pressed }) => [{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brand600 }, (pressed || disabled) && { opacity: 0.5 }]}
+    >
+      {busy ? <ActivityIndicator color={c.white} /> : <Ionicons name={icon} size={20} color={c.white} />}
+    </Pressable>
+  );
+}
+
 export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | null; size?: number }) {
   const initials = name
     .split(' ')

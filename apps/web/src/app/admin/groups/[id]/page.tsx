@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, BadgePercent, HeartHandshake, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BadgePercent, HeartHandshake, type LucideIcon, UserPlus, Users, Wallet } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -138,7 +138,7 @@ export default function GroupDetailPage() {
       <BackLink href="/admin/groups" label={uz.common.back} />
       <PageHeader
         title={g.name}
-        actions={<Button onClick={() => setAdding(true)}>{uz.admin.addStudent}</Button>}
+        actions={<Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />{uz.admin.addStudent}</Button>}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

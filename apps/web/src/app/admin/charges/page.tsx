@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { Calculator } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, formatMonth, formatSum, uz, type ChargeRow } from '@edex/shared';
 import { CrudPage } from '@/components/crud-page';
@@ -35,6 +36,7 @@ function GenerateButton() {
     <div className="flex gap-2">
       <Input type="month" aria-label={t.month} className="w-40" value={month} onChange={(e) => setMonth(e.target.value)} />
       <Button variant="secondary" onClick={run} disabled={busy || !month}>
+        <Calculator className="size-4" aria-hidden />
         {t.generate}
       </Button>
     </div>

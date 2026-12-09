@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, FileText, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatBytes, lessonCreateSchema, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -53,7 +53,7 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
     <div className="space-y-3">
       {staff && (
         <div className="flex justify-end">
-          <Button onClick={() => setEditing('new')}>{t.newLesson}</Button>
+          <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />{t.newLesson}</Button>
         </div>
       )}
       <ErrorText>{lessons.error?.message}</ErrorText>

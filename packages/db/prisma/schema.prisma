@@ -51,50 +51,51 @@ model User {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  sessions       Session[]
-  teacherProfile TeacherProfile?
-  studentProfile StudentProfile?
-  teachingGroups Group[]         @relation("GroupTeacher")
-  studentGroups  GroupStudent[]
-  auditLogs      AuditLog[]
-  uploadedFiles  StoredFile[]
-  submissions    Submission[]
-  testAttempts   TestAttempt[]
-  charges        Charge[]        @relation("ChargeStudent")
-  excusedAbsences ExcusedAbsence[]
-  payments       Payment[]       @relation("PaymentStudent")
-  teacherShares  Payment[]       @relation("PaymentTeacher")
-  payouts        TeacherPayout[] @relation("PayoutTeacher")
-  attendance     Attendance[]      @relation("AttendanceStudent")
-  coinTxs        CoinTransaction[] @relation("CoinStudent")
-  coinTxsGiven   CoinTransaction[] @relation("CoinActor")
-  shopOrders     ShopOrder[]
-  faceEnrollments FaceEnrollment[]
-  faceEvents     FaceEvent[]
-  lessonGrades   LessonGrade[]
-  homeworkResults HomeworkResult[]
-  adjustments    TeacherAdjustment[]
-  chatMembers    ChatMember[]
-  chatMessages   ChatMessage[]
-  planReports    GroupLessonReport[]
-  contentViews   ContentView[]
-  assistingGroups GroupAssistant[]
-  assistantSlots ScheduleSlot[] @relation("SlotAssistant")
-  extraLessons   GroupExtraLesson[]
+  sessions           Session[]
+  teacherProfile     TeacherProfile?
+  studentProfile     StudentProfile?
+  teachingGroups     Group[]             @relation("GroupTeacher")
+  studentGroups      GroupStudent[]
+  auditLogs          AuditLog[]
+  uploadedFiles      StoredFile[]
+  submissions        Submission[]
+  testAttempts       TestAttempt[]
+  charges            Charge[]            @relation("ChargeStudent")
+  excusedAbsences    ExcusedAbsence[]
+  payments           Payment[]           @relation("PaymentStudent")
+  teacherShares      Payment[]           @relation("PaymentTeacher")
+  payouts            TeacherPayout[]     @relation("PayoutTeacher")
+  attendance         Attendance[]        @relation("AttendanceStudent")
+  coinTxs            CoinTransaction[]   @relation("CoinStudent")
+  coinTxsGiven       CoinTransaction[]   @relation("CoinActor")
+  shopOrders         ShopOrder[]
+  faceEnrollments    FaceEnrollment[]
+  faceEvents         FaceEvent[]
+  lessonGrades       LessonGrade[]
+  homeworkResults    HomeworkResult[]
+  adjustments        TeacherAdjustment[]
+  chatMembers        ChatMember[]
+  chatMessages       ChatMessage[]
+  planReports        GroupLessonReport[]
+  contentViews       ContentView[]
+  assistingGroups    GroupAssistant[]
+  assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
+  extraLessons       GroupExtraLesson[]
   /// Profil rasmi (o'zi yuklaydi)
-  pushDevices    PushDevice[]
-  examAttempts   ExamAttempt[]
-  examRetakes    ExamRetake[]   @relation("RetakeStudent")
+  pushDevices        PushDevice[]
+  examAttempts       ExamAttempt[]
+  foundationAttempts FoundationAttempt[] @relation("FoundationAttempts")
+  examRetakes        ExamRetake[]        @relation("RetakeStudent")
   projectSubmissions ProjectSubmission[]
-  examResults    ExamResult[]
-  bankQuestions  BankQuestion[]
-  criteriaTemplates CriteriaTemplate[]
+  examResults        ExamResult[]
+  bankQuestions      BankQuestion[]
+  criteriaTemplates  CriteriaTemplate[]
   questionLimitRules QuestionLimitRule[]
-  notifications  Notification[]
+  notifications      Notification[]
   /// O'chirilgan bildirishnoma turlari (NotificationKind)
-  mutedNotifications String[]    @default([])
-  avatarFileId   String?         @unique
-  avatarFile     StoredFile?     @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  mutedNotifications String[]            @default([])
+  avatarFileId       String?             @unique
+  avatarFile         StoredFile?         @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
 
   @@index([role])
 }
@@ -116,10 +117,10 @@ model Session {
 }
 
 model TeacherProfile {
-  userId        String  @id
-  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// 0–100, admin belgilaydi
-  salaryPercent Int     @default(0)
+  salaryPercent Int      @default(0)
   /// yordamchi ustoz: faqat `permissions` dagi bo'limlar (asosiy ustozda e'tiborsiz)
   isAssistant   Boolean  @default(false)
   /// ATTENDANCE | GRADES | HOMEWORK | COINS | LESSONS | PLAN | EXAMS | CHAT (@edex/shared ASSISTANT_PERMISSIONS)
@@ -151,15 +152,18 @@ model Course {
   examType     ExamType
   /// so'm, butun son
   monthlyPrice Int
+  /// Foundation: 12 dars (savodxonlik, dasturlash, kiber) + yo'nalish testi (oylik imtihon o'rniga)
+  isFoundation Boolean    @default(false)
   isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  groups Group[]
-  bankQuestions BankQuestion[]
-  planLessons PlanLesson[]
-  chat        Chat?
-  questionLimitRules QuestionLimitRule[]
+  groups              Group[]
+  bankQuestions       BankQuestion[]
+  planLessons         PlanLesson[]
+  chat                Chat?
+  questionLimitRules  QuestionLimitRule[]
+  foundationQuestions FoundationQuestion[]
 }
 
 model Room {
@@ -189,24 +193,25 @@ model Group {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  students    GroupStudent[]
-  slots       ScheduleSlot[]
-  lessons     Lesson[]
-  assignments Assignment[]
-  units       Unit[]
-  charges     Charge[]
-  payments    Payment[]
+  students        GroupStudent[]
+  slots           ScheduleSlot[]
+  lessons         Lesson[]
+  assignments     Assignment[]
+  units           Unit[]
+  charges         Charge[]
+  payments        Payment[]
   excusedAbsences ExcusedAbsence[]
-  attendance  Attendance[]
-  coinTxs     CoinTransaction[]
-  monthlyExams MonthlyExam[]
-  lessonGrades LessonGrade[]
-  homeworks   Homework[]
-  chat        Chat?
-  lessonReports GroupLessonReport[]
-  contentViews  ContentView[]
-  assistants    GroupAssistant[]
-  extraLessons  GroupExtraLesson[]
+  attendance      Attendance[]
+  coinTxs         CoinTransaction[]
+  monthlyExams    MonthlyExam[]
+  foundationExam  FoundationExam?
+  lessonGrades    LessonGrade[]
+  homeworks       Homework[]
+  chat            Chat?
+  lessonReports   GroupLessonReport[]
+  contentViews    ContentView[]
+  assistants      GroupAssistant[]
+  extraLessons    GroupExtraLesson[]
 
   @@index([teacherId])
   @@index([courseId])
@@ -229,17 +234,17 @@ model GroupStudent {
 }
 
 model ScheduleSlot {
-  id        String  @id @default(cuid())
-  groupId   String
-  group     Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  id          String  @id @default(cuid())
+  groupId     String
+  group       Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
   /// 1 = Dushanba ... 7 = Yakshanba
-  weekday   Int
+  weekday     Int
   /// "HH:mm", Tashkent vaqti
-  startTime String
-  endTime   String
+  startTime   String
+  endTime     String
   /// bo'sh bo'lsa guruh xonasi ishlatiladi
-  roomId    String?
-  room      Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  roomId      String?
+  room        Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
   /// shu darsni yordamchi ustoz o'tadi (bo'sh — guruh ustozi)
   assistantId String?
   assistant   User?   @relation("SlotAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
@@ -276,19 +281,20 @@ model StoredFile {
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
 
-  lessonVideo Lesson?
-  submission  Submission?
-  facePhotoOf StudentProfile?
-  avatarOf    User?           @relation("UserAvatar")
-  examQuestionImage ExamQuestion[]
-  bankQuestionImage BankQuestion[]
-  examMockup    MonthlyExam[] @relation("ExamMockup")
-  examReference MonthlyExam[] @relation("ExamReference")
-  examStarter   MonthlyExam[] @relation("ExamStarter")
-  projectSubmission ProjectSubmission?
-  submissionImage SubmissionImage?
-  assignmentAttachment AssignmentAttachment?
-  shopItemImage ShopItem? @relation("ShopItemImage")
+  lessonVideo             Lesson?
+  submission              Submission?
+  facePhotoOf             StudentProfile?
+  avatarOf                User?                 @relation("UserAvatar")
+  examQuestionImage       ExamQuestion[]
+  bankQuestionImage       BankQuestion[]
+  examMockup              MonthlyExam[]         @relation("ExamMockup")
+  examReference           MonthlyExam[]         @relation("ExamReference")
+  examStarter             MonthlyExam[]         @relation("ExamStarter")
+  projectSubmission       ProjectSubmission?
+  submissionImage         SubmissionImage?
+  assignmentAttachment    AssignmentAttachment?
+  shopItemImage           ShopItem?             @relation("ShopItemImage")
+  foundationQuestionImage FoundationQuestion[]  @relation("FoundationQuestionImage")
 }
 
 /// Video dars (asosan kompyuter kurslari)
@@ -309,47 +315,47 @@ model Lesson {
 
 /// Vazifa: o'quvchi zip topshiradi
 model Assignment {
-  id          String       @id @default(cuid())
-  groupId     String
-  group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  title       String
-  description String?
-  dueAt       DateTime?
+  id            String                 @id @default(cuid())
+  groupId       String
+  group         Group                  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  dueAt         DateTime?
   /// ustoz sozlaydi, standart 10 MB
-  maxSizeMb   Int          @default(10)
+  maxSizeMb     Int                    @default(10)
   /// eski maydon: checkMode === AI bilan bir xil saqlanadi
-  aiHelp      Boolean      @default(false)
+  aiHelp        Boolean                @default(false)
   /// IN_CLASS — keyingi darsda tekshiriladi (Homework orqali), MANUAL — platformada ustoz, AI — platformada AI taklifi + ustoz
-  checkMode   AssignmentCheck @default(MANUAL)
+  checkMode     AssignmentCheck        @default(MANUAL)
   /// qabul qilinadigan formatlar: ZIP | GITHUB | LINK | IMAGE | TEXT (@edex/shared SUBMISSION_FORMATS)
-  formats     String[]     @default(["ZIP"])
+  formats       String[]               @default(["ZIP"])
   /// muddatgacha necha marta yuborish mumkin
-  maxAttempts Int          @default(3)
+  maxAttempts   Int                    @default(3)
   /// IN_CLASS: tekshiriladigan dars kuni (Tashkent sanasi)
-  checkDate   DateTime?    @db.Date
+  checkDate     DateTime?              @db.Date
   /// zip/GitHub'da bo'lishi shart fayllar (masalan index.html)
-  requiredFiles String[]   @default([])
+  requiredFiles String[]               @default([])
   /// FLAG (CTF): to'g'ri javobning SHA-256 xeshi (tuz — vazifa id). Ochiq matn saqlanmaydi, klientga ketmaydi
   flagHash      String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  submissions Submission[]
-  homework    Homework?
-  attachments AssignmentAttachment[]
-  criteria    AssignmentCriterion[]
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  submissions   Submission[]
+  homework      Homework?
+  attachments   AssignmentAttachment[]
+  criteria      AssignmentCriterion[]
 
   @@index([groupId])
 }
 
 model Submission {
-  id           String     @id @default(cuid())
+  id           String            @id @default(cuid())
   assignmentId String
-  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assignment   Assignment        @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId    String
-  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student      User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
   /// zip (o'quvchi yuklagan yoki GitHub nusxasi)
-  fileId       String?     @unique
-  file         StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileId       String?           @unique
+  file         StoredFile?       @relation(fields: [fileId], references: [id], onDelete: Cascade)
   /// GitHub repo (topshirilgan paytdagi commit nusxasi `file`da)
   githubUrl    String?
   githubSha    String?
@@ -359,22 +365,22 @@ model Submission {
   text         String?
   images       SubmissionImage[]
   /// yuborishlar soni (zip, GitHub, havola, matn)
-  attempts     Int        @default(1)
+  attempts     Int               @default(1)
   /// muddatdan keyin yuborilgan
-  late         Boolean    @default(false)
+  late         Boolean           @default(false)
   /// kod validatori natijasi (services/tasks/validate.ts) — zip/GitHub'da
   validation   Json?
   /// FLAG: oxirgi yuborilgan flag to'g'rimi (flagning o'zi saqlanmaydi)
   flagOk       Boolean?
   /// ko'chirmachilik izi (MinHash, services/tasks/similarity.ts)
-  fingerprint  Int[]       @default([])
-  submittedAt  DateTime   @default(now())
+  fingerprint  Int[]             @default([])
+  submittedAt  DateTime          @default(now())
   /// 0–100, ustoz baholaydi
   grade        Int?
   feedback     String?
   gradedAt     DateTime?
   /// AI yordam natijasi (ustoz uchun maslahat; baho emas)
-  aiStatus     AiStatus   @default(NONE)
+  aiStatus     AiStatus          @default(NONE)
   aiResult     Json?
 
   @@unique([assignmentId, studentId])
@@ -407,9 +413,9 @@ model Topic {
 }
 
 model VocabItem {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   topicId     String
-  topic       Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
   word        String
   translation String
   example     String?
@@ -477,20 +483,20 @@ enum ChargeKind {
 
 /// Oylik to'lov hisoblanishi (o'quvchi qarzi). month: "YYYY-MM", Tashkent bo'yicha.
 model Charge {
-  id              String    @id @default(cuid())
-  kind            ChargeKind @default(MONTHLY)
+  id              String          @id @default(cuid())
+  kind            ChargeKind      @default(MONTHLY)
   studentId       String?
-  student         User?     @relation("ChargeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  student         User?           @relation("ChargeStudent", fields: [studentId], references: [id], onDelete: Cascade)
   groupId         String?
-  group           Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group           Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
   groupName       String
   month           String
   /// so'm, chegirma qo'llangan; EXCUSED uchun manfiy
   amount          Int
-  discountPercent Int       @default(0)
+  discountPercent Int             @default(0)
   note            String?
   createdById     String?
-  createdAt       DateTime  @default(now())
+  createdAt       DateTime        @default(now())
   voidedAt        DateTime?
   voidReason      String?
   excusedAbsence  ExcusedAbsence?
@@ -596,18 +602,18 @@ enum AttendanceStatus {
 /// Qo'lda davomat: guruh × o'quvchi × dars kuni (Tashkent sanasi). Tahrirlash mumkin (pul emas).
 /// Coin berilgan bo'lsa coinTxId — holat o'zgarsa eski tranzaksiya bekor qilinadi, yangisi yoziladi.
 model Attendance {
-  id          String           @id @default(cuid())
-  groupId     String
-  group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  studentId   String
-  student     User             @relation("AttendanceStudent", fields: [studentId], references: [id], onDelete: Cascade)
-  date        DateTime         @db.Date
-  status      AttendanceStatus
-  source      AttendanceSource @default(MANUAL)
-  coinTxId    String?          @unique
-  coinTx      CoinTransaction? @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
-  markedById  String?
-  updatedAt   DateTime         @updatedAt
+  id         String           @id @default(cuid())
+  groupId    String
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User             @relation("AttendanceStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  source     AttendanceSource @default(MANUAL)
+  coinTxId   String?          @unique
+  coinTx     CoinTransaction? @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
+  markedById String?
+  updatedAt  DateTime         @updatedAt
 
   @@unique([groupId, studentId, date])
   @@index([groupId, date])
@@ -625,15 +631,15 @@ enum CoinRuleKind {
 
 /// Coin qoidasi: admin belgilaydi. amount manfiy bo'lsa — jarima.
 model CoinRule {
-  id        String          @id @default(cuid())
-  name      String
-  kind      CoinRuleKind    @default(MANUAL)
-  amount    Int
+  id         String            @id @default(cuid())
+  name       String
+  kind       CoinRuleKind      @default(MANUAL)
+  amount     Int
   /// EXAM_RESULT uchun: foiz chegarasi (eng yuqori mos keluvchi qoida beriladi)
   minPercent Int?
-  isActive  Boolean         @default(true)
-  createdAt DateTime        @default(now())
-  txs       CoinTransaction[]
+  isActive   Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  txs        CoinTransaction[]
 }
 
 enum CoinTxKind {
@@ -646,23 +652,23 @@ enum CoinTxKind {
 
 /// Coin ledger: balans = bekor qilinmagan tranzaksiyalar yig'indisi. Tahrirlanmaydi, faqat bekor qilinadi.
 model CoinTransaction {
-  id          String      @id @default(cuid())
-  studentId   String
-  student     User        @relation("CoinStudent", fields: [studentId], references: [id], onDelete: Cascade)
-  amount      Int
-  kind        CoinTxKind
-  reason      String
-  ruleId      String?
-  rule        CoinRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
-  groupId     String?
-  group       Group?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  actorId     String?
-  actor       User?       @relation("CoinActor", fields: [actorId], references: [id], onDelete: SetNull)
-  createdAt   DateTime    @default(now())
-  voidedAt    DateTime?
-  voidReason  String?
-  attendance  Attendance?
-  order       ShopOrder?
+  id         String      @id @default(cuid())
+  studentId  String
+  student    User        @relation("CoinStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  amount     Int
+  kind       CoinTxKind
+  reason     String
+  ruleId     String?
+  rule       CoinRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  groupId    String?
+  group      Group?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  actorId    String?
+  actor      User?       @relation("CoinActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime    @default(now())
+  voidedAt   DateTime?
+  voidReason String?
+  attendance Attendance?
+  order      ShopOrder?
 
   @@index([studentId, createdAt])
 }
@@ -711,26 +717,26 @@ model ShopOrder {
 
 /// Yuzni taniydigan terminal. Hodisa yuborishda `X-Device-Key: <id>.<secret>` bilan tanitiladi.
 model FaceDevice {
-  id          String           @id @default(cuid())
-  name        String
-  location    String?
+  id               String           @id @default(cuid())
+  name             String
+  location         String?
   /// ISAPI manzili: http(s)://<statik IP>:<port>
-  host        String?
+  host             String?
   /// ISAPI login (terminal admin akkaunti)
-  isapiUser   String?
+  isapiUser        String?
   /// ISAPI paroli — AES-256-GCM bilan shifrlangan (lib/secret-box.ts)
   isapiPasswordEnc String?
   /// "Ulanishni tekshirish"dan: model va proshivka
-  model       String?
-  firmware    String?
+  model            String?
+  firmware         String?
   /// Pull: shu vaqtgacha bo'lgan qaydlar olingan
-  eventCursor DateTime?
-  secretHash  String
-  isActive    Boolean          @default(true)
-  lastSeenAt  DateTime?
-  createdAt   DateTime         @default(now())
-  enrollments FaceEnrollment[]
-  events      FaceEvent[]
+  eventCursor      DateTime?
+  secretHash       String
+  isActive         Boolean          @default(true)
+  lastSeenAt       DateTime?
+  createdAt        DateTime         @default(now())
+  enrollments      FaceEnrollment[]
+  events           FaceEvent[]
 }
 
 enum FaceEnrollmentStatus {
@@ -781,8 +787,8 @@ model FaceEvent {
   externalId String?
   createdAt  DateTime        @default(now())
 
-  @@index([occurredAt])
   @@unique([deviceId, externalId])
+  @@index([occurredAt])
 }
 
 // ---------- Ustoz ilovasi: baho, uy vazifasi, bonus/jarima, chat ----------
@@ -805,18 +811,18 @@ model LessonGrade {
 
 /// Dars kuni uchun uy vazifasi; har bir o'quvchining bajarish foizi
 model Homework {
-  id          String           @id @default(cuid())
+  id           String           @id @default(cuid())
   /// "keyingi darsda tekshiriladi" vazifasidan yaratilgan bo'lsa
-  assignmentId String?         @unique
-  assignment  Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  groupId     String
-  group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  date        DateTime         @db.Date
-  title       String
-  description String?
-  createdById String?
-  createdAt   DateTime         @default(now())
-  results     HomeworkResult[]
+  assignmentId String?          @unique
+  assignment   Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  groupId      String
+  group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  date         DateTime         @db.Date
+  title        String
+  description  String?
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  results      HomeworkResult[]
 
   @@index([groupId, date])
 }
@@ -958,22 +964,22 @@ enum ExamStatus {
 
 /// Har bir faol guruh uchun oyiga bitta imtihon sloti (month — "YYYY-MM", Tashkent). Ustozi tuzadi.
 model MonthlyExam {
-  id             String      @id @default(cuid())
-  groupId        String
-  group          Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  month          String
-  kind           ExamKind
-  status         ExamStatus  @default(NOT_CREATED)
-  title          String?
-  startsAt       DateTime?
-  endsAt         DateTime?
+  id              String      @id @default(cuid())
+  groupId         String
+  group           Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  month           String
+  kind            ExamKind
+  status          ExamStatus  @default(NOT_CREATED)
+  title           String?
+  startsAt        DateTime?
+  endsAt          DateTime?
   /// MIXED: test og'irligi (%), loyiha = 100 − bu
-  testWeight     Int         @default(50)
+  testWeight      Int         @default(50)
   // Loyiha
-  projectTask    String?
-  figmaUrl       String?
-  aiReview       Boolean     @default(true)
-  maxZipMb       Int         @default(20)
+  projectTask     String?
+  figmaUrl        String?
+  aiReview        Boolean     @default(true)
+  maxZipMb        Int         @default(20)
   mockupFileId    String?
   mockupFile      StoredFile? @relation("ExamMockup", fields: [mockupFileId], references: [id], onDelete: SetNull)
   referenceFileId String?
@@ -981,11 +987,11 @@ model MonthlyExam {
   starterFileId   String?
   starterFile     StoredFile? @relation("ExamStarter", fields: [starterFileId], references: [id], onDelete: SetNull)
   // Oflayn
-  offlineScale   Int?
-  createdById    String?
-  finishedAt     DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  offlineScale    Int?
+  createdById     String?
+  finishedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   questions   ExamQuestion[]
   criteria    ExamCriterion[]
@@ -1111,22 +1117,22 @@ enum RetakeStatus {
 
 /// Admin bitta o'quvchiga qayta ochadi: VIOLATION — qolgan vaqt, ABSENT — to'liq vaqt
 model ExamRetake {
-  id            String        @id @default(cuid())
+  id            String       @id @default(cuid())
   examId        String
-  exam          MonthlyExam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  exam          MonthlyExam  @relation(fields: [examId], references: [id], onDelete: Cascade)
   studentId     String
-  student       User          @relation("RetakeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  student       User         @relation("RetakeStudent", fields: [studentId], references: [id], onDelete: Cascade)
   basis         RetakeBasis
   startsAt      DateTime
   endsAt        DateTime
   durationMs    Int
-  status        RetakeStatus  @default(SCHEDULED)
+  status        RetakeStatus @default(SCHEDULED)
   previousScore Int?
   grantedById   String?
   usedAt        DateTime?
   cancelledAt   DateTime?
   cancelledById String?
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime     @default(now())
 
   @@index([examId, status])
 }
@@ -1204,23 +1210,23 @@ enum AiJobStatus {
 
 /// AI tekshiruv navbati va xarajati
 model AiReviewJob {
-  id            String      @id @default(cuid())
-  kind          AiJobKind
+  id           String      @id @default(cuid())
+  kind         AiJobKind
   /// ProjectSubmission.id yoki Submission.id
-  targetId      String
-  status        AiJobStatus @default(PENDING)
-  attempts      Int         @default(0)
-  nextRunAt     DateTime    @default(now())
-  batchId       String?
-  model         String
-  inputTokens   Int         @default(0)
-  outputTokens  Int         @default(0)
+  targetId     String
+  status       AiJobStatus @default(PENDING)
+  attempts     Int         @default(0)
+  nextRunAt    DateTime    @default(now())
+  batchId      String?
+  model        String
+  inputTokens  Int         @default(0)
+  outputTokens Int         @default(0)
   /// taxminiy narx, mikrodollar (1 $ = 1 000 000)
-  costMicroUsd  Int         @default(0)
-  error         String?
-  examId        String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  costMicroUsd Int         @default(0)
+  error        String?
+  examId       String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   @@index([status, nextRunAt])
   @@index([createdAt])
@@ -1245,20 +1251,20 @@ model ExamResult {
 
 /// Kurs rejasi (butun markaz uchun bitta, faqat admin tahrirlaydi). Oy → dars; guruh darslari jadval bo'yicha shu tartibda ketadi.
 model PlanLesson {
-  id        String   @id @default(cuid())
+  id        String             @id @default(cuid())
   courseId  String
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// rejadagi oy raqami (1-oy, 2-oy ...), kalendar oyi emas
   month     Int
   /// kurs bo'yicha umumiy tartib (1..N)
   position  Int
   title     String
   /// konspekt — Markdown
-  content   String   @default("")
+  content   String             @default("")
   /// [{ term, definition }]
-  terms     Json     @default("[]")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  terms     Json               @default("[]")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
   extras    GroupExtraLesson[]
 
   @@index([courseId, position])
@@ -1397,4 +1403,83 @@ model AssignmentCriterion {
   maxPoints    Int
 
   @@index([assignmentId])
+}
+
+// ---------- Foundation yo'nalish testi ----------
+enum FoundationSection {
+  LITERACY
+  PROGRAMMING
+  CYBER
+}
+
+enum FoundationVerdict {
+  PASSED
+  CONDITIONAL
+  FAILED
+}
+
+/// Kurs bo'yicha umumiy savollar banki (admin va Foundation guruhlari ustozlari yozadi)
+model FoundationQuestion {
+  id          String            @id @default(cuid())
+  courseId    String
+  course      Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section     FoundationSection
+  content     Json
+  text        String
+  /// [{ id, content, text, isCorrect }] — isCorrect klientga hech qachon ketmaydi
+  options     Json
+  imageFileId String?
+  imageFile   StoredFile?       @relation("FoundationQuestionImage", fields: [imageFileId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([courseId, section])
+}
+
+/// Guruhning yakuniy testi (bitta). Oyna ichida o'quvchi o'zi boshlaydi, har urinish 40 daqiqa.
+model FoundationExam {
+  id          String   @id @default(cuid())
+  groupId     String   @unique
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+  endsAt      DateTime
+  durationMin Int      @default(40)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  attempts FoundationAttempt[]
+}
+
+/// Urinish (1 — asosiy, 2 — qayta). Savollar urinishga tasodifiy tanlanadi va snapshot qilinadi
+/// (bank keyin o'zgarsa ham natija o'zgarmaydi). Yozuvlar FOR UPDATE bilan.
+model FoundationAttempt {
+  id           String              @id @default(cuid())
+  examId       String
+  exam         FoundationExam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User                @relation("FoundationAttempts", fields: [studentId], references: [id], onDelete: Cascade)
+  number       Int
+  /// [{ id, section, content, text, imageFileId, options: [{ id, content, text, isCorrect }] }] — tartib aralashtirilgan
+  questions    Json
+  /// { [questionId]: optionId }
+  answers      Json                @default("{}")
+  leaves       Int                 @default(0)
+  startedAt    DateTime            @default(now())
+  deadline     DateTime
+  finished     Boolean             @default(false)
+  finishedAt   DateTime?
+  finishReason ExamFinishReason?
+  literacy     Int?
+  programming  Int?
+  cyber        Int?
+  total        Int?
+  verdict      FoundationVerdict?
+  /// [PROGRAMMING] | [CYBER] | ikkalasi (teng bo'lsa)
+  tracks       FoundationSection[]
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([examId, studentId, number])
+  @@index([studentId])
 }

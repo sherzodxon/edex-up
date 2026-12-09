@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardList, Copy, Pencil, Trash2 } from 'lucide-react';
+import { CheckCheck, ClipboardList, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SeenButton, useReportViews, useViews } from './seen';
 import { gradeSchema, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
@@ -61,6 +61,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
               {s ? (
                 <div className="flex gap-1">
                   <Button size="sm" onClick={() => setGrading(s)}>
+                    <CheckCheck className="size-4" aria-hidden />
                     {t.gradeAction}
                   </Button>
                 </div>
@@ -109,7 +110,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
     <div className="space-y-3">
       {staff && (
         <div className="flex justify-end">
-          <Button onClick={() => setEditing('new')}>{t.newAssignment}</Button>
+          <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />{t.newAssignment}</Button>
         </div>
       )}
       <ErrorText>{list.error?.message}</ErrorText>

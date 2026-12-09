@@ -44,17 +44,17 @@ export default function AdminExamsPage() {
       </div>
       <ErrorText>{error ?? list.error?.message}</ErrorText>
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-        <table className="w-full min-w-[900px] text-left text-sm">
+        <table className="w-full sm:min-w-[900px] text-left text-sm">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
             <tr>
               <th className="px-4 py-3 font-medium">{t.group}</th>
-              <th className="px-4 py-3 font-medium">{t.teacher}</th>
-              <th className="px-4 py-3 font-medium">{t.type}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.teacher}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.type}</th>
               <th className="px-4 py-3 font-medium">{t.state}</th>
-              <th className="px-4 py-3 font-medium">{t.startsAt}</th>
-              <th className="px-4 py-3 font-medium">{t.participated}</th>
-              <th className="px-4 py-3 font-medium">{t.average}</th>
-              <th className="px-4 py-3 font-medium">{t.unapproved}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.startsAt}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.participated}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.average}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.unapproved}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -68,15 +68,15 @@ export default function AdminExamsPage() {
                   </div>
                   <div className="text-xs text-sand-500">{r.group.course?.name}</div>
                 </td>
-                <td className="px-4 py-3">{fullName(r.group.teacher)}</td>
-                <td className="px-4 py-3">{t.kind[r.kind]}</td>
+                <td className="max-sm:hidden px-4 py-3">{fullName(r.group.teacher)}</td>
+                <td className="max-sm:hidden px-4 py-3">{t.kind[r.kind]}</td>
                 <td className="px-4 py-3">
                   <ExamStatusBadge status={r.status} />
                 </td>
-                <td className="px-4 py-3 text-ink-muted">{r.startsAt ? formatDateTimeTashkent(r.startsAt) : uz.common.none}</td>
-                <td className="px-4 py-3">{`${r.participants} / ${r.rosterSize}`}</td>
-                <td className="px-4 py-3 font-semibold">{pct(r.average)}</td>
-                <td className="px-4 py-3">{r.unapproved ? <Badge tone="amber">{r.unapproved}</Badge> : uz.common.none}</td>
+                <td className="max-sm:hidden px-4 py-3 text-ink-muted">{r.startsAt ? formatDateTimeTashkent(r.startsAt) : uz.common.none}</td>
+                <td className="max-sm:hidden px-4 py-3">{`${r.participants} / ${r.rosterSize}`}</td>
+                <td className="max-sm:hidden px-4 py-3 font-semibold">{pct(r.average)}</td>
+                <td className="max-sm:hidden px-4 py-3">{r.unapproved ? <Badge tone="amber">{r.unapproved}</Badge> : uz.common.none}</td>
                 <td className="px-4 py-3 text-right">
                   <Link href={`/admin/exams/${r.id}`}>
                     <Button size="sm" variant="secondary">

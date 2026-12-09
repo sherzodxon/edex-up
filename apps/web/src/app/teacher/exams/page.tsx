@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardCheck } from 'lucide-react';
+import { ClipboardCheck, Library } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { currentMonth, formatDateTimeTashkent, toQuery, uz, type ExamSummary } from '@edex/shared';
@@ -24,7 +24,7 @@ export default function TeacherExamsPage() {
         title={t.titles}
         actions={
           <Link href="/teacher/bank">
-            <Button variant="secondary">{t.bank}</Button>
+            <Button variant="secondary"><Library className="size-4" aria-hidden />{t.bank}</Button>
           </Link>
         }
       />

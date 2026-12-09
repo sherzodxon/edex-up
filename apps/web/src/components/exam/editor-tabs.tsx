@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Download, FileArchive, Image as ImageIcon, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, FileArchive, FileSpreadsheet, Image as ImageIcon, Library, ListChecks, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   EXAM_KINDS,
@@ -250,12 +250,15 @@ export function QuestionsTab({ exam, onChange }: Props) {
           {exam.editable && (
             <>
               <Button size="sm" variant="secondary" onClick={() => setModal('excel')}>
+                <FileSpreadsheet className="size-4" aria-hidden />
                 {t.importExcel}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setModal('bank')}>
+                <Library className="size-4" aria-hidden />
                 {t.fromBank}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setModal('plan')}>
+                <ListChecks className="size-4" aria-hidden />
                 {t.fromTopics}
               </Button>
               <Button size="sm" onClick={() => setEditing('new')}>

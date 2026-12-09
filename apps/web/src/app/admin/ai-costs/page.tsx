@@ -49,13 +49,13 @@ export default function AiCostsPage() {
           </div>
           {q.data.byExam.length > 0 && (
             <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-              <table className="w-full min-w-[560px] text-left text-sm">
+              <table className="w-full sm:min-w-[560px] text-left text-sm">
                 <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
                   <tr>
                     <th className="px-4 py-3 font-medium">{t.group}</th>
                     <th className="px-4 py-3 text-right font-medium">{t.aiCalls}</th>
-                    <th className="px-4 py-3 text-right font-medium">{t.tokensIn}</th>
-                    <th className="px-4 py-3 text-right font-medium">{t.tokensOut}</th>
+                    <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.tokensIn}</th>
+                    <th className="max-sm:hidden px-4 py-3 text-right font-medium">{t.tokensOut}</th>
                     <th className="px-4 py-3 text-right font-medium">{t.costUsd}</th>
                   </tr>
                 </thead>
@@ -64,8 +64,8 @@ export default function AiCostsPage() {
                     <tr key={r.examId}>
                       <td className="px-4 py-3 font-medium">{r.group}</td>
                       <td className="px-4 py-3 text-right">{r.calls}</td>
-                      <td className="px-4 py-3 text-right">{num(r.inputTokens)}</td>
-                      <td className="px-4 py-3 text-right">{num(r.outputTokens)}</td>
+                      <td className="max-sm:hidden px-4 py-3 text-right">{num(r.inputTokens)}</td>
+                      <td className="max-sm:hidden px-4 py-3 text-right">{num(r.outputTokens)}</td>
                       <td className="px-4 py-3 text-right font-semibold">{usd(r.costUsd)}</td>
                     </tr>
                   ))}

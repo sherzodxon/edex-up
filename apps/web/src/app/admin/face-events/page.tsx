@@ -1,6 +1,6 @@
 'use client';
 
-import { ScanFace } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -39,12 +39,12 @@ export default function FaceEventsPage() {
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Spinner />}
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full sm:min-w-[640px] text-left text-sm">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
             <tr>
               <th className="px-4 py-3 font-medium">{t.time}</th>
               <th className="px-4 py-3 font-medium">{t.person}</th>
-              <th className="px-4 py-3 font-medium">{t.device}</th>
+              <th className="max-sm:hidden px-4 py-3 font-medium">{t.device}</th>
               <th className="px-4 py-3 font-medium">{t.result}</th>
             </tr>
           </thead>
@@ -53,7 +53,7 @@ export default function FaceEventsPage() {
               <tr key={e.id}>
                 <td className="px-4 py-3 whitespace-nowrap">{formatDateTimeTashkent(e.occurredAt)}</td>
                 <td className="px-4 py-3">{e.student ? fullName(e.student) : <span className="font-mono text-xs">{e.personId}</span>}</td>
-                <td className="px-4 py-3">
+                <td className="max-sm:hidden px-4 py-3">
                   {e.device?.name ?? uz.common.none}
                   {e.simulated && <span className="ml-1.5 text-xs text-ink-muted">({t.simulated})</span>}
                 </td>
@@ -70,10 +70,12 @@ export default function FaceEventsPage() {
       {q.data && q.data.total > q.data.pageSize && (
         <div className="mt-3 flex justify-end gap-2">
           <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft className="size-4" aria-hidden />
             {uz.common.prev}
           </Button>
           <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
             {uz.common.next}
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </div>
       )}

@@ -161,6 +161,11 @@ packages/
 - Odam rasmi — `PersonAvatar` (profil rasmi, o'quvchida bo'lmasa yuz rasmi; API `photoPath`). Do'kon — rasmli to'r (`components/shop-card.tsx`).
 - Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
 - Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).
+- Mobil web menyu (`shell.tsx`): chapdan siljib chiqadigan panel, qoraytirilgan fon, ochiqda sahifa aylanmaydi; sahifa almashsa / fon / Esc — yopiladi. Tugma ☰ ↔ ✕.
+- Web `Button`: ikonka (aria-hidden) + matn bo'lsa, <640px da faqat ikonka (matn title/aria-label). `w-full` yoki `keepLabel` — matn qoladi.
+  Ro'yxat amallariga ikonka qo'yiladi; oynadagi «Saqlash/Bekor qilish» — matnli. Ilovalarda maydon yonidagi yuborish — `IconBtn`, asosiy amallar — matnli `Btn`.
+- Jadval telefonda gorizontal aylanmaydi: `CrudPage` <640px da ro'yxat (1-ustun + 2-ustun), qator bosilsa «Batafsil» oynasi (barcha ustunlar + amallar).
+  Boshqa jadvallarda ikkinchi darajali ustunlar `max-sm:hidden`, `sm:min-w-[…]`; to'liq ma'lumot element sahifasida.
 
 ## Texnik eslatmalar (6-bosqich — oylik imtihonlar)
 - Slot: `MonthlyExam` @@unique(groupId, month), `ensureMonthSlots` (soatlik) va guruh yaratilganda `ensureGroupSlot`. Oy — Tashkent "YYYY-MM".
@@ -310,3 +315,32 @@ packages/
 - Mobil `src/ai-motion.tsx` — ikkala ilovada bir xil nusxa (RN Animated, «Harakatni kamaytirish»da o'chadi).
 - Ishlatiladi: vazifa AI izohi (web, o'quvchi ilovasi), dars maslahati (web, Mentor — faqat yangi so'ralgani yoziladi), imtihon AI xulosasi (web).
   AI ishlayotganda ro'yxat har 4 s yangilanadi (`useLms(..., poll)`).
+
+## Foundation kursi — qarorlar (2026-12-09)
+- Dasturlashdan boshlang'ich kurs: 12 dars (4 savodxonlik, 4 dasturlash, 4 kiberxavfsizlik), keyin yo'nalish testi (oylik imtihon o'rniga). `Course.isFoundation`.
+- Test 25 savol: savodxonlik 5, dasturlash 10, kiber 10; 40 daqiqa. Savollar kurs bo'yicha umumiy bankdan (admin va Foundation guruhi ustozi yozadi), har urinishga tasodifiy.
+- Xulosa: jami ≥70% — o'tdi, dasturlash/kiberdan yuqorisi taklif qilinadi (teng — ikkalasi); jami 60–69% va bir yo'nalish ≥70% — shartli (majburiyat bilan) o'sha yo'nalishga; qolgani — o'tmadi.
+- Qayta topshirish: 1 marta, 1-urinish tugaganidan ≥12 soat keyin, faqat ≥70% olmaganlar. Yana 25 savol, 1-urinishdagilar tushmaydi. Natija — oxirgi urinish.
+- Yo'nalish guruhiga o'tkazishni admin qo'lda qiladi.
+
+## Texnik eslatmalar (Foundation, 1-bosqich)
+- Model: `FoundationQuestion` (courseId, section), `FoundationExam` (guruhga bitta, oyna startsAt..endsAt), `FoundationAttempt` (number 1|2, savollar snapshot, bo'lim foizlari, verdict, tracks).
+- Sof qoidalar `@edex/shared` `utils/foundation.ts` (testlar shu yerda): `pickFoundationQuestions`, `scoreFoundation`, `foundationVerdict`, `foundationCanStart`, `foundationFinal`.
+  Bankda kamida 10/20/20 savol (`FOUNDATION_BANK_MIN`) — qayta topshirishga ham yetsin.
+
+## Texnik eslatmalar (Foundation, 2-bosqich — API)
+- `services/foundation.ts`, `routes/foundation.ts`. Bank: `/foundation/courses/:cid/questions` (GET, POST), `/foundation/questions/:id` (PUT, DELETE),
+  `.../question-image` — admin yoki shu kurs guruhining ustozi/yordamchisi (`assertCourseStaff`). Admin: `GET /foundation/admin/overview`.
+- Guruh: `/groups/:gid/foundation` (lmsRouter ichida). GET — staff: oyna + o'quvchilar natijasi; o'quvchi: oyna, `canStart`, natija, ishlayotgan urinish.
+  PUT/DELETE oyna (staff, EXAMS; urinish bo'lsa o'chmaydi). O'quvchi: `POST start`, `PUT answers`, `POST submit`, `POST leave` (3 → VIOLATION).
+- Urinishga savollar snapshot (variantlar aralashtirilgan); to'g'ri javob klientga ketmaydi; savol bo'yicha natija ko'rsatilmaydi (faqat bo'lim foizlari).
+  Muddat = boshlangan vaqt + 40 daqiqa (+2 daqiqa grace). Tugamaganlar `finishAbandonedFoundation` (exam jobs, har daqiqa) — AUTO.
+- 12 dars o'tganini server tekshirmaydi — oynani ustoz/admin qo'yadi.
+
+## Texnik eslatmalar (Foundation, 3-bosqich — web)
+- Kurs formasida «Foundation (yo'nalish testi)» toggle. Foundation guruhida «Yo'nalish testi» tabi (`components/foundation/group-tab.tsx`, GroupContent `isFoundation` bo'yicha):
+  staff — oyna (boshlanish/tugash) va o'quvchilar natijasi; o'quvchi — qoidalar, boshlash, yechish, natija (bo'lim chiziqlari, xulosa, tavsiya, qayta topshirish vaqti).
+- Test yechish — umumiy `Solver` (`components/exam/solve.tsx`, `base` + `storeKey`), savol formasi — umumiy `QuestionEditor` (`question-form.tsx`).
+- Bank: `components/foundation/bank.tsx` — `/admin/foundation/bank`, `/teacher/foundation` (menyu: EXAMS ruxsati). Admin natijalari — `/admin/foundation` (Imtihonlar bo'limi).
+- O'quvchi ilovasi: guruh ekranida «Yo'nalish testi» tabi (holat + tugma), yechish — `app/foundation/[gid].tsx` (yechayotganda orqaga qaytish yopiq).
+  Umumiy `src/solver.tsx` (oylik imtihon ham shuni ishlatadi): ilova fonga o'tsa chiqish sanaladi. Mentor'da Foundation yo'q — web orqali.

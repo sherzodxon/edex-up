@@ -17,6 +17,7 @@ import type {
   ShopOrderStatus,
   StudentStatus,
 } from './enums';
+import type { FoundationSection, FoundationTrack, FoundationVerdict } from './utils/foundation';
 
 /** API javob tiplari. Sanalar JSON'da ISO string. */
 export type AuthUser = {
@@ -73,6 +74,7 @@ export type Course = {
   type: CourseType;
   examType: ExamType;
   monthlyPrice: number;
+  isFoundation: boolean;
   isActive: boolean;
 };
 
@@ -273,7 +275,7 @@ export type AttemptResult = {
 export type GroupInfo = {
   id: string;
   name: string;
-  course: { name: string; type: CourseType } | null;
+  course: { name: string; type: CourseType; isFoundation: boolean } | null;
   teacher: Person | null;
   access: 'staff' | 'member';
 };
@@ -722,3 +724,69 @@ export type PlanMonitor = { groups: PlanMonitorRow[]; activity: PlanActivity[] }
 
 /** Ustoz uchun: kim ko'rdi (dars/vazifa bo'yicha) */
 export type ContentViews = { students: (Person & { phone: string })[]; items: Record<string, { studentId: string; at: string }[]> };
+
+// ---------- Foundation yo'nalish testi ----------
+export type FoundationResult = {
+  number: number;
+  literacy: number | null;
+  programming: number | null;
+  cyber: number | null;
+  total: number | null;
+  verdict: FoundationVerdict | null;
+  tracks: FoundationTrack[];
+  finishReason: FinishReason | null;
+  finishedAt: string | null;
+};
+export type FoundationWindow = { startsAt: string; endsAt: string; durationMin: number };
+export type FoundationQuestionView = {
+  id: string;
+  section: FoundationSection;
+  content: unknown;
+  text: string;
+  imagePath: string | null;
+  options: { id: string; content: unknown; text: string }[];
+};
+export type FoundationStudentView = {
+  serverNow: string;
+  exam: FoundationWindow | null;
+  canStart?: { ok: true; number: 1 | 2 } | { ok: false; reason: 'notOpen' | 'closed' | 'inProgress' | 'passed' | 'used' | 'wait'; at: string | null };
+  attempts?: FoundationResult[];
+  result?: FoundationResult | null;
+  current?: { number: number; deadline: string; leaves: number; maxLeaves: number; answers: Record<string, string>; questions: FoundationQuestionView[] } | null;
+};
+export type FoundationStaffView = {
+  exam: (FoundationWindow & { id: string }) | null;
+  students: { student: { id: string; firstName: string; lastName: string }; attempts: number; inProgress: boolean; result: FoundationResult | null }[];
+};
+export type FoundationBankQuestion = {
+  id: string;
+  courseId: string;
+  section: FoundationSection;
+  content: unknown;
+  text: string;
+  options: { id: string; content: unknown; text: string; isCorrect: boolean }[];
+  imageFileId: string | null;
+  imagePath: string | null;
+  createdAt: string;
+};
+export type FoundationBank = {
+  counts: Record<FoundationSection, number>;
+  need: Record<FoundationSection, number>;
+  recommended: Record<FoundationSection, number>;
+  items: FoundationBankQuestion[];
+};
+export type FoundationOverviewRow = {
+  id: string;
+  name: string;
+  status: GroupStatus;
+  course: { id: string; name: string } | null;
+  teacher: { id: string; firstName: string; lastName: string } | null;
+  students: number;
+  exam: { startsAt: string; endsAt: string } | null;
+  taken: number;
+  passed: number;
+  conditional: number;
+  failed: number;
+  programming: number;
+  cyber: number;
+};

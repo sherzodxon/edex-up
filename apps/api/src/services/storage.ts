@@ -125,6 +125,7 @@ export async function sweepOrphanFiles() {
       projectSubmission: { is: null },
       examQuestionImage: { none: {} },
       bankQuestionImage: { none: {} },
+      foundationQuestionImage: { none: {} },
       examMockup: { none: {} },
       examReference: { none: {} },
       examStarter: { none: {} },
