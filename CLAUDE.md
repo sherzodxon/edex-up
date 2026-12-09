@@ -315,3 +315,15 @@ packages/
 - Mobil `src/ai-motion.tsx` — ikkala ilovada bir xil nusxa (RN Animated, «Harakatni kamaytirish»da o'chadi).
 - Ishlatiladi: vazifa AI izohi (web, o'quvchi ilovasi), dars maslahati (web, Mentor — faqat yangi so'ralgani yoziladi), imtihon AI xulosasi (web).
   AI ishlayotganda ro'yxat har 4 s yangilanadi (`useLms(..., poll)`).
+
+## Foundation kursi — qarorlar (2026-12-09)
+- Dasturlashdan boshlang'ich kurs: 12 dars (4 savodxonlik, 4 dasturlash, 4 kiberxavfsizlik), keyin yo'nalish testi (oylik imtihon o'rniga). `Course.isFoundation`.
+- Test 25 savol: savodxonlik 5, dasturlash 10, kiber 10; 40 daqiqa. Savollar kurs bo'yicha umumiy bankdan (admin va Foundation guruhi ustozi yozadi), har urinishga tasodifiy.
+- Xulosa: jami ≥70% — o'tdi, dasturlash/kiberdan yuqorisi taklif qilinadi (teng — ikkalasi); jami 60–69% va bir yo'nalish ≥70% — shartli (majburiyat bilan) o'sha yo'nalishga; qolgani — o'tmadi.
+- Qayta topshirish: 1 marta, 1-urinish tugaganidan ≥12 soat keyin, faqat ≥70% olmaganlar. Yana 25 savol, 1-urinishdagilar tushmaydi. Natija — oxirgi urinish.
+- Yo'nalish guruhiga o'tkazishni admin qo'lda qiladi.
+
+## Texnik eslatmalar (Foundation, 1-bosqich)
+- Model: `FoundationQuestion` (courseId, section), `FoundationExam` (guruhga bitta, oyna startsAt..endsAt), `FoundationAttempt` (number 1|2, savollar snapshot, bo'lim foizlari, verdict, tracks).
+- Sof qoidalar `@edex/shared` `utils/foundation.ts` (testlar shu yerda): `pickFoundationQuestions`, `scoreFoundation`, `foundationVerdict`, `foundationCanStart`, `foundationFinal`.
+  Bankda kamida 10/20/20 savol (`FOUNDATION_BANK_MIN`) — qayta topshirishga ham yetsin.
