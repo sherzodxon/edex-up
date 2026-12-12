@@ -96,6 +96,23 @@ Kirish: `admin` / `admin123`. **Darhol parolni almashtiring** (Profil → Parol)
 - [ ] Oylik imtihon: test yechish (va kalit bo'lsa — AI tekshiruv).
 - [ ] Mentor / EdEx Up ilovalari: `EXPO_PUBLIC_API_URL`ni Render manziliga qo'yib (`apps/*/eas.json` yoki `.env`) ishga tushirish.
 
+## Ota-onalar Telegram boti (ixtiyoriy)
+
+1. Telegram'da **@BotFather** → `/newbot` → nom (masalan "EdEx Academy ota-onalar") va username (masalan `edex_ota_ona_bot`). Token beriladi — hech kimga ko'rsatmang.
+2. Render → API → Environment:
+   - `TELEGRAM_BOT_TOKEN` — BotFather bergan token;
+   - `TELEGRAM_BOT_USERNAME` — bot username (`@`siz);
+   - `TELEGRAM_WEBHOOK_SECRET` — tasodifiy, kamida 16 belgi (masalan `openssl rand -hex 24`);
+   - `API_PUBLIC_URL` — API manzili, masalan `https://edex-api.onrender.com`.
+3. Lokal kompyuterda (shu to'rtta qiymat `.env`da bo'lsin) bir marta:
+   ```bash
+   pnpm --filter @edex/api tg:setup
+   pnpm --filter @edex/api tg:setup --check
+   ```
+   `--check` da `url` API manzili bilan tugashi va `lastError` bo'sh bo'lishi kerak.
+4. Sinov: botga `/start` → «Telefon raqamni yuborish». Raqam o'quvchi kartasidagi «Ota-ona telefoni»ga mos bo'lsa — bog'lanadi.
+   Mos kelmasa: admin → O'quvchilar → «Telegram» → «Bir martalik kod berish», ota-ona kodni botga yozadi.
+
 ## Bepul tarif cheklovlari
 
 - **Render free** 15 daqiqa so'rov bo'lmasa uxlaydi. Birinchi so'rov ~50 soniya kutadi.

@@ -81,6 +81,8 @@ model User {
   assistingGroups    GroupAssistant[]
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   extraLessons       GroupExtraLesson[]
+  parentLinks        ParentLink[]        @relation("ParentLinkStudent")
+  parentLinkCodes    ParentLinkCode[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices        PushDevice[]
   examAttempts       ExamAttempt[]
@@ -1482,4 +1484,53 @@ model FoundationAttempt {
 
   @@unique([examId, studentId, number])
   @@index([studentId])
+}
+
+/// Ota-ona Telegram chati (bot bilan yozishgan odam). chatId — Telegram chat id, satr ko'rinishida.
+model ParentChat {
+  chatId    String       @id
+  firstName String?
+  username  String?
+  /// o'zi ulashgan kontakt (+998...)
+  phone     String?
+  /// bot bloklangan (Telegram 403) — xabar yuborilmaydi, yozsa qayta ochiladi
+  blockedAt DateTime?
+  createdAt DateTime     @default(now())
+  links     ParentLink[]
+}
+
+/// Ota-ona ↔ o'quvchi. Bir ota-ona bir nechta farzand, bir o'quvchi bir nechta ota-ona.
+model ParentLink {
+  id        String     @id @default(cuid())
+  chatId    String
+  chat      ParentChat @relation(fields: [chatId], references: [chatId], onDelete: Cascade)
+  studentId String
+  student   User       @relation("ParentLinkStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  /// CONTACT (telefon mos keldi) | CODE (admin bergan kod)
+  via       String
+  createdAt DateTime   @default(now())
+
+  @@unique([chatId, studentId])
+  @@index([studentId])
+}
+
+/// Admin bergan bir martalik kod (telefon mos kelmasa). Bazada faqat xeshi; yangisi eskisini bekor qiladi.
+model ParentLinkCode {
+  id        String    @id @default(cuid())
+  studentId String
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([studentId])
+}
+
+/// Telegram update_id — webhook takror kelsa ikki marta ishlanmaydi (7 kundan keyin tozalanadi).
+model TelegramUpdate {
+  updateId  BigInt   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

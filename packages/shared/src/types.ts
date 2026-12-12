@@ -792,3 +792,17 @@ export type FoundationOverviewRow = {
   programming: number;
   cyber: number;
 };
+
+/** Admin: o'quvchining ota-ona Telegram bog'lanishlari */
+export type StudentParents = {
+  links: {
+    id: string;
+    via: 'CONTACT' | 'CODE';
+    createdAt: string;
+    chat: { firstName: string | null; username: string | null; phone: string | null; blockedAt: string | null };
+  }[];
+  activeCodeUntil: string | null;
+  botEnabled: boolean;
+  botUsername: string | null;
+};
+export type ParentCodeIssued = { code: string; expiresAt: string; link: string | null };

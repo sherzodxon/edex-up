@@ -14,6 +14,7 @@ const PUBLIC: Record<string, string> = {
   'GET /media/:token': 'qisqa muddatli imzolangan token',
   'POST /face/events': 'terminal kaliti (X-Device-Key)',
   'POST /face/hik/:key': 'terminal kaliti yo\'lda',
+  'POST /telegram/webhook': 'Telegram sir sarlavhasi (X-Telegram-Bot-Api-Secret-Token)',
 };
 
 type Layer = {

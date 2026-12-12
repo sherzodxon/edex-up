@@ -360,4 +360,14 @@ packages/
 - Xato xabari: `lib/alert.ts` `alertError(where, err)` — 500 xatolar va fon ishlari, `ALERT_WEBHOOK_URL` (Slack/Discord), bir xil xato 10 daqiqada bir marta.
 - Zaxira: `scripts/db-backup.sh`, `scripts/db-restore.sh` (faqat bo'sh bazaga), yo'riqnoma `docs/BACKUP.md`.
 - CI: `.github/workflows/ci.yml` — gitleaks (`.gitleaks.toml`), lint, typecheck, test, web build, `pnpm audit` (ma'lumot uchun).
-- Ota-ona: Telegram bot orqali bo'ladi (alohida bosqich, hali qilinmagan).
+
+## Ota-onalar Telegram boti — 1-bosqich (2026-12-13)
+- Ota-ona alohida rol emas: `ParentChat` (Telegram chat) ↔ `ParentLink` (o'quvchi, via CONTACT | CODE). Bitta chat — bir nechta farzand.
+- Bog'lash: kontakt (faqat o'z kontakti, `contact.user_id === from.id`) → `StudentProfile.parentPhone` mos faol, ketmagan o'quvchilar;
+  yoki admin bergan bir martalik kod (`ParentLinkCode`, 10 belgi, faqat HMAC xeshi, 72 soat, yangisi eskisini o'chiradi; xato kod — chat bo'yicha 5/15 daq).
+- Admin o'quvchini saqlasa `resyncStudentParents` — CONTACT bog'lanishlar yangi ota-ona telefoniga moslanadi (eski raqam egasi uziladi). CODE tegilmaydi.
+- Webhook `POST /telegram/webhook` (ochiq, `route-guard` PUBLIC): `X-Telegram-Bot-Api-Secret-Token` timing-safe, `TelegramUpdate` bilan idempotent (7 kun).
+- Bot (`services/telegram/bot.ts`): /start [kod], kontakt, kod matni, /holat (balans, coin, shu oy davomati), /uzish, /yordam. Faqat shaxsiy chat. Matnlar `uz.parentBot`.
+- `services/telegram/api.ts`: token bo'lmasa xabar `outbox`ga (lokal/test). Sozlash `pnpm --filter @edex/api tg:setup [--check]`, yo'riqnoma DEPLOY.md.
+- Admin: O'quvchilar → «Telegram» (`components/parent-telegram-modal.tsx`): bog'langanlar, kod berish (bir marta ko'rinadi, t.me havola), uzish (ota-onaga xabar).
+- Keyingi bosqich: bildirishnomalar (davomat, to'lov/qarz, imtihon natijasi, coin), sozlamalar, bloklangan chat (403 → `blockedAt`).
