@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { Prisma } from '@edex/db';
 import { uz } from '@edex/shared';
+import { alertError } from './alert';
 
 export class HttpError extends Error {
   constructor(
@@ -23,7 +24,7 @@ function toResponse(err: unknown): [number, Record<string, unknown>] {
     if (err.code === 'P2003') return [409, { error: uz.errors.inUse }];
   }
   if ((err as { type?: string }).type === 'entity.parse.failed') return [400, { error: uz.errors.validation }];
-  console.error(err);
+  alertError('http', err);
   return [500, { error: uz.errors.server }];
 }
 

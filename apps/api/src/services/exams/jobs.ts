@@ -9,6 +9,7 @@ import { finishAbandonedAttempts } from './attempts';
 import { ensureMonthSlots, examRoster } from './core';
 import { finalizeBlockers, finalizeExam } from './results';
 import { daysLeftInMonth, SUBMIT_GRACE_MS } from './rules';
+import { alertError } from '../../lib/alert';
 
 export async function advanceStatuses(now = new Date()) {
   await prisma.monthlyExam.updateMany({ where: { status: 'SCHEDULED', startsAt: { lte: now } }, data: { status: 'ACTIVE' } });
@@ -77,7 +78,7 @@ export async function examTick(now = new Date()) {
 
 export function startExamJobs() {
   if (process.env.EXAM_JOBS_DISABLED === '1') return;
-  const run = () => examTick().catch((e) => console.error('[exam jobs]', e));
+  const run = () => examTick().catch((e) => alertError('exam jobs', e));
   setTimeout(run, 5_000).unref();
   setInterval(run, 60_000).unref();
 }

@@ -4,6 +4,7 @@ import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
 import { groupPlan } from '../plan/core';
 import { runTeacherTasks } from './tasks';
+import { alertError } from '../../lib/alert';
 
 export const REMIND_BEFORE_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -45,7 +46,7 @@ export async function runLessonReminders(now = new Date()) {
 export function startReminderJob() {
   if (process.env.REMINDERS_DISABLED === '1') return;
   // shortcut: bitta API nusxasida ishlaydi; bir nechta server bo'lsa dedupeKey takrorni to'xtatadi
-  setInterval(() => runLessonReminders().catch((e) => console.error('[reminders]', e)), 60_000).unref();
+  setInterval(() => runLessonReminders().catch((e) => alertError('reminders', e)), 60_000).unref();
   // ustoz eslatmalari va vazifa muddati — har 5 daqiqada (dedupeKey takrorni to'xtatadi)
-  setInterval(() => runTeacherTasks().catch((e) => console.error('[tasks]', e)), 5 * 60_000).unref();
+  setInterval(() => runTeacherTasks().catch((e) => alertError('tasks', e)), 5 * 60_000).unref();
 }

@@ -9,3 +9,6 @@ uploads
 .expo
 *.log
 .env.*.local
+
+# baza zaxiralari (shaxsiy ma'lumot)
+backups/
