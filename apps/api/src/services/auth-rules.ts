@@ -1,22 +1,44 @@
 /** Auth qoidalari — sof funksiyalar (testlanadi). */
-export const MAX_FAILED_LOGINS = 5;
-export const LOCK_MS = 15 * 60 * 1000;
 export const STUDENT_SESSION_LIMIT = 2;
 
-export function isLocked(lockedUntil: Date | null, now: Date) {
-  return !!lockedUntil && lockedUntil > now;
-}
+/**
+ * Login urinishlari cheklovi: login va IP bo'yicha ALOHIDA (biri ikkinchisini chetlab o'tmaydi).
+ * Akkaunt bloklanmaydi — begona odam ustoz/admin akkauntini xato parol bilan qulflab qo'ya olmaydi.
+ */
+export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+export const MAX_FAILS_PER_LOGIN = 10;
+export const MAX_FAILS_PER_IP = 50;
 
-export function lockMinutesLeft(lockedUntil: Date, now: Date) {
-  return Math.max(1, Math.ceil((lockedUntil.getTime() - now.getTime()) / 60_000));
-}
+/** Oynadagi xatolar soni. shortcut: xotirada (bitta API nusxasi); bir nechta nusxa bo'lsa Redis/DB'ga ko'chirish. */
+export class FailCounter {
+  private hits = new Map<string, number[]>();
+  constructor(
+    private limit: number,
+    private windowMs = LOGIN_WINDOW_MS,
+  ) {}
 
-/** Xato paroldan keyingi holat: 5-xatoda 15 daqiqaga blok va hisoblagich nolga tushadi. */
-export function afterFailedLogin(failedLoginCount: number, now: Date) {
-  const next = failedLoginCount + 1;
-  return next >= MAX_FAILED_LOGINS
-    ? { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) }
-    : { failedLoginCount: next, lockedUntil: null };
+  private recent(key: string, now: number) {
+    const xs = (this.hits.get(key) ?? []).filter((t) => t > now - this.windowMs);
+    if (xs.length) this.hits.set(key, xs);
+    else this.hits.delete(key);
+    return xs;
+  }
+
+  /** Bloklangan bo'lsa — qolgan daqiqalar (≥1), aks holda 0 */
+  blockedMinutes(key: string, now = Date.now()) {
+    const xs = this.recent(key, now);
+    if (xs.length < this.limit) return 0;
+    return Math.max(1, Math.ceil((xs[xs.length - this.limit]! + this.windowMs - now) / 60_000));
+  }
+
+  fail(key: string, now = Date.now()) {
+    this.hits.set(key, [...this.recent(key, now), now]);
+    if (this.hits.size > 10_000) for (const k of [...this.hits.keys()]) this.recent(k, now); // eskilarni tozalash
+  }
+
+  clear(key: string) {
+    this.hits.delete(key);
+  }
 }
 
 /** Yangi sessiya qo'shilgach limitdan oshmasligi uchun bekor qilinadigan eng eski sessiyalar. */

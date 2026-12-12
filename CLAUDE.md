@@ -351,3 +351,14 @@ packages/
 - Bildirishnomalar (kind EXAM, `data.screen = 'foundation'`, id = guruh): oyna qo'yilsa/o'zgarsa — faol o'quvchilarga (vaqt bo'yicha dedupe);
   urinish yakunlansa (har qanday sabab) — ustoz + EXAMS ruxsatli yordamchilarga natija; 1-urinishdan 12 soat o'tib 70% olmaganlarga — «Qayta topshirish ochildi»
   (`sendFoundationRetakeNotices`, exam jobs); oyna yopilishiga ≤3 soat qolganda urinishi yo'q o'quvchilarga — «tugashiga oz qoldi» (`sendFoundationClosingNotices`). Bosilganda: o'quvchi ilovasi — `/foundation/:gid`, Mentor va web — guruh sahifasi.
+
+## Xavfsizlik va ishlatish (2026-12-12, idrok-system bilan solishtirishdan)
+- Login: akkaunt bloklanmaydi. Cheklov login (10) va IP (50) bo'yicha alohida, 15 daqiqalik oynada → 429 (`FailCounter`, `services/auth-rules.ts`).
+  Foydalanuvchi bo'lmasa ham bcrypt ishlaydi, xato matni bitta (akkaunt borligi bilinmaydi). shortcut: hisoblagich xotirada (bitta API nusxasi).
+  `User.failedLoginCount/lockedUntil` endi ishlatilmaydi.
+- Ilova `app.ts` (listen va fon ishlarisiz), `index.ts` ishga tushiradi. `route-guard.test.ts` barcha route'larni yig'ib, `PUBLIC` ro'yxatidan
+  tashqari har biri token'siz 401 berishini tekshiradi — yangi ochiq route faqat shu ro'yxatga sababi bilan qo'shiladi.
+- Xato xabari: `lib/alert.ts` `alertError(where, err)` — 500 xatolar va fon ishlari, `ALERT_WEBHOOK_URL` (Slack/Discord), bir xil xato 10 daqiqada bir marta.
+- Zaxira: `scripts/db-backup.sh`, `scripts/db-restore.sh` (faqat bo'sh bazaga), yo'riqnoma `docs/BACKUP.md`.
+- CI: `.github/workflows/ci.yml` — gitleaks (`.gitleaks.toml`), lint, typecheck, test, web build, `pnpm audit` (ma'lumot uchun).
+- Ota-ona: Telegram bot orqali bo'ladi (alohida bosqich, hali qilinmagan).

@@ -1,17 +1,22 @@
 import { prisma } from '@edex/db';
 import { normalizePhone, uz, type AuthResponse, type LoginInput } from '@edex/shared';
 import { HttpError } from '../lib/http';
-import { verifyPassword } from '../lib/password';
+import { hashPassword, verifyPassword } from '../lib/password';
 import { authUserSelect } from '../lib/selects';
 import { hashesEqual, hashRefresh, newRefreshSecret, parseRefreshToken, REFRESH_TTL_MS, signAccess } from '../lib/tokens';
 import {
-  afterFailedLogin,
-  isLocked,
-  lockMinutesLeft,
+  FailCounter,
   looksLikePhone,
+  MAX_FAILS_PER_IP,
+  MAX_FAILS_PER_LOGIN,
   sessionsToRevoke,
   STUDENT_SESSION_LIMIT,
 } from './auth-rules';
+
+const loginFails = new FailCounter(MAX_FAILS_PER_LOGIN);
+const ipFails = new FailCounter(MAX_FAILS_PER_IP);
+/** mavjud bo'lmagan foydalanuvchi uchun ham bcrypt ishlasin (vaqt farqi bo'lmasin) */
+const dummyHash = hashPassword('edex-dummy-password');
 
 type ClientMeta = { userAgent: string | null; ip: string | null; deviceName: string | null };
 
@@ -19,23 +24,24 @@ const unauthorized = () => new HttpError(401, uz.errors.sessionExpired);
 
 export async function login(input: LoginInput, meta: ClientMeta): Promise<AuthResponse> {
   const phone = looksLikePhone(input.login) ? normalizePhone(input.login) : null;
+  const username = input.login.trim().toLowerCase();
+  const loginKey = phone ?? username;
+  const ipKey = meta.ip ?? 'unknown';
+  const wait = Math.max(loginFails.blockedMinutes(loginKey), ipFails.blockedMinutes(ipKey));
+  if (wait) throw new HttpError(429, uz.errors.locked(wait));
+
   const user = phone
     ? await prisma.user.findFirst({ where: { phone, role: 'STUDENT' } })
-    : await prisma.user.findFirst({ where: { username: input.login.trim().toLowerCase(), role: { in: ['ADMIN', 'TEACHER'] } } });
-  if (!user) throw new HttpError(401, uz.errors.badCredentials);
-
+    : await prisma.user.findFirst({ where: { username, role: { in: ['ADMIN', 'TEACHER'] } } });
+  // foydalanuvchi bo'lmasa ham parol tekshiriladi — javob vaqti va matni bir xil (akkaunt borligi bilinmaydi)
+  const ok = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash));
+  if (!user || !ok) {
+    loginFails.fail(loginKey);
+    ipFails.fail(ipKey);
+    throw new HttpError(401, uz.errors.badCredentials);
+  }
+  loginFails.clear(loginKey);
   const now = new Date();
-  if (user.lockedUntil && isLocked(user.lockedUntil, now)) {
-    throw new HttpError(423, uz.errors.locked(lockMinutesLeft(user.lockedUntil, now)));
-  }
-
-  if (!(await verifyPassword(input.password, user.passwordHash))) {
-    const next = afterFailedLogin(user.failedLoginCount, now);
-    await prisma.user.update({ where: { id: user.id }, data: next });
-    throw next.lockedUntil
-      ? new HttpError(423, uz.errors.locked(lockMinutesLeft(next.lockedUntil, now)))
-      : new HttpError(401, uz.errors.badCredentials);
-  }
 
   if (!user.isActive) throw new HttpError(403, uz.errors.inactive);
 

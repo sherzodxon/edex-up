@@ -5,6 +5,7 @@
 import { prisma } from '@edex/db';
 import { processFaceEvent } from '.';
 import { fetchEvents, targetOf, type TerminalEvent } from './hikvision';
+import { alertError } from '../../lib/alert';
 
 const PULL_EVERY_MS = 30_000;
 /** Birinchi pull va qayta ulanishda shuncha orqaga qaraladi */
@@ -49,5 +50,5 @@ async function tick() {
 /** Faqat FACE_ADAPTER=hikvision bo'lsa; FACE_PULL_DISABLED=1 bilan o'chiriladi. */
 export function startFacePullJob() {
   if (process.env.FACE_ADAPTER !== 'hikvision' || process.env.FACE_PULL_DISABLED === '1') return;
-  setInterval(() => void tick().catch((e) => console.error('[face:pull]', e)), PULL_EVERY_MS).unref();
+  setInterval(() => void tick().catch((e) => alertError('face:pull', e)), PULL_EVERY_MS).unref();
 }

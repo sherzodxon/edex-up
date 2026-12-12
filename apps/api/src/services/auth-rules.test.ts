@@ -1,32 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import {
-  afterFailedLogin,
-  isLocked,
-  LOCK_MS,
-  looksLikePhone,
-  MAX_FAILED_LOGINS,
-  sessionsToRevoke,
-  STUDENT_SESSION_LIMIT,
-} from './auth-rules';
+import { FailCounter, LOGIN_WINDOW_MS, looksLikePhone, sessionsToRevoke, STUDENT_SESSION_LIMIT } from './auth-rules';
 
 const now = new Date('2026-11-28T10:00:00Z');
 
-describe('login bloklash', () => {
-  it("4 ta xatoda blok yo'q, 5-xatoda 15 daqiqa blok", () => {
-    let state = { failedLoginCount: 0, lockedUntil: null as Date | null };
-    for (let i = 1; i < MAX_FAILED_LOGINS; i++) {
-      state = afterFailedLogin(state.failedLoginCount, now);
-      expect(state).toEqual({ failedLoginCount: i, lockedUntil: null });
-    }
-    state = afterFailedLogin(state.failedLoginCount, now);
-    expect(state.failedLoginCount).toBe(0);
-    expect(state.lockedUntil?.getTime()).toBe(now.getTime() + LOCK_MS);
-    expect(isLocked(state.lockedUntil, now)).toBe(true);
-    expect(isLocked(state.lockedUntil, new Date(now.getTime() + LOCK_MS + 1))).toBe(false);
+describe('login urinishlari cheklovi', () => {
+  const t = now.getTime();
+
+  it("limitgacha bloklanmaydi, limitda oyna tugaguncha bloklanadi", () => {
+    const c = new FailCounter(3);
+    c.fail('ali', t);
+    c.fail('ali', t + 60_000);
+    expect(c.blockedMinutes('ali', t + 60_000)).toBe(0);
+    c.fail('ali', t + 120_000);
+    // eng eski xato (t) oynadan chiqquncha: 15 daqiqa − 2 daqiqa = 13
+    expect(c.blockedMinutes('ali', t + 120_000)).toBe(13);
+    expect(c.blockedMinutes('ali', t + LOGIN_WINDOW_MS + 1)).toBe(0);
   });
 
-  it("lockedUntil bo'sh bo'lsa bloklanmagan", () => {
-    expect(isLocked(null, now)).toBe(false);
+  it('kalitlar alohida: boshqa login yoki IP ta\'sirlanmaydi', () => {
+    const c = new FailCounter(2);
+    c.fail('ali', t);
+    c.fail('ali', t);
+    expect(c.blockedMinutes('ali', t)).toBeGreaterThan(0);
+    expect(c.blockedMinutes('vali', t)).toBe(0);
+  });
+
+  it('muvaffaqiyatli kirish hisoblagichni tozalaydi', () => {
+    const c = new FailCounter(2);
+    c.fail('ali', t);
+    c.clear('ali');
+    c.fail('ali', t);
+    expect(c.blockedMinutes('ali', t)).toBe(0);
   });
 });
 

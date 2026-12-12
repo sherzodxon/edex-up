@@ -1,0 +1,7 @@
+# Maxfiy kalitlarni qidirish (CI). Standart qoidalar + test fiksturalari istisnosi.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "validate.test.ts — maxfiy kalit detektori uchun soxta namunalar"
+paths = ['''apps/api/src/services/tasks/validate\.test\.ts''']
