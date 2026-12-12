@@ -119,10 +119,10 @@ export function LessonVideo({ uri, title }: { uri: string; title: string }) {
               <View style={{ position: 'absolute', left: Math.max(0, pct * width - 7), width: 14, height: 14, borderRadius: 7, backgroundColor: '#fff' }} />
             </Pressable>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: '#fff', fontFamily: 'JetBrainsMono_500Medium', fontSize: 12 }}>{`${fmt(time)} / ${fmt(duration)}`}</Text>
+              <Text style={{ color: '#fff', fontFamily: 'Barlow_500Medium', fontSize: 12 }}>{`${fmt(time)} / ${fmt(duration)}`}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Pressable onPress={nextRate} hitSlop={8} accessibilityLabel={uz.video.speed}>
-                  <Text style={{ color: '#fff', fontFamily: 'JetBrainsMono_500Medium', fontSize: 12, borderWidth: 1, borderColor: '#ffffff80', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+                  <Text style={{ color: '#fff', fontFamily: 'Barlow_500Medium', fontSize: 12, borderWidth: 1, borderColor: '#ffffff80', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
                     {`${rate}x`}
                   </Text>
                 </Pressable>

@@ -4,8 +4,8 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@edex/shared": "workspace:*",
+    "@expo-google-fonts/barlow": "^0.4.1",
     "@expo-google-fonts/delius": "^0.4.1",
-    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo-google-fonts/marcellus": "^0.4.1",
     "@expo-google-fonts/onest": "^0.4.2",
     "@expo/vector-icons": "^15.1.1",
