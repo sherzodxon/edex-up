@@ -20,9 +20,9 @@ const components: Components = {
   ),
   code: ({ children, className }) =>
     className ? (
-      <code className={cx('font-mono text-[13px]', className)}>{children}</code>
+      <code className={cx('font-code text-[13px]', className)}>{children}</code>
     ) : (
-      <code className="rounded-md bg-sand-100 px-1.5 py-0.5 font-mono text-[0.85em] text-alert-600">{children}</code>
+      <code className="rounded-md bg-sand-100 px-1.5 py-0.5 font-code text-[0.85em] text-alert-600">{children}</code>
     ),
   pre: ({ children }) => <pre className="scrollbar-thin my-3 overflow-x-auto rounded-xl bg-ink p-4 text-sand-50">{children}</pre>,
   table: ({ children }) => (

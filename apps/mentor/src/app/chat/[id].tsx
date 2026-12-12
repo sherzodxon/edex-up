@@ -67,7 +67,7 @@ export default function ChatThread() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={item.receipt.readCount ? uz.chat.read : uz.chat.sent}>
                     <Ionicons name={item.receipt.readCount ? 'checkmark-done' : 'checkmark'} size={14} color={item.receipt.readCount ? c.white : '#ffffffb3'} />
                     {chat?.kind !== 'DIRECT' && item.receipt.total > 0 && (
-                      <Text style={{ color: '#ffffffcc', fontSize: 10, fontFamily: 'JetBrainsMono_500Medium' }}>{`${item.receipt.readCount}/${item.receipt.total}`}</Text>
+                      <Text style={{ color: '#ffffffcc', fontSize: 10, fontFamily: 'Barlow_500Medium' }}>{`${item.receipt.readCount}/${item.receipt.total}`}</Text>
                     )}
                   </View>
                 )}

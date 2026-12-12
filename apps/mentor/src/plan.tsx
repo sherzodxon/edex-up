@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
@@ -15,7 +15,9 @@ import { ask } from './feedback';
 import { AiLoader, TypeText } from './ai-motion';
 
 const t = uz.plan;
-const MONO = 'JetBrainsMono_500Medium';
+const MONO = 'Barlow_500Medium';
+/** kod bloklari — tizim monospace (ustunlar tekis tursin) */
+const CODE = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 // ---------- Markdown (sarlavha, ro'yxat, iqtibos, kod, **qalin**, *kursiv*, `kod`, havola) ----------
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\))/g;
@@ -486,7 +488,7 @@ const st = {
   p: { fontSize: 15, lineHeight: 22, color: c.ink, fontFamily: 'Onest_400Regular' } as TextStyle,
   h: { fontSize: 20, lineHeight: 26, fontFamily: 'Marcellus_400Regular', marginTop: 4 } as TextStyle,
   h3: { fontSize: 16, fontFamily: 'Onest_700Bold', marginTop: 2 } as TextStyle,
-  code: { fontFamily: MONO, fontSize: 13, backgroundColor: c.sand100, color: c.brand700 } as TextStyle,
+  code: { fontFamily: CODE, fontSize: 13, backgroundColor: c.sand100, color: c.brand700 } as TextStyle,
   pre: { backgroundColor: '#14210d', borderRadius: 14, flexGrow: 0 },
   quote: { borderLeftWidth: 3, borderLeftColor: c.brand500, backgroundColor: c.brand50, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },
   terms: { backgroundColor: c.sand50, borderRadius: 16, borderWidth: 1, borderColor: c.sand200, padding: 12, gap: 8 },
