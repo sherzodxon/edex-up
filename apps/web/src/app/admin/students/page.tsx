@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ScanFace } from 'lucide-react';
+import { ScanFace, Send } from 'lucide-react';
 import {
   formatDateOnly,
   formatDateTashkent,
@@ -17,6 +17,7 @@ import {
 import { useState } from 'react';
 import { CrudPage } from '@/components/crud-page';
 import { FacePhotoModal } from '@/components/face-photo-modal';
+import { ParentTelegramModal } from '@/components/parent-telegram-modal';
 import type { FieldDef } from '@/components/entity-form';
 import { Badge, Button, PersonAvatar } from '@/components/ui';
 import { enumOptions, fullName, useAll } from '@/lib/options';
@@ -41,16 +42,23 @@ const fields: FieldDef[] = [
 export default function StudentsPage() {
   const groups = useAll<GroupRow>('/admin/groups');
   const [face, setFace] = useState<StudentRow | null>(null);
+  const [parents, setParents] = useState<StudentRow | null>(null);
   const qc = useQueryClient();
 
   return (
     <>
     <CrudPage<StudentRow>
       rowActions={(s) => (
-        <Button size="sm" variant="ghost" onClick={() => setFace(s)}>
-          <ScanFace className="size-4" aria-hidden />
-          {uz.face.photo}
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" onClick={() => setFace(s)}>
+            <ScanFace className="size-4" aria-hidden />
+            {uz.face.photo}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setParents(s)}>
+            <Send className="size-4" aria-hidden />
+            {uz.parents.button}
+          </Button>
+        </>
       )}
       title={uz.nav.students}
       createLabel={uz.admin.newStudent}
@@ -119,6 +127,7 @@ export default function StudentsPage() {
         }}
       />
     )}
+    {parents && <ParentTelegramModal studentId={parents.id} name={fullName(parents)} onClose={() => setParents(null)} />}
     </>
   );
 }

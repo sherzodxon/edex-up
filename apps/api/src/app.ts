@@ -21,6 +21,7 @@ import { lmsRouter } from './routes/lms';
 import { mediaRouter } from './routes/media';
 import { studentRouter } from './routes/student';
 import { teacherRouter } from './routes/teacher';
+import { telegramRouter } from './routes/telegram';
 
 export const app = express();
 if (env.isProd) app.set('trust proxy', 1);
@@ -46,6 +47,7 @@ app.use('/foundation', requireAuth, requireRole('TEACHER', 'ADMIN'), foundationR
 app.use('/groups/:gid', requireAuth, lmsRouter);
 app.use('/media', mediaRouter);
 app.use('/face', faceRouter);
+app.use('/telegram', telegramRouter);
 app.use('/me', requireAuth, meRouter);
 app.use('/chats', requireAuth, chatRouter);
 app.use((_req, res) => {

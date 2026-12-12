@@ -1240,6 +1240,52 @@ export const uz = {
   student: {
     noGroups: "Siz hali guruhga qo'shilmagansiz",
   },
+  parentBot: {
+    start:
+      "Assalomu alaykum! Bu — EdEx Academy ota-onalar boti. Farzandingiz davomati, to'lovi va natijalari haqidagi xabarlar shu yerga keladi.\n\n" +
+      "Bog'lanish uchun pastdagi «Telefon raqamni yuborish» tugmasini bosing. Raqam o'quvchi kartasidagi ota-ona telefoniga mos kelishi kerak.",
+    shareButton: 'Telefon raqamni yuborish',
+    notOwnContact: "Iltimos, o'zingizning raqamingizni pastdagi tugma orqali yuboring.",
+    linked: (names: string) => `Bog'landi: ${names}.\nEndi xabarlar shu yerga keladi. Joriy holat — /holat`,
+    noMatch: (phone: string) =>
+      `${phone} raqami hech bir o'quvchi kartasida ota-ona telefoni sifatida yozilmagan.\n` +
+      "O'quv markazi administratoridan bir martalik kod so'rang va uni shu yerga yuboring.",
+    codeBad: "Kod noto'g'ri yoki muddati o'tgan. Administratordan yangi kod so'rang.",
+    tooMany: (minutes: number) => `Ko'p marta noto'g'ri kod yuborildi. ${minutes} daqiqadan so'ng qayta urinib ko'ring.`,
+    notLinked: "Hali hech bir o'quvchiga bog'lanmagansiz. Boshlash — /start",
+    statusTitle: 'Joriy holat',
+    balance: 'Balans',
+    debt: 'qarz',
+    coins: 'Coin',
+    attendanceMonth: (month: string) => `Davomat (${month})`,
+    attendanceLine: (present: number, late: number, absent: number) => `keldi ${present}, kechikdi ${late}, kelmadi ${absent}`,
+    noGroups: "Faol guruh yo'q",
+    unlinked: "Bog'lanish uzildi. Xabarlar endi kelmaydi. Qayta bog'lanish — /start",
+    unlinkedByAdmin: (name: string) => `${name} bilan bog'lanish o'quv markazi tomonidan uzildi.`,
+    help:
+      'Buyruqlar:\n/holat — farzandlaringiz holati (balans, coin, shu oy davomati)\n/start — bog\'lanish\n/uzish — bog\'lanishni uzish\n/yordam — shu yordam',
+    unknown: "Tushunmadim. Buyruqlar ro'yxati — /yordam",
+  },
+  parents: {
+    title: 'Ota-ona (Telegram)',
+    button: 'Telegram',
+    none: "Hali hech bir ota-ona bog'lanmagan",
+    hint: "Ota-ona botda «Telefon raqamni yuborish» tugmasini bossa, kartadagi «Ota-ona telefoni»ga mos kelsa avtomatik bog'lanadi. Mos kelmasa — bir martalik kod bering.",
+    viaContact: 'telefon orqali',
+    viaCode: 'kod orqali',
+    blocked: 'botni bloklagan',
+    linkedAt: "Bog'langan",
+    newCode: 'Bir martalik kod berish',
+    codeTitle: 'Bir martalik kod',
+    codeHint: (hours: number) => `Kod faqat hozir ko'rinadi, ${hours} soat amal qiladi va bir marta ishlaydi. Yangi kod eskisini bekor qiladi.`,
+    openBot: 'Botni ochish havolasi',
+    unlink: 'Uzish',
+    unlinkTitle: "Bog'lanishni uzish",
+    confirmUnlink: "Bu ota-ona bilan bog'lanish uziladi va unga xabarlar kelmaydi. Davom etasizmi?",
+    botOff: "Telegram bot sozlanmagan (TELEGRAM_BOT_TOKEN). Kod berish mumkin, lekin xabarlar yuborilmaydi.",
+    copy: 'Nusxalash',
+    copied: 'Nusxalandi',
+  },
   errors: {
     unknown: "Noma'lum xatolik",
     server: 'Serverda xatolik yuz berdi',

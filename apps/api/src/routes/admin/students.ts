@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { studentCreateSchema, studentListQuerySchema, studentUpdateSchema } from '@edex/shared';
+import { studentCreateSchema, studentListQuerySchema, studentUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
-import { dateOrNull, paged, personSearch } from '../../lib/http';
+import { dateOrNull, notFound, paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
 import { studentSelect } from '../../lib/selects';
+import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
+import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
 import { assertIdentity, assertUserRole, revokeAllSessions, withPhoto } from '../../services/users';
 
 export const studentsRouter = Router();
@@ -62,6 +64,7 @@ studentsRouter.post('/', async (req, res) => {
     return u;
   });
 
+  await resyncStudentParents(user.id);
   // Generatsiya qilingan parol faqat shu javobda, bir marta.
   res.status(201).json({ ...user, password: d.password ? undefined : password });
 });
@@ -94,7 +97,48 @@ studentsRouter.patch('/:id', async (req, res) => {
     await audit(tx, req.auth!.userId, 'student.update', 'User', id, { fields: Object.keys(d) });
     return u;
   });
+  await resyncStudentParents(id);
   res.json(user);
+});
+
+/** Ota-ona Telegram bog'lanishlari */
+studentsRouter.get('/:id/parents', async (req, res) => {
+  const id = req.params.id;
+  await assertUserRole(id, 'STUDENT');
+  const [links, code] = await Promise.all([
+    prisma.parentLink.findMany({
+      where: { studentId: id },
+      select: { id: true, via: true, createdAt: true, chat: { select: { firstName: true, username: true, phone: true, blockedAt: true } } },
+      orderBy: { createdAt: 'asc' },
+    }),
+    prisma.parentLinkCode.findFirst({ where: { studentId: id, usedAt: null, expiresAt: { gt: new Date() } }, select: { expiresAt: true } }),
+  ]);
+  res.json({ links, activeCodeUntil: code?.expiresAt ?? null, botEnabled: botEnabled(), botUsername: botUsername() });
+});
+
+/** Bir martalik kod: faqat shu javobda ko'rinadi */
+studentsRouter.post('/:id/parent-code', async (req, res) => {
+  const id = req.params.id;
+  await assertUserRole(id, 'STUDENT');
+  const { code, expiresAt } = await createLinkCode(id);
+  await audit(prisma, req.auth!.userId, 'parent.code', 'User', id);
+  const bot = botUsername();
+  res.status(201).json({ code, expiresAt, link: bot ? `https://t.me/${bot}?start=${code}` : null });
+});
+
+studentsRouter.delete('/:id/parents/:linkId', async (req, res) => {
+  const { id, linkId } = req.params;
+  const link = await prisma.parentLink.findFirst({
+    where: { id: linkId, studentId: id },
+    select: { chatId: true, student: { select: { firstName: true, lastName: true } } },
+  });
+  if (!link) throw notFound();
+  await prisma.$transaction(async (tx) => {
+    await tx.parentLink.delete({ where: { id: linkId } });
+    await audit(tx, req.auth!.userId, 'parent.unlink', 'User', id, { chatId: link.chatId });
+  });
+  void sendMessage(link.chatId, esc(uz.parentBot.unlinkedByAdmin(`${link.student.firstName} ${link.student.lastName}`)));
+  res.status(204).end();
 });
 
 studentsRouter.delete('/:id', async (req, res) => {
