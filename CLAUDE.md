@@ -229,7 +229,7 @@ packages/
   o'quvchi — o'tilgan mavzular), oddiy `Markdown` renderer (sarlavha, ro'yxat, iqtibos, kod, **qalin**, `kod`, havola). Qo'shimcha dars qo'shish — faqat web.
 - Mentor guruh ekrani standart tabi — "Kurs rejasi". O'quvchi ilovasida loyiha havolasini yuborish mumkin (zip — faqat web).
 - Shriftlar (`src/fonts.ts`, `useFonts` root layout'da): Onest (matn, `fontFamily: 'Onest_700Bold'` kabi — `fontWeight` ishlatilmaydi, Android'da ishlamaydi),
-  Marcellus (`s.title`, `s.h2`), Barlow (`Barlow_500Medium` — sana, termin, raqam; kod bloki — tizim monospace), o'quvchi ilovasida Delius (test matni, `rich.tsx`).
+  Marcellus (`s.title`, `s.h2`), JetBrains Mono (sana, termin), o'quvchi ilovasida Delius (test matni, `rich.tsx`).
 
 ## Imtiyoz, o'qildi belgilari, mobil UI (2026-12-06)
 - Imtiyoz: `GroupStudent.discountPercent` (100 — to'lovdan ozod) va `teacherPercent` (null — ustozning umumiy `salaryPercent`).
@@ -244,7 +244,6 @@ packages/
 - `/media/:token` javobida `Cross-Origin-Resource-Policy: cross-origin` (havola tokenli; Expo web dev'da video/rasm ochilishi uchun).
 
 ## Yordamchi ustoz va admin shrifti (2026-12-06)
-- Web raqam/sana shrifti (`font-mono`) — Barlow (`--font-barlow`); kod bloklari — `font-code` (tizim monospace).
 - Admin panel shrifti — Fredoka (matn, sarlavha, sidebar, oynalar): `html[data-role='ADMIN']` (shell o'rnatadi, globals.css). Ustoz/o'quvchi panellari o'zgarmagan.
 - Yordamchi ustoz = `TEACHER` + `TeacherProfile.isAssistant` + `permissions` (`ASSISTANT_PERMISSIONS`: ATTENDANCE, GRADES, HOMEWORK, COINS, LESSONS, PLAN, EXAMS, CHAT).
   Alohida rol emas — Mentor va `/teacher` kabinetidan foydalanadi. Admin: «Yordamchi ustozlar» (`/admin/teachers?assistant=1`).

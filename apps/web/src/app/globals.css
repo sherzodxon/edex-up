@@ -35,9 +35,7 @@
   --color-alert-600: #a83422;
 
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  /* kod bloklari — tizim monospace (ustunlar tekis tursin) */
-  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --font-display: var(--font-marcellus), ui-serif, Georgia, serif;
   --font-test: var(--font-delius), var(--font-onest), ui-sans-serif, sans-serif;
 

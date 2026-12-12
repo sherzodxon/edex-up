@@ -281,7 +281,7 @@ importers:
       '@edex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@expo-google-fonts/barlow':
+      '@expo-google-fonts/jetbrains-mono':
         specifier: ^0.4.1
         version: 0.4.1
       '@expo-google-fonts/marcellus':
@@ -363,10 +363,10 @@ importers:
       '@edex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@expo-google-fonts/barlow':
+      '@expo-google-fonts/delius':
         specifier: ^0.4.1
         version: 0.4.1
-      '@expo-google-fonts/delius':
+      '@expo-google-fonts/jetbrains-mono':
         specifier: ^0.4.1
         version: 0.4.1
       '@expo-google-fonts/marcellus':
@@ -1281,11 +1281,11 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@expo-google-fonts/barlow@0.4.1':
-    resolution: {integrity: sha512-ARAwBvQFGxOt2dfoQRVDRZghaStrXTIyI7oBD6/J4z2Iyr+0ME2HJq13RFhTuagCFrT4iapzuKHwOR3iLrNJrA==}
-
   '@expo-google-fonts/delius@0.4.1':
     resolution: {integrity: sha512-n8IyfcSw9bTCVC64PFStMunydZd5GzpBnIoTo3fRguerKW2H0dTU5YoiAVYU3iUc8S5cJspiSNFcIuYIWNhMxw==}
+
+  '@expo-google-fonts/jetbrains-mono@0.4.1':
+    resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
 
   '@expo-google-fonts/marcellus@0.4.1':
     resolution: {integrity: sha512-oSi/MHPkzy8WXTv1ii71zRZq5NyLbb73dNhQf7zJTZkuar9pUqUeutii9IqzXYEkCyR+auq5Fz8zbFO2zkHaaA==}
@@ -7140,9 +7140,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@expo-google-fonts/barlow@0.4.1': {}
-
   '@expo-google-fonts/delius@0.4.1': {}
+
+  '@expo-google-fonts/jetbrains-mono@0.4.1': {}
 
   '@expo-google-fonts/marcellus@0.4.1': {}
 
