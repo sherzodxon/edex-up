@@ -67,7 +67,7 @@ function AiBody({ mine, r }: { mine: MySubmission; r: NonNullable<MySubmission['
       {done && !!r.issues?.length && <Text style={[s.muted, { fontFamily: 'Onest_700Bold' }]}>{t.issues}</Text>}
       {done && r.issues?.map((i, k) => (
         <Rise key={k} step={k}><View style={{ borderLeftWidth: 3, borderLeftColor: i.severity === 'error' ? c.alert600 : c.amber600, paddingLeft: 8, gap: 2 }}>
-          <Text style={{ fontFamily: 'Barlow_500Medium', fontSize: 12, color: c.inkMuted }}>{`${i.file}${i.line ? `:${i.line}` : ''}`}</Text>
+          <Text style={{ fontFamily: 'JetBrainsMono_500Medium', fontSize: 12, color: c.inkMuted }}>{`${i.file}${i.line ? `:${i.line}` : ''}`}</Text>
           <Text style={{ color: c.ink }}>{i.message}</Text>
           {!!i.fix && <Text style={[s.muted, { fontSize: 13 }]}>{`${t.fix}: ${i.fix}`}</Text>}
         </View></Rise>

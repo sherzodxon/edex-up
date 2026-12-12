@@ -94,7 +94,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   const [open, setOpen] = useState(false);
   const notif = useNotifications(!!user && user.role === role);
   const unread = user ? (notif.data?.unread ?? 0) : 0;
-  // rolga xos shrift (admin — Fredoka, globals.css)
+  // rolga xos shrift (admin — Barlow, globals.css)
   useEffect(() => {
     document.documentElement.dataset.role = role;
     return () => {
