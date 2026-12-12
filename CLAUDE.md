@@ -244,7 +244,7 @@ packages/
 - `/media/:token` javobida `Cross-Origin-Resource-Policy: cross-origin` (havola tokenli; Expo web dev'da video/rasm ochilishi uchun).
 
 ## Yordamchi ustoz va admin shrifti (2026-12-06)
-- Admin panel shrifti — Fredoka (matn, sarlavha, sidebar, oynalar): `html[data-role='ADMIN']` (shell o'rnatadi, globals.css). Ustoz/o'quvchi panellari o'zgarmagan.
+- Admin panel shrifti — Barlow (matn, sarlavha, sidebar, oynalar): `html[data-role='ADMIN']` (shell o'rnatadi, globals.css). Ustoz/o'quvchi panellari o'zgarmagan.
 - Yordamchi ustoz = `TEACHER` + `TeacherProfile.isAssistant` + `permissions` (`ASSISTANT_PERMISSIONS`: ATTENDANCE, GRADES, HOMEWORK, COINS, LESSONS, PLAN, EXAMS, CHAT).
   Alohida rol emas — Mentor va `/teacher` kabinetidan foydalanadi. Admin: «Yordamchi ustozlar» (`/admin/teachers?assistant=1`).
 - Guruhga biriktirish: `GroupAssistant` (guruh formasida `assistantIds`, to'liq almashtiriladi). Jadvalda `ScheduleSlot.assistantId` — darsni yordamchi o'tadi

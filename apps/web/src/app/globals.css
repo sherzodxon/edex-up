@@ -61,10 +61,10 @@ h2 {
   letter-spacing: 0.005em;
 }
 
-/* Admin panel: hamma joyda Fredoka (sidebar, sarlavha, oynalar ham — html darajasida, portal'lar uchun) */
+/* Admin panel: hamma joyda Barlow (sidebar, sarlavha, oynalar ham — html darajasida, portal'lar uchun) */
 html[data-role='ADMIN'] {
-  --font-sans: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 html[data-role='ADMIN'] body {
   font-family: var(--font-sans);
