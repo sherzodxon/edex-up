@@ -62,7 +62,7 @@ function Gate() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: c.sand50 },
         headerTintColor: c.brand700,
-        headerTitleStyle: { color: c.ink, fontFamily: 'Onest_700Bold' },
+        headerTitleStyle: { color: c.ink, fontFamily: 'Faustina_700Bold' },
         headerBackTitle: uz.common.back,
         contentStyle: { backgroundColor: c.sand50 },
       }}

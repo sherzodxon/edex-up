@@ -228,7 +228,7 @@ packages/
 - `apps/{mentor,student}/src/plan.tsx` — bir xil nusxa (o'zgartirsangiz ikkalasini): `TodayTopics` (bosh sahifa), `GroupPlanView` (staff — hisobot va maslahat;
   o'quvchi — o'tilgan mavzular), oddiy `Markdown` renderer (sarlavha, ro'yxat, iqtibos, kod, **qalin**, `kod`, havola). Qo'shimcha dars qo'shish — faqat web.
 - Mentor guruh ekrani standart tabi — "Kurs rejasi". O'quvchi ilovasida loyiha havolasini yuborish mumkin (zip — faqat web).
-- Shriftlar (`src/fonts.ts`, `useFonts` root layout'da): Onest (matn, `fontFamily: 'Onest_700Bold'` kabi — `fontWeight` ishlatilmaydi, Android'da ishlamaydi),
+- Shriftlar (`src/fonts.ts`, `useFonts` root layout'da): matn — Mentor'da Faustina, o'quvchi ilovasida Onest (`fontFamily: 'Faustina_700Bold'` kabi — `fontWeight` ishlatilmaydi, Android'da ishlamaydi),
   Marcellus (`s.title`, `s.h2`), JetBrains Mono (sana, termin), o'quvchi ilovasida Delius (test matni, `rich.tsx`).
 
 ## Imtiyoz, o'qildi belgilari, mobil UI (2026-12-06)

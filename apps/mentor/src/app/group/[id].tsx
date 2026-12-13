@@ -143,7 +143,7 @@ function GradesTab({ gid }: { gid: string }) {
           </View>
           <View style={[s.row, { gap: 4, backgroundColor: score ? c.amber50 : c.sand100, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }]}>
             <Ionicons name="star" size={16} color={score ? c.amber600 : c.sand400} />
-            <Text style={{ fontFamily: 'Onest_700Bold', color: c.ink }}>{score ?? uz.grades.none}</Text>
+            <Text style={{ fontFamily: 'Faustina_700Bold', color: c.ink }}>{score ?? uz.grades.none}</Text>
           </View>
         </Card>
       ))}
@@ -190,7 +190,7 @@ function HomeworkTab({ gid }: { gid: string }) {
       <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
       <Pressable onPress={() => setAdding(true)} style={[s.card, s.row, { borderStyle: 'dashed', borderColor: c.brand500, backgroundColor: c.brand50 }]}>
         <Ionicons name="add" size={22} color={c.brand700} />
-        <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{uz.homework.add(dm)}</Text>
+        <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold' }}>{uz.homework.add(dm)}</Text>
       </Pressable>
       {q.isLoading && <Loading />}
       {q.data && q.data.homeworks.length === 0 && <Empty icon="document-text-outline" text={uz.homework.empty} />}
@@ -285,7 +285,7 @@ function RatingTab({ gid }: { gid: string }) {
       {rows.map((r, i) => (
         <Card key={r.student.id} style={[s.rowBetween, i === 0 ? { borderColor: c.brand500, borderWidth: 1.5 } : null]}>
           <View style={[s.row, { flexShrink: 1 }]}>
-            <Text style={{ width: 22, fontFamily: 'Onest_700Bold', color: c.inkMuted }}>{i + 1}</Text>
+            <Text style={{ width: 22, fontFamily: 'Faustina_700Bold', color: c.inkMuted }}>{i + 1}</Text>
             <Avatar name={name(r.student)} size={42} />
             <View style={{ flexShrink: 1, gap: 4 }}>
               <Text style={s.name}>{name(r.student)}</Text>
@@ -370,7 +370,7 @@ function CoinsTab({ gid }: { gid: string }) {
         <View style={[s.rowBetween, { backgroundColor: c.brand50, padding: 12, borderRadius: 14 }]}>
           <Text style={{ color: c.brand700, flexShrink: 1 }}>{uz.coins.given(last.n, last.r.amount)}</Text>
           <Pressable onPress={undo} hitSlop={10}>
-            <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{uz.coins.undo}</Text>
+            <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold' }}>{uz.coins.undo}</Text>
           </Pressable>
         </View>
       )}
@@ -452,7 +452,7 @@ function FoundationTab({ gid }: { gid: string }) {
         ) : (
           <Text style={s.muted}>{F.noWindow}</Text>
         )}
-        <Text style={{ fontSize: 14, fontFamily: 'Onest_600SemiBold', color: v.lessons.done >= 12 ? c.brand700 : c.amber600 }}>
+        <Text style={{ fontSize: 14, fontFamily: 'Faustina_600SemiBold', color: v.lessons.done >= 12 ? c.brand700 : c.amber600 }}>
           {F.lessonsProgress(v.lessons.done) + (v.lessons.done < 12 && v.lessons.at ? ` · ${F.lessonsReadyAt(formatDateOnly(v.lessons.at))}` : '')}
         </Text>
         <Text style={s.muted}>{F.windowHint}</Text>
@@ -467,7 +467,7 @@ function FoundationTab({ gid }: { gid: string }) {
         <Card key={student.id} style={{ gap: 6 }}>
           <View style={s.rowBetween}>
             <Text style={s.name}>{`${student.lastName} ${student.firstName}`}</Text>
-            {r?.total != null && <Text style={{ fontSize: 18, fontFamily: 'Onest_700Bold', color: c.brand700 }}>{`${r.total}%`}</Text>}
+            {r?.total != null && <Text style={{ fontSize: 18, fontFamily: 'Faustina_700Bold', color: c.brand700 }}>{`${r.total}%`}</Text>}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {inProgress && <Badge text={F.inProgress} tone="amber" />}

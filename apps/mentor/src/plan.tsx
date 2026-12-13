@@ -25,7 +25,7 @@ function Inline({ text, style }: { text: string; style?: TextStyle }) {
     <Text style={[st.p, style]}>
       {text.split(INLINE).map((part, i) => {
         if (!part) return null;
-        if (part.startsWith('**')) return <Text key={i} style={{ fontFamily: 'Onest_700Bold' }}>{part.slice(2, -2)}</Text>;
+        if (part.startsWith('**')) return <Text key={i} style={{ fontFamily: 'Faustina_700Bold' }}>{part.slice(2, -2)}</Text>;
         if (part.startsWith('`')) return <Text key={i} style={st.code}>{part.slice(1, -1)}</Text>;
         const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
         if (link)
@@ -110,7 +110,7 @@ export function Markdown({ text }: { text: string }) {
         if (b.kind === 'li' || b.kind === 'ol')
           return (
             <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}>
-              <Text style={[st.p, { color: c.brand600, fontFamily: b.kind === 'ol' ? MONO : 'Onest_700Bold' }]}>{b.kind === 'ol' ? `${b.n}.` : '•'}</Text>
+              <Text style={[st.p, { color: c.brand600, fontFamily: b.kind === 'ol' ? MONO : 'Faustina_700Bold' }]}>{b.kind === 'ol' ? `${b.n}.` : '•'}</Text>
               <View style={{ flex: 1 }}>
                 <Inline text={b.text} />
               </View>
@@ -154,7 +154,7 @@ export function TodayTopics() {
       {rows.map((r) => (
         <Card key={r.groupId} onPress={() => router.push(`/group/${r.groupId}`)} style={r.lesson ? { borderColor: c.brand500 } : undefined}>
           <View style={s.rowBetween}>
-            <Text style={[s.muted, { fontFamily: 'Onest_600SemiBold', color: c.ink }]}>{r.groupName}</Text>
+            <Text style={[s.muted, { fontFamily: 'Faustina_600SemiBold', color: c.ink }]}>{r.groupName}</Text>
             {!!r.courseName && (
               <Text style={[s.muted, { fontSize: 12, flexShrink: 1 }]} numberOfLines={1}>
                 {r.courseName}
@@ -163,7 +163,7 @@ export function TodayTopics() {
           </View>
           {r.lesson ? (
             <>
-              <Text style={{ fontSize: 19, fontFamily: 'Onest_700Bold', color: c.ink }}>{r.lesson.title}</Text>
+              <Text style={{ fontSize: 19, fontFamily: 'Faustina_700Bold', color: c.ink }}>{r.lesson.title}</Text>
               {r.lesson.terms.length > 0 && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {r.lesson.terms.slice(0, 6).map((x) => (
@@ -181,7 +181,7 @@ export function TodayTopics() {
             <View style={[s.row, { gap: 6, borderTopWidth: 1, borderTopColor: c.sand100, paddingTop: 8, marginTop: 2 }]}>
               <Ionicons name="arrow-forward" size={14} color={c.inkMuted} />
               <Text style={[s.muted, { fontSize: 13, flex: 1 }]} numberOfLines={1}>
-                {t.nextTopic}: <Text style={{ fontFamily: 'Onest_600SemiBold', color: c.ink }}>{r.next.title}</Text>
+                {t.nextTopic}: <Text style={{ fontFamily: 'Faustina_600SemiBold', color: c.ink }}>{r.next.title}</Text>
               </Text>
               {r.next.date && <Text style={{ fontFamily: MONO, fontSize: 12, color: c.inkMuted }}>{formatDateOnly(r.next.date)}</Text>}
             </View>
@@ -254,7 +254,7 @@ function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
             >
               <Ionicons name={o.icon} size={22} color={on ? c.brand600 : c.inkMuted} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: 'Onest_600SemiBold', color: c.ink, fontSize: 15 }}>{o.label}</Text>
+                <Text style={{ fontFamily: 'Faustina_600SemiBold', color: c.ink, fontSize: 15 }}>{o.label}</Text>
                 <Text style={[s.muted, { fontSize: 12 }]}>{o.hint}</Text>
               </View>
             </Pressable>
@@ -314,14 +314,14 @@ function ReportCard({ gid, plan, item, r, onChanged }: { gid: string; plan: Grou
       {!!r.note && <Text style={st.p}>{r.note}</Text>}
       {!!r.leftover && (
         <Text style={[st.p, st.amber]}>
-          <Text style={{ fontFamily: 'Onest_700Bold' }}>{t.leftover}: </Text>
+          <Text style={{ fontFamily: 'Faustina_700Bold' }}>{t.leftover}: </Text>
           {r.leftover}
         </Text>
       )}
       <View style={st.advice}>
         <View style={[s.row, { gap: 6 }]}>
           <Ionicons name="bulb-outline" size={16} color={c.brand600} />
-          <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 12, color: c.inkMuted }}>{t.advice.toUpperCase()}</Text>
+          <Text style={{ fontFamily: 'Faustina_700Bold', fontSize: 12, color: c.inkMuted }}>{t.advice.toUpperCase()}</Text>
         </View>
         {r.advice ? (
           fresh ? <TypeText id={`advice:${r.date}:${r.advice.length}`} text={r.advice} render={(x) => <Markdown text={x} />} /> : <Markdown text={r.advice} />
@@ -396,7 +396,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
         <View style={{ gap: 12, marginTop: 8, borderTopWidth: 1, borderTopColor: c.sand200, paddingTop: 12 }}>
           {staff && !!item.carry && (
             <Text style={[st.p, st.amber]}>
-              <Text style={{ fontFamily: 'Onest_700Bold' }}>{t.carry}: </Text>
+              <Text style={{ fontFamily: 'Faustina_700Bold' }}>{t.carry}: </Text>
               {item.carry}
             </Text>
           )}
@@ -410,7 +410,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
                 {reportable.length > 0 && (
                   <Pressable onPress={() => setReporting(true)} style={st.smallBtn}>
                     <Ionicons name="create-outline" size={16} color={c.white} />
-                    <Text style={{ color: c.white, fontFamily: 'Onest_700Bold' }}>{t.report}</Text>
+                    <Text style={{ color: c.white, fontFamily: 'Faustina_700Bold' }}>{t.report}</Text>
                   </Pressable>
                 )}
               </View>
@@ -483,9 +483,9 @@ export function GroupPlanView({ gid, staff }: { gid: string; staff: boolean }) {
 }
 
 const st = {
-  p: { fontSize: 15, lineHeight: 22, color: c.ink, fontFamily: 'Onest_400Regular' } as TextStyle,
+  p: { fontSize: 15, lineHeight: 22, color: c.ink, fontFamily: 'Faustina_400Regular' } as TextStyle,
   h: { fontSize: 20, lineHeight: 26, fontFamily: 'Marcellus_400Regular', marginTop: 4 } as TextStyle,
-  h3: { fontSize: 16, fontFamily: 'Onest_700Bold', marginTop: 2 } as TextStyle,
+  h3: { fontSize: 16, fontFamily: 'Faustina_700Bold', marginTop: 2 } as TextStyle,
   code: { fontFamily: MONO, fontSize: 13, backgroundColor: c.sand100, color: c.brand700 } as TextStyle,
   pre: { backgroundColor: '#14210d', borderRadius: 14, flexGrow: 0 },
   quote: { borderLeftWidth: 3, borderLeftColor: c.brand500, backgroundColor: c.brand50, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },

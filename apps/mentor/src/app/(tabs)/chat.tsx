@@ -76,7 +76,7 @@ export default function ChatList() {
                 </View>
                 {item.unread > 0 && (
                   <View style={{ backgroundColor: c.brand600, borderRadius: 12, minWidth: 24, paddingHorizontal: 7, paddingVertical: 2 }}>
-                    <Text style={{ color: c.white, fontFamily: 'Onest_700Bold', textAlign: 'center' }}>{item.unread}</Text>
+                    <Text style={{ color: c.white, fontFamily: 'Faustina_700Bold', textAlign: 'center' }}>{item.unread}</Text>
                   </View>
                 )}
               </Card>

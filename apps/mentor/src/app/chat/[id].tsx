@@ -55,7 +55,7 @@ export default function ChatThread() {
           <View style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
             <View style={{ maxWidth: '82%', borderRadius: 18, padding: 10, backgroundColor: item.mine ? c.brand600 : c.white, borderWidth: item.mine ? 0 : 1, borderColor: c.sand200 }}>
               {!item.mine && chat?.kind !== 'DIRECT' && item.sender && (
-                <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold', fontSize: 12 }}>
+                <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold', fontSize: 12 }}>
                   {item.sender.firstName} {item.sender.lastName}
                 </Text>
               )}

@@ -63,7 +63,7 @@ export function CheckInCard() {
           <Ionicons name={next === 'OUT' ? 'checkmark-circle' : 'location'} size={22} color={c.brand600} />
         </View>
         <View style={{ flexShrink: 1, gap: 4 }}>
-          <Text style={s.name} numberOfLines={1}>
+          <Text style={s.name} numberOfLines={2}>
             {status}
           </Text>
           {last?.kind === 'IN' && last.lateMinutes != null && <Badge text={t.late(last.lateMinutes)} tone="amber" />}

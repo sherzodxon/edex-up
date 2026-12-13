@@ -55,7 +55,7 @@ export function AiLoader({ label }: { label: string }) {
         <Twinkle size={10} delay={350} color={GOLD} style={{ right: 0, top: 0 }} />
         <Twinkle size={8} delay={700} color={c.brand500} style={{ left: 0, bottom: 0 }} />
       </View>
-      <Animated.Text style={{ opacity: pulse, fontFamily: 'Onest_600SemiBold', fontSize: 14, color: c.brand700 }}>{label}</Animated.Text>
+      <Animated.Text style={{ opacity: pulse, fontFamily: 'Faustina_600SemiBold', fontSize: 14, color: c.brand700 }}>{label}</Animated.Text>
     </View>
   );
 }
