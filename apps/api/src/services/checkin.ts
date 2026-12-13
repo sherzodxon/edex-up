@@ -31,10 +31,21 @@ function dayRange(now: Date) {
 const rowSelect = { id: true, kind: true, at: true, distanceM: true, accuracyM: true, lateMinutes: true, groups: true } as const;
 const toRow = (r: { at: Date } & Omit<CheckInRow, 'at'>): CheckInRow => ({ ...r, at: r.at.toISOString() });
 
+/** Bugungi oxirgi holat: «keldim/ketdim» yoki Face ID qaydi (o'quvchi terminaldan o'tgan — kelgan). */
 export async function myCheckIns(userId: string, now = new Date()): Promise<MyCheckIns> {
   const b = await branchSettings();
-  const rows = await prisma.checkIn.findMany({ where: { userId, at: dayRange(now).at }, orderBy: { at: 'asc' }, select: rowSelect });
-  return { enabled: b.latitude != null, radiusM: b.radiusM, today: rows.map(toRow) };
+  const { at } = dayRange(now);
+  const [row, face] = await Promise.all([
+    prisma.checkIn.findFirst({ where: { userId, at }, orderBy: { at: 'desc' }, select: { kind: true, at: true, lateMinutes: true } }),
+    prisma.faceEvent.findFirst({ where: { studentId: userId, occurredAt: at }, orderBy: { occurredAt: 'desc' }, select: { occurredAt: true } }),
+  ]);
+  const last =
+    face && (!row || face.occurredAt > row.at)
+      ? { kind: 'IN' as const, at: face.occurredAt.toISOString(), via: 'FACE' as const, lateMinutes: null }
+      : row
+        ? { kind: row.kind, at: row.at.toISOString(), via: 'GEO' as const, lateMinutes: row.lateMinutes }
+        : null;
+  return { enabled: b.latitude != null, last };
 }
 
 /** Ustozning bugungi darslari (darsni yordamchi o'tsa — yordamchiniki) */

@@ -16,6 +16,8 @@ import {
   CalendarOff,
   ChartColumn,
   ClipboardCheck,
+  ClipboardList,
+  Compass,
   Circle,
   CircleAlert,
   DoorOpen,
@@ -29,8 +31,11 @@ import {
   ListChecks,
   ListTree,
   ListOrdered,
+  MapPin,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   MessageCircle,
   ReceiptText,
@@ -44,7 +49,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, cx, Logo, Spinner } from './ui';
+import { cx, Logo, Spinner } from './ui';
 
 export type NavItem = { href: string; label: string; section?: string };
 
@@ -62,6 +67,9 @@ const ICONS: Record<string, LucideIcon> = {
   schedule: CalendarDays,
   holidays: CalendarOff,
   'plan-monitor': ListTree,
+  discipline: ClipboardList,
+  checkins: MapPin,
+  foundation: Compass,
   chat: MessageCircle,
   finance: ChartColumn,
   payments: Banknote,
@@ -92,6 +100,14 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // desktop: keng yoki tor (faqat ikonkalar) sidebar, tanlov brauzerda saqlanadi
+  const [mini, setMini] = useState(false);
+  useEffect(() => setMini(localStorage.getItem('sidebar-mini') === '1'), []);
+  const toggleMini = () =>
+    setMini((v) => {
+      localStorage.setItem('sidebar-mini', v ? '0' : '1');
+      return !v;
+    });
   const notif = useNotifications(!!user && user.role === role);
   const unread = user ? (notif.data?.unread ?? 0) : 0;
   // rolga xos shrift (admin — Barlow, globals.css)
@@ -178,66 +194,94 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         className={cx(
           // mobil — chapdan siljib chiqadigan panel (yopiqda ko'rinmas va Tab bilan ham kirilmaydi); desktop — doimiy sidebar
           'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-out',
+          mini && 'md:w-[76px]',
           open ? 'visible translate-x-0' : 'invisible -translate-x-full',
           'md:visible md:sticky md:top-0 md:z-auto md:h-dvh md:max-w-none md:shrink-0 md:translate-x-0 md:border-r md:border-sand-200 md:shadow-none md:transition-none',
         )}
       >
-        <div className="flex items-center justify-between gap-2.5 px-5 py-4 text-lg font-semibold tracking-tight md:py-5">
+        <div className={cx('flex items-center justify-between gap-2.5 px-5 py-4 text-lg font-semibold tracking-tight md:py-5', mini && 'md:flex-col md:px-3')}>
           <span className="flex items-center gap-2.5">
-            <Logo className="size-8" /> {uz.appName}
+            <Logo className="size-8 shrink-0" /> <span className={cx(mini && 'md:hidden')}>{uz.appName}</span>
           </span>
           <button type="button" onClick={() => setOpen(false)} aria-label={uz.common.close} className="grid size-9 place-items-center rounded-xl text-ink-muted hover:bg-sand-100 md:hidden">
             <X className="size-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={toggleMini}
+            aria-label={mini ? uz.common.expandMenu : uz.common.collapseMenu}
+            title={mini ? uz.common.expandMenu : uz.common.collapseMenu}
+            className="hidden size-9 place-items-center rounded-xl text-ink-muted hover:bg-sand-100 hover:text-ink md:grid"
+          >
+            {mini ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}
           </button>
         </div>
         <nav className="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
             onClick={() => setOpen(false)}
+            title={mini ? uz.notify.title : undefined}
             className={cx(
-              'flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+              'relative flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+              mini && 'md:justify-center',
               pathname.endsWith('/notifications') ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink-muted hover:bg-sand-100 hover:text-ink',
             )}
           >
             <span className="flex items-center gap-3">
-              <Bell className="size-4.5" aria-hidden />
-              {uz.notify.title}
+              <Bell className="size-4.5 shrink-0" aria-hidden />
+              <span className={cx(mini && 'md:sr-only')}>{uz.notify.title}</span>
             </span>
-            {unread > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}
+            {unread > 0 && (
+              <span className={cx('rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white', mini && 'md:absolute md:top-0.5 md:right-1 md:px-1.5 md:text-[10px]')}>
+                {unread}
+              </span>
+            )}
           </Link>
           {nav.map((item, i) => {
             const Icon = iconFor(item.href);
             return (
               <div key={item.href}>
                 {item.section && item.section !== nav[i - 1]?.section && (
-                  <div className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wide text-sand-500 uppercase">{item.section}</div>
+                  <div className={cx('px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wide text-sand-500 uppercase', mini && 'md:mx-3 md:mt-3 md:mb-2 md:h-px md:overflow-hidden md:bg-sand-200 md:p-0 md:text-transparent')}>
+                    {item.section}
+                  </div>
                 )}
                 <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
+                  title={mini ? item.label : undefined}
                   className={cx(
                     'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                    mini && 'md:justify-center',
                     isActive(item.href) ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink-muted hover:bg-sand-100 hover:text-ink',
                   )}
                 >
                   <Icon className="size-4.5 shrink-0" aria-hidden />
-                  {item.label}
+                  <span className={cx(mini && 'md:sr-only')}>{item.label}</span>
                 </Link>
               </div>
             );
           })}
         </nav>
-        <div className="border-t border-sand-200 p-3">
-          <div className="px-3 pb-2 text-sm">
-            <div className="font-medium">
+        <div className={cx('flex items-center gap-3 border-t border-sand-200 px-4 py-3', mini && 'md:flex-col md:px-2')}>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-sm font-semibold text-brand-700" title={mini ? `${user.firstName} ${user.lastName}` : undefined}>
+            {(user.firstName[0] ?? '') + (user.lastName[0] ?? '')}
+          </span>
+          <div className={cx('min-w-0 flex-1 text-sm', mini && 'md:hidden')}>
+            <div className="truncate font-medium">
               {user.firstName} {user.lastName}
             </div>
             <div className="text-xs text-sand-500">{uz.roles[user.role]}</div>
           </div>
-          <Button variant="ghost" className="w-full justify-start" onClick={logout}>
+          <button
+            type="button"
+            onClick={logout}
+            aria-label={uz.common.logout}
+            title={uz.common.logout}
+            className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-muted transition-colors hover:bg-alert-50 hover:text-alert-600"
+          >
             <LogOut className="size-4.5" aria-hidden />
-            {uz.common.logout}
-          </Button>
+          </button>
         </div>
       </aside>
 

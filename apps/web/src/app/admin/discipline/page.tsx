@@ -28,7 +28,6 @@ export default function DisciplinePage() {
         title={t.title}
         actions={<Input type="month" className="sm:max-w-44" aria-label={uz.finance.month} value={month} onChange={(e) => setMonth(e.target.value)} />}
       />
-      <p className="mb-4 text-sm text-ink-muted">{t.hint}</p>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Spinner />}
       {q.data && !rows.length && <EmptyState icon={CalendarCheck} text={t.noLessons} />}
