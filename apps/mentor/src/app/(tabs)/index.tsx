@@ -9,6 +9,7 @@ import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
 import { PendingLessons } from '../../pending';
+import { CheckInCard } from '../../checkin';
 import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from '../../ui';
 
 const t = uz.teacherHome;
@@ -89,6 +90,7 @@ export default function Home() {
           </Card>
         </View>
 
+        <CheckInCard />
         <PendingLessons />
         <TodayTopics />
 

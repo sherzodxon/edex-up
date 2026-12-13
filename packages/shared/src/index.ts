@@ -9,3 +9,4 @@ export * from './utils/money';
 export * from './utils/plan';
 export * from './utils/foundation';
 export * from './utils/discipline';
+export * from './utils/geo';

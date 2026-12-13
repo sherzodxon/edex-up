@@ -74,6 +74,7 @@ function DayMarker({ groupId }: { groupId: string }) {
             <span className="flex items-center gap-1.5 text-sm font-medium">
               {fullName(student)}
               {source === 'FACE' && <Badge tone="brand">{uz.face.faceBadge}</Badge>}
+              {source === 'GEO' && <Badge tone="brand">{uz.checkin.geoBadge}</Badge>}
             </span>
             <div className="flex gap-1" role="radiogroup" aria-label={fullName(student)}>
               {ATTENDANCE_STATUSES.map((s) => (

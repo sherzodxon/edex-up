@@ -15,7 +15,7 @@ export async function markAttendance(
     date: string;
     records: { studentId: string; status: AttendanceStatus }[];
     actorId: string | null;
-    source: 'MANUAL' | 'FACE';
+    source: 'MANUAL' | 'FACE' | 'GEO';
     onlyIfEmpty?: boolean;
   },
 ) {

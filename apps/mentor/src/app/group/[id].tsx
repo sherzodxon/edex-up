@@ -90,7 +90,7 @@ function AttendanceTab({ gid }: { gid: string }) {
             <Avatar name={name(student)} size={40} />
             <View style={{ flexShrink: 1 }}>
               <Text style={s.name}>{name(student)}</Text>
-              {source === 'FACE' && <Text style={[s.muted, { fontSize: 12 }]}>{uz.face.faceBadge}</Text>}
+              {source !== 'MANUAL' && source && <Text style={[s.muted, { fontSize: 12 }]}>{source === 'FACE' ? uz.face.faceBadge : uz.checkin.geoBadge}</Text>}
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>

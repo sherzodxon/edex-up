@@ -379,7 +379,7 @@ export type FinanceSummary = {
 export type AttendanceDay = {
   date: string;
   isLessonDay: boolean;
-  students: { student: Person; status: AttendanceStatus | null; source: 'MANUAL' | 'FACE' | null }[];
+  students: { student: Person; status: AttendanceStatus | null; source: 'MANUAL' | 'FACE' | 'GEO' | null }[];
 };
 
 export type AttendanceMonth = {
@@ -818,3 +818,30 @@ export type TeacherDiscipline = {
 };
 export type DisciplineReport = { month: string; teachers: TeacherDiscipline[] };
 export type TeacherPending = { items: (import('./utils/discipline').PendingLesson & { editable: boolean })[]; editWindowDays: number };
+
+export interface CheckInRow {
+  id: string;
+  kind: import('./utils/geo').CheckKind;
+  at: string;
+  distanceM: number;
+  accuracyM: number;
+  lateMinutes: number | null;
+  groups: string[];
+}
+
+export interface MyCheckIns {
+  enabled: boolean;
+  radiusM: number;
+  today: CheckInRow[];
+}
+
+export interface BranchSettingsDto {
+  latitude: number | null;
+  longitude: number | null;
+  radiusM: number;
+  teacherLateMinutes: number | null;
+}
+
+export interface AdminCheckIn extends CheckInRow {
+  user: { id: string; firstName: string; lastName: string; role: Role };
+}

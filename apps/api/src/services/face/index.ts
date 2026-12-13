@@ -35,15 +35,25 @@ export async function processFaceEvent(p: { deviceId: string | null; personId: s
   const student = await prisma.user.findFirst({ where: { id: p.personId, role: 'STUDENT', isActive: true }, select: { id: true } });
   if (!student) return log({ studentId: null, result: 'UNKNOWN' });
 
-  const { date } = tashkentMoment(p.occurredAt);
+  const names = await autoMarkPresent(student.id, p.occurredAt, 'FACE');
+  if (!names) return log({ studentId: student.id, result: 'NO_LESSON' });
+  return log({ studentId: student.id, result: names.length ? 'MARKED' : 'ALREADY', groups: names });
+}
+
+/**
+ * Vaqtga mos darslarda (boshlanishdan 60 daqiqa oldin — tugashigacha) "Keldi" qo'yadi; mavjud belgi o'zgarmaydi.
+ * Face ID va lokatsiya («keldim») uchun umumiy. null — mos dars yo'q, aks holda yozilgan guruhlar nomi.
+ */
+export async function autoMarkPresent(studentId: string, at: Date, source: 'FACE' | 'GEO'): Promise<string[] | null> {
+  const { date } = tashkentMoment(at);
   const dayStart = new Date(`${date}T00:00:00+05:00`);
   const memberships = await prisma.groupStudent.findMany({
-    where: { studentId: student.id, joinedAt: { lte: p.occurredAt }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], group: { status: 'ACTIVE' } },
+    where: { studentId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], group: { status: 'ACTIVE' } },
     select: { group: { select: { id: true, name: true, slots: { select: { weekday: true, startTime: true, endTime: true } } } } },
   });
   const slots = memberships.flatMap((m) => m.group.slots.map((s) => ({ ...s, groupId: m.group.id })));
-  const groupIds = matchingGroups(slots, p.occurredAt);
-  if (!groupIds.length) return log({ studentId: student.id, result: 'NO_LESSON' });
+  const groupIds = matchingGroups(slots, at);
+  if (!groupIds.length) return null;
 
   const marked = await prisma.$transaction(async (tx) => {
     const done: string[] = [];
@@ -51,17 +61,16 @@ export async function processFaceEvent(p: { deviceId: string | null; personId: s
       const w = await markAttendance(tx, {
         groupId,
         date,
-        records: [{ studentId: student.id, status: 'PRESENT' }],
+        records: [{ studentId, status: 'PRESENT' }],
         actorId: null,
-        source: 'FACE',
+        source,
         onlyIfEmpty: true,
       });
       if (w.length) done.push(groupId);
     }
     return done;
   });
-  const names = memberships.filter((m) => marked.includes(m.group.id)).map((m) => m.group.name);
-  return log({ studentId: student.id, result: marked.length ? 'MARKED' : 'ALREADY', groups: names });
+  return memberships.filter((m) => marked.includes(m.group.id)).map((m) => m.group.name);
 }
 
 /** O'quvchi rasmini barcha faol terminallarga yuklash; holat FaceEnrollment'da. */

@@ -472,3 +472,24 @@ export const foundationQuestionSchema = z.object({
   options: z.array(z.unknown()),
   imageFileId: z.string().nullish(),
 });
+
+const lat = z.number().min(-90).max(90);
+const lng = z.number().min(-180).max(180);
+
+/** «Keldim/ketdim» — mobil ilovadan (vaqt — server vaqti) */
+export const checkInSchema = z.object({
+  kind: z.enum(['IN', 'OUT']),
+  latitude: lat,
+  longitude: lng,
+  accuracy: z.number().min(0).max(100_000),
+  mocked: z.boolean().optional(),
+});
+
+export const branchSettingsSchema = z
+  .object({
+    latitude: lat.nullable(),
+    longitude: lng.nullable(),
+    radiusM: z.number().int().min(30).max(2000),
+    teacherLateMinutes: z.number().int().min(1).max(180).nullable(),
+  })
+  .refine((v) => (v.latitude == null) === (v.longitude == null), { message: e.invalidCoords, path: ['longitude'] });

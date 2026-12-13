@@ -47,7 +47,15 @@
         }
       ],
       "expo-video",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "«Keldim / ketdim» uchun filial hududida ekaningizni tekshirishga joylashuv kerak",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "description": "EdEx Academy o'quvchilari uchun: dars jadvali, video darslar, vazifalar, davomat, coin do'koni, to'lovlar va oylik imtihonlar."
   }
