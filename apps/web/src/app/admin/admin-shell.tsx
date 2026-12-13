@@ -15,6 +15,7 @@ const nav = [
   { href: '/admin/schedule', label: uz.nav.schedule, section: S.main },
   { href: '/admin/holidays', label: uz.nav.holidays, section: S.main },
   { href: '/admin/plan-monitor', label: uz.nav.planMonitor, section: S.main },
+  { href: '/admin/discipline', label: uz.nav.discipline, section: S.main },
   { href: '/admin/chat', label: uz.chat.title, section: S.main },
   { href: '/admin/finance', label: uz.nav.financeReport, section: S.fin },
   { href: '/admin/payments', label: uz.nav.payments, section: S.fin },

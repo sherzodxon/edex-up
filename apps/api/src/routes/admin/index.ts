@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addMonths, currentMonth, monthRange, uz, type AdminStats } from '@edex/shared';
+import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, todayTashkent, uz, type AdminStats, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
+import { lessonsPending } from '../../services/discipline';
 import { teacherRatings } from '../../services/rating';
 import { revokeAllSessions } from '../../services/users';
 import { coinsAdminRouter } from './coins';
@@ -92,6 +93,36 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
     await audit(tx, req.auth!.userId, 'user.resetPassword', 'User', id);
   });
   res.json({ password, login: user.phone ?? user.username });
+});
+
+/** Ustozlar intizomi: oy bo'yicha dars kunlari va belgilanmaganlari (davomat, baho, uy vazifasi). */
+adminRouter.get('/discipline', async (req, res) => {
+  const month = monthQuerySchema.parse(req.query).month ?? currentMonth();
+  const today = todayTashkent();
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
+  const to = last < today ? last : today;
+  const lessons = to >= `${month}-01` ? await lessonsPending({}, `${month}-01`, to, new Date(), true) : [];
+  const teachers = await prisma.user.findMany({
+    where: { id: { in: [...new Set(lessons.map((l) => l.teacherId).filter((x): x is string => !!x))] } },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const nameOf = new Map(teachers.map((t) => [t.id, `${t.firstName} ${t.lastName}`]));
+  const rows = new Map<string, TeacherDiscipline>();
+  for (const l of lessons) {
+    const key = l.teacherId ?? '';
+    let row = rows.get(key);
+    if (!row) {
+      const counts: Record<PendingKind, number> = { ATTENDANCE: 0, GRADES: 0, HOMEWORK_GIVEN: 0, HOMEWORK_CHECK: 0 };
+      rows.set(key, (row = { teacherId: l.teacherId, name: l.teacherId ? (nameOf.get(l.teacherId) ?? '') : uz.discipline.noTeacher, lessons: 0, pending: 0, counts, items: [] }));
+    }
+    row.lessons += 1;
+    if (l.missing.length) {
+      row.pending += 1;
+      row.items.push(l);
+      for (const k of l.missing) row.counts[k] += 1;
+    }
+  }
+  res.json({ month, teachers: [...rows.values()].sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name)) });
 });
 
 adminRouter.use('/students', studentsRouter);

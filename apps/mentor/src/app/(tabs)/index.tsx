@@ -8,6 +8,7 @@ import { formatSum, uz, type NotificationList, type TeacherHome } from '@edex/sh
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
+import { PendingLessons } from '../../pending';
 import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from '../../ui';
 
 const t = uz.teacherHome;
@@ -88,6 +89,7 @@ export default function Home() {
           </Card>
         </View>
 
+        <PendingLessons />
         <TodayTopics />
 
         <View style={s.rowBetween}>

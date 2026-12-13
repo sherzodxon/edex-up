@@ -1,6 +1,6 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { prisma } from '@edex/db';
-import { uz, type AssistantPermission } from '@edex/shared';
+import { canEditDate, EDIT_WINDOW_DAYS, todayTashkent, uz, type AssistantPermission } from '@edex/shared';
 import { allows, permsOf } from '../../services/assistants';
 import { HttpError, notFound, param } from '../../lib/http';
 
@@ -45,3 +45,10 @@ export const memberOnly: RequestHandler = (req, _res, next) => {
 
 /** Yangi element tartib raqami: oxiriga */
 export const nextPosition = (count: number, given?: number) => given ?? count;
+
+/** Ustoz o'tgan kunni faqat EDIT_WINDOW_DAYS ichida o'zgartiradi (admin — doim). Kelajak — hech kim. */
+export function assertEditableDate(req: Request, date: string) {
+  const today = todayTashkent();
+  if (date > today) throw new HttpError(400, uz.attendance.futureDate);
+  if (!canEditDate(date, today, req.auth!.role === 'ADMIN')) throw new HttpError(403, uz.attendance.editWindow(EDIT_WINDOW_DAYS));
+}

@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, todayTashkent, uz } from '@edex/shared';
+import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { markAttendance } from '../../services/attendance';
 import { notifyLater } from '../../services/notify';
 import { lessonDates, weekdayOf } from '../../services/finance-rules';
-import { staffOnly } from './access';
+import { assertEditableDate, staffOnly } from './access';
 
 /** /groups/:gid/attendance — ustoz/admin belgilaydi, o'quvchi o'zinikini ko'radi. */
 export const attendanceRouter = Router({ mergeParams: true });
@@ -47,7 +47,7 @@ attendanceRouter.get('/', staffOnly, async (req, res) => {
 attendanceRouter.put('/', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const d = attendanceSaveSchema.parse(req.body);
-  if (d.date > todayTashkent()) throw new HttpError(400, uz.attendance.futureDate);
+  assertEditableDate(req, d.date);
 
   const allowed = new Set((await membersOn(groupId, d.date)).map((m) => m.student.id));
   if (d.records.some((r) => !allowed.has(r.studentId))) throw new HttpError(400, uz.errors.notMember);

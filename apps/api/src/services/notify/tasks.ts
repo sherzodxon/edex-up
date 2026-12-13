@@ -1,6 +1,7 @@
 /**
  * Ustozga eslatmalar (TASK) va o'quvchiga muddat eslatmasi:
- * - dars tugaganidan 30 daqiqa o'tib davomat yoki baho yo'q — guruh ustozi (+ ruxsati bor yordamchi, darsni o'tgan yordamchi);
+ * - dars tugaganidan 30 daqiqa o'tib davomat, baho, uy vazifasi (berilmagan / tekshirilmagan) yo'q — guruh ustozi
+ *   (+ ruxsati bor yordamchi, darsni o'tgan yordamchi); hamma kelmagan darsda faqat davomat so'raladi;
  * - oy oxiri (20, 24, 27 va oxirgi 2 kun) — oylik imtihon tuzilmagan/rejalashtirilmagan;
  * - vazifa muddatiga 24 soatdan kam qoldi, topshirilmagan — o'quvchi.
  * Har biri dedupeKey bilan — qayta ishga tushsa takrorlanmaydi.
@@ -46,10 +47,17 @@ export async function runTeacherTasks(now = new Date()) {
   ]);
   if (!holiday) {
     for (const s of finishedLessons(slots, now)) {
-      const [att, grades] = await Promise.all([
+      const dayTime = { gte: new Date(day.getTime() - 5 * 3600_000), lt: new Date(day.getTime() + 19 * 3600_000) };
+      const [att, present, grades, hwMade, taskMade, hwCheck] = await Promise.all([
         prisma.attendance.count({ where: { groupId: s.groupId, date: day } }),
+        prisma.attendance.count({ where: { groupId: s.groupId, date: day, status: { not: 'ABSENT' } } }),
         prisma.lessonGrade.count({ where: { groupId: s.groupId, date: day } }),
+        prisma.homework.count({ where: { groupId: s.groupId, createdAt: dayTime } }),
+        prisma.assignment.count({ where: { groupId: s.groupId, createdAt: dayTime } }),
+        prisma.homework.count({ where: { groupId: s.groupId, date: day, results: { none: {} } } }),
       ]);
+      // hamma kelmagan dars — baho va uy vazifasi so'ralmaydi
+      const nobody = att > 0 && present === 0;
       const data = { screen: 'group' as const, id: s.groupId };
       if (!att)
         await notify(await recipients(s.groupId, 'ATTENDANCE', s.assistantId), {
@@ -59,13 +67,29 @@ export async function runTeacherTasks(now = new Date()) {
           data,
           dedupeKey: `task:att:${s.id}:${date}`,
         });
-      if (!grades)
+      if (!grades && !nobody)
         await notify(await recipients(s.groupId, 'GRADES', s.assistantId), {
           kind: 'TASK',
           title: uz.notify.taskGradesTitle(s.group.name),
           body: uz.notify.taskGradesBody(s.startTime),
           data,
           dedupeKey: `task:grades:${s.id}:${date}`,
+        });
+      if (!hwMade && !taskMade && !nobody)
+        await notify(await recipients(s.groupId, 'HOMEWORK', s.assistantId), {
+          kind: 'TASK',
+          title: uz.notify.taskHomeworkTitle(s.group.name),
+          body: uz.notify.taskHomeworkBody(s.startTime),
+          data,
+          dedupeKey: `task:hw:${s.id}:${date}`,
+        });
+      if (hwCheck && !nobody)
+        await notify(await recipients(s.groupId, 'HOMEWORK', s.assistantId), {
+          kind: 'TASK',
+          title: uz.notify.taskHwCheckTitle(s.group.name),
+          body: uz.notify.taskHwCheckBody(s.startTime),
+          data,
+          dedupeKey: `task:hwcheck:${s.id}:${date}`,
         });
     }
   }

@@ -371,3 +371,19 @@ packages/
 - `services/telegram/api.ts`: token bo'lmasa xabar `outbox`ga (lokal/test). Sozlash `pnpm --filter @edex/api tg:setup [--check]`, yo'riqnoma DEPLOY.md.
 - Admin: O'quvchilar → «Telegram» (`components/parent-telegram-modal.tsx`): bog'langanlar, kod berish (bir marta ko'rinadi, t.me havola), uzish (ota-onaga xabar).
 - Keyingi bosqich: bildirishnomalar (davomat, to'lov/qarz, imtihon natijasi, coin), sozlamalar, bloklangan chat (403 → `blockedAt`).
+
+## Ustoz intizomi va o'z-o'zini belgilash — qarorlar (2026-12-13)
+- Davomat, baho, uy vazifasi foizini ustoz faqat oxirgi 2 kun ichida kiritadi/o'zgartiradi (bugun + 2 kun oldin); undan eskisini faqat admin.
+- Belgilanmagan darslar (davomat, baho, uy vazifasi) ustoz bosh sahifasida doim ko'rinadi; admin ustozlar intizomi hisobotini ko'radi.
+- Lokatsiya bilan «keldim/ketdim» (keyingi bosqich): hozircha bitta filial (koordinata va radius admin sozlamasida, standart 150 m).
+  O'quvchi «keldim» — davomat avtomatik «Keldi» (Face ID qoidasi kabi, ustoz tasdig'isiz). «Ketdim» — faqat filial hududidan TASHQARIDA bosiladi.
+  Ustoz keldi/ketdi — jarima yo'q; kechikish ogohlantirishi, mezonini (necha daqiqa) admin sozlamada belgilaydi.
+
+## Texnik eslatmalar (ustoz intizomi, A bosqich)
+- Sof funksiyalar `@edex/shared` `utils/discipline.ts` (testlar shu yerda): `canEditDate` (`EDIT_WINDOW_DAYS` = 2), `pendingLessons` (dars kuni — jadval kuni,
+  dam olish emas, guruh boshlangan, a'zosi bor, bugungi dars tugagan). Hamma kelmagan darsda faqat davomat so'raladi.
+- Uy vazifasi: «berilmagan» — shu kuni `Homework` yoki `Assignment` yaratilmagan (createdAt, Tashkent kuni); «tekshirilmagan» — `Homework.date` = shu kun, natijasi yo'q.
+- Server: `assertEditableDate(req, date)` (`routes/lms/access.ts`) — davomat, baho, uy vazifasi (yaratish, o'chirish, natija). Kelmagan (ABSENT) o'quvchiga baho — 400.
+- `GET /teacher/pending` (oxirgi 7 kun, `editable`), `GET /admin/discipline?month=` (ustoz bo'yicha darslar va belgilanmaganlari), loader `services/discipline.ts`.
+- UI: web `components/pending-lessons.tsx` (ustoz bosh sahifasi), Mentor `src/pending.tsx`, admin `/admin/discipline` («Ustozlar intizomi»).
+- Push (`notify/tasks.ts`): davomat, baho, uy vazifasi berilmagan, tekshirilmagan — darsdan 30 daqiqa keyin, dedupeKey bilan; hamma kelmagan darsda faqat davomat.
