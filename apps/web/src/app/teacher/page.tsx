@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
+import { PendingLessons } from '@/components/pending-lessons';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -20,6 +21,7 @@ export default function TeacherGroups() {
 
   return (
     <>
+      <PendingLessons hrefBase="/teacher/groups" />
       <TodayTopics hrefBase="/teacher/groups" />
       <PageHeader title={uz.nav.myGroups} />
       <ErrorText>{groups.error?.message}</ErrorText>

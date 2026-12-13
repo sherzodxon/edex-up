@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { currentMonth, listQuerySchema, monthQuerySchema, todayTashkent } from '@edex/shared';
+import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
 import { teacherGroupsWhere } from '../services/assistants';
 import { weekdayOf } from '../services/finance-rules';
+import { lessonsPending } from '../services/discipline';
 import { teacherRatings } from '../services/rating';
 import { avatarPath } from './me';
 import { groupInclude, personSelect, slotsInclude } from '../lib/selects';
@@ -41,6 +42,13 @@ teacherRouter.get('/groups/:id', async (req, res) => {
 });
 
 /** Ustoz o'z oyligini ko'radi (faqat o'zi). */
+/** Oxirgi 7 kunda belgilanmagan darslar (davomat, baho, uy vazifasi). `editable` — ustoz hali o'zgartira oladi. */
+teacherRouter.get('/pending', async (req, res) => {
+  const today = todayTashkent();
+  const items = await lessonsPending(teacherGroupsWhere(req.auth!.userId), addDays(today, -PENDING_LOOKBACK_DAYS), today);
+  res.json({ items: items.map((i) => ({ ...i, editable: canEditDate(i.date, today, false) })), editWindowDays: EDIT_WINDOW_DAYS });
+});
+
 teacherRouter.get('/salary', async (req, res) => {
   const { month = currentMonth() } = monthQuerySchema.parse(req.query);
   const [row] = await salaries(month, req.auth!.userId);

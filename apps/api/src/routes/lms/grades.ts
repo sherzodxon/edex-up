@@ -9,13 +9,12 @@ import {
   homeworkCreateSchema,
   homeworkResultSchema,
   monthRange,
-  todayTashkent,
   uz,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { staffOnly } from './access';
+import { assertEditableDate, staffOnly } from './access';
 import { notifyLater } from '../../services/notify';
 
 /** /groups/:gid — darsdagi baho, uy vazifasi, guruh reytingi. */
@@ -49,8 +48,15 @@ gradesRouter.get('/grades', staffOnly, async (req, res) => {
 gradesRouter.put('/grades', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const d = gradeSaveSchema.parse(req.body);
-  if (d.date > todayTashkent()) throw new HttpError(400, uz.attendance.futureDate);
+  assertEditableDate(req, d.date);
   await assertMember(groupId, d.studentId, d.date);
+  if (d.score !== null) {
+    const att = await prisma.attendance.findUnique({
+      where: { groupId_studentId_date: { groupId, studentId: d.studentId, date: new Date(d.date) } },
+      select: { status: true },
+    });
+    if (att?.status === 'ABSENT') throw new HttpError(400, uz.attendance.absentNoGrade);
+  }
   const where = { groupId_studentId_date: { groupId, studentId: d.studentId, date: new Date(d.date) } };
   if (d.score === null) await prisma.lessonGrade.deleteMany({ where: { groupId, studentId: d.studentId, date: new Date(d.date) } });
   else
@@ -99,6 +105,7 @@ gradesRouter.get('/homework', async (req, res) => {
 gradesRouter.post('/homework', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const d = homeworkCreateSchema.parse(req.body);
+  assertEditableDate(req, d.date);
   const hw = await prisma.homework.create({ data: { ...d, date: new Date(d.date), groupId, createdById: req.auth!.userId } });
   await audit(prisma, req.auth!.userId, 'homework.create', 'Homework', hw.id, { groupId, date: d.date });
   const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true, students: { where: { leftAt: null }, select: { studentId: true } } } });
@@ -117,7 +124,8 @@ async function findHomework(id: string, groupId: string) {
 }
 
 gradesRouter.delete('/homework/:hid', staffOnly, async (req, res) => {
-  await findHomework(param(req, 'hid'), param(req, 'gid'));
+  const hw = await findHomework(param(req, 'hid'), param(req, 'gid'));
+  assertEditableDate(req, hw.date.toISOString().slice(0, 10));
   await prisma.homework.delete({ where: { id: param(req, 'hid') } });
   await audit(prisma, req.auth!.userId, 'homework.delete', 'Homework', param(req, 'hid'));
   res.status(204).end();
@@ -126,6 +134,7 @@ gradesRouter.delete('/homework/:hid', staffOnly, async (req, res) => {
 gradesRouter.put('/homework/:hid/results', staffOnly, async (req, res) => {
   const hw = await findHomework(param(req, 'hid'), param(req, 'gid'));
   const d = homeworkResultSchema.parse(req.body);
+  assertEditableDate(req, hw.date.toISOString().slice(0, 10));
   await assertMember(hw.groupId, d.studentId, hw.date.toISOString().slice(0, 10));
   if (d.percent === null) await prisma.homeworkResult.deleteMany({ where: { homeworkId: hw.id, studentId: d.studentId } });
   else

@@ -78,6 +78,7 @@ export const uz = {
     financeReport: 'Hisobot',
     holidays: 'Dam olish kunlari',
     planMonitor: 'Reja nazorati',
+    discipline: 'Ustozlar intizomi',
     assistants: 'Yordamchi ustozlar',
     sections: { main: "O'quv markazi", finance: 'Moliya', coins: "Coin va do'kon", face: 'Face ID', exams: 'Imtihonlar' },
   },
@@ -510,6 +511,8 @@ export const uz = {
     notMarked: 'Belgilanmagan',
     stats: (present: number, late: number, absent: number) => `Keldi: ${present} · Kechikdi: ${late} · Kelmadi: ${absent}`,
     futureDate: "Kelajakdagi kun uchun davomat belgilab bo'lmaydi",
+    editWindow: (days: number) => `Faqat oxirgi ${days} kun ichidagi darslarni o'zgartirish mumkin. Eskisini administrator o'zgartiradi`,
+    absentNoGrade: "Kelmagan o'quvchiga baho qo'yib bo'lmaydi",
   },
   video: {
     play: "Ijro etish",
@@ -776,6 +779,10 @@ export const uz = {
     taskAttendanceBody: (time: string) => `Bugungi ${time} darsi uchun davomatni belgilang`,
     taskGradesTitle: (group: string) => `${group}: baho qo'yilmagan`,
     taskGradesBody: (time: string) => `Bugungi ${time} darsi uchun o'quvchilarga baho qo'ying`,
+    taskHomeworkTitle: (group: string) => `${group}: uy vazifasi berilmagan`,
+    taskHomeworkBody: (time: string) => `Bugungi ${time} darsidan keyin uy vazifasi yoki topshiriq bering`,
+    taskHwCheckTitle: (group: string) => `${group}: uy vazifasi tekshirilmagan`,
+    taskHwCheckBody: (time: string) => `Bugungi ${time} darsida tekshiriladigan uy vazifasiga foiz kiriting`,
     taskExamTitle: (group: string) => `${group}: oylik imtihon tuzilmagan`,
     taskExamBody: (days: number) => (days > 0 ? `Oy tugashiga ${days} kun qoldi — imtihonni tuzib, rejalashtiring` : 'Bugun oyning oxirgi kuni — imtihonni rejalashtiring'),
     // O'quvchiga
@@ -1239,6 +1246,28 @@ export const uz = {
   },
   student: {
     noGroups: "Siz hali guruhga qo'shilmagansiz",
+  },
+  discipline: {
+    title: 'Ustozlar intizomi',
+    hint: "Oy bo'yicha o'tgan dars kunlari: davomat, baho, uy vazifasi (berilmagan yoki tekshirilmagan) qilinmaganlari. Hamma kelmagan darsda faqat davomat so'raladi.",
+    teacher: 'Ustoz',
+    lessons: 'Darslar',
+    pending: 'Belgilanmagan',
+    noTeacher: 'Ustoz biriktirilmagan',
+    kind: {
+      ATTENDANCE: 'Davomat',
+      GRADES: 'Baho',
+      HOMEWORK_GIVEN: 'Vazifa berilmagan',
+      HOMEWORK_CHECK: 'Vazifa tekshirilmagan',
+    },
+    allDone: "Bu oyda hamma darslar belgilangan",
+    noLessons: "Bu oyda o'tgan dars yo'q",
+    show: "Ro'yxat",
+    hide: 'Yopish',
+    cardTitle: 'Belgilanmagan darslar',
+    cardHint: (days: number) => `Oxirgi 7 kun. O'zgartirish — oxirgi ${days} kun ichida, eskisini administrator o'zgartiradi.`,
+    locked: "Muddati o'tgan",
+    open: 'Ochish',
   },
   parentBot: {
     start:

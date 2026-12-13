@@ -806,3 +806,15 @@ export type StudentParents = {
   botUsername: string | null;
 };
 export type ParentCodeIssued = { code: string; expiresAt: string; link: string | null };
+
+/** Admin: ustoz intizomi (oy) */
+export type TeacherDiscipline = {
+  teacherId: string | null;
+  name: string;
+  lessons: number;
+  pending: number;
+  counts: Record<import('./utils/discipline').PendingKind, number>;
+  items: import('./utils/discipline').PendingLesson[];
+};
+export type DisciplineReport = { month: string; teachers: TeacherDiscipline[] };
+export type TeacherPending = { items: (import('./utils/discipline').PendingLesson & { editable: boolean })[]; editWindowDays: number };
