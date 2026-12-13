@@ -71,6 +71,7 @@ model User {
   shopOrders         ShopOrder[]
   faceEnrollments    FaceEnrollment[]
   faceEvents         FaceEvent[]
+  checkIns           CheckIn[]
   lessonGrades       LessonGrade[]
   homeworkResults    HomeworkResult[]
   adjustments        TeacherAdjustment[]
@@ -593,6 +594,7 @@ model ExcusedAbsence {
 enum AttendanceSource {
   MANUAL
   FACE
+  GEO
 }
 
 enum AttendanceStatus {
@@ -1533,4 +1535,40 @@ model TelegramUpdate {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Filial (hozircha bitta): «keldim/ketdim» hududi va ustoz kechikish mezoni. Koordinata bo'lmasa — o'chiq.
+model BranchSettings {
+  id                 Int      @id @default(1)
+  latitude           Float?
+  longitude          Float?
+  radiusM            Int      @default(150)
+  /// Dars boshlanganidan shuncha daqiqa o'tib ustoz «keldim» bosmagan bo'lsa — ogohlantirish. null — o'chiq.
+  teacherLateMinutes Int?     @default(10)
+  updatedAt          DateTime @updatedAt
+}
+
+enum CheckKind {
+  IN
+  OUT
+}
+
+/// «Keldim/ketdim» (ustoz va o'quvchi, mobil ilovadan, lokatsiya bilan). Vaqt — server vaqti.
+model CheckIn {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        CheckKind
+  at          DateTime  @default(now())
+  latitude    Float
+  longitude   Float
+  accuracyM   Int
+  distanceM   Int
+  /// Ustoz kunning birinchi «keldim»i: birinchi darsiga kechikish (daqiqa)
+  lateMinutes Int?
+  /// O'quvchi «keldim»: davomat qo'yilgan guruhlar nomi
+  groups      String[]
+
+  @@index([userId, at])
+  @@index([at])
 }

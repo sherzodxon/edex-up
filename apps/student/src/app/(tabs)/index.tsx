@@ -17,6 +17,7 @@ import {
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
+import { CheckInCard } from '../../checkin';
 import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 
 const t = uz.studentApp;
@@ -68,6 +69,7 @@ export default function Home() {
           </Card>
         </View>
 
+        <CheckInCard />
         <TodayTopics />
 
         {upcoming && (

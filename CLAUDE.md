@@ -387,3 +387,14 @@ packages/
 - `GET /teacher/pending` (oxirgi 7 kun, `editable`), `GET /admin/discipline?month=` (ustoz bo'yicha darslar va belgilanmaganlari), loader `services/discipline.ts`.
 - UI: web `components/pending-lessons.tsx` (ustoz bosh sahifasi), Mentor `src/pending.tsx`, admin `/admin/discipline` («Ustozlar intizomi»).
 - Push (`notify/tasks.ts`): davomat, baho, uy vazifasi berilmagan, tekshirilmagan — darsdan 30 daqiqa keyin, dedupeKey bilan; hamma kelmagan darsda faqat davomat.
+
+## Texnik eslatmalar (keldim/ketdim, B bosqich)
+- `BranchSettings` (bitta yozuv, id 1): koordinata (bo'lmasa — o'chiq), `radiusM` (standart 150), `teacherLateMinutes` (null — ogohlantirish yo'q).
+  Admin: «Keldi-ketdi» (`/admin/checkins`) — sozlama («Joriy joylashuv» brauzerdan) va kun bo'yicha qaydlar. API `/admin/branch` (GET, PUT), `/admin/checkins?date=`.
+- `POST /checkin {kind, latitude, longitude, accuracy, mocked}` — faqat TEACHER/STUDENT, vaqt server vaqti; `GET /checkin` — bugungi qaydlar.
+  Qoidalar `@edex/shared` `utils/geo.ts` (testlar shu yerda): «Keldim» — hudud ichida, «Ketdim» — faqat tashqarida, aniqlik ≤100 m, Android `mocked` — rad. 2 daqiqada takror — yangi qayd yo'q.
+- O'quvchi «keldim» — `autoMarkPresent` (Face ID bilan umumiy, `services/face/index.ts`): mos darsda "Keldi", manba `GEO`, mavjud belgi o'zgarmaydi.
+- Ustoz: kunning birinchi «keldim»ida birinchi darsiga kechikish (`lateMinutes`, mezondan kam bo'lsa null). `runLateTeacherAlerts` (har 5 daqiqa):
+  dars boshlanganiga mezon bo'ldi, «keldim» yo'q — adminlarga va ustozga TASK (kuniga bir marta). Jarima yo'q.
+- Mobil: `src/checkin.tsx` (Mentor va o'quvchi ilovasida bir xil nusxa), bosh sahifada; `expo-location` (faqat ilova ochiqligida joylashuv). Web panellarda yo'q.
+  shortcut: GPS'ni iOS'da soxtalashtirishni aniqlab bo'lmaydi (faqat Android `mocked`); kerak bo'lsa Face ID bilan solishtirish.
