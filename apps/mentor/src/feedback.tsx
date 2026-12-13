@@ -83,8 +83,8 @@ function ToastView({ t }: { t: Toast }) {
           <Ionicons name={k.icon} size={22} color={k.fg} />
         </View>
         <View style={{ flex: 1 }}>
-          {!!t.title && <Text style={{ fontFamily: 'Onest_700Bold', color: c.ink, fontSize: 14 }}>{t.title}</Text>}
-          <Text style={{ fontFamily: 'Onest_400Regular', color: c.inkMuted, fontSize: 13 }}>{t.text}</Text>
+          {!!t.title && <Text style={{ fontFamily: 'Faustina_700Bold', color: c.ink, fontSize: 14 }}>{t.title}</Text>}
+          <Text style={{ fontFamily: 'Faustina_400Regular', color: c.inkMuted, fontSize: 13 }}>{t.text}</Text>
         </View>
       </Pressable>
     </Animated.View>
@@ -116,8 +116,8 @@ export function FeedbackHost() {
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={{ fontFamily: 'Marcellus_400Regular', fontSize: 21, color: c.ink }}>{cf.title}</Text>
-                  {!!cf.message && <Text style={{ fontFamily: 'Onest_400Regular', fontSize: 14, color: c.inkMuted }}>{cf.message}</Text>}
-                  {cf.danger && <Text style={{ fontFamily: 'Onest_400Regular', fontSize: 12, color: c.sand400 }}>{uz.common.irreversible}</Text>}
+                  {!!cf.message && <Text style={{ fontFamily: 'Faustina_400Regular', fontSize: 14, color: c.inkMuted }}>{cf.message}</Text>}
+                  {cf.danger && <Text style={{ fontFamily: 'Faustina_400Regular', fontSize: 12, color: c.sand400 }}>{uz.common.irreversible}</Text>}
                 </View>
               </View>
               <Pressable
@@ -127,10 +127,10 @@ export function FeedbackHost() {
                 }}
                 style={({ pressed }) => ({ minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: cf.danger ? c.alert600 : c.brand600, opacity: pressed ? 0.8 : 1 })}
               >
-                <Text style={{ color: c.white, fontFamily: 'Onest_700Bold', fontSize: 16 }}>{cf.yes}</Text>
+                <Text style={{ color: c.white, fontFamily: 'Faustina_700Bold', fontSize: 16 }}>{cf.yes}</Text>
               </Pressable>
               <Pressable onPress={close} style={{ minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.sand200 }}>
-                <Text style={{ color: c.ink, fontFamily: 'Onest_600SemiBold', fontSize: 15 }}>{uz.common.cancel}</Text>
+                <Text style={{ color: c.ink, fontFamily: 'Faustina_600SemiBold', fontSize: 15 }}>{uz.common.cancel}</Text>
               </Pressable>
             </Pressable>
           </Pressable>

@@ -155,7 +155,7 @@ export function Empty({ icon = 'search-outline', text, hint }: { icon?: IconName
           <Ionicons name={icon} size={20} color={c.white} />
         </View>
       </View>
-      <Text style={{ fontFamily: 'Onest_600SemiBold', fontSize: 15, color: c.ink, textAlign: 'center' }}>{text}</Text>
+      <Text style={{ fontFamily: 'Faustina_600SemiBold', fontSize: 15, color: c.ink, textAlign: 'center' }}>{text}</Text>
       {!!hint && <Text style={[s.muted, { fontSize: 12, textAlign: 'center' }]}>{hint}</Text>}
     </View>
   );
@@ -222,23 +222,23 @@ export const s = StyleSheet.create({
   card: { backgroundColor: c.white, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: c.sand200, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  name: { fontSize: 16, fontFamily: 'Onest_600SemiBold', color: c.ink, flexShrink: 1 },
-  muted: { color: c.inkMuted, fontSize: 14, fontFamily: 'Onest_400Regular' },
-  label: { fontSize: 14, fontFamily: 'Onest_500Medium', color: c.ink, marginTop: 4 },
-  input: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, fontSize: 16, fontFamily: 'Onest_400Regular', backgroundColor: c.white, color: c.ink },
+  name: { fontSize: 16, fontFamily: 'Faustina_600SemiBold', color: c.ink, flexShrink: 1 },
+  muted: { color: c.inkMuted, fontSize: 14, fontFamily: 'Faustina_400Regular' },
+  label: { fontSize: 14, fontFamily: 'Faustina_500Medium', color: c.ink, marginTop: 4 },
+  input: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, fontSize: 16, fontFamily: 'Faustina_400Regular', backgroundColor: c.white, color: c.ink },
   error: { backgroundColor: c.alert50, color: c.alert600, padding: 10, borderRadius: 12, overflow: 'hidden' },
   btn: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
   btnBorder: { borderWidth: 1, borderColor: c.sand200 },
-  btnText: { fontSize: 16, fontFamily: 'Onest_700Bold' },
+  btnText: { fontSize: 16, fontFamily: 'Faustina_700Bold' },
   avatar: { backgroundColor: c.brand50, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: c.brand700, fontFamily: 'Onest_700Bold' },
+  avatarText: { color: c.brand700, fontFamily: 'Faustina_700Bold' },
   seg: { gap: 8 },
   segItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, backgroundColor: c.white },
   segOn: { backgroundColor: c.brand600, borderColor: c.brand600 },
-  segText: { fontFamily: 'Onest_600SemiBold', color: c.ink },
+  segText: { fontFamily: 'Faustina_600SemiBold', color: c.ink },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: c.white, borderRadius: 16, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, minHeight: 48 },
-  stepperText: { fontSize: 16, fontFamily: 'Onest_600SemiBold', color: c.ink },
+  stepperText: { fontSize: 16, fontFamily: 'Faustina_600SemiBold', color: c.ink },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 28, paddingHorizontal: 16 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 12, fontFamily: 'Onest_700Bold' },
+  badgeText: { fontSize: 12, fontFamily: 'Faustina_700Bold' },
 });

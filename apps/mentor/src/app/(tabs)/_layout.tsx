@@ -44,7 +44,7 @@ export default function TabsLayout() {
           elevation: 10,
         },
         tabBarItemStyle: { borderRadius: 20 },
-        tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: 'Faustina_600SemiBold', fontSize: 11 },
         sceneStyle: { backgroundColor: c.sand50, paddingBottom: bottom + 66 },
       }}
     >

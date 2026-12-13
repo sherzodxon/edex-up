@@ -281,15 +281,15 @@ importers:
       '@edex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@expo-google-fonts/faustina':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/jetbrains-mono':
         specifier: ^0.4.1
         version: 0.4.1
       '@expo-google-fonts/marcellus':
         specifier: ^0.4.1
         version: 0.4.1
-      '@expo-google-fonts/onest':
-        specifier: ^0.4.2
-        version: 0.4.2
       '@expo/vector-icons':
         specifier: ^15.1.1
         version: 15.1.1(expo-font@58.0.12(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)
@@ -1289,6 +1289,9 @@ packages:
 
   '@expo-google-fonts/delius@0.4.1':
     resolution: {integrity: sha512-n8IyfcSw9bTCVC64PFStMunydZd5GzpBnIoTo3fRguerKW2H0dTU5YoiAVYU3iUc8S5cJspiSNFcIuYIWNhMxw==}
+
+  '@expo-google-fonts/faustina@0.4.2':
+    resolution: {integrity: sha512-iWKD2ViH7fJ+yEgvylpLgKyrwjDpuH/G78LUlGWKHHBmO1j/hhrulwj0hvbDoGiG7/LbNWN9li4g44UHixXanQ==}
 
   '@expo-google-fonts/jetbrains-mono@0.4.1':
     resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
@@ -7158,6 +7161,8 @@ snapshots:
       levn: 0.4.1
 
   '@expo-google-fonts/delius@0.4.1': {}
+
+  '@expo-google-fonts/faustina@0.4.2': {}
 
   '@expo-google-fonts/jetbrains-mono@0.4.1': {}
 
