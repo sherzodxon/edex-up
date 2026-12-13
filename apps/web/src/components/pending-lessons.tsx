@@ -16,12 +16,11 @@ export function PendingLessons({ hrefBase }: { hrefBase: string }) {
   if (!items.length) return null;
   return (
     <Card className="mb-6 ring-amber-300">
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2">
         <ClipboardList className="size-5 text-amber-600" aria-hidden />
         <h2 className="font-semibold">{t.cardTitle}</h2>
         <Badge tone="amber">{items.length}</Badge>
       </div>
-      <p className="mb-3 text-xs text-ink-muted">{t.cardHint(q.data!.editWindowDays)}</p>
       <ul className="divide-y divide-sand-100">
         {items.map((i) => (
           <li key={`${i.groupId}|${i.date}`}>

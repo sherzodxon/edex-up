@@ -21,7 +21,6 @@ export function PendingLessons() {
         <Text style={s.name}>{t.cardTitle}</Text>
         <Badge text={String(items.length)} tone="amber" />
       </View>
-      <Text style={s.muted}>{t.cardHint(q.data!.editWindowDays)}</Text>
       {items.map((i) => (
         <Pressable
           key={`${i.groupId}|${i.date}`}

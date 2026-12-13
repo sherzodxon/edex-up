@@ -831,8 +831,8 @@ export interface CheckInRow {
 
 export interface MyCheckIns {
   enabled: boolean;
-  radiusM: number;
-  today: CheckInRow[];
+  /** Bugungi oxirgi holat («keldim» yoki Face ID — IN). null — bugun belgilanmagan */
+  last: { kind: import('./utils/geo').CheckKind; at: string; via: 'GEO' | 'FACE'; lateMinutes: number | null } | null;
 }
 
 export interface BranchSettingsDto {

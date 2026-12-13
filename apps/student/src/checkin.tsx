@@ -22,8 +22,8 @@ async function position() {
 }
 
 /**
- * Bosh sahifa: «Keldim / Ketdim». Hudud server'da tekshiriladi (keldim — ichida, ketdim — tashqarida), vaqt — server vaqti.
- * Filial sozlanmagan bo'lsa ko'rinmaydi. Mentor va o'quvchi ilovasida bir xil nusxa (o'zgartirsangiz ikkalasini).
+ * Bosh sahifa: bitta tugma — kelmagan bo'lsa «Keldim», kelgan (yoki Face ID'dan o'tgan) bo'lsa «Ketdim».
+ * Hudud server'da tekshiriladi. Filial sozlanmagan bo'lsa ko'rinmaydi. Mentor va o'quvchi ilovasida bir xil nusxa.
  */
 export function CheckInCard() {
   const qc = useQueryClient();
@@ -47,26 +47,35 @@ export function CheckInCard() {
   });
 
   if (!q.data?.enabled) return null;
-  const last = q.data.today.at(-1);
+  const last = q.data.last;
+  const next: CheckKind = last?.kind === 'IN' ? 'OUT' : 'IN';
+  const status = m.isPending
+    ? t.locating
+    : !last
+      ? t.none
+      : last.kind === 'OUT'
+        ? t.lastOut(hhmm(last.at))
+        : (last.via === 'FACE' ? t.lastInFace : t.lastIn)(hhmm(last.at));
   return (
-    <Card style={{ gap: 10 }}>
-      <View style={s.rowBetween}>
-        <View style={[s.row, { gap: 8, flexShrink: 1 }]}>
-          <Ionicons name="location-outline" size={20} color={c.brand600} />
-          <Text style={s.name}>{t.title}</Text>
+    <Card style={[s.rowBetween, { gap: 12 }]}>
+      <View style={[s.row, { gap: 10, flexShrink: 1 }]}>
+        <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: c.brand50, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={next === 'OUT' ? 'checkmark-circle' : 'location'} size={22} color={c.brand600} />
         </View>
-        {last?.lateMinutes != null && <Badge text={t.late(last.lateMinutes)} tone="amber" />}
-      </View>
-      <Text style={s.muted}>{m.isPending ? t.locating : last ? (last.kind === 'IN' ? t.lastIn : t.lastOut)(hhmm(last.at)) : t.none}</Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Btn label={t.in} icon="log-in-outline" onPress={() => m.mutate('IN')} disabled={m.isPending} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Btn label={t.out} icon="log-out-outline" variant="secondary" onPress={() => m.mutate('OUT')} disabled={m.isPending} />
+        <View style={{ flexShrink: 1, gap: 4 }}>
+          <Text style={s.name} numberOfLines={1}>
+            {status}
+          </Text>
+          {last?.kind === 'IN' && last.lateMinutes != null && <Badge text={t.late(last.lateMinutes)} tone="amber" />}
         </View>
       </View>
-      <Text style={[s.muted, { fontSize: 12 }]}>{t.hint(q.data.radiusM)}</Text>
+      <Btn
+        label={next === 'IN' ? t.in : t.out}
+        icon={next === 'IN' ? 'log-in-outline' : 'log-out-outline'}
+        variant={next === 'IN' ? 'primary' : 'secondary'}
+        onPress={() => m.mutate(next)}
+        disabled={m.isPending}
+      />
     </Card>
   );
 }

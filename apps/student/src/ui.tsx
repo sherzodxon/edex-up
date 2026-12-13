@@ -236,7 +236,7 @@ export function Logo({ size = 64 }: { size?: number }) {
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.sand50 },
   // pastda suzuvchi menyu bor — kontent uning ostida qolmasin
-  screenInner: { padding: 16, gap: 12, paddingBottom: 110 },
+  screenInner: { padding: 16, gap: 12, paddingBottom: 32 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { fontSize: 30, fontFamily: 'Marcellus_400Regular', color: c.ink, flexShrink: 1 },
   h2: { fontSize: 22, fontFamily: 'Marcellus_400Regular', color: c.ink },

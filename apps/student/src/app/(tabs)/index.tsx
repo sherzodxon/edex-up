@@ -50,7 +50,7 @@ export default function Home() {
           {user && <Avatar name={`${user.firstName} ${user.lastName}`} uri={mediaUrl(me.data?.avatarPath)} size={52} />}
           <View style={{ flexShrink: 1 }}>
             <Text style={s.h2} numberOfLines={1}>
-              {user ? t.hello(user.firstName) : uz.studentApp.appName}
+              {user ? t.hello(uz.teacherHome.greeting((new Date().getUTCHours() + 5) % 24), user.firstName) : uz.studentApp.appName}
             </Text>
             <Text style={s.muted}>{uz.appName}</Text>
           </View>

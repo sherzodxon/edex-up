@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canDo, uz, type ChatListItem } from '@edex/shared';
 import { api } from '../../api';
 import { useAuth } from '../../auth';
@@ -16,14 +17,35 @@ export default function TabsLayout() {
   const { user } = useAuth();
   const chats = useQuery({ queryKey: ['chats'], queryFn: () => api.get<ChatListItem[]>('/chats'), refetchInterval: 10_000 });
   const unread = (chats.data ?? []).reduce((n, x) => n + x.unread, 0);
+  // Android 3 tugmali boshqaruv / iPhone indikatori ustida turadi
+  const bottom = useSafeAreaInsets().bottom + 12;
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: c.brand600,
         tabBarInactiveTintColor: c.inkMuted,
-        tabBarStyle: { backgroundColor: c.white, borderTopColor: c.sand200 },
-        sceneStyle: { backgroundColor: c.sand50 },
+        // suzib turadigan dumaloq panel (o'quvchi ilovasidagidek)
+        tabBarStyle: {
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom,
+          height: 66,
+          paddingTop: 6,
+          paddingBottom: 8,
+          borderRadius: 26,
+          borderTopWidth: 0,
+          backgroundColor: c.white,
+          shadowColor: c.brand700,
+          shadowOpacity: 0.16,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 10,
+        },
+        tabBarItemStyle: { borderRadius: 20 },
+        tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 11 },
+        sceneStyle: { backgroundColor: c.sand50, paddingBottom: bottom + 66 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: uz.nav.dashboard, tabBarIcon: icon('home') }} />
