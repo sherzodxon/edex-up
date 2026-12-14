@@ -13,14 +13,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "katex": "0.16.25",
-    "zod": "^3.25.0"
+    "katex": "0.18.10",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@edex/config": "workspace:*",
     "@types/katex": "^0.16.8",
     "eslint": "^9.30.0",
     "typescript": "^5.8.0",
-    "vitest": "^3.2.0"
+    "vitest": "^4.1.12"
   }
 }

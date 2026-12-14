@@ -31,7 +31,7 @@
     "tsx": "^4.20.0",
     "typescript": "5.9.3",
     "yauzl": "^3.4.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@edex/config": "workspace:*",
@@ -45,7 +45,7 @@
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "eslint": "^9.30.0",
-    "vitest": "^3.2.0",
+    "vitest": "^4.1.12",
     "yazl": "^3.3.1"
   }
 }

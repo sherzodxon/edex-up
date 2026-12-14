@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { dateOf, extraLessonSchema, lessonReportSchema, todayTashkent, uz } from '@edex/shared';
+import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, todayTashkent, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
@@ -111,7 +111,7 @@ async function ownExtra(groupId: string, id: string) {
 planRouter.patch('/extras/:id', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const id = param(req, 'id');
-  const data = extraLessonSchema.partial().parse(req.body);
+  const data = patchOf(extraLessonSchema).parse(req.body);
   await ownExtra(groupId, id);
   await checkAnchor(groupId, data.afterLessonId);
   const row = await prisma.$transaction(async (tx) => {

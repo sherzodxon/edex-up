@@ -12,7 +12,7 @@ import {
 import { useAll } from './options';
 
 /** Bitta select: "O'quvchi — guruh" juftligi (value "studentId|groupId") → API maydonlari. */
-const membership = z.object({ membership: z.string({ required_error: uz.errors.required }).min(1, uz.errors.required) }).passthrough();
+const membership = z.object({ membership: z.string({ error: uz.errors.required }).min(1, uz.errors.required) }).passthrough();
 const split = ({ membership: m, ...rest }: { membership: string; [k: string]: unknown }) => {
   const [studentId, groupId] = m.split('|');
   return { ...rest, studentId, groupId };

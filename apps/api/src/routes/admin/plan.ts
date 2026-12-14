@@ -8,6 +8,7 @@ import {
   holidaySchema,
   monthQuerySchema,
   parsePlanMarkdown,
+  patchOf,
   planImportSchema,
   planLessonSchema,
   planReorderSchema,
@@ -51,7 +52,7 @@ planAdminRouter.post('/courses/:id/plan/lessons', async (req, res) => {
 
 planAdminRouter.patch('/plan-lessons/:id', async (req, res) => {
   const id = param(req, 'id');
-  const data = planLessonSchema.partial().parse(req.body);
+  const data = patchOf(planLessonSchema).parse(req.body);
   const row = await prisma.$transaction(async (tx) => {
     const l = await tx.planLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined } }).catch(() => {
       throw notFound();

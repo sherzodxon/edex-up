@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma, type Prisma } from '@edex/db';
-import { listQuerySchema, uz } from '@edex/shared';
+import { listQuerySchema, patchOf, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
@@ -85,7 +85,7 @@ faceAdminRouter.post('/devices', async (req, res) => {
 });
 
 faceAdminRouter.patch('/devices/:id', async (req, res) => {
-  const d = deviceSchema.partial().parse(req.body);
+  const d = patchOf(deviceSchema).parse(req.body);
   const device = publicDevice(await prisma.faceDevice.update({ where: { id: String(req.params.id) }, data: deviceData(d), select: deviceSelect }));
   const { isapiPassword, ...logged } = d;
   await audit(prisma, req.auth!.userId, 'faceDevice.update', 'FaceDevice', device.id, { ...logged, passwordChanged: !!isapiPassword });

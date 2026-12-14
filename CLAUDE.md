@@ -406,3 +406,9 @@ packages/
   (`services/score-coins.ts`, sof qoida `scoreCoinChange` — `coin-rules.ts`, testlar shu yerda). Vazifa o'chirilsa uning coinlari ham bekor.
 - Har o'zgarish `AuditLog` (entity `Grade`, entityId = guruh, meta `{studentId, date|title, from, to}`); qiymat o'zgarmasa yozuv/push yo'q.
 - Admin: `GET /admin/grade-log?month=&groupId=` → web `/admin/grade-log` («Baho tarixi»: kim, qachon, eski → yangi).
+
+## Paketlar xavfsizligi (2026-12-15)
+- zod 4 (3.x tuzatilmaydi). Tahrirlash sxemalari faqat `patchOf(schema)` bilan: zod 4'da `.partial()` default'larni qo'yadi
+  (PATCH yuborilmagan maydonni, masalan `isActive`, qayta yozardi). `.partial()` ishlatilmasin. Testlar `shared/src/schemas.test.ts`.
+- Xato matnlari: `z.config({ customError })` — yo'q maydon «To'ldirilishi shart»; param `{ error }` (`required_error` yo'q).
+- Tranzitiv tuzatishlar `pnpm-workspace.yaml` `overrides`da. Qolgan (moderate, tuzatish yo'q): minimatch (`@expo/fingerprint`), glob (`exceljs>archiver`).

@@ -22,11 +22,28 @@ import { normalizePhone } from './utils/phone';
 
 const e = uz.errors;
 
-const text = z.string({ required_error: e.required }).trim().min(1, e.required);
-const optText = z.string().trim().nullish();
-const id = z.string({ required_error: e.required }).min(1, e.required);
+// Yo'q maydon uchun barcha sxemalarda bitta o'zbekcha matn (maydon o'z xatosini bersa — o'shasi ustun).
+z.config({ customError: (iss) => (iss.input === undefined ? e.required : undefined) });
 
-export const phoneSchema = z.string({ required_error: e.required }).transform((v, ctx) => {
+/** Maydon yo'q bo'lsa — "majburiy", boshqa tur kelsa — `other` (yoki zod standart matni). */
+const typeError = (other?: string) => (iss: { input?: unknown }) => (iss.input === undefined ? e.required : other);
+
+/**
+ * Tahrirlash (PATCH) sxemasi: barcha maydonlar ixtiyoriy va DEFAULT'SIZ.
+ * zod 4'da `.partial()` default qiymatlarni qo'yadi — yuborilmagan maydon (masalan isActive) qayta yozilib ketadi.
+ */
+export function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([k, v]) => [k, ((v instanceof z.ZodDefault ? v.unwrap() : v) as z.ZodType).optional()]),
+  );
+  return z.object(shape) as unknown as z.ZodObject<{ [K in keyof T]: z.ZodOptional<T[K] extends z.ZodDefault<infer I> ? I : T[K]> }>;
+}
+
+const text = z.string({ error: typeError() }).trim().min(1, e.required);
+const optText = z.string().trim().nullish();
+const id = z.string({ error: typeError() }).min(1, e.required);
+
+export const phoneSchema = z.string({ error: typeError() }).transform((v, ctx) => {
   const p = normalizePhone(v);
   if (!p) {
     ctx.addIssue({ code: 'custom', message: e.invalidPhone });
@@ -37,7 +54,7 @@ export const phoneSchema = z.string({ required_error: e.required }).transform((v
 const optPhone = z.union([z.null(), phoneSchema]).optional();
 
 export const usernameSchema = z
-  .string({ required_error: e.required })
+  .string({ error: typeError() })
   .trim()
   .toLowerCase()
   .regex(/^(?=.*[a-z])[a-z0-9_.]{3,32}$/, e.invalidUsername);
@@ -45,7 +62,7 @@ export const usernameSchema = z
 export const passwordSchema = z.string().min(6, e.passwordMin);
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, e.invalidDate);
 const timeString = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, e.invalidTime);
-const int = z.number({ invalid_type_error: e.integer, required_error: e.required }).int(e.integer);
+const int = z.number({ error: typeError(e.integer) }).int(e.integer);
 const percent = int.min(0, e.percentRange).max(100, e.percentRange);
 const money = int.min(0, e.minZero);
 
@@ -92,7 +109,7 @@ const studentBase = z.object({
   status: z.enum(STUDENT_STATUSES).default('ACTIVE'),
 });
 export const studentCreateSchema = studentBase.extend({ password: passwordSchema.optional() });
-export const studentUpdateSchema = studentBase.partial().extend({ isActive: z.boolean().optional() });
+export const studentUpdateSchema = patchOf(studentBase).extend({ isActive: z.boolean().optional() });
 
 // --- Ustoz ---
 const teacherBase = z.object({
@@ -106,7 +123,7 @@ const teacherBase = z.object({
   permissions: z.array(z.enum(ASSISTANT_PERMISSIONS)).max(ASSISTANT_PERMISSIONS.length).default([]),
 });
 export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
-export const teacherUpdateSchema = teacherBase.partial().extend({ isActive: z.boolean().optional() });
+export const teacherUpdateSchema = patchOf(teacherBase).extend({ isActive: z.boolean().optional() });
 
 // --- Kurs ---
 export const courseCreateSchema = z.object({
@@ -117,11 +134,11 @@ export const courseCreateSchema = z.object({
   isFoundation: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
-export const courseUpdateSchema = courseCreateSchema.partial();
+export const courseUpdateSchema = patchOf(courseCreateSchema);
 
 // --- Xona ---
 export const roomCreateSchema = z.object({ name: text, capacity: int.min(1, e.minOne) });
-export const roomUpdateSchema = roomCreateSchema.partial();
+export const roomUpdateSchema = patchOf(roomCreateSchema);
 
 // --- Guruh ---
 export const groupCreateSchema = z.object({
@@ -136,7 +153,7 @@ export const groupCreateSchema = z.object({
   /** yordamchi ustozlar (to'liq almashtiriladi) */
   assistantIds: z.array(id).max(10).optional(),
 });
-export const groupUpdateSchema = groupCreateSchema.partial();
+export const groupUpdateSchema = patchOf(groupCreateSchema);
 
 export const groupStudentAddSchema = z.object({
   studentId: id,
@@ -169,7 +186,7 @@ const position = int.min(0, e.minZero).optional();
 const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });
 
 export const lessonCreateSchema = z.object({ title: text, body: optText, position });
-export const lessonUpdateSchema = lessonCreateSchema.partial();
+export const lessonUpdateSchema = patchOf(lessonCreateSchema);
 
 const httpUrl = z.string().trim().url(e.invalidUrl).max(1000).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl);
 const assignmentBase = z.object({
@@ -202,8 +219,7 @@ const needsCriteria = (v: { checkMode?: string; criteria?: unknown[] }) => v.che
 export const assignmentCreateSchema = assignmentBase
   .refine(needsFormat, { message: e.required, path: ['formats'] })
   .refine((v) => v.checkMode !== 'AI' || (v.criteria?.length ?? 0) > 0, { message: e.required, path: ['criteria'] });
-export const assignmentUpdateSchema = assignmentBase
-  .partial()
+export const assignmentUpdateSchema = patchOf(assignmentBase)
   .refine(needsFormat, { message: e.required, path: ['formats'] })
   .refine(needsCriteria, { message: e.required, path: ['criteria'] });
 
@@ -221,13 +237,13 @@ export const gradeSchema = z.object({
 });
 
 export const unitCreateSchema = z.object({ title: text, position });
-export const unitUpdateSchema = unitCreateSchema.partial();
+export const unitUpdateSchema = patchOf(unitCreateSchema);
 
 export const topicCreateSchema = z.object({ title: text, body: optText, position });
-export const topicUpdateSchema = topicCreateSchema.partial();
+export const topicUpdateSchema = patchOf(topicCreateSchema);
 
 export const vocabCreateSchema = z.object({ word: text, translation: text, example: optText });
-export const vocabUpdateSchema = vocabCreateSchema.partial();
+export const vocabUpdateSchema = patchOf(vocabCreateSchema);
 
 export const questionCreateSchema = z
   .object({
@@ -309,7 +325,7 @@ export const coinRuleCreateSchema = z.object({
   minPercent: percent.nullish(),
   isActive: z.boolean().default(true),
 });
-export const coinRuleUpdateSchema = coinRuleCreateSchema.partial();
+export const coinRuleUpdateSchema = patchOf(coinRuleCreateSchema);
 
 /** Ustoz: qoida bo'yicha bir yoki bir nechta o'quvchiga */
 export const coinAwardSchema = z.object({ ruleId: id, studentIds: z.array(id).min(1).max(100) });
@@ -324,7 +340,7 @@ export const shopItemCreateSchema = z.object({
   stock: int.min(0, e.minZero).nullish(),
   isActive: z.boolean().default(true),
 });
-export const shopItemUpdateSchema = shopItemCreateSchema.partial();
+export const shopItemUpdateSchema = patchOf(shopItemCreateSchema);
 export const shopOrderCreateSchema = z.object({ itemId: id });
 export const shopOrderQuerySchema = listQuerySchema.extend({ status: z.enum(SHOP_ORDER_STATUSES).optional() });
 
