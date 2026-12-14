@@ -845,3 +845,17 @@ export interface BranchSettingsDto {
 export interface AdminCheckIn extends CheckInRow {
   user: { id: string; firstName: string; lastName: string; role: Role };
 }
+
+export interface GradeLogRow {
+  id: string;
+  at: string;
+  kind: 'GRADE' | 'HOMEWORK';
+  actor: { firstName: string; lastName: string; role: Role } | null;
+  student: { id: string; firstName: string; lastName: string } | null;
+  group: { id: string; name: string } | null;
+  /** dars kuni yoki vazifa nomi */
+  date: string | null;
+  title: string | null;
+  from: number | null;
+  to: number | null;
+}

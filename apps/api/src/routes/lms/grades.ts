@@ -16,6 +16,7 @@ import { HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { assertEditableDate, staffOnly } from './access';
 import { notifyLater } from '../../services/notify';
+import { applyScoreCoin } from '../../services/score-coins';
 
 /** /groups/:gid — darsdagi baho, uy vazifasi, guruh reytingi. */
 export const gradesRouter = Router({ mergeParams: true });
@@ -58,15 +59,32 @@ gradesRouter.put('/grades', staffOnly, async (req, res) => {
     if (att?.status === 'ABSENT') throw new HttpError(400, uz.attendance.absentNoGrade);
   }
   const where = { groupId_studentId_date: { groupId, studentId: d.studentId, date: new Date(d.date) } };
-  if (d.score === null) await prisma.lessonGrade.deleteMany({ where: { groupId, studentId: d.studentId, date: new Date(d.date) } });
-  else
-    await prisma.lessonGrade.upsert({
-      where,
-      create: { groupId, studentId: d.studentId, date: new Date(d.date), score: d.score, markedById: req.auth!.userId },
-      update: { score: d.score, markedById: req.auth!.userId },
+  const actorId = req.auth!.userId;
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+  // baho, coin (GRADE qoidasi) va audit (eski → yangi) bitta tranzaksiyada
+  const changed = await prisma.$transaction(async (tx) => {
+    const prev = await tx.lessonGrade.findUnique({ where, select: { score: true, coinTxId: true } });
+    if ((prev?.score ?? null) === d.score) return false;
+    const coinTxId = await applyScoreCoin(tx, {
+      kind: 'GRADE',
+      value: d.score,
+      prevTxId: prev?.coinTxId ?? null,
+      studentId: d.studentId,
+      groupId,
+      actorId,
+      reason: `${g?.name ?? ''} ${formatDateOnly(d.date)}`,
     });
-  if (d.score !== null) {
-    const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
+    if (d.score === null) await tx.lessonGrade.deleteMany({ where: { groupId, studentId: d.studentId, date: new Date(d.date) } });
+    else
+      await tx.lessonGrade.upsert({
+        where,
+        create: { groupId, studentId: d.studentId, date: new Date(d.date), score: d.score, markedById: actorId, coinTxId },
+        update: { score: d.score, markedById: actorId, coinTxId },
+      });
+    await audit(tx, actorId, 'grade.set', 'Grade', groupId, { studentId: d.studentId, date: d.date, from: prev?.score ?? null, to: d.score });
+    return true;
+  });
+  if (changed && d.score !== null) {
     notifyLater([d.studentId], {
       kind: 'GRADE',
       title: uz.notify.gradeTitle(g?.name ?? ''),
@@ -126,7 +144,12 @@ async function findHomework(id: string, groupId: string) {
 gradesRouter.delete('/homework/:hid', staffOnly, async (req, res) => {
   const hw = await findHomework(param(req, 'hid'), param(req, 'gid'));
   assertEditableDate(req, hw.date.toISOString().slice(0, 10));
-  await prisma.homework.delete({ where: { id: param(req, 'hid') } });
+  await prisma.$transaction(async (tx) => {
+    // vazifa natijalari uchun berilgan coin ham bekor bo'ladi
+    const txIds = (await tx.homeworkResult.findMany({ where: { homeworkId: hw.id, coinTxId: { not: null } }, select: { coinTxId: true } })).map((r) => r.coinTxId!);
+    if (txIds.length) await tx.coinTransaction.updateMany({ where: { id: { in: txIds }, voidedAt: null }, data: { voidedAt: new Date(), voidReason: uz.coins.scoreChanged } });
+    await tx.homework.delete({ where: { id: hw.id } });
+  });
   await audit(prisma, req.auth!.userId, 'homework.delete', 'Homework', param(req, 'hid'));
   res.status(204).end();
 });
@@ -136,14 +159,38 @@ gradesRouter.put('/homework/:hid/results', staffOnly, async (req, res) => {
   const d = homeworkResultSchema.parse(req.body);
   assertEditableDate(req, hw.date.toISOString().slice(0, 10));
   await assertMember(hw.groupId, d.studentId, hw.date.toISOString().slice(0, 10));
-  if (d.percent === null) await prisma.homeworkResult.deleteMany({ where: { homeworkId: hw.id, studentId: d.studentId } });
-  else
-    await prisma.homeworkResult.upsert({
-      where: { homeworkId_studentId: { homeworkId: hw.id, studentId: d.studentId } },
-      create: { homeworkId: hw.id, studentId: d.studentId, percent: d.percent },
-      update: { percent: d.percent },
+  const actorId = req.auth!.userId;
+  const where = { homeworkId_studentId: { homeworkId: hw.id, studentId: d.studentId } };
+  const changed = await prisma.$transaction(async (tx) => {
+    const prev = await tx.homeworkResult.findUnique({ where, select: { percent: true, coinTxId: true } });
+    if ((prev?.percent ?? null) === d.percent) return false;
+    const coinTxId = await applyScoreCoin(tx, {
+      kind: 'HOMEWORK_RESULT',
+      value: d.percent,
+      prevTxId: prev?.coinTxId ?? null,
+      studentId: d.studentId,
+      groupId: hw.groupId,
+      actorId,
+      reason: `${hw.title} (${d.percent}%)`,
     });
-  if (d.percent !== null)
+    if (d.percent === null) await tx.homeworkResult.deleteMany({ where: { homeworkId: hw.id, studentId: d.studentId } });
+    else
+      await tx.homeworkResult.upsert({
+        where,
+        create: { homeworkId: hw.id, studentId: d.studentId, percent: d.percent, coinTxId },
+        update: { percent: d.percent, coinTxId },
+      });
+    await audit(tx, actorId, 'homework.result', 'Grade', hw.groupId, {
+      studentId: d.studentId,
+      homeworkId: hw.id,
+      title: hw.title,
+      date: hw.date.toISOString().slice(0, 10),
+      from: prev?.percent ?? null,
+      to: d.percent,
+    });
+    return true;
+  });
+  if (changed && d.percent !== null)
     notifyLater([d.studentId], {
       kind: 'HOMEWORK',
       title: uz.notify.homeworkResult(hw.title, d.percent),

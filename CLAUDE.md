@@ -398,3 +398,11 @@ packages/
   dars boshlanganiga mezon bo'ldi, «keldim» yo'q — adminlarga va ustozga TASK (kuniga bir marta). Jarima yo'q.
 - Mobil: `src/checkin.tsx` (Mentor va o'quvchi ilovasida bir xil nusxa), bosh sahifada; `expo-location` (faqat ilova ochiqligida joylashuv). Web panellarda yo'q.
   shortcut: GPS'ni iOS'da soxtalashtirishni aniqlab bo'lmaydi (faqat Android `mocked`); kerak bo'lsa Face ID bilan solishtirish.
+
+## Baho tarixi va baho uchun coin (2026-12-14)
+- Coin qoidasi turlari: `GRADE` (darsdagi baho, `minPercent` = eng kam baho 1–5) va `HOMEWORK_RESULT` (uy vazifasi foizi, `minPercent` majburiy).
+  Eng yuqori mos chegara beriladi (`pickExamCoinRule`). Admin formasida tekshiriladi (`ruleThresholdError`).
+- `LessonGrade.coinTxId`, `HomeworkResult.coinTxId`: baho o'zgarsa eski coin bekor qilinib yangi qoida bo'yicha yoziladi, o'chirilsa — bekor
+  (`services/score-coins.ts`, sof qoida `scoreCoinChange` — `coin-rules.ts`, testlar shu yerda). Vazifa o'chirilsa uning coinlari ham bekor.
+- Har o'zgarish `AuditLog` (entity `Grade`, entityId = guruh, meta `{studentId, date|title, from, to}`); qiymat o'zgarmasa yozuv/push yo'q.
+- Admin: `GET /admin/grade-log?month=&groupId=` → web `/admin/grade-log` («Baho tarixi»: kim, qachon, eski → yangi).
