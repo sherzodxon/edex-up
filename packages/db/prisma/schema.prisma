@@ -631,6 +631,10 @@ enum CoinRuleKind {
   ATTENDANCE_ABSENT
   /// Oylik imtihon natijasi: minPercent va undan yuqori bo'lsa
   EXAM_RESULT
+  /// Darsdagi baho: minPercent — eng kam baho (1–5)
+  GRADE
+  /// Uy vazifasi foizi: minPercent — eng kam foiz
+  HOMEWORK_RESULT
 }
 
 /// Coin qoidasi: admin belgilaydi. amount manfiy bo'lsa — jarima.
@@ -639,7 +643,7 @@ model CoinRule {
   name       String
   kind       CoinRuleKind      @default(MANUAL)
   amount     Int
-  /// EXAM_RESULT uchun: foiz chegarasi (eng yuqori mos keluvchi qoida beriladi)
+  /// EXAM_RESULT, HOMEWORK_RESULT — foiz, GRADE — baho chegarasi (eng yuqori mos keluvchi qoida beriladi)
   minPercent Int?
   isActive   Boolean           @default(true)
   createdAt  DateTime          @default(now())
@@ -656,23 +660,25 @@ enum CoinTxKind {
 
 /// Coin ledger: balans = bekor qilinmagan tranzaksiyalar yig'indisi. Tahrirlanmaydi, faqat bekor qilinadi.
 model CoinTransaction {
-  id         String      @id @default(cuid())
+  id         String          @id @default(cuid())
   studentId  String
-  student    User        @relation("CoinStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  student    User            @relation("CoinStudent", fields: [studentId], references: [id], onDelete: Cascade)
   amount     Int
   kind       CoinTxKind
   reason     String
   ruleId     String?
-  rule       CoinRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  rule       CoinRule?       @relation(fields: [ruleId], references: [id], onDelete: SetNull)
   groupId    String?
-  group      Group?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group      Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
   actorId    String?
-  actor      User?       @relation("CoinActor", fields: [actorId], references: [id], onDelete: SetNull)
-  createdAt  DateTime    @default(now())
+  actor      User?           @relation("CoinActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime        @default(now())
   voidedAt   DateTime?
   voidReason String?
   attendance Attendance?
   order      ShopOrder?
+  grade      LessonGrade?
+  homework   HomeworkResult?
 
   @@index([studentId, createdAt])
 }
@@ -799,15 +805,18 @@ model FaceEvent {
 
 /// Darsdagi baho 1–5 (guruh × o'quvchi × dars kuni)
 model LessonGrade {
-  id         String   @id @default(cuid())
+  id         String           @id @default(cuid())
   groupId    String
-  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   studentId  String
-  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  date       DateTime @db.Date
+  student    User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date       DateTime         @db.Date
   score      Int
   markedById String?
-  updatedAt  DateTime @updatedAt
+  /// GRADE qoidasi bo'yicha coin (baho o'zgarsa bekor qilinib, yangisi yoziladi)
+  coinTxId   String?          @unique
+  coinTx     CoinTransaction? @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
+  updatedAt  DateTime         @updatedAt
 
   @@unique([groupId, studentId, date])
   @@index([groupId, date])
@@ -833,12 +842,15 @@ model Homework {
 
 model HomeworkResult {
   homeworkId String
-  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  homework   Homework         @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
   studentId  String
-  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student    User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
   /// 0–100
   percent    Int
-  updatedAt  DateTime @updatedAt
+  /// HOMEWORK_RESULT qoidasi bo'yicha coin
+  coinTxId   String?          @unique
+  coinTx     CoinTransaction? @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
+  updatedAt  DateTime         @updatedAt
 
   @@id([homeworkId, studentId])
 }

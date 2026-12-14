@@ -18,6 +18,7 @@ import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { coinTxSelect, shopItemView } from '../../services/coins';
+import { ruleThresholdError } from '../../services/coin-rules';
 import { storage, sweepLater } from '../../services/storage';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { notifyLater } from '../../services/notify';
@@ -31,14 +32,23 @@ coinsAdminRouter.get('/rules', async (_req, res) => {
   const items = await prisma.coinRule.findMany({ orderBy: [{ kind: 'asc' }, { amount: 'desc' }] });
   res.json({ items, total: items.length, page: 1, pageSize: items.length || 1 });
 });
+function assertThreshold(kind: string, minPercent: number | null | undefined) {
+  const err = ruleThresholdError(kind, minPercent);
+  if (err) throw new HttpError(400, err === 'grade' ? uz.coins.thresholdGrade : uz.coins.thresholdPercent);
+}
+
 coinsAdminRouter.post('/rules', async (req, res) => {
   const d = coinRuleCreateSchema.parse(req.body);
+  assertThreshold(d.kind, d.minPercent);
   const rule = await prisma.coinRule.create({ data: d });
   await audit(prisma, req.auth!.userId, 'coinRule.create', 'CoinRule', rule.id, d);
   res.status(201).json(rule);
 });
 coinsAdminRouter.patch('/rules/:id', async (req, res) => {
   const d = coinRuleUpdateSchema.parse(req.body);
+  const cur = await prisma.coinRule.findUnique({ where: { id: String(req.params.id) }, select: { kind: true, minPercent: true } });
+  if (!cur) throw notFound();
+  assertThreshold(d.kind ?? cur.kind, d.minPercent !== undefined ? d.minPercent : cur.minPercent);
   const rule = await prisma.coinRule.update({ where: { id: String(req.params.id) }, data: d });
   await audit(prisma, req.auth!.userId, 'coinRule.update', 'CoinRule', rule.id, d);
   res.json(rule);

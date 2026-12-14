@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, todayTashkent, uz, type AdminStats, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, todayTashkent, uz, type AdminStats, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
@@ -124,6 +124,39 @@ adminRouter.get('/discipline', async (req, res) => {
     }
   }
   res.json({ month, teachers: [...rows.values()].sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name)) });
+});
+
+/** Baho tarixi: darsdagi baho va uy vazifasi foizining har o'zgarishi (kim, qachon, eski → yangi). */
+adminRouter.get('/grade-log', async (req, res) => {
+  const { month = currentMonth() } = monthQuerySchema.parse(req.query);
+  const groupId = typeof req.query.groupId === 'string' && req.query.groupId ? req.query.groupId : undefined;
+  const { start, end } = monthRange(month);
+  const rows = await prisma.auditLog.findMany({
+    where: { entity: 'Grade', createdAt: { gte: start, lt: end }, ...(groupId && { entityId: groupId }) },
+    orderBy: { createdAt: 'desc' },
+    take: 500,
+    select: { id: true, action: true, entityId: true, meta: true, createdAt: true, actor: { select: { firstName: true, lastName: true, role: true } } },
+  });
+  type Meta = { studentId?: string; date?: string; title?: string; from?: number | null; to?: number | null };
+  const metas = rows.map((r) => (r.meta ?? {}) as Meta);
+  const [students, groups] = await Promise.all([
+    prisma.user.findMany({ where: { id: { in: [...new Set(metas.map((m) => m.studentId!).filter(Boolean))] } }, select: { id: true, firstName: true, lastName: true } }),
+    prisma.group.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.entityId!).filter(Boolean))] } }, select: { id: true, name: true } }),
+  ]);
+  res.json(
+    rows.map((r, i): GradeLogRow => ({
+      id: r.id,
+      at: r.createdAt.toISOString(),
+      kind: r.action === 'grade.set' ? 'GRADE' : 'HOMEWORK',
+      actor: r.actor,
+      student: students.find((s) => s.id === metas[i].studentId) ?? null,
+      group: groups.find((g) => g.id === r.entityId) ?? null,
+      date: metas[i].date ?? null,
+      title: metas[i].title ?? null,
+      from: metas[i].from ?? null,
+      to: metas[i].to ?? null,
+    })),
+  );
 });
 
 adminRouter.use('/students', studentsRouter);
