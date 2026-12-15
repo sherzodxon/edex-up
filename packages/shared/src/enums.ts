@@ -38,6 +38,10 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
+/** Ota-onalar boti xabarlari (har birini ota-ona o'chira oladi). PAYMENT — to'lov va qarz */
+export const PARENT_NOTICE_KINDS = ['ATTENDANCE', 'PAYMENT', 'EXAM', 'COIN'] as const;
+export type ParentNoticeKind = (typeof PARENT_NOTICE_KINDS)[number];
+
 /** Vazifani tekshirish: keyingi darsda / platformada ustoz / platformada AI taklifi + ustoz */
 export const ASSIGNMENT_CHECKS = ['IN_CLASS', 'MANUAL', 'AI'] as const;
 export type AssignmentCheck = (typeof ASSIGNMENT_CHECKS)[number];

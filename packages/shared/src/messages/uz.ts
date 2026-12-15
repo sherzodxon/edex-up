@@ -1354,8 +1354,22 @@ export const uz = {
     unlinked: "Bog'lanish uzildi. Xabarlar endi kelmaydi. Qayta bog'lanish — /start",
     unlinkedByAdmin: (name: string) => `${name} bilan bog'lanish o'quv markazi tomonidan uzildi.`,
     help:
-      'Buyruqlar:\n/holat — farzandlaringiz holati (balans, coin, shu oy davomati)\n/start — bog\'lanish\n/uzish — bog\'lanishni uzish\n/yordam — shu yordam',
+      'Buyruqlar:\n/holat — farzandlaringiz holati (balans, coin, shu oy davomati)\n/sozlama — qaysi xabarlar kelishi\n/start — bog\'lanish\n/uzish — bog\'lanishni uzish\n/yordam — shu yordam',
     unknown: "Tushunmadim. Buyruqlar ro'yxati — /yordam",
+    kinds: { ATTENDANCE: 'Davomat', PAYMENT: "To'lov va qarz", EXAM: 'Imtihon natijasi', COIN: 'Coin' },
+    settings: "Qaysi xabarlar kelsin? Bosib yoqing yoki o'chiring.",
+    settingButton: (label: string, on: boolean) => `${label}: ${on ? 'yoqilgan' : "o'chirilgan"}`,
+    settingSaved: 'Saqlandi',
+    attendance: (name: string, status: string, group: string, date: string, time?: string) =>
+      `${name}\nDavomat: <b>${status}</b>\n${group}, ${date}${time ? `, soat ${time}` : ''}`,
+    coin: (name: string, amount: number, reason: string) => `${name}\nCoin: <b>${amount > 0 ? '+' : ''}${amount}</b>\n${reason}`,
+    payment: (name: string, sum: string, group: string, balance: string) => `${name}\nTo'lov qabul qilindi: <b>${sum}</b>\n${group}\nBalans: ${balance}`,
+    paymentVoided: (name: string, sum: string, group: string, balance: string) =>
+      `${name}\nTo'lov bekor qilindi: <b>${sum}</b>\n${group}\nBalans: ${balance}`,
+    debtReminder: (name: string, sum: string) => `${name}\nTo'lanmagan qarz: <b>${sum}</b>\nSavol bo'lsa, o'quv markazi administratoriga murojaat qiling.`,
+    exam: (name: string, title: string, percent: number | null) =>
+      `${name}\nImtihon: ${title}\n${percent === null ? '<b>Qatnashmadi</b>' : `Natija: <b>${percent}%</b>`}`,
+    foundation: (verdict: string, tracks: string) => `Yo'nalish testi — ${verdict}${tracks ? ` (${tracks})` : ''}`,
   },
   parents: {
     title: 'Ota-ona (Telegram)',

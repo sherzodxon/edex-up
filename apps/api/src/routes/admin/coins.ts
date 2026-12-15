@@ -22,6 +22,7 @@ import { ruleThresholdError } from '../../services/coin-rules';
 import { storage, sweepLater } from '../../services/storage';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { notifyLater } from '../../services/notify';
+import { cancelParents, later, parentCoin } from '../../services/telegram/parents';
 import { assertUserRole } from '../../services/users';
 
 /** Admin: coin qoidalari, ledger, do'kon va buyurtmalar. */
@@ -97,6 +98,7 @@ coinsAdminRouter.post('/transactions', async (req, res) => {
   });
   await audit(prisma, req.auth!.userId, 'coin.adjust', 'CoinTransaction', t.id, { amount: d.amount });
   notifyLater([d.studentId], { kind: 'COIN', title: uz.notify.coinTitle(d.amount), body: d.reason, data: { screen: 'coins' } });
+  later(parentCoin([{ id: t.id, studentId: d.studentId }], d.amount, d.reason));
   res.status(201).json(t);
 });
 
@@ -108,6 +110,7 @@ coinsAdminRouter.post('/transactions/:id/void', async (req, res) => {
   if (t.voidedAt) throw new HttpError(409, uz.errors.alreadyVoided);
   await prisma.coinTransaction.update({ where: { id: t.id }, data: { voidedAt: new Date(), voidReason: reason } });
   await audit(prisma, req.auth!.userId, 'coin.void', 'CoinTransaction', t.id, { reason });
+  await cancelParents(`coin:${t.id}`);
   res.status(204).end();
 });
 

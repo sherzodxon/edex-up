@@ -83,6 +83,7 @@ model User {
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   extraLessons       GroupExtraLesson[]
   parentLinks        ParentLink[]        @relation("ParentLinkStudent")
+  parentMessages     ParentMessage[]     @relation("ParentMessageStudent")
   parentLinkCodes    ParentLinkCode[]
   /// Profil rasmi (o'zi yuklaydi)
   pushDevices        PushDevice[]
@@ -1502,15 +1503,42 @@ model FoundationAttempt {
 
 /// Ota-ona Telegram chati (bot bilan yozishgan odam). chatId — Telegram chat id, satr ko'rinishida.
 model ParentChat {
-  chatId    String       @id
+  chatId    String          @id
   firstName String?
   username  String?
   /// o'zi ulashgan kontakt (+998...)
   phone     String?
   /// bot bloklangan (Telegram 403) — xabar yuborilmaydi, yozsa qayta ochiladi
   blockedAt DateTime?
-  createdAt DateTime     @default(now())
+  /// o'chirilgan xabar turlari (PARENT_NOTICE_KINDS)
+  muted     String[]        @default([])
+  createdAt DateTime        @default(now())
   links     ParentLink[]
+  messages  ParentMessage[]
+}
+
+/// Ota-onaga xabar navbati: har oluvchi chatga bitta yozuv, fon ishi yuboradi (qayta urinish, 403 — blockedAt).
+model ParentMessage {
+  id        String     @id @default(cuid())
+  chatId    String
+  chat      ParentChat @relation(fields: [chatId], references: [chatId], onDelete: Cascade)
+  studentId String
+  student   User       @relation("ParentMessageStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  /// voqea kaliti (masalan `coin:<id>`): yuborilmaganini bekor qilish va tuzatish uchun
+  topic     String
+  /// bir chatga bir marta (qarz eslatmasi va h.k.)
+  dedupeKey String?    @unique
+  attempts  Int        @default(0)
+  sendAfter DateTime   @default(now())
+  sentAt    DateTime?
+  failedAt  DateTime?
+  createdAt DateTime   @default(now())
+
+  @@index([topic])
+  @@index([sentAt, failedAt, sendAfter])
+  @@index([createdAt])
 }
 
 /// Ota-ona ↔ o'quvchi. Bir ota-ona bir nechta farzand, bir o'quvchi bir nechta ota-ona.

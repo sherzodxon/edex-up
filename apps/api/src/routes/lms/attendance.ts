@@ -6,6 +6,7 @@ import { HttpError, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { markAttendance } from '../../services/attendance';
 import { notifyLater } from '../../services/notify';
+import { later, parentAttendance } from '../../services/telegram/parents';
 import { lessonDates, weekdayOf } from '../../services/finance-rules';
 import { assertEditableDate, staffOnly } from './access';
 
@@ -53,10 +54,12 @@ attendanceRouter.put('/', staffOnly, async (req, res) => {
   if (d.records.some((r) => !allowed.has(r.studentId))) throw new HttpError(400, uz.errors.notMember);
 
   const actorId = req.auth!.userId;
-  await prisma.$transaction(async (tx) => {
-    await markAttendance(tx, { groupId, date: d.date, records: d.records, actorId, source: 'MANUAL' });
+  const written = await prisma.$transaction(async (tx) => {
+    const ids = await markAttendance(tx, { groupId, date: d.date, records: d.records, actorId, source: 'MANUAL' });
     await audit(tx, actorId, 'attendance.save', 'Group', groupId, { date: d.date, count: d.records.length });
+    return new Set(ids);
   });
+  later(parentAttendance({ groupId, date: d.date, records: d.records.filter((r) => written.has(r.studentId)) }));
   // "kelmadi" — o'quvchiga (kuniga bir marta)
   const absent = d.records.filter((r) => r.status === 'ABSENT').map((r) => r.studentId);
   if (absent.length) {

@@ -1,8 +1,9 @@
 // Yakuniy natija, coin va xabarlar. Coin faqat FINISHED bo'lganda, ledger orqali, har o'quvchiga bir marta.
 import { prisma } from '@edex/db';
-import { uz } from '@edex/shared';
+import { formatMonth, uz } from '@edex/shared';
 import { HttpError } from '../../lib/http';
 import { notifyLater } from '../notify';
+import { later, parentExam } from '../telegram/parents';
 import { examRoster } from './core';
 import { coinToAward, studentResult, type ExamKindValue } from './rules';
 
@@ -66,7 +67,9 @@ export async function finalizeExam(examId: string, actorId: string | null) {
     }
     await tx.monthlyExam.update({ where: { id: examId }, data: { status: 'FINISHED', finishedAt: new Date() } });
   });
-  for (const r of rows)
+  const title = `${exam.group.name}, ${formatMonth(exam.month)}`;
+  for (const r of rows) {
+    if (r.finalPercent !== null || r.absent) later(parentExam(r.student.id, examId, title, r.finalPercent));
     if (r.finalPercent !== null)
       notifyLater([r.student.id], {
         kind: 'EXAM',
@@ -74,14 +77,19 @@ export async function finalizeExam(examId: string, actorId: string | null) {
         body: uz.exam.notifyResultBody(r.finalPercent),
         data: { screen: 'exam', id: examId },
       });
+  }
 }
 
 /** Yakunlangandan keyingi qayta topshirish: natija yangilanadi, coin qayta berilmaydi. */
 export async function refreshResult(examId: string, studentId: string) {
-  const exam = await prisma.monthlyExam.findUnique({ where: { id: examId }, select: { status: true } });
+  const exam = await prisma.monthlyExam.findUnique({ where: { id: examId }, select: { status: true, month: true, group: { select: { name: true } } } });
   if (exam?.status !== 'FINISHED') return;
   const r = (await computeResults(examId)).find((x) => x.student.id === studentId);
   if (!r) return;
   const data = { testPercent: r.testPercent, projectPercent: r.projectPercent, finalPercent: r.finalPercent, absent: r.absent };
-  await prisma.examResult.upsert({ where: { examId_studentId: { examId, studentId } }, create: { examId, studentId, ...data }, update: data });
+  const where = { examId_studentId: { examId, studentId } };
+  const prev = await prisma.examResult.findUnique({ where, select: { finalPercent: true } });
+  await prisma.examResult.upsert({ where, create: { examId, studentId, ...data }, update: data });
+  if (r.finalPercent !== null && r.finalPercent !== prev?.finalPercent)
+    later(parentExam(studentId, examId, `${exam.group.name}, ${formatMonth(exam.month)}`, r.finalPercent));
 }

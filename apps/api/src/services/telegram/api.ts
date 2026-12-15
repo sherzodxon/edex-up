@@ -2,7 +2,7 @@
  * Telegram Bot API klienti. `TELEGRAM_BOT_TOKEN` bo'lmasa so'rov yuborilmaydi — xabar `outbox`ga yoziladi
  * (lokal ishlab chiqish va testlar uchun). Token va URL logga chiqmaydi.
  */
-export type TgResult = { ok: boolean; status: number; description?: string };
+export type TgResult = { ok: boolean; status: number; description?: string; retryAfter?: number };
 
 export const outbox: { method: string; body: Record<string, unknown> }[] = [];
 
@@ -23,8 +23,8 @@ export async function tg(method: string, body: Record<string, unknown>): Promise
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
     });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
-    return { ok: !!data.ok, status: res.status, description: data.description };
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string; parameters?: { retry_after?: number } };
+    return { ok: !!data.ok, status: res.status, description: data.description, retryAfter: data.parameters?.retry_after };
   } catch {
     return { ok: false, status: 0, description: 'network' };
   }

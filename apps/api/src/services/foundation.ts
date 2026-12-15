@@ -28,6 +28,7 @@ import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
 import { teacherGroupsWhere } from './assistants';
 import { notifyGroupStudents, notifyLater } from './notify';
 import { recipients } from './notify/tasks';
+import { later, parentExam } from './telegram/parents';
 import { groupPlan } from './plan/core';
 
 type Tx = Prisma.TransactionClient;
@@ -299,11 +300,12 @@ async function finish(tx: Tx, a: Locked, answers: Record<string, string>, reason
 async function announceResult(attemptId: string) {
   const a = await prisma.foundationAttempt.findUnique({
     where: { id: attemptId },
-    select: { total: true, verdict: true, tracks: true, student: { select: { firstName: true, lastName: true } }, exam: { select: { groupId: true } } },
+    select: { studentId: true, total: true, verdict: true, tracks: true, student: { select: { firstName: true, lastName: true } }, exam: { select: { groupId: true } } },
   });
   if (!a?.verdict) return;
   const f = uz.foundation;
   const tracks = a.verdict === 'FAILED' ? '' : a.tracks.map((x) => f.section[x]).join(', ');
+  later(parentExam(a.studentId, attemptId, uz.parentBot.foundation(f.verdict[a.verdict], tracks), a.total ?? 0));
   notifyLater(await recipients(a.exam.groupId, 'EXAMS'), {
     kind: 'EXAM',
     title: f.notifyResultTitle(`${a.student.firstName} ${a.student.lastName}`),

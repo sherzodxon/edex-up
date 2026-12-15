@@ -31,6 +31,7 @@ import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../
 import { allBalances, chargeSelect, paymentSelect, salaries, studentFinance } from '../../services/finance';
 import { assertUserRole } from '../../services/users';
 import { notifyLater } from '../../services/notify';
+import { later, parentPayment, parentPaymentVoided } from '../../services/telegram/parents';
 
 /**
  * Moliya: barcha yozuvlar faqat qo'shiladi va bekor qilinadi (tahrirlanmaydi, o'chirilmaydi).
@@ -118,11 +119,13 @@ financeRouter.post('/payments', async (req, res) => {
     body: uz.notify.paymentBody(formatSum(d.amount), group.name),
     data: { screen: 'finance' },
   });
+  later(parentPayment({ id: payment.id, studentId: d.studentId, amount: d.amount, groupName: group.name }));
   res.status(201).json(payment);
 });
 
 financeRouter.post('/payments/:id/void', async (req, res) => {
   await voidRecord(req, 'Payment', (where, data) => prisma.payment.updateMany({ where, data }), (id) => prisma.payment.findUnique({ where: { id } }));
+  later(parentPaymentVoided(String(req.params.id)));
   res.status(204).end();
 });
 

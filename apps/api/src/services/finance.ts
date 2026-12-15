@@ -44,6 +44,15 @@ export async function allBalances() {
   return mergeBalances(sumMap(charged), sumMap(paid));
 }
 
+export async function studentBalance(studentId: string) {
+  const where = { studentId, ...notVoided };
+  const [charged, paid] = await Promise.all([
+    prisma.charge.aggregate({ where, _sum: { amount: true } }),
+    prisma.payment.aggregate({ where, _sum: { amount: true } }),
+  ]);
+  return (paid._sum.amount ?? 0) - (charged._sum.amount ?? 0);
+}
+
 export async function studentFinance(studentId: string) {
   const [student, charges, payments, excused] = await Promise.all([
     prisma.user.findUnique({ where: { id: studentId }, select: { ...personSelect, phone: true } }),

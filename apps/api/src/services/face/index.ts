@@ -4,6 +4,7 @@ import { HttpError } from '../../lib/http';
 import { faceAdapter } from './adapter';
 import { matchingGroups, tashkentMoment } from './rules';
 import { markAttendance } from '../attendance';
+import { later, parentAttendance } from '../telegram/parents';
 
 /**
  * Terminal qaydini qayta ishlash: o'quvchini topadi, shu vaqtda darsi bor guruhlarida "Keldi" qo'yadi.
@@ -70,6 +71,7 @@ export async function autoMarkPresent(studentId: string, at: Date, source: 'FACE
     }
     return done;
   });
+  for (const groupId of marked) later(parentAttendance({ groupId, date, records: [{ studentId, status: 'PRESENT' }], at }));
   return memberships.filter((m) => marked.includes(m.group.id)).map((m) => m.group.name);
 }
 

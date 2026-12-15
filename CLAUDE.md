@@ -370,7 +370,6 @@ packages/
 - Bot (`services/telegram/bot.ts`): /start [kod], kontakt, kod matni, /holat (balans, coin, shu oy davomati), /uzish, /yordam. Faqat shaxsiy chat. Matnlar `uz.parentBot`.
 - `services/telegram/api.ts`: token bo'lmasa xabar `outbox`ga (lokal/test). Sozlash `pnpm --filter @edex/api tg:setup [--check]`, yo'riqnoma DEPLOY.md.
 - Admin: O'quvchilar → «Telegram» (`components/parent-telegram-modal.tsx`): bog'langanlar, kod berish (bir marta ko'rinadi, t.me havola), uzish (ota-onaga xabar).
-- Keyingi bosqich: bildirishnomalar (davomat, to'lov/qarz, imtihon natijasi, coin), sozlamalar, bloklangan chat (403 → `blockedAt`).
 
 ## Ustoz intizomi va o'z-o'zini belgilash — qarorlar (2026-12-13)
 - Davomat, baho, uy vazifasi foizini ustoz faqat oxirgi 2 kun ichida kiritadi/o'zgartiradi (bugun + 2 kun oldin); undan eskisini faqat admin.
@@ -411,4 +410,14 @@ packages/
 - zod 4 (3.x tuzatilmaydi). Tahrirlash sxemalari faqat `patchOf(schema)` bilan: zod 4'da `.partial()` default'larni qo'yadi
   (PATCH yuborilmagan maydonni, masalan `isActive`, qayta yozardi). `.partial()` ishlatilmasin. Testlar `shared/src/schemas.test.ts`.
 - Xato matnlari: `z.config({ customError })` — yo'q maydon «To'ldirilishi shart»; param `{ error }` (`required_error` yo'q).
-- Tranzitiv tuzatishlar `pnpm-workspace.yaml` `overrides`da. Qolgan (moderate, tuzatish yo'q): minimatch (`@expo/fingerprint`), glob (`exceljs>archiver`).
+- Tranzitiv tuzatishlar `pnpm-workspace.yaml` `overrides`da. Qolgan (moderate): minimatch (`@expo/fingerprint`, tuzatilgan versiyasiga o'tilmagan),
+  glob (`exceljs>archiver`; ≥14.0.6 da tuzatilgan, `archiver` bilan mosligi sinalmagan).
+
+## Ota-onalar Telegram boti — 2-bosqich (2026-12-15)
+- Navbat: `ParentMessage` (har chatga bitta yozuv), `services/telegram/parents.ts`; har 5 s `sendQueued` (`startParentJobs`). Triggerda `later(parent…(…))`.
+  Sof qoidalar `parent-rules.ts` (testlar shu yerda): 403 / chat yo'q → `ParentChat.blockedAt`, 429 → butun navbat kutadi, tarmoq/5xx → 5 urinish, 24 soatdan eskisi ketmaydi.
+- Turlar `PARENT_NOTICE_KINDS`: ATTENDANCE, PAYMENT (to'lov va qarz), EXAM, COIN. Ota-ona `/sozlama` bilan o'chiradi (`ParentChat.muted`, inline tugma — `callback_query`).
+- Davomat: «Kelmadi», «Kechikdi»; «Keldi» — faqat Face ID/lokatsiya (vaqti bilan) yoki avvalgi xabarni tuzatish. 2 kundan eski sana uchun xabar yo'q.
+- Davomat (qo'lda), to'lov va coin 2 daqiqa kechiktiriladi: shu orada bekor qilinsa/tuzatilsa xabar ketmaydi. Yuborilgan to'lov bekor bo'lsa — tuzatish xabari; coinda yo'q.
+- Coin: faqat ustoz/admin qo'lda bergani (davomat, baho, imtihon uchun avtomatik coin xabar qilinmaydi). Imtihon: oylik (yakunlanganda) va yo'nalish testi.
+- Qarz eslatmasi: 5, 15, 25-kunlari 10:00–20:00 (Tashkent), kuniga bir marta (`dedupeKey`). `REMINDERS_DISABLED=1` bilan o'chadi.

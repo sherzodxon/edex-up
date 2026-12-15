@@ -26,11 +26,12 @@ if (process.argv.includes('--check')) {
 } else {
   if (!secret || secret.length < 16) throw new Error('TELEGRAM_WEBHOOK_SECRET kamida 16 belgi bo\'lsin');
   if (!base?.startsWith('https://')) throw new Error('API_PUBLIC_URL https:// bilan boshlansin');
-  const hook = await tg('setWebhook', { url: `${base}/telegram/webhook`, secret_token: secret, allowed_updates: ['message'] });
+  const hook = await tg('setWebhook', { url: `${base}/telegram/webhook`, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
   console.log('setWebhook:', hook.ok ? 'OK' : hook.description);
   const cmds = await tg('setMyCommands', {
     commands: [
       { command: 'holat', description: 'Farzandlar holati: balans, coin, davomat' },
+      { command: 'sozlama', description: 'Qaysi xabarlar kelishi' },
       { command: 'start', description: "Bog'lanish" },
       { command: 'uzish', description: "Bog'lanishni uzish" },
       { command: 'yordam', description: 'Yordam' },
