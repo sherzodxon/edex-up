@@ -6,6 +6,7 @@ import { HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { coinBalances } from '../../services/coins';
 import { notifyLater } from '../../services/notify';
+import { cancelParents, later, parentCoin } from '../../services/telegram/parents';
 import { staffOnly } from './access';
 
 /** /groups/:gid/coins — ustoz (va admin) qoida bo'yicha coin beradi. Mentor ilovasi ham shuni ishlatadi. */
@@ -35,16 +36,16 @@ coinsRouter.post('/', async (req, res) => {
   if (members !== new Set(d.studentIds).size) throw new HttpError(400, uz.errors.notMember);
 
   const actorId = req.auth!.userId;
-  const txIds = await prisma.$transaction(async (tx) => {
-    const ids: string[] = [];
+  const txs = await prisma.$transaction(async (tx) => {
+    const rows: { id: string; studentId: string }[] = [];
     for (const studentId of new Set(d.studentIds)) {
       const t = await tx.coinTransaction.create({
         data: { studentId, amount: rule.amount, kind: 'RULE', reason: rule.name, ruleId: rule.id, groupId, actorId },
       });
-      ids.push(t.id);
+      rows.push({ id: t.id, studentId });
     }
-    await audit(tx, actorId, 'coin.award', 'Group', groupId, { ruleId: rule.id, count: ids.length });
-    return ids;
+    await audit(tx, actorId, 'coin.award', 'Group', groupId, { ruleId: rule.id, count: rows.length });
+    return rows;
   });
   notifyLater([...new Set(d.studentIds)], {
     kind: 'COIN',
@@ -52,7 +53,8 @@ coinsRouter.post('/', async (req, res) => {
     body: rule.name,
     data: { screen: 'coins' },
   });
-  res.status(201).json({ txIds, amount: rule.amount });
+  later(parentCoin(txs, rule.amount, rule.name));
+  res.status(201).json({ txIds: txs.map((x) => x.id), amount: rule.amount });
 });
 
 /** Xato bosilganini bekor qilish: ustoz faqat o'zi bugun berganini, admin istalganini. */
@@ -64,5 +66,6 @@ coinsRouter.post('/:txId/undo', async (req, res) => {
     throw new HttpError(403, uz.errors.undoExpired);
   await prisma.coinTransaction.update({ where: { id: t.id }, data: { voidedAt: new Date(), voidReason: uz.coins.undone } });
   await audit(prisma, req.auth!.userId, 'coin.undo', 'CoinTransaction', t.id);
+  await cancelParents(`coin:${t.id}`);
   res.status(204).end();
 });

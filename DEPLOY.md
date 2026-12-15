@@ -113,10 +113,13 @@ Kirish: `admin` / `admin123`. **Darhol parolni almashtiring** (Profil → Parol)
 4. Sinov: botga `/start` → «Telefon raqamni yuborish». Raqam o'quvchi kartasidagi «Ota-ona telefoni»ga mos bo'lsa — bog'lanadi.
    Mos kelmasa: admin → O'quvchilar → «Telegram» → «Bir martalik kod berish», ota-ona kodni botga yozadi.
 
+5. Bot avval sozlangan bo'lsa, 2-bosqich (xabarlar, `/sozlama`) deploy qilingach `tg:setup` ni **yana bir marta** ishga tushiring —
+   aks holda `/sozlama` tugmalari ishlamaydi (webhook `callback_query` ni olmaydi).
+
 ## Bepul tarif cheklovlari
 
 - **Render free** 15 daqiqa so'rov bo'lmasa uxlaydi. Birinchi so'rov ~50 soniya kutadi.
-  Uxlab yotganda dars eslatmasi, imtihon fon ishlari va Face ID pull ishlamaydi.
+  Uxlab yotganda dars eslatmasi, ota-onalarga xabarlar, imtihon fon ishlari va Face ID pull ishlamaydi.
 - **Render free** diski vaqtinchalik — shu sababli fayllar R2'da (`STORAGE_DRIVER=r2`).
 - **Neon free** — 0.5 GB joy, ishlatilmasa baza uxlaydi (birinchi so'rov 1–2 soniya sekin).
 
