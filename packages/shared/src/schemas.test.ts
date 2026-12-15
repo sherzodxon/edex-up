@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { coinRuleCreateSchema, coinRuleUpdateSchema, phoneSchema, submissionPartsSchema } from './schemas';
+import { uz } from './messages/uz';
+
+describe('zod 4 sxemalar', () => {
+  it("PATCH: yuborilmagan maydonga default qo'yilmaydi", () => {
+    expect(coinRuleUpdateSchema.parse({ amount: 5 })).toEqual({ amount: 5 });
+  });
+  it("yaratishda default qo'yiladi", () => {
+    expect(coinRuleCreateSchema.parse({ name: 'x', amount: 5 })).toMatchObject({ kind: 'MANUAL', isActive: true });
+  });
+  it("maydon yo'q — «majburiy», noto'g'ri tur — butun son xatosi", () => {
+    const r = coinRuleCreateSchema.safeParse({ amount: 'a' });
+    expect(r.success).toBe(false);
+    const f = r.error!.flatten().fieldErrors as Record<string, string[]>;
+    expect(f.name?.[0]).toBe(uz.errors.required);
+    expect(f.amount?.[0]).toBe(uz.errors.integer);
+  });
+  it('telefon normallashadi', () => expect(phoneSchema.parse('90 111 22 01')).toBe('+998901112201'));
+  it('havola faqat http(s)', () => {
+    expect(submissionPartsSchema.safeParse({ url: 'javascript:alert(1)' }).success).toBe(false);
+    expect(submissionPartsSchema.safeParse({ url: 'https://figma.com/x' }).success).toBe(true);
+  });
+});
+
+describe("zod: yo'q maydon", () => {
+  it("custom xatosiz maydonda ham o'zbekcha", async () => {
+    const { loginSchema } = await import('./schemas');
+    const f = loginSchema.safeParse({}).error!.flatten().fieldErrors as Record<string, string[]>;
+    expect(f.password?.[0]).toBe(uz.errors.required);
+  });
+});

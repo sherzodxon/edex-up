@@ -15,7 +15,7 @@ import { confirmDialog, toast } from '@/components/feedback';
 
 const t = uz.face;
 const deviceSchema = z.object({
-  name: z.string({ required_error: uz.errors.required }).trim().min(1, uz.errors.required),
+  name: z.string({ error: uz.errors.required }).trim().min(1, uz.errors.required),
   location: z.string().trim().nullish(),
   host: z
     .string()
@@ -141,7 +141,7 @@ export default function FaceDevicesPage() {
             { name: 'occurredAt', label: t.time, type: 'datetime-local', hint: uz.finance.nowHint },
           ]}
           initial={{}}
-          schema={z.object({ studentId: z.string({ required_error: uz.errors.required }).min(1), occurredAt: z.string().optional() })}
+          schema={z.object({ studentId: z.string({ error: uz.errors.required }).min(1), occurredAt: z.string().optional() })}
           onSubmit={async (data) => {
             const r = await api.post<{ result: keyof typeof t.resultLabel; groups: string[] }>(
               `/admin/face/devices/${simulating.id}/simulate`,
