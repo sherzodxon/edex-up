@@ -55,7 +55,8 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "description": "EdEx Academy o'quvchilari uchun: dars jadvali, video darslar, vazifalar, davomat, coin do'koni, to'lovlar va oylik imtihonlar."
   }

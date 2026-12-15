@@ -63,7 +63,7 @@ export default function Notifications() {
           </View>
           <View style={{ flexShrink: 1, gap: 2 }}>
             <Text style={s.name}>{n.title}</Text>
-            <Text style={{ color: c.ink }}>{n.body}</Text>
+            <Text style={{ color: c.ink, fontFamily: 'Onest_400Regular' }}>{n.body}</Text>
             <Text style={[s.muted, { fontSize: 12 }]}>{formatDateTimeTashkent(n.createdAt)}</Text>
           </View>
         </Card>

@@ -100,7 +100,7 @@ export default function ExamScreen() {
             {a.score !== null && <Text style={{ fontSize: 24, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{pct(a.score)}</Text>}
           </View>
           {a.finishReason && <Badge text={t.finishReason[a.finishReason]} tone={a.finishReason === 'VIOLATION' ? 'alert' : 'muted'} />}
-          {a.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600 }}>{t.violationEnded}</Text>}
+          {a.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600, fontFamily: 'Onest_400Regular' }}>{t.violationEnded}</Text>}
           {!v.review.open && <Text style={s.muted}>{t.reviewClosed}</Text>}
         </Card>
       )}
@@ -138,7 +138,7 @@ export default function ExamScreen() {
       {!solving && v.project && (
         <Card style={{ gap: 8 }}>
           <Text style={s.h2}>{t.projectPart}</Text>
-          {v.project.task && <Text style={{ color: c.ink, lineHeight: 22 }}>{v.project.task}</Text>}
+          {v.project.task && <Text style={{ color: c.ink, lineHeight: 22, fontFamily: 'Onest_400Regular' }}>{v.project.task}</Text>}
           {v.project.mockupPath && <Image source={{ uri: mediaUrl(v.project.mockupPath)! }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} resizeMode="contain" />}
           {v.project.submission && (
             <Text style={s.muted}>{`${v.project.submission.fileName} · ${formatDateTimeTashkent(v.project.submission.submittedAt)}`}</Text>
@@ -168,7 +168,7 @@ export default function ExamScreen() {
               {cr.comment && <Text style={[s.muted, { fontSize: 13 }]}>{cr.comment}</Text>}
             </View>
           ))}
-          {v.result.teacherComment && <Text style={{ color: c.ink }}>{v.result.teacherComment}</Text>}
+          {v.result.teacherComment && <Text style={{ color: c.ink, fontFamily: 'Onest_400Regular' }}>{v.result.teacherComment}</Text>}
         </Card>
       )}
       {!solving && !v.result && (v.status === 'GRADING' || a?.finished) && <Text style={s.muted}>{t.resultPending}</Text>}

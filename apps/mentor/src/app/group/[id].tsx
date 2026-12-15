@@ -368,7 +368,7 @@ function CoinsTab({ gid }: { gid: string }) {
       <ErrorBox error={error} />
       {last && (
         <View style={[s.rowBetween, { backgroundColor: c.brand50, padding: 12, borderRadius: 14 }]}>
-          <Text style={{ color: c.brand700, flexShrink: 1 }}>{uz.coins.given(last.n, last.r.amount)}</Text>
+          <Text style={{ color: c.brand700, flexShrink: 1, fontFamily: 'Faustina_400Regular' }}>{uz.coins.given(last.n, last.r.amount)}</Text>
           <Pressable onPress={undo} hitSlop={10}>
             <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold' }}>{uz.coins.undo}</Text>
           </Pressable>

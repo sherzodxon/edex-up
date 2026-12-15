@@ -226,7 +226,7 @@ export const s = StyleSheet.create({
   muted: { color: c.inkMuted, fontSize: 14, fontFamily: 'Faustina_400Regular' },
   label: { fontSize: 14, fontFamily: 'Faustina_500Medium', color: c.ink, marginTop: 4 },
   input: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, fontSize: 16, fontFamily: 'Faustina_400Regular', backgroundColor: c.white, color: c.ink },
-  error: { backgroundColor: c.alert50, color: c.alert600, padding: 10, borderRadius: 12, overflow: 'hidden' },
+  error: { fontFamily: 'Faustina_400Regular', backgroundColor: c.alert50, color: c.alert600, padding: 10, borderRadius: 12, overflow: 'hidden' },
   btn: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
   btnBorder: { borderWidth: 1, borderColor: c.sand200 },
   btnText: { fontSize: 16, fontFamily: 'Faustina_700Bold' },

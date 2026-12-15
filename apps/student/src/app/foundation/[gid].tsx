@@ -46,13 +46,13 @@ function Result({ r, attempts }: { r: FoundationResult; attempts: FoundationResu
         <Text style={{ fontSize: 28, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{pct(r.total)}</Text>
       </View>
       {r.verdict && <Badge text={t.verdict[r.verdict]} tone={TONE[r.verdict]} />}
-      {r.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600 }}>{uz.exam.violationEnded}</Text>}
+      {r.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600, fontFamily: 'Onest_400Regular' }}>{uz.exam.violationEnded}</Text>}
       <Bars r={r} />
       {r.verdict && r.verdict !== 'FAILED' ? (
         <View style={{ backgroundColor: c.brand50, borderRadius: 14, padding: 12, gap: 2 }}>
           <Text style={[s.muted, { fontSize: 12, color: c.brand700 }]}>{t.recommended}</Text>
           <Text style={{ fontSize: 18, fontFamily: 'Onest_700Bold', color: c.brand700 }}>{tracksText(r)}</Text>
-          <Text style={{ color: c.brand700 }}>{r.verdict === 'PASSED' ? t.passedNote : t.conditionalNote}</Text>
+          <Text style={{ color: c.brand700, fontFamily: 'Onest_400Regular' }}>{r.verdict === 'PASSED' ? t.passedNote : t.conditionalNote}</Text>
         </View>
       ) : (
         <Text style={s.muted}>{t.failedNote}</Text>
@@ -111,7 +111,7 @@ export default function FoundationScreen() {
       {!solving && v.exam && (!v.result || can?.ok) && (
         <Card style={{ gap: 10 }}>
           <Text style={s.h2}>{t.title}</Text>
-          <Text style={{ color: c.ink }}>{v.result ? t.retakeNow : t.intro}</Text>
+          <Text style={{ color: c.ink, fontFamily: 'Onest_400Regular' }}>{v.result ? t.retakeNow : t.intro}</Text>
           {t.rules.map((x) => (
             <View key={x} style={{ flexDirection: 'row', gap: 8 }}>
               <Ionicons name="checkmark-circle-outline" size={18} color={c.brand600} />
