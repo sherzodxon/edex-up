@@ -421,3 +421,8 @@ packages/
 - Davomat (qo'lda), to'lov va coin 2 daqiqa kechiktiriladi: shu orada bekor qilinsa/tuzatilsa xabar ketmaydi. Yuborilgan to'lov bekor bo'lsa — tuzatish xabari; coinda yo'q.
 - Coin: faqat ustoz/admin qo'lda bergani (davomat, baho, imtihon uchun avtomatik coin xabar qilinmaydi). Imtihon: oylik (yakunlanganda) va yo'nalish testi.
 - Qarz eslatmasi: 5, 15, 25-kunlari 10:00–20:00 (Tashkent), kuniga bir marta (`dedupeKey`). `REMINDERS_DISABLED=1` bilan o'chadi.
+
+## Mobil build (2026-12-15)
+- `apps/mentor/eas.json` — o'quvchi ilovasidagi kabi: `preview` (APK), `production` (AAB). API manzili EAS muhitidagi `EXPO_PUBLIC_API_URL` (bo'lmasa localhost'ga ulanadi).
+- Build'dan oldin: `npx expo install --check` va `npx expo export --platform android --platform ios` (Hermes bundle yig'ilishi) ikkala ilovada.
+- Har `Text`/`TextInput`da `fontFamily` bo'lsin (`s.*` uslublarida bor; inline uslubda qo'lda) — aks holda tizim shrifti chiqadi.

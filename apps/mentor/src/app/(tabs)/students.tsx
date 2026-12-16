@@ -38,7 +38,7 @@ export default function Students() {
         </View>
         <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
           <Ionicons name="search" size={18} color={c.inkMuted} />
-          <TextInput style={{ flex: 1, fontSize: 16, color: c.ink }} placeholder={uz.common.search} value={q} onChangeText={setQ} />
+          <TextInput style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: 'Faustina_400Regular' }} placeholder={uz.common.search} value={q} onChangeText={setQ} />
         </View>
       </View>
       {list.isLoading && <Loading />}

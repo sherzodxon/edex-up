@@ -59,9 +59,9 @@ export default function ChatThread() {
                   {item.sender.firstName} {item.sender.lastName}
                 </Text>
               )}
-              <Text style={{ color: item.mine ? c.white : c.ink, fontSize: 15 }}>{item.text}</Text>
+              <Text style={{ color: item.mine ? c.white : c.ink, fontSize: 15, fontFamily: 'Faustina_400Regular' }}>{item.text}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 2 }}>
-                <Text style={{ color: item.mine ? '#ffffffb3' : c.inkMuted, fontSize: 10 }}>{formatDateTimeTashkent(item.createdAt)}</Text>
+                <Text style={{ color: item.mine ? '#ffffffb3' : c.inkMuted, fontSize: 10, fontFamily: 'Faustina_400Regular' }}>{formatDateTimeTashkent(item.createdAt)}</Text>
                 {item.mine && item.receipt && (
                   // Telegram kabi: bitta belgi — yuborildi, ikkita — o'qildi; guruhda nechta a'zo o'qigani
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={item.receipt.readCount ? uz.chat.read : uz.chat.sent}>
@@ -78,7 +78,7 @@ export default function ChatThread() {
       />
       <ErrorBox error={send.error} />
       <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderTopWidth: 1, borderColor: c.sand200, backgroundColor: c.white }}>
-        <TextInput style={[s.input, { flex: 1 }]} placeholder={uz.chat.placeholder} value={text} onChangeText={setText} multiline />
+        <TextInput style={[s.input, { flex: 1, paddingVertical: 12 }]} placeholder={uz.chat.placeholder} value={text} onChangeText={setText} multiline />
         <Pressable
           onPress={() => text.trim() && send.mutate(text.trim())}
           disabled={send.isPending || !text.trim()}

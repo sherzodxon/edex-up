@@ -44,7 +44,7 @@ export default function TopicScreen() {
         <>
           {tp.body && (
             <Card>
-              <Text style={{ fontSize: 16, color: c.ink, lineHeight: 23 }}>{tp.body}</Text>
+              <Text style={{ fontSize: 16, color: c.ink, lineHeight: 23, fontFamily: 'Onest_400Regular' }}>{tp.body}</Text>
             </Card>
           )}
 

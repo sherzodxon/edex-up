@@ -41,8 +41,8 @@ export default function TabsLayout() {
           shadowOffset: { width: 0, height: 8 },
           elevation: 10,
         },
-        tabBarItemStyle: { borderRadius: 20 },
-        tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 11 },
+        tabBarItemStyle: { borderRadius: 20, paddingHorizontal: 0 },
+        tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 10 },
         sceneStyle: { backgroundColor: c.sand50, paddingBottom: bottom + 66 },
       }}
     >

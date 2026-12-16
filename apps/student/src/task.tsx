@@ -63,12 +63,12 @@ function AiBody({ mine, r }: { mine: MySubmission; r: NonNullable<MySubmission['
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.name}>{t.aiFeedback}</Text>
-      {!!r.summary && <Text style={s.muted}>{shown}{!done && <Text style={{ color: c.brand600 }}>|</Text>}</Text>}
+      {!!r.summary && <Text style={s.muted}>{shown}{!done && <Text style={{ color: c.brand600, fontFamily: 'Onest_400Regular' }}>|</Text>}</Text>}
       {done && !!r.issues?.length && <Text style={[s.muted, { fontFamily: 'Onest_700Bold' }]}>{t.issues}</Text>}
       {done && r.issues?.map((i, k) => (
         <Rise key={k} step={k}><View style={{ borderLeftWidth: 3, borderLeftColor: i.severity === 'error' ? c.alert600 : c.amber600, paddingLeft: 8, gap: 2 }}>
           <Text style={{ fontFamily: 'JetBrainsMono_500Medium', fontSize: 12, color: c.inkMuted }}>{`${i.file}${i.line ? `:${i.line}` : ''}`}</Text>
-          <Text style={{ color: c.ink }}>{i.message}</Text>
+          <Text style={{ color: c.ink, fontFamily: 'Onest_400Regular' }}>{i.message}</Text>
           {!!i.fix && <Text style={[s.muted, { fontSize: 13 }]}>{`${t.fix}: ${i.fix}`}</Text>}
         </View></Rise>
       ))}
