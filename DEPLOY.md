@@ -52,7 +52,7 @@ CORS sozlash shart emas. Videolar ham R2'ga tushadi (`VIDEO_DRIVER=local`). Bunn
 3. Deploy tugagach API manzili chiqadi, masalan `https://edex-up-api.onrender.com`.
    Tekshirish: `https://edex-up-api.onrender.com/health` → `{"ok":true}`.
 
-Har deploy'da migratsiyalar avtomatik ishga tushadi (`prisma migrate deploy`, build bosqichida).
+Har deploy'da migratsiyalar avtomatik ishga tushadi (`prisma migrate deploy`, build bosqichida). Neon pooler manzili (`-pooler`) berilsa, migratsiya uni o'zi to'g'ridan-to'g'ri manzilga almashtiradi (`packages/db/migrate-deploy.sh`).
 
 ## 4. Web — Vercel
 
