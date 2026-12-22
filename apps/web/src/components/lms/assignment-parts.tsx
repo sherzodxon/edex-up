@@ -411,17 +411,21 @@ export function ValidationPanel({ r }: { r: ValidationReport }) {
 
 /** AI izohi (ball yo'q): o'quvchi ham darhol ko'radi — muddatgacha tuzatib qayta yuborishi mumkin. */
 export function AiFeedback({ s, criteria }: { s: MySubmission; criteria?: Assignment['criteria'] }) {
+  const [open, setOpen] = useState(true);
   const names = new Map(criteria?.map((c) => [c.id, c]));
+  const found = s.aiResult?.issues?.length;
   if (!s.aiStatus || s.aiStatus === 'NONE') return null;
   return (
     <div className="rounded-xl bg-brand-50/60 p-3 text-xs ring-1 ring-brand-100">
-      <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
-        <Sparkles className="size-3.5 text-brand-600" aria-hidden />
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-1.5 text-left font-semibold text-ink" disabled={!s.aiResult}>
+        <Sparkles className="size-4 text-brand-600" aria-hidden />
         {t.aiFeedback}
-      </div>
-      {(s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING') && <AiLoader label={t.aiPending} className="text-xs" />}
-      {s.aiStatus === 'FAILED' && <p className="text-ink-muted">{t.aiFailed}</p>}
-      {s.aiResult && <AiResultBody s={s} result={s.aiResult} names={names} />}
+        {!open && !!found && <span className="font-normal text-ink-soft">{`${t.issues}: ${found}`}</span>}
+        {s.aiResult && <ChevronDown className={cx('ml-auto size-4 text-ink-muted transition-transform', open && 'rotate-180')} aria-hidden />}
+      </button>
+      {(s.aiStatus === 'PENDING' || s.aiStatus === 'RUNNING') && <AiLoader label={t.aiPending} className="mt-1 text-xs" />}
+      {s.aiStatus === 'FAILED' && <p className="mt-1 text-ink-muted">{t.aiFailed}</p>}
+      {open && s.aiResult && <AiResultBody s={s} result={s.aiResult} names={names} />}
     </div>
   );
 }
@@ -431,7 +435,7 @@ function AiResultBody({ s, result, names }: { s: MySubmission; result: NonNullab
   const { shown, done } = useTyped(`task:${s.id}:${s.submittedAt}`, result.summary);
   let step = 0;
   return (
-    <div className="space-y-1.5 text-ink-soft">
+    <div className="mt-2 space-y-1.5 text-ink-soft">
       <p className="whitespace-pre-wrap">
         {shown}
         {!done && <span className="ai-caret" aria-hidden />}
@@ -558,22 +562,24 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
       ) : (
         <>
           <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>
-          {a.checkMode === 'AI' && mine && !noMore && mine.aiStatus !== 'PENDING' && mine.aiStatus !== 'RUNNING' && (
-            <Button size="sm" variant="secondary" onClick={() => api.post(`${url}/check`, {}).then(onChange).catch(toast.error)}>
-              <Sparkles className="size-3.5" aria-hidden />
-              {mine.aiResult ? t.aiRecheck : t.aiCheck}
-            </Button>
-          )}
-          {a.formats.includes('ZIP') && !noMore && (
-            <FileButton
-              label={mine?.file && !mine.githubUrl ? l.resubmitZip : l.submitZip}
-              variant="secondary"
-              accept=".zip,application/zip"
-              endpoint={url}
-              maxBytes={a.maxSizeMb * MB}
-              onDone={onChange}
-            />
-          )}
+          <div className="flex flex-wrap items-start gap-2 empty:hidden">
+            {a.checkMode === 'AI' && mine && !noMore && mine.aiStatus !== 'PENDING' && mine.aiStatus !== 'RUNNING' && (
+              <Button size="sm" variant="secondary" onClick={() => api.post(`${url}/check`, {}).then(onChange).catch(toast.error)}>
+                <Sparkles className="size-3.5" aria-hidden />
+                {mine.aiResult ? t.aiRecheck : t.aiCheck}
+              </Button>
+            )}
+            {a.formats.includes('ZIP') && !noMore && (
+              <FileButton
+                label={mine?.file && !mine.githubUrl ? l.resubmitZip : l.submitZip}
+                variant="secondary"
+                accept=".zip,application/zip"
+                endpoint={url}
+                maxBytes={a.maxSizeMb * MB}
+                onDone={onChange}
+              />
+            )}
+          </div>
           {a.formats.includes('GITHUB') && (
             <SendField label={t.format.GITHUB} placeholder={t.githubPlaceholder} hint={t.githubHint} initial={mine?.githubUrl ?? ''} disabled={noMore} onSend={(v) => put({ githubUrl: v })} />
           )}
