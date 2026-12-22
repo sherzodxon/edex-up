@@ -264,7 +264,7 @@ packages/
 ## Vazifa tekshirish tartibi — qarorlar (2026-12-06)
 - Usullar: `IN_CLASS` (keyingi darsda; `Homework` avtomatik — Mentor'da baho %), `MANUAL` (platformada ustoz), `AI` (AI izoh + ball taklifi, baho faqat ustoz tasdig'i bilan).
 - Formatlar (bir nechtasi): ZIP, GITHUB (topshirilgan commit nusxasi saqlanadi), LINK, IMAGE (≤10, qayta kodlangan JPEG), TEXT. Flag (kiber) — 4-bosqich.
-- O'quvchi AI izohini darhol ko'radi (ball yo'q); muddatgacha `maxAttempts` (standart 3) marta yuboradi; kechikkan — "Kechikdi" belgisi bilan qabul.
+- O'quvchi AI izohini darhol ko'radi (ball yo'q); muddatgacha `maxAttempts` (standart 2) marta yuboradi; kechikkan — "Kechikdi" belgisi bilan qabul.
 - Kod serverda ISHGA TUSHIRILMAYDI (faqat o'qib tekshirish + AI). Testlarni bajarish — keyinroq alohida izolyatsiyalangan runner bilan.
 - 0–100% baho (ustoz reytingi shunga bog'liq).
 

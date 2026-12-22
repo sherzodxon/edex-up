@@ -55,7 +55,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
           maxAttempts: String(editing.maxAttempts),
           maxSizeMb: String(editing.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '3', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
