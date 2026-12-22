@@ -61,6 +61,25 @@ h2 {
   letter-spacing: 0.005em;
 }
 
+/* Login varaqasi (components/login-sheet.tsx): chop etishda sahifadan faqat varaqa chiqadi */
+#print-sheet {
+  display: none;
+}
+@media print {
+  body:has(> #print-sheet) > :not(#print-sheet) {
+    display: none !important;
+  }
+  body:has(> #print-sheet) {
+    background: #fff;
+  }
+  #print-sheet {
+    display: block;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
+
 /* Admin panel: hamma joyda Barlow (sidebar, sarlavha, oynalar ham — html darajasida, portal'lar uchun) */
 html[data-role='ADMIN'] {
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;

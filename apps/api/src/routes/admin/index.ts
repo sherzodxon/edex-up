@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, todayTashkent, uz, type AdminStats, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, todayTashkent, uz, type AdminStats, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
@@ -94,6 +94,36 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
     await audit(tx, req.auth!.userId, 'user.resetPassword', 'User', id);
   });
   res.json({ password, login: user.phone ?? user.username });
+});
+
+/** Login varaqasi: tanlangan o'quvchi/ustozlarga yangi parol. Parollar faqat shu javobda; hammasi bitta tranzaksiyada. */
+adminRouter.post('/users/reset-passwords', async (req, res) => {
+  const { userIds } = passwordSheetSchema.parse(req.body);
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds }, role: { in: ['STUDENT', 'TEACHER'] } },
+    select: { id: true, username: true, phone: true },
+  });
+  if (users.length !== userIds.length) throw notFound();
+
+  const issued = await Promise.all(
+    users.map(async (u) => {
+      const password = generatePassword();
+      return { id: u.id, login: u.phone ?? u.username, password, hash: await hashPassword(password) };
+    }),
+  );
+  const ids = issued.map((x) => x.id);
+  await prisma.$transaction([
+    // bitta so'rov: 100 ta alohida UPDATE uzoqdagi bazada tranzaksiya vaqtidan oshib ketadi
+    prisma.$executeRaw`
+      UPDATE "User" u SET "passwordHash" = v.hash, "failedLoginCount" = 0, "lockedUntil" = NULL, "updatedAt" = now()
+      FROM unnest(${ids}::text[], ${issued.map((x) => x.hash)}::text[]) AS v(id, hash)
+      WHERE u.id = v.id`,
+    prisma.session.updateMany({ where: { userId: { in: ids }, revokedAt: null }, data: { revokedAt: new Date() } }),
+    prisma.auditLog.createMany({
+      data: ids.map((id) => ({ actorId: req.auth!.userId, action: 'user.resetPassword', entity: 'User', entityId: id, meta: { sheet: true } })),
+    }),
+  ]);
+  res.set('Cache-Control', 'no-store').json(issued.map(({ hash: _h, ...x }) => x));
 });
 
 /** Ustozlar intizomi: oy bo'yicha dars kunlari va belgilanmaganlari (davomat, baho, uy vazifasi). */

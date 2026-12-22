@@ -432,3 +432,8 @@ packages/
   (rad etilgan, kesilgan, bo'sh javob — null), `imagePart`, `store: false`. Fikrlash tokenlari `max_output_tokens`ga kiradi — limit kichik qo'yilmasin.
 - Modellar `ai-config.ts`: vazifa va imtihon — `gpt-6.2-sol`, maslahat — `gpt-6-luna` (`AI_*_MODEL` bilan almashadi; yangi model narxi `PRICES`ga qo'shiladi).
 - Imtihon Batch API: JSONL fayl (≤100 MB, 7 kunda o'chadi) → `/v1/responses`; natijasi yo'q ish to'g'ridan-to'g'ri qayta uriniladi.
+
+## Login varaqasi (2026-12-23)
+- Parollar faqat xesh holida: mavjud parolni eksport qilib bo'lmaydi. Varaqa tanlanganlarga YANGI parol beradi (sessiyalar yopiladi) va bir marta ko'rsatadi.
+- `POST /admin/users/reset-passwords {userIds}` (≤100, faqat STUDENT/TEACHER, bitta tranzaksiya, audit `user.resetPassword` meta `{sheet: true}`).
+- Web `components/login-sheet.tsx`: guruh sahifasi, Ustozlar, Yordamchi ustozlar. PDF — brauzerning chop etish oynasi (`#print-sheet`, globals.css), kutubxonasiz.

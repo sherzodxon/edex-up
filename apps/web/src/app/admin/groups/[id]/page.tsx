@@ -18,6 +18,7 @@ import {
   type StudentRow,
 } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
+import { LoginSheetButton } from '@/components/login-sheet';
 import { GroupContent } from '@/components/lms/group-content';
 import { BackLink, Badge, Button, Card, cx, EmptyState, ErrorText, Field, InfoRow, Input, Modal, PageHeader, Spinner, Toggle } from '@/components/ui';
 import { SlotList } from '@/components/week-grid';
@@ -138,7 +139,12 @@ export default function GroupDetailPage() {
       <BackLink href="/admin/groups" label={uz.common.back} />
       <PageHeader
         title={g.name}
-        actions={<Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />{uz.admin.addStudent}</Button>}
+        actions={
+          <>
+            {g.students.length > 0 && <LoginSheetButton title={g.name} people={async () => g.students.map((m) => ({ id: m.studentId, name: fullName(m.student), login: formatPhone(m.student.phone) }))} />}
+            <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />{uz.admin.addStudent}</Button>
+          </>
+        }
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

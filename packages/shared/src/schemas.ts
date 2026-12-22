@@ -125,6 +125,9 @@ const teacherBase = z.object({
 export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
 export const teacherUpdateSchema = patchOf(teacherBase).extend({ isActive: z.boolean().optional() });
 
+/** Login varaqasi: tanlanganlarga yangi parol (bir so'rovda ≤100) */
+export const passwordSheetSchema = z.object({ userIds: z.array(z.string().min(1)).min(1).max(100).transform((ids) => [...new Set(ids)]) });
+
 // --- Kurs ---
 export const courseCreateSchema = z.object({
   name: text,
