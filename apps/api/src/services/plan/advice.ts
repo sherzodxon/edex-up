@@ -38,11 +38,13 @@ export async function lessonAdvice(input: AdviceInput): Promise<string> {
     .join('\n\n');
   const res = await client.messages.create({
     model: AI_MODELS.planAdvice,
-    max_tokens: 800,
+    // Haiku 5.5'da fikrlash standart yoniq va shu limitga kiradi — 800 da javob kesilardi
+    max_tokens: 4000,
+    output_config: { effort: 'low' },
     system: SYSTEM,
     messages: [{ role: 'user', content: text }],
   });
   const out = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
-  if (!out) throw new Error('empty advice');
+  if (!out || res.stop_reason === 'max_tokens') throw new Error(`advice: ${res.stop_reason}`);
   return out;
 }
