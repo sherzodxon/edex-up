@@ -25,7 +25,7 @@ export function checkPlace(kind: CheckKind, distance: number, accuracy: number, 
   return null;
 }
 
-const toMin = (hhmm: string) => {
+export const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };

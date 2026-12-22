@@ -4,7 +4,7 @@ import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, todayTashkent, 
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
-import { lessonAdvice } from '../../services/plan/advice';
+import { lessonAdvice, nextLessonMinutes } from '../../services/plan/advice';
 import { groupPlan, reportInclude, toReport, toRow } from '../../services/plan/core';
 import { staffOnly } from './access';
 
@@ -66,6 +66,7 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
   const i = plan.items.findIndex((x) => x.id === report.itemId);
   const topic = plan.items[i] ?? { title: report.itemTitle, content: '', terms: [] };
   const next = report.status === 'PARTIAL' ? plan.items[i + 1] : plan.items.find((x, j) => j > i);
+  const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true } });
   const advice = await lessonAdvice({
     course: plan.course?.name ?? '',
     topic,
@@ -73,6 +74,7 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
     note: report.note,
     leftover: report.leftover,
     next: next?.title ?? null,
+    minutes: nextLessonMinutes(slots, dateOf(date)),
   }).catch((e) => {
     console.error('[plan advice]', e);
     throw new HttpError(502, uz.plan.adviceFailed);
