@@ -91,7 +91,7 @@ adminExamsRouter.get('/ai-costs', async (req, res) => {
     calls: xs.length,
     inputTokens: xs.reduce((s, j) => s + j.inputTokens, 0),
     outputTokens: xs.reduce((s, j) => s + j.outputTokens, 0),
-    costUsd: Math.round(xs.reduce((s, j) => s + j.costMicroUsd, 0) / 10_000) / 100,
+    costUsd: xs.reduce((s, j) => s + j.costMicroUsd, 0) / 1_000_000,
   });
   const examIds = [...new Set(jobs.filter((j) => j.examId).map((j) => j.examId!))];
   const exams = await prisma.monthlyExam.findMany({ where: { id: { in: examIds } }, select: { id: true, group: { select: { name: true } } } });
@@ -100,6 +100,7 @@ adminExamsRouter.get('/ai-costs', async (req, res) => {
     total: sum(jobs),
     exams: sum(jobs.filter((j) => j.kind === 'EXAM_PROJECT')),
     homework: sum(jobs.filter((j) => j.kind === 'HOMEWORK')),
+    advice: sum(jobs.filter((j) => j.kind === 'PLAN_ADVICE')),
     byExam: exams.map((e) => ({ examId: e.id, group: e.group.name, ...sum(jobs.filter((j) => j.examId === e.id)) })),
     previousMonth: addMonths(month, -1),
     aiEnabled: aiEnabled(),

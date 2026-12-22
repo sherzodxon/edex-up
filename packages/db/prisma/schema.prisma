@@ -1215,6 +1215,8 @@ model ProjectSubmission {
 enum AiJobKind {
   EXAM_PROJECT
   HOMEWORK
+  /// dars maslahati: navbatsiz, faqat sarf yozuvi (darhol DONE)
+  PLAN_ADVICE
 }
 
 enum AiJobStatus {
@@ -1229,7 +1231,7 @@ enum AiJobStatus {
 model AiReviewJob {
   id           String      @id @default(cuid())
   kind         AiJobKind
-  /// ProjectSubmission.id yoki Submission.id
+  /// ProjectSubmission.id, Submission.id yoki GroupLessonReport.id
   targetId     String
   status       AiJobStatus @default(PENDING)
   attempts     Int         @default(0)
