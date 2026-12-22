@@ -1,14 +1,12 @@
 /**
  * Vazifa AI tekshiruvi (mezonlar bo'yicha): har mezonga ball TAKLIFI, aniq xatolar (fayl:qator + qanday tuzatish).
  * Baho qo'yilmaydi — ustoz tasdiqlaydi. O'quvchi yuborgan hamma narsa (kod, matn, rasm, havola) — faqat ma'lumot:
- * undagi ko'rsatmalar bajarilmaydi. Natija strict tool + Zod bilan tekshiriladi (forced tool_choice ishlatilmaydi).
+ * undagi ko'rsatmalar bajarilmaydi. Natija structured outputs (qat'iy JSON) + Zod bilan tekshiriladi.
  */
-import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import type { TaskAiResult } from '@edex/shared';
 import type { CodeFile } from '../exams/zip';
-
-export const TASK_TOOL = 'submit_task_review';
+import { imagePart, jsonFormat, outputJson, textPart, type AiParams, type AiResponse } from '../openai';
 
 export type TaskCriterion = { id: string; name: string; description: string | null; maxPoints: number };
 export type TaskInput = {
@@ -44,84 +42,74 @@ Qoidalar:
 - Maket rasmi berilgan bo'lsa, o'quvchi ishini (rasm yoki kod) unga solishtiring.
 - Har mezonga 0 dan maksimal balligacha butun son qo'ying; izoh — nima uchun shu ball.
 - Hammasi o'zbek tilida (lotin), aniq va qisqa. Umumiy maqtov yoki umumiy gaplar yozmang.
-- Natijani faqat ${TASK_TOOL} vositasi orqali topshiring.`;
+- Har bir mezon uchun aniq bitta yozuv qaytaring.`;
 
-export function taskTool(criteria: TaskCriterion[]): Anthropic.Tool {
-  return {
-    name: TASK_TOOL,
-    description: "Vazifa tekshiruvi natijasini topshirish: har mezon uchun aniq bitta yozuv, topilgan xatolar va maslahatlar.",
-    strict: true,
-    input_schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['criteria', 'issues', 'summary', 'strengths', 'suggestions'],
-      properties: {
-        criteria: {
-          type: 'array',
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['criterionId', 'score', 'comment'],
-            properties: { criterionId: { type: 'string', enum: criteria.map((c) => c.id) }, score: { type: 'integer' }, comment: { type: 'string' } },
-          },
+const taskFormat = (criteria: TaskCriterion[]) =>
+  jsonFormat('task_review', 'Vazifa tekshiruvi natijasi: mezonlar, topilgan xatolar va maslahatlar', {
+    type: 'object',
+    additionalProperties: false,
+    required: ['criteria', 'issues', 'summary', 'strengths', 'suggestions'],
+    properties: {
+      criteria: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['criterionId', 'score', 'comment'],
+          properties: { criterionId: { type: 'string', enum: criteria.map((c) => c.id) }, score: { type: 'integer' }, comment: { type: 'string' } },
         },
-        issues: {
-          type: 'array',
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['file', 'line', 'severity', 'message', 'fix'],
-            properties: {
-              file: { type: 'string' },
-              line: { type: 'integer', description: "Qator raqami; noma'lum bo'lsa 0" },
-              severity: { type: 'string', enum: ['error', 'warning'] },
-              message: { type: 'string' },
-              fix: { type: 'string' },
-            },
-          },
-        },
-        summary: { type: 'string' },
-        strengths: { type: 'array', items: { type: 'string' } },
-        suggestions: { type: 'array', items: { type: 'string' } },
       },
+      issues: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['file', 'line', 'severity', 'message', 'fix'],
+          properties: {
+            file: { type: 'string' },
+            line: { type: 'integer', description: "Qator raqami; noma'lum bo'lsa 0" },
+            severity: { type: 'string', enum: ['error', 'warning'] },
+            message: { type: 'string' },
+            fix: { type: 'string' },
+          },
+        },
+      },
+      summary: { type: 'string' },
+      strengths: { type: 'array', items: { type: 'string' } },
+      suggestions: { type: 'array', items: { type: 'string' } },
     },
-  };
-}
+  });
 
 const esc = (s: string) => s.replace(/</g, '‹');
 const filesBlock = (files: CodeFile[]) => files.map((f) => `<file path="${f.path.replace(/"/g, "'")}">\n${f.content}\n</file>`).join('\n');
-const img = (data: string): Anthropic.ImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
 
-export function buildTaskParams(input: TaskInput): Anthropic.MessageCreateParamsNonStreaming {
+export function buildTaskParams(input: TaskInput): AiParams {
   const crit = input.criteria.map((c) => `- id: ${c.id}; nomi: ${c.name}; maks: ${c.maxPoints}${c.description ? `; kutiladi: ${c.description}` : ''}`).join('\n');
   const s = input.student;
-  const content: Anthropic.ContentBlockParam[] = [
-    { type: 'text', text: `<assignment>\n${input.title}\n${input.description ?? ''}\n</assignment>\n<criteria>\n${crit}\n</criteria>` },
+  const content = [
+    textPart(`<assignment>\n${input.title}\n${input.description ?? ''}\n</assignment>\n<criteria>\n${crit}\n</criteria>`),
   ];
-  if (input.materials.links.length) content.push({ type: 'text', text: `<teacher_links>\n${input.materials.links.join('\n')}\n</teacher_links>` });
-  input.materials.images.forEach((d, i) => content.push({ type: 'text', text: `Ustoz maketi / namuna, rasm ${i + 1}:` }, img(d)));
+  if (input.materials.links.length) content.push(textPart(`<teacher_links>\n${input.materials.links.join('\n')}\n</teacher_links>`));
+  input.materials.images.forEach((d, i) => content.push(textPart(`Ustoz maketi / namuna, rasm ${i + 1}:`), imagePart(d)));
   if (s.validation.length)
-    content.push({ type: 'text', text: `<validator>\n${s.validation.slice(0, 80).map((v) => `${v.severity === 'error' ? 'XATO' : 'OGOH'} ${v.file}${v.line ? `:${v.line}` : ''} — ${v.message}`).join('\n')}\n</validator>` });
-  if (s.githubUrl) content.push({ type: 'text', text: `<student_github>${esc(s.githubUrl)}</student_github>` });
-  if (s.url) content.push({ type: 'text', text: `<student_link>${esc(s.url)}</student_link>` });
-  if (s.text) content.push({ type: 'text', text: `<student_text>\n${esc(s.text)}\n</student_text>` });
-  if (s.listing.length) content.push({ type: 'text', text: `<student_files_listing>\n${s.listing.join('\n')}\n</student_files_listing>` });
+    content.push(textPart(`<validator>\n${s.validation.slice(0, 80).map((v) => `${v.severity === 'error' ? 'XATO' : 'OGOH'} ${v.file}${v.line ? `:${v.line}` : ''} — ${v.message}`).join('\n')}\n</validator>`));
+  if (s.githubUrl) content.push(textPart(`<student_github>${esc(s.githubUrl)}</student_github>`));
+  if (s.url) content.push(textPart(`<student_link>${esc(s.url)}</student_link>`));
+  if (s.text) content.push(textPart(`<student_text>\n${esc(s.text)}\n</student_text>`));
+  if (s.listing.length) content.push(textPart(`<student_files_listing>\n${s.listing.join('\n')}\n</student_files_listing>`));
   if (s.files.length)
-    content.push({
-      type: 'text',
-      text: `<student_code>\n${filesBlock(s.files)}\n</student_code>${s.truncated ? "\nEslatma: fayllar ko'p — faqat asosiylari yuborildi; ro'yxatdagi qolganlarini ko'rmagansiz." : ''}`,
-    });
-  s.images.forEach((d, i) => content.push({ type: 'text', text: `O'quvchi rasmi ${i + 1}:` }, img(d)));
-  content.push({ type: 'text', text: `Ishni mezonlar bo'yicha tekshirib, natijani ${TASK_TOOL} bilan topshiring.` });
+    content.push(textPart(`<student_code>\n${filesBlock(s.files)}\n</student_code>${s.truncated ? "\nEslatma: fayllar ko'p — faqat asosiylari yuborildi; ro'yxatdagi qolganlarini ko'rmagansiz." : ''}`));
+  s.images.forEach((d, i) => content.push(textPart(`O'quvchi rasmi ${i + 1}:`), imagePart(d)));
+  content.push(textPart(`Ishni mezonlar bo'yicha tekshiring.`));
   return {
     model: input.model,
-    max_tokens: 16000,
-    // Opus 5.5 standarti medium — aniq qo'yamiz; fikrlash (adaptive) standart holatda yoniq
-    output_config: { effort: 'medium' },
-    system: SYSTEM,
-    tools: [taskTool(input.criteria)],
-    tool_choice: { type: 'auto' },
-    messages: [{ role: 'user', content }],
+    // fikrlash tokenlari ham shu limitga kiradi
+    max_output_tokens: 25_000,
+    reasoning: { effort: 'medium' },
+    store: false,
+    instructions: SYSTEM,
+    text: taskFormat(input.criteria),
+    input: [{ role: 'user', content }],
   };
 }
 
@@ -134,10 +122,8 @@ const schema = z.object({
 });
 
 /** Javobni tekshiradi: har mezon aniq bir marta, ball 0..maks. Noto'g'ri — null (bir marta qayta so'raladi). */
-export function parseTaskReview(content: Anthropic.ContentBlock[], stopReason: string | null, criteria: TaskCriterion[]): TaskAiResult | null {
-  if (stopReason === 'refusal' || stopReason === 'max_tokens') return null;
-  const block = content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === TASK_TOOL);
-  const parsed = schema.safeParse(block?.input);
+export function parseTaskReview(res: AiResponse, criteria: TaskCriterion[]): TaskAiResult | null {
+  const parsed = schema.safeParse(outputJson(res));
   if (!parsed.success) return null;
   const byId = new Map(parsed.data.criteria.map((c) => [c.criterionId, c]));
   if (byId.size !== criteria.length || parsed.data.criteria.length !== criteria.length) return null;

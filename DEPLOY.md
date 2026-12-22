@@ -45,7 +45,7 @@ CORS sozlash shart emas. Videolar ham R2'ga tushadi (`VIDEO_DRIVER=local`). Bunn
 | `WEB_URL` | hozircha `https://example.com`, 4-qadamdan keyin Vercel manziliga almashtiring |
 | `FACE_SECRET_KEY` | terminalda `openssl rand -base64 32` natijasi |
 | `R2_*` | 2-qadamdagi qiymatlar |
-| `ANTHROPIC_API_KEY` | ixtiyoriy — bo'sh qolsa AI tekshiruv o'chiq, ustoz qo'lda baholaydi |
+| `OPENAI_API_KEY` | ixtiyoriy — bo'sh qolsa AI tekshiruv o'chiq, ustoz qo'lda baholaydi |
 
 `JWT_ACCESS_SECRET` va `JWT_REFRESH_SECRET`ni Render o'zi yaratadi.
 

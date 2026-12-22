@@ -30,7 +30,7 @@ packages/
 - Backend: Express, Prisma, PostgreSQL, Zod (validatsiya), bcrypt, JWT (access + refresh).
 - Frontend: Next.js App Router, Tailwind, TanStack Query.
 - Fayllar: Cloudflare R2 (S3-mos API, presigned URL). Video: Bunny Stream.
-- AI tekshiruv: Claude API (6-bosqich).
+- AI tekshiruv: OpenAI API (6-bosqich).
 - Deploy: api → Render, web → Vercel.
 
 ## Qat'iy qoidalar
@@ -172,8 +172,8 @@ packages/
 - Sof qoidalar `services/exams/rules.ts` (grace 2 daqiqa, 3 chiqish → VIOLATION, qayta topshirish huquqi, natija oynasi, MIXED vazni, coin bir marta). Testlar shu faylda.
 - Yechish: `POST /student/exams/:id/start` urinish va shaxsiy tartibni yaratadi; savollar faqat shundan keyin. Yozuvlar `FOR UPDATE` bilan. To'g'ri javob klientga hech qachon ketmaydi.
 - Fon ishlari `services/exams/jobs.ts` (holatlar, sweeper, eslatmalar, AI navbati); `EXAM_JOBS_DISABLED=1` bilan o'chadi.
-- AI: `services/exams/ai*.ts`. Model nomlari `ai-config.ts` da (imtihon — `claude-sonnet-5-5`, uyga vazifa — `claude-haiku-5-5`). Natija tool use + Zod; noto'g'ri bo'lsa bir marta qayta so'raladi.
-  `ANTHROPIC_API_KEY` bo'lmasa ishlar FAILED bo'ladi va ustoz qo'lda baholaydi. AI bahosi faqat ustoz tasdiqlagach hisoblanadi.
+- AI: `services/exams/ai*.ts`. Model nomlari `ai-config.ts` da. Natija structured outputs + Zod; noto'g'ri bo'lsa bir marta qayta so'raladi.
+  `OPENAI_API_KEY` bo'lmasa ishlar FAILED bo'ladi va ustoz qo'lda baholaydi. AI bahosi faqat ustoz tasdiqlagach hisoblanadi.
 - Zip: `services/exams/zip.ts` — diskka ochilmaydi, zip-slip/absolyut yo'l rad, ≤50 MB / ≤500 fayl, ~60K token.
 - Formula: `@edex/shared/exam` (KaTeX, Tiptap formati). Mobil bundle'ga tushmasligi uchun asosiy index'dan alohida.
 - Admin imtihonni tahrirlay olmaydi: faqat ko'radi, qayta topshirish ochadi, chegaralarni sozlaydi.
@@ -287,9 +287,9 @@ packages/
 ## Texnik eslatmalar (vazifa, 3-bosqich — AI mezonlar bilan)
 - AI usulida mezonlar majburiy (`AssignmentCriterion`: nomi, tavsifi, maks. ball; formada `criteria`, to'liq almashtiriladi).
 - `services/tasks/ai-task.ts` (testlar shu yerda): `buildTaskParams` — topshiriq, mezonlar, ustoz materiallari (havola + ≤4 maket rasmi), validator, kod (zip/GitHub),
-  matn, havola (ochilmaydi), o'quvchi rasmlari (base64 JPEG). Strict tool `submit_task_review` + `tool_choice: auto` (forced tool Opus 5.5'da 400), `effort: medium`.
+  matn, havola (ochilmaydi), o'quvchi rasmlari (base64 JPEG). Structured outputs (`task_review`), `effort: medium`.
   `parseTaskReview` — har mezon bir marta, 0..maks; `percent` = ballar yig'indisi / maks. Noto'g'ri — bir marta qayta so'raladi.
-- Model `AI_MODELS.task` (standart `claude-opus-5-5`, `AI_TASK_MODEL` bilan o'zgaradi); Opus/Sonnet 5.5'da server-side refusal fallback (`fallbacks: 'default'`).
+- Model `AI_MODELS.task` (standart `gpt-6.2-sol`, `AI_TASK_MODEL` bilan o'zgaradi).
 - Navbat: AI usulida har hisoblanadigan yuborishda (zip, GitHub, havola, matn) yoki `POST .../submission/check` (masalan faqat rasm) — urinish hisoblanadi.
   Eski kutilayotgan ish o'chiriladi. Kalit yo'q bo'lsa navbatga qo'yilmaydi (ustoz qo'lda).
 - Ko'rinish: ustoz — mezon ballari, `percent` (baho formasi shu bilan to'ladi, ustoz o'zgartirib saqlaydi); o'quvchi — `hideScores` (ballar va foizsiz):
@@ -426,3 +426,9 @@ packages/
 - `apps/mentor/eas.json` — o'quvchi ilovasidagi kabi: `preview` (APK), `production` (AAB). API manzili EAS muhitidagi `EXPO_PUBLIC_API_URL` (bo'lmasa localhost'ga ulanadi).
 - Build'dan oldin: `npx expo install --check` va `npx expo export --platform android --platform ios` (Hermes bundle yig'ilishi) ikkala ilovada.
 - Har `Text`/`TextInput`da `fontFamily` bo'lsin (`s.*` uslublarida bor; inline uslubda qo'lda) — aks holda tizim shrifti chiqadi.
+
+## AI provayderi — OpenAI (2026-12-22)
+- Claude o'rniga OpenAI Responses API (`openai` paketi, `OPENAI_API_KEY`). Umumiy qism `services/openai.ts`: `jsonFormat` (structured outputs, strict), `outputJson`/`outputText`
+  (rad etilgan, kesilgan, bo'sh javob — null), `imagePart`, `store: false`. Fikrlash tokenlari `max_output_tokens`ga kiradi — limit kichik qo'yilmasin.
+- Modellar `ai-config.ts`: vazifa va imtihon — `gpt-6.2-sol`, maslahat — `gpt-6-luna` (`AI_*_MODEL` bilan almashadi; yangi model narxi `PRICES`ga qo'shiladi).
+- Imtihon Batch API: JSONL fayl (≤100 MB, 7 kunda o'chadi) → `/v1/responses`; natijasi yo'q ish to'g'ridan-to'g'ri qayta uriniladi.

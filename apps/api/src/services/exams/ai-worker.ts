@@ -1,9 +1,9 @@
 /**
  * AI navbati: AiReviewJob (PENDING → BATCHED/RUNNING → DONE | FAILED), 3 urinish, eksponensial kutish.
- * Oylik imtihon yopilgach ishlar Message Batches API orqali (50% arzon); qayta urinish va uyga vazifa — to'g'ridan-to'g'ri.
+ * Oylik imtihon yopilgach ishlar OpenAI Batch API orqali (50% arzon); qayta urinish va uyga vazifa — to'g'ridan-to'g'ri.
  * FAILED bo'lsa ustoz qo'lda baholaydi.
  */
-import Anthropic from '@anthropic-ai/sdk';
+import { toFile } from 'openai';
 import { prisma, type Prisma } from '@edex/db';
 import { uz } from '@edex/shared';
 import { notifyLater } from '../notify';
@@ -11,13 +11,17 @@ import { AI_MODELS, aiEnabled, costMicroUsd } from './ai-config';
 import { buildHomeworkParams, buildReviewParams, parseHomework, parseReview, type CriterionInput } from './ai';
 import { storage } from '../storage';
 import { readZip } from './zip';
+import { openai, type AiParams, type AiResponse } from '../openai';
 import { buildTaskParams, parseTaskReview } from '../tasks/ai-task';
 
 export const MAX_AI_ATTEMPTS = 3;
 const fileBytes = (key: string) => storage.readBuffer(key);
 
-let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+/** Batch fayli chegarasi (OpenAI: 200 MB); maket rasmlari katta bo'lishi mumkin — sig'magani keyingi daqiqada ketadi */
+const MAX_BATCH_BYTES = 100 * 1024 * 1024;
+/** Batch fayllari (o'quvchi kodi bor) OpenAI'da shuncha saqlanadi, keyin o'zi o'chadi */
+const BATCH_FILE_TTL = { anchor: 'created_at' as const, seconds: 7 * 86_400 };
+const usageOf = (r: AiResponse) => ({ input: r.usage?.input_tokens ?? 0, output: r.usage?.output_tokens ?? 0 });
 
 /** Eksponensial kutish: 1, 2, 4 daqiqa */
 export const backoffMs = (attempts: number) => 60_000 * 2 ** Math.max(0, attempts - 1);
@@ -120,23 +124,20 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
   await finishJob(job.id, { status: 'RUNNING' });
   try {
     let usage = { input: 0, output: 0 };
-    const call = async (params: Anthropic.MessageCreateParamsNonStreaming) => {
-      // Opus 5.5 / Sonnet 5.5: rad etilsa server o'zi mos modelda davom etadi; Haiku'da bu imkoniyat yo'q
-      const res =
-        params.model === 'claude-sonnet-5-5' || params.model === 'claude-opus-5-5'
-          ? await anthropic().beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as Anthropic.Beta.MessageCreateParamsNonStreaming)
-          : await anthropic().messages.create(params);
-      usage = { input: usage.input + res.usage.input_tokens, output: usage.output + res.usage.output_tokens };
-      return res as Anthropic.Message;
+    const call = async (params: AiParams) => {
+      const res = await openai().responses.create(params);
+      const u = usageOf(res);
+      usage = { input: usage.input + u.input, output: usage.output + u.output };
+      return res;
     };
 
     if (job.kind === 'EXAM_PROJECT') {
       const { params, criteria, truncated } = await projectParams(job.targetId);
       let res = await call(params);
-      let review = parseReview(res.content, res.stop_reason, criteria);
+      let review = parseReview(res, criteria);
       if (!review) {
         res = await call(params);
-        review = parseReview(res.content, res.stop_reason, criteria);
+        review = parseReview(res, criteria);
       }
       if (!review) {
         await addUsage(job.id, job.model, usage, false);
@@ -183,10 +184,10 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
         },
       });
       let res = await call(params);
-      let review = parseTaskReview(res.content, res.stop_reason, criteria);
+      let review = parseTaskReview(res, criteria);
       if (!review) {
         res = await call(params);
-        review = parseTaskReview(res.content, res.stop_reason, criteria);
+        review = parseTaskReview(res, criteria);
       }
       await addUsage(job.id, job.model, usage, false);
       if (!review) return failOrRetry(job, 'AI javobi talabga mos emas');
@@ -201,10 +202,10 @@ async function runDirect(job: { id: string; attempts: number; kind: string; targ
     const student = await readZip(await fileBytes(sub.file.key));
     const params = buildHomeworkParams({ model: job.model, title: sub.assignment.title, description: sub.assignment.description, student, validation });
     let res = await call(params);
-    let fb = parseHomework(res.content, res.stop_reason);
+    let fb = parseHomework(res);
     if (!fb) {
       res = await call(params);
-      fb = parseHomework(res.content, res.stop_reason);
+      fb = parseHomework(res);
     }
     await addUsage(job.id, job.model, usage, false);
     if (!fb) return failOrRetry(job, 'AI javobi talabga mos emas');
@@ -235,48 +236,58 @@ async function submitBatch() {
   );
   const ready = jobs.filter((j) => closed.has(j.examId!));
   if (!ready.length) return;
-  const requests: Anthropic.Messages.BatchCreateParams.Request[] = [];
+  const lines: string[] = [];
+  const sent: typeof ready = [];
+  let bytes = 0;
   for (const j of ready) {
     try {
       const { params } = await projectParams(j.targetId);
-      requests.push({ custom_id: j.id, params });
+      const line = JSON.stringify({ custom_id: j.id, method: 'POST', url: '/v1/responses', body: params });
+      const size = Buffer.byteLength(line) + 1;
+      if (sent.length && bytes + size > MAX_BATCH_BYTES) break;
+      bytes += size;
+      lines.push(line);
+      sent.push(j);
     } catch (e) {
       await failOrRetry(j, e instanceof Error ? e.message : String(e));
     }
   }
-  if (!requests.length) return;
-  const batch = await anthropic().messages.batches.create({ requests });
-  await prisma.aiReviewJob.updateMany({ where: { id: { in: requests.map((r) => r.custom_id) } }, data: { status: 'BATCHED', batchId: batch.id } });
-  await prisma.projectSubmission.updateMany({
-    where: { id: { in: ready.filter((j) => requests.some((r) => r.custom_id === j.id)).map((j) => j.targetId) } },
-    data: { aiStatus: 'RUNNING' },
-  });
+  if (!sent.length) return;
+  const file = await openai().files.create({ file: await toFile(Buffer.from(lines.join('\n')), 'exam-reviews.jsonl'), purpose: 'batch', expires_after: BATCH_FILE_TTL });
+  const batch = await openai().batches.create({ input_file_id: file.id, endpoint: '/v1/responses', completion_window: '24h', output_expires_after: BATCH_FILE_TTL });
+  await prisma.aiReviewJob.updateMany({ where: { id: { in: sent.map((j) => j.id) } }, data: { status: 'BATCHED', batchId: batch.id } });
+  await prisma.projectSubmission.updateMany({ where: { id: { in: sent.map((j) => j.targetId) } }, data: { aiStatus: 'RUNNING' } });
+}
+
+/** Batch natija faylining bitta qatori → ish id'si va javob (HTTP xato bo'lsa — null). */
+export function parseBatchLine(line: string): { id: string; res: AiResponse | null } {
+  const r = JSON.parse(line) as { custom_id: string; response: { status_code: number; body: AiResponse } | null };
+  return { id: r.custom_id, res: r.response?.status_code === 200 ? r.response.body : null };
 }
 
 /** Tugagan batch natijalarini olib, ishlarni yakunlaydi (natijalar istalgan tartibda — custom_id bo'yicha). */
 async function collectBatches() {
   const batchIds = [...new Set((await prisma.aiReviewJob.findMany({ where: { status: 'BATCHED' }, select: { batchId: true } })).map((j) => j.batchId!))];
   for (const id of batchIds) {
-    const b = await anthropic().messages.batches.retrieve(id);
-    if (b.processing_status !== 'ended') continue;
-    for await (const r of await anthropic().messages.batches.results(id)) {
-      const job = await prisma.aiReviewJob.findUnique({ where: { id: r.custom_id } });
-      if (!job || job.status !== 'BATCHED') continue;
-      if (r.result.type !== 'succeeded') {
-        await failOrRetry(job, `batch: ${r.result.type}`);
-        continue;
-      }
-      const msg = r.result.message;
-      const usage = { input: msg.usage.input_tokens, output: msg.usage.output_tokens };
+    const b = await openai().batches.retrieve(id);
+    if (!['completed', 'failed', 'expired', 'cancelled'].includes(b.status)) continue;
+    const text = b.output_file_id ? await (await openai().files.content(b.output_file_id)).text() : '';
+    for (const line of text.split('\n').filter(Boolean)) {
+      const { id: jobId, res } = parseBatchLine(line);
+      const job = await prisma.aiReviewJob.findUnique({ where: { id: jobId } });
+      if (!res || !job || job.status !== 'BATCHED') continue;
       const { criteria, truncated } = await projectParams(job.targetId);
-      const review = parseReview(msg.content, msg.stop_reason, criteria);
-      if (review) await saveProjectResult(job.id, job.targetId, review, truncated, usage, true);
+      const review = parseReview(res, criteria);
+      if (review) await saveProjectResult(job.id, job.targetId, review, truncated, usageOf(res), true);
       else {
-        await addUsage(job.id, job.model, usage, true);
+        await addUsage(job.id, job.model, usageOf(res), true);
         // noto'g'ri javob — darhol to'g'ridan-to'g'ri qayta so'raymiz
         await finishJob(job.id, { status: 'PENDING', attempts: 1, nextRunAt: new Date(), batchId: null });
       }
     }
+    // natijasi yo'qlar: xato, muddati o'tgan yoki butun batch rad etilgan
+    const reason = b.errors?.data?.[0]?.message ?? b.status;
+    for (const job of await prisma.aiReviewJob.findMany({ where: { status: 'BATCHED', batchId: id } })) await failOrRetry(job, `batch: ${reason}`);
   }
 }
 
@@ -289,7 +300,7 @@ export async function runAiWorker() {
     if (!aiEnabled()) {
       // Kalit yo'q: ishlar FAILED, ustoz qo'lda baholaydi
       const stuck = await prisma.aiReviewJob.findMany({ where: { status: { in: ['PENDING', 'BATCHED', 'RUNNING'] } } });
-      for (const j of stuck) await failOrRetry({ ...j, attempts: MAX_AI_ATTEMPTS - 1 }, 'ANTHROPIC_API_KEY sozlanmagan');
+      for (const j of stuck) await failOrRetry({ ...j, attempts: MAX_AI_ATTEMPTS - 1 }, 'OPENAI_API_KEY sozlanmagan');
       return;
     }
     await submitBatch();
