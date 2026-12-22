@@ -3,10 +3,12 @@
  * Kalit bo'lmasa chaqirilmaydi (route 409 qaytaradi). Ustoz yozgan matn — faqat ma'lumot.
  */
 import { toMin, weekdayOf } from '@edex/shared';
-import { AI_MODELS } from '../exams/ai-config';
+import { prisma } from '@edex/db';
+import { AI_MODELS, costMicroUsd } from '../exams/ai-config';
 import { openai, outputText } from '../openai';
 
 export type AdviceInput = {
+  reportId: string;
   course: string;
   topic: { title: string; content: string; terms: { term: string }[] };
   status: 'DONE' | 'PARTIAL';
@@ -45,8 +47,9 @@ export async function lessonAdvice(input: AdviceInput): Promise<string> {
   ]
     .filter(Boolean)
     .join('\n\n');
+  const model = AI_MODELS.planAdvice;
   const res = await openai().responses.create({
-    model: AI_MODELS.planAdvice,
+    model,
     // fikrlash tokenlari ham shu limitga kiradi
     max_output_tokens: 4000,
     reasoning: { effort: 'low' },
@@ -54,6 +57,14 @@ export async function lessonAdvice(input: AdviceInput): Promise<string> {
     instructions: SYSTEM,
     input: text,
   });
+  // sarf javob yaroqsiz bo'lsa ham yoziladi (pul yechilgan); yozilmay qolsa maslahat to'xtamaydi
+  const inputTokens = res.usage?.input_tokens ?? 0;
+  const outputTokens = res.usage?.output_tokens ?? 0;
+  await prisma.aiReviewJob
+    .create({
+      data: { kind: 'PLAN_ADVICE', targetId: input.reportId, status: 'DONE', attempts: 1, model, inputTokens, outputTokens, costMicroUsd: costMicroUsd(model, inputTokens, outputTokens, false) },
+    })
+    .catch((e) => console.error('[plan advice cost]', e));
   const out = outputText(res);
   if (!out) throw new Error(`advice: ${res.status} ${res.incomplete_details?.reason ?? ''}`);
   return out;

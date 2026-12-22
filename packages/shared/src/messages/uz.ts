@@ -1085,6 +1085,7 @@ export const uz = {
     costUsd: 'Narx ($)',
     byExam: "Imtihonlar bo'yicha",
     byHomework: 'Uy vazifalari (AI yordam)',
+    byAdvice: 'Dars maslahatlari',
     // push
     notifyScheduledTitle: (group: string) => `${group}: oylik imtihon rejalashtirildi`,
     notifyScheduledBody: (when: string) => `Boshlanishi: ${when}`,
