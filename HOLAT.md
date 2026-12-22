@@ -17,7 +17,7 @@ Loyihaning doimiy qoidalari va texnik tafsilotlari [CLAUDE.md](CLAUDE.md) faylid
 | Ustoz ilovasi (Mentor) — to'liq versiya | ✅ Tugadi |
 | Push bildirishnomalar | ✅ Kod tayyor, telefonda sinash uchun sozlash kerak |
 | Yagona UI (toggle, ikonkalar, video pleyer) | ✅ Tugadi |
-| 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (AI uchun `ANTHROPIC_API_KEY` kerak) |
+| 6. Imtihonlar va AI tekshiruv | ✅ Tugadi (AI uchun `OPENAI_API_KEY` kerak) |
 | 7. EdEx Up o'quvchi ilovasi (Play Market) | 🟡 Ilova tayyor (PR #2 orqali merge qilingan); Play Market'ga yuklash akkauntlar ochilgach |
 
 Tekshiruv natijalari (oxirgi):
@@ -168,8 +168,8 @@ Web panelga ham qo'shildi:
   - topshiriq, mezonlar (jami 100) va mezon shablonlari;
   - maket rasmi, namuna yechim (o'quvchiga ko'rinmaydi), boshlang'ich shablon, Figma havolasi;
   - zip xavfsiz o'qiladi va kod hech qachon ishga tushirilmaydi.
-- **AI tekshiruv (Claude):**
-  - oylik imtihon — Sonnet 5.5, uyga vazifa "AI yordam" — Haiku 5.5 (standart o'chiq);
+- **AI tekshiruv (OpenAI):**
+  - oylik imtihon va vazifa — `gpt-6.2-sol`, dars maslahati — `gpt-6-luna`;
   - AI bahosi yakuniy emas: ustoz har mezonni o'zgartirib tasdiqlaydi, faqat tasdiqlangani hisoblanadi;
   - xato bo'lsa 3 marta qayta urinadi, keyin ustoz o'zi baholaydi;
   - imtihon tugagach Batch API (50% arzon);
@@ -222,7 +222,7 @@ Kod bo'yicha 1–7-bosqichlarning hammasi yozilgan. Qolgani — sinov, sozlash v
 ### A. Siz qiladigan ishlar (akkaunt, qurilma, kalit)
 
 1. **AI tekshiruvi (6-bosqich):**
-   - `.env` ga `ANTHROPIC_API_KEY` qo'shing.
+   - `.env` ga `OPENAI_API_KEY` qo'shing.
    - Haqiqiy loyiha zip'i bilan AI tekshiruvini sinang.
 2. **Hikvision terminali (5-bosqich):**
    - Routerda terminal portini oching (port forwarding). Portga faqat server IP'sidan kirish mumkin bo'lsin.
@@ -240,7 +240,7 @@ Sinov serveri (Neon + Render + Vercel + R2) yo'riqnomasi: [DEPLOY.md](DEPLOY.md)
 
 1. **API — Render, Web — Vercel:**
    - Render'da PostgreSQL bazasi va migratsiyalar (`prisma migrate deploy`).
-   - `.env` qiymatlari: JWT sirlari, `FACE_ADAPTER=hikvision`, `FACE_SECRET_KEY` (`openssl rand -base64 32`), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN`.
+   - `.env` qiymatlari: JWT sirlari, `FACE_ADAPTER=hikvision`, `FACE_SECRET_KEY` (`openssl rand -base64 32`), `OPENAI_API_KEY`, `EXPO_ACCESS_TOKEN`.
 2. **R2 va Bunny'ni yoqish:** kod tayyor — Render'da `STORAGE_DRIVER=r2`, `VIDEO_DRIVER=bunny` va kalitlarni (`.env.example`) qo'ying. Usiz fayllar serverdagi `uploads/` da qoladi va Render qayta ishga tushganda yo'qoladi.
 3. **Baza backup'i** (avtomatik, kunlik).
 4. **Render tarifi:** bepul tarifda server uxlaydi — dars eslatmasi, Face ID pull va imtihon fon ishlari to'xtaydi. Pullik tarif kerak.

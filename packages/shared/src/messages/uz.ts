@@ -1096,7 +1096,7 @@ export const uz = {
     notifyDeadlineTitle: (group: string) => `${group}: oylik imtihon tuzilmagan`,
     notifyDeadlineBody: "Oy tugashiga 3 kun qoldi",
     homeworkAi: 'AI yordam (uyga vazifa)',
-    homeworkAiHint: "Topshirilgan ishni Claude Haiku tekshirib, ustozga maslahat beradi. Baho emas.",
+    homeworkAiHint: "Topshirilgan ishni AI tekshirib, ustozga maslahat beradi. Baho emas.",
     // xatolar
     errNotEditable: "Bu holatda imtihonni o'zgartirib bo'lmaydi",
     errNotStarted: 'Imtihon hali boshlanmagan',
@@ -1141,7 +1141,7 @@ export const uz = {
     maxShort: "Ko'pi bilan",
     anyone: 'Hammasi',
     noLimit: 'Cheklanmagan',
-    aiDisabled: "ANTHROPIC_API_KEY o'rnatilmagan — AI tekshiruvlar ishlamaydi",
+    aiDisabled: "OPENAI_API_KEY o'rnatilmagan — AI tekshiruvlar ishlamaydi",
   },
   studentApp: {
     appName: 'EdEx Up',

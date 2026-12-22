@@ -38,7 +38,7 @@ services:
         sync: false
       - key: VIDEO_DRIVER
         value: local
-      - key: ANTHROPIC_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
       - key: ALERT_WEBHOOK_URL
         sync: false
