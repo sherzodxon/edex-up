@@ -41,6 +41,8 @@ Qoidalar:
 - Havolani ochib bo'lmaydi: faqat manzilning o'zini ko'rasiz — sayt ishlashini taxmin qilmang.
 - Maket rasmi berilgan bo'lsa, o'quvchi ishini (rasm yoki kod) unga solishtiring.
 - Har mezonga 0 dan maksimal balligacha butun son qo'ying; izoh — nima uchun shu ball.
+- Ball, foiz yoki bahoni FAQAT score maydoniga yozing. summary, comment va boshqa matnlarni o'quvchi ustoz tasdig'idan oldin
+  ko'radi: ularda ball, foiz yoki "10/30" kabi natijani tilga olmang.
 - Hammasi o'zbek tilida (lotin), aniq va qisqa. Umumiy maqtov yoki umumiy gaplar yozmang.
 - Har bir mezon uchun aniq bitta yozuv qaytaring.`;
 
@@ -145,3 +147,17 @@ export function parseTaskReview(res: AiResponse, criteria: TaskCriterion[]): Tas
     percent: max ? Math.round((got / max) * 100) : 0,
   };
 }
+
+// AI qoidani buzib ballni matnga yozsa — o'sha gap tushirib qoldiriladi
+const withoutScore = (text: string) =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .filter((x) => !/\bball/i.test(x))
+    .join(' ');
+
+/** O'quvchi ko'rinishi: ball va foiz yo'q (maydonlarda ham, matnda ham) */
+export const hideScores = ({ percent: _p, criteria, ...r }: TaskAiResult): TaskAiResult => ({
+  ...r,
+  summary: withoutScore(r.summary),
+  criteria: criteria?.map(({ score: _s, ...c }) => ({ ...c, comment: withoutScore(c.comment) })),
+});

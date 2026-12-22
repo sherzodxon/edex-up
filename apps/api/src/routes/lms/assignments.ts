@@ -28,6 +28,7 @@ import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
 import { validateFiles } from '../../services/tasks/validate';
 import { nextLessonDate, reencodeImage, storeBuffer } from '../../services/tasks/files';
 import { parseGithubUrl, snapshotRepo } from '../../services/tasks/github';
+import { hideScores } from '../../services/tasks/ai-task';
 import { fingerprint, similarity } from '../../services/tasks/similarity';
 
 export const assignmentsRouter = Router({ mergeParams: true });
@@ -59,7 +60,6 @@ const toSubmission = ({ images, aiResult, ...s }: SubmissionDb, uid: string, sta
   aiResult: staff || !aiResult ? aiResult : hideScores(aiResult as TaskAiResult),
   images: images.map((i) => ({ id: i.id, path: `/media/${signMedia({ fid: i.fileId, uid }, 6 * 3600)}` })),
 });
-const hideScores = ({ percent: _p, criteria, ...r }: TaskAiResult): TaskAiResult => ({ ...r, criteria: criteria?.map(({ score: _s, ...c }) => c) });
 
 /** Mezonlar to'liq almashtiriladi (AI usuli) */
 async function saveCriteria(assignmentId: string, criteria: { name: string; description?: string | null; maxPoints: number }[] | undefined) {

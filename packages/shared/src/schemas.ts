@@ -197,7 +197,7 @@ const assignmentBase = z.object({
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
   checkMode: z.enum(ASSIGNMENT_CHECKS).default('MANUAL'),
   formats: z.array(z.enum(SUBMISSION_FORMATS)).max(SUBMISSION_FORMATS.length).default(['ZIP']),
-  maxAttempts: int.min(1, e.minOne).max(10).default(3),
+  maxAttempts: int.min(1, e.minOne).max(10).default(2),
   /** IN_CLASS: tekshiriladigan dars kuni; bo'sh — keyingi dars (jadvaldan) */
   checkDate: dateString.nullish(),
   /** AI usulida mezonlar (to'liq almashtiriladi) */
