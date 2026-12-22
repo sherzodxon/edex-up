@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinRuleCreateSchema, coinRuleUpdateSchema, phoneSchema, submissionPartsSchema } from './schemas';
+import { coinRuleCreateSchema, coinRuleUpdateSchema, passwordSheetSchema, phoneSchema, submissionPartsSchema } from './schemas';
 import { uz } from './messages/uz';
 
 describe('zod 4 sxemalar', () => {
@@ -28,5 +28,13 @@ describe("zod: yo'q maydon", () => {
     const { loginSchema } = await import('./schemas');
     const f = loginSchema.safeParse({}).error!.flatten().fieldErrors as Record<string, string[]>;
     expect(f.password?.[0]).toBe(uz.errors.required);
+  });
+});
+
+describe('passwordSheetSchema', () => {
+  it("takror id bitta, bo'sh va 100 dan ko'p — rad", () => {
+    expect(passwordSheetSchema.parse({ userIds: ['a', 'a', 'b'] }).userIds).toEqual(['a', 'b']);
+    expect(passwordSheetSchema.safeParse({ userIds: [] }).success).toBe(false);
+    expect(passwordSheetSchema.safeParse({ userIds: Array.from({ length: 101 }, (_, i) => `u${i}`) }).success).toBe(false);
   });
 });

@@ -2,6 +2,7 @@
 
 import { teacherCreateSchema, teacherUpdateSchema, uz, type TeacherRow } from '@edex/shared';
 import { CrudPage } from '@/components/crud-page';
+import { activeTeachers, LoginSheetButton } from '@/components/login-sheet';
 import type { FieldDef } from '@/components/entity-form';
 import { Badge, PersonAvatar } from '@/components/ui';
 
@@ -25,6 +26,7 @@ export default function TeachersPage() {
       endpoint="/admin/teachers"
       initialFilters={{ assistant: '0' }}
       canResetPassword
+      headerActions={<LoginSheetButton title={uz.nav.teachers} people={() => activeTeachers('0')} />}
       fields={fields}
       createSchema={teacherCreateSchema}
       updateSchema={teacherUpdateSchema}
