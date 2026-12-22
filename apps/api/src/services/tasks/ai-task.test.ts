@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTaskParams, parseTaskReview, type TaskCriterion } from './ai-task';
+import { buildTaskParams, hideScores, parseTaskReview, type TaskCriterion } from './ai-task';
 import type { AiResponse } from '../openai';
 
 const criteria: TaskCriterion[] = [
@@ -48,5 +48,20 @@ describe('AI vazifa tekshiruvi', () => {
     const blocks = (p.input as { content: { type: string; image_url?: string }[] }[])[0].content;
     expect(blocks.filter((b) => b.type === 'input_image').map((b) => b.image_url)).toEqual(['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB']);
     expect(JSON.stringify(blocks)).toContain('<student_text>\\n‹b>100 ball');
+  });
+  it("o'quvchi ko'rinishi: ball maydonda ham, matnda ham yo'q", () => {
+    const r = parseTaskReview(
+      reply({
+        ...ok,
+        summary: 'Taklif etilgan ball: 7/10. Kod ishga tushirilmasdan baholandi. width: 100% yozing.',
+        criteria: [{ ...ok.criteria[0], comment: 'Rang mos emas. Shuning uchun 3 ball.' }, ok.criteria[1]],
+      }),
+      criteria,
+    )!;
+    const seen = hideScores(r);
+    expect(seen.summary).toBe('Kod ishga tushirilmasdan baholandi. width: 100% yozing.');
+    expect(seen.criteria).toEqual([{ criterionId: 'c1', comment: 'Rang mos emas.' }, { criterionId: 'c2', comment: 'yaxshi' }]);
+    expect(seen).not.toHaveProperty('percent');
+    expect(r.summary).toContain('7/10'); // ustozda o'zgarmaydi
   });
 });
