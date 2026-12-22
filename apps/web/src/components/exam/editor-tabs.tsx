@@ -387,7 +387,7 @@ export function ProjectTab({ exam, onChange }: Props) {
         <Field label={t.task}>
           <Textarea rows={6} disabled={ro} value={f.projectTask} onChange={(e) => setF({ ...f, projectTask: e.target.value })} />
         </Field>
-        <Field label={t.figma}>
+        <Field label={t.figma} hint={t.figmaHint}>
           <Input disabled={ro} type="url" value={f.figmaUrl} onChange={(e) => setF({ ...f, figmaUrl: e.target.value })} placeholder="https://www.figma.com/..." />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
