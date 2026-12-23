@@ -247,6 +247,10 @@ export const topicUpdateSchema = patchOf(topicCreateSchema);
 
 export const vocabCreateSchema = z.object({ word: text, translation: text, example: optText });
 export const vocabUpdateSchema = patchOf(vocabCreateSchema);
+export const vocabImportSchema = z.object({ items: z.array(vocabCreateSchema).min(1, e.required).max(300) });
+/** Lug'atdan test: `replace` — mavzudagi eski savollar o'chiriladi */
+export const vocabTestSchema = z.object({ max: int.min(1, e.minOne).max(100), replace: z.boolean().default(false) });
+export const unitCopySchema = z.object({ fromGroupId: id, unitIds: z.array(id).min(1, e.required).max(100).transform((x) => [...new Set(x)]) });
 
 export const questionCreateSchema = z
   .object({
