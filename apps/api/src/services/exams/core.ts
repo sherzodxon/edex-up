@@ -1,3 +1,4 @@
+import { aiEnabled } from './ai-config';
 import { prisma, type Prisma } from '@edex/db';
 import { currentMonth, monthRange, uz } from '@edex/shared';
 import { HttpError, notFound } from '../../lib/http';
@@ -96,6 +97,7 @@ export async function examDetail(id: string, uid: string) {
     questions: questions.map((q) => ({ ...q, imagePath: imagePath(q.imageFileId, uid) })),
     limit: await questionLimit(teacherId, courseId),
     editable: isEditable(e),
+    aiEnabled: aiEnabled(),
   };
 }
 

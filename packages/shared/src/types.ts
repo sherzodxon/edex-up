@@ -559,7 +559,7 @@ export type ExamQuestionRow = {
 };
 
 /** Imtihon uchun tanlanadigan o'tilgan mavzu (guruh rejasi bo'yicha) */
-export type ExamPlanTopic = { id: string; title: string; kind: 'plan' | 'extra'; dates: string[]; terms: number; inMonth: boolean };
+export type ExamPlanTopic = { id: string; title: string; kind: 'plan' | 'extra'; dates: string[]; terms: number; hasContent: boolean; inMonth: boolean };
 export type ExamGenerateResult = { exam: ExamDetail; added: number; skippedTopics: string[] };
 
 export type ExamCriterionRow = { id: string; name: string; description: string | null; maxPoints: number };
@@ -587,6 +587,7 @@ export type ExamDetail = ExamSummary & {
   starterFile: FileMeta | null;
   questions: ExamQuestionRow[];
   criteria: ExamCriterionRow[];
+  aiEnabled: boolean;
   limit: { min: number; max: number | null };
   editable: boolean;
 };

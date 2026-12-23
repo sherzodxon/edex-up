@@ -461,3 +461,11 @@ packages/
   admin qo'lda bekor qilgan coin qayta berilmaydi. Ota-ona botiga xabar ketmaydi (avtomatik coin).
 - `HOMEWORK_RESULT` endi platformadagi vazifa bahosiga ham (`Submission.coinTxId`, `applyScoreCoin`): baho o'zgarsa yangilanadi, vazifa o'chirilsa bekor bo'ladi.
 - `EntityForm` maydonida `when(values)` — boshqa maydon qiymatiga qarab ko'rsatish (qoida turiga mos chegara maydoni).
+
+## Konspektdan AI savol tuzish (2026-12-23)
+- `POST /teacher/exams/:id/questions/generate {mode: 'TERMS' | 'AI', topicIds, max}` (standart TERMS — AI'siz). AI: bir so'rovda ko'pi bilan 30 ta savol, kalitsiz 409, AI javob bermasa 502.
+- `services/exams/ai-questions.ts` (testlar shu yerda): savollar mavzularga teng bo'linadi, ≤10 talik parallel so'rovlar (web proxy 120 s kutadi, bizda 100 s).
+  Bittasi yiqilsa qolganlari qo'shiladi. Yaroqsiz (bir xil variantli) va takror savollar tashlanadi, shuning uchun soni so'ralganidan kam chiqishi mumkin.
+- Qisman o'tilgan mavzuning qolgan qismi (`leftover`) promptda `<not_taught>` — undan savol tuzilmaydi.
+- Matn formulasiz saqlanadi (`fromText` emas): koddagi `$` va `[[` formula bo'lib ketmasin.
+- Savollar to'g'ridan-to'g'ri imtihonga (qoralama) tushadi, ustoz tekshiradi. Model `AI_MODELS.questions` (`AI_QUESTIONS_MODEL`), sarf `AiReviewJob` kind EXAM_QUESTIONS → «AI xarajatlari».

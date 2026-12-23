@@ -16,7 +16,7 @@ import {
   uz,
   type ExamPlanTopic,
 } from '@edex/shared';
-import { readQuestion, termQuestions } from '@edex/shared/exam';
+import { readQuestion, termQuestions, type RichContent } from '@edex/shared/exam';
 import { z } from 'zod';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
@@ -24,6 +24,7 @@ import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { enqueueProjectReview } from '../../services/exams/ai-worker';
 import { aiEnabled } from '../../services/exams/ai-config';
+import { aiQuestions } from '../../services/exams/ai-questions';
 import { allows, permsOf, teacherGroupsWhere } from '../../services/assistants';
 import { assertEditable, assertExamAccess, ensureMonthSlots, examDetail, examRoster, questionLimit, summarySelect } from '../../services/exams/core';
 import { buildWorkbook, previewWorkbook } from '../../services/exams/excel';
@@ -220,13 +221,14 @@ teacherExamsRouter.get('/:id/plan-topics', async (req, res) => {
     kind: x.kind,
     dates: x.dates,
     terms: x.terms.filter((t) => t.definition.trim()).length,
+    hasContent: !!x.content.trim(),
     inMonth: x.dates.some((d) => d.startsWith(e.month)),
   }));
   res.json(rows);
 });
 
 /**
- * Tanlangan o'tilgan mavzular terminlaridan savollar qo'shadi (AI'siz). O'tilmagan mavzu tanlab bo'lmaydi.
+ * Tanlangan o'tilgan mavzulardan savollar qo'shadi: terminlardan (AI'siz) yoki konspektdan (AI, ≤30 ta). O'tilmagan mavzu tanlab bo'lmaydi.
  * Chalg'ituvchilar butun kurs (guruh) terminlaridan. Savol soni chegarasidan oshmaydi.
  */
 teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
@@ -237,18 +239,38 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   const byId = new Map(covered.map((x) => [x.id, x]));
   const chosen = d.topicIds.map((t) => byId.get(t));
   if (chosen.some((x) => !x)) throw new HttpError(400, uz.plan.itemNotInPlan);
-  const topics = chosen.map((x) => ({ title: x!.title, terms: x!.terms }));
+  if (d.mode === 'AI' && !aiEnabled()) throw new HttpError(409, uz.exam.genAiOff);
+  const topics = chosen.map((x) => ({
+    title: x!.title,
+    content: x!.content,
+    terms: x!.terms,
+    // qisman o'tilgan mavzuning qolgan qismidan savol tuzilmaydi
+    leftover: x!.state === 'partial' ? [...x!.reports].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.leftover : undefined,
+  }));
 
   const g = await prisma.group.findUniqueOrThrow({ where: { id: e.groupId }, select: { teacherId: true, courseId: true } });
   const limit = await questionLimit(g.teacherId, g.courseId);
-  let pos = await prisma.examQuestion.count({ where: { examId: id } });
-  const room = limit.max === null ? d.max : Math.min(d.max, limit.max - pos);
-  const qs = termQuestions(topics, plan.items.flatMap((x) => x.terms), room);
-  if (!qs.length) throw new HttpError(400, room <= 0 ? uz.exam.tooMany(limit.max ?? 0, pos) : uz.exam.genEmpty);
-  await prisma.$transaction(async (tx) => {
-    for (const q of qs) await writeQuestion(tx, id, q, pos++, undefined, q.topic);
+  const existing = await prisma.examQuestion.findMany({ where: { examId: id }, select: { text: true, content: true }, orderBy: { position: 'asc' } });
+  const roomFor = (count: number) => (limit.max === null ? d.max : Math.min(d.max, limit.max - count));
+  const room = roomFor(existing.length);
+  if (room <= 0) throw new HttpError(400, uz.exam.tooMany(limit.max ?? 0, existing.length));
+  const made =
+    d.mode === 'AI'
+      ? await aiQuestions({ examId: id, course: plan.course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) }).catch((err) => {
+          console.error('[exam questions]', err);
+          throw new HttpError(502, uz.plan.adviceFailed);
+        })
+      : termQuestions(topics, plan.items.flatMap((x) => x.terms), room);
+  if (!made.length) throw new HttpError(400, d.mode === 'AI' ? uz.exam.genAiEmpty : uz.exam.genEmpty);
+  // AI javobini kutguncha imtihon rejalashtirilgan yoki savol qo'shilgan bo'lishi mumkin
+  if (d.mode === 'AI') await assertEditable(id, me(req));
+  const qs = await prisma.$transaction(async (tx) => {
+    let pos = await tx.examQuestion.count({ where: { examId: id } });
+    const fit = made.slice(0, Math.max(0, roomFor(pos)));
+    for (const q of fit) await writeQuestion(tx, id, q, pos++, undefined, q.topic);
+    return fit;
   });
-  await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { topics: topics.map((t) => t.title), added: qs.length });
+  await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { mode: d.mode, topics: topics.map((t) => t.title), added: qs.length });
   const used = new Set(qs.map((q) => q.topic));
   // ExamGenerateResult (sanalar JSON'da satrga aylanadi)
   res.json({ exam: await examDetail(id, me(req).userId), added: qs.length, skippedTopics: topics.map((t) => t.title).filter((t) => !used.has(t)) });

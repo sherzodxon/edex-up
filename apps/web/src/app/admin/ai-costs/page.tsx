@@ -9,7 +9,7 @@ import { Card, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 
 const t = uz.exam;
 type Sum = { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
-type Costs = { month: string; total: Sum; exams: Sum; homework: Sum; advice: Sum; byExam: (Sum & { examId: string; group: string })[]; aiEnabled: boolean };
+type Costs = { month: string; total: Sum; exams: Sum; homework: Sum; advice: Sum; questions?: Sum; byExam: (Sum & { examId: string; group: string })[]; aiEnabled: boolean };
 
 const num = (n: number) => n.toLocaleString('uz-UZ');
 const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`);
@@ -42,11 +42,12 @@ export default function AiCostsPage() {
               {t.aiDisabled}
             </p>
           )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Tile label={t.total} s={q.data.total} />
             <Tile label={t.byExam} s={q.data.exams} />
             <Tile label={t.byHomework} s={q.data.homework} />
             <Tile label={t.byAdvice} s={q.data.advice} />
+            {q.data.questions && <Tile label={t.byQuestions} s={q.data.questions} />}
           </div>
           {q.data.byExam.length > 0 && (
             <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
