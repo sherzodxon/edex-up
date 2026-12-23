@@ -7,6 +7,7 @@ import {
   coinRuleCreateSchema,
   coinRuleUpdateSchema,
   coinTxQuerySchema,
+  currentMonth,
   monthRange,
   shopItemCreateSchema,
   shopItemUpdateSchema,
@@ -19,6 +20,7 @@ import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { coinTxSelect, shopItemView } from '../../services/coins';
 import { ruleThresholdError } from '../../services/coin-rules';
+import { coinsLater, syncPaymentCoins } from '../../services/payment-coins';
 import { storage, sweepLater } from '../../services/storage';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { notifyLater } from '../../services/notify';
@@ -35,7 +37,7 @@ coinsAdminRouter.get('/rules', async (_req, res) => {
 });
 function assertThreshold(kind: string, minPercent: number | null | undefined) {
   const err = ruleThresholdError(kind, minPercent);
-  if (err) throw new HttpError(400, err === 'grade' ? uz.coins.thresholdGrade : uz.coins.thresholdPercent);
+  if (err) throw new HttpError(400, { grade: uz.coins.thresholdGrade, percent: uz.coins.thresholdPercent, day: uz.coins.thresholdDay }[err]);
 }
 
 coinsAdminRouter.post('/rules', async (req, res) => {
@@ -43,6 +45,7 @@ coinsAdminRouter.post('/rules', async (req, res) => {
   assertThreshold(d.kind, d.minPercent);
   const rule = await prisma.coinRule.create({ data: d });
   await audit(prisma, req.auth!.userId, 'coinRule.create', 'CoinRule', rule.id, d);
+  if (rule.kind === 'PAYMENT_ON_TIME') coinsLater(syncPaymentCoins(currentMonth()));
   res.status(201).json(rule);
 });
 coinsAdminRouter.patch('/rules/:id', async (req, res) => {
@@ -52,6 +55,7 @@ coinsAdminRouter.patch('/rules/:id', async (req, res) => {
   assertThreshold(d.kind ?? cur.kind, d.minPercent !== undefined ? d.minPercent : cur.minPercent);
   const rule = await prisma.coinRule.update({ where: { id: String(req.params.id) }, data: d });
   await audit(prisma, req.auth!.userId, 'coinRule.update', 'CoinRule', rule.id, d);
+  if (rule.kind === 'PAYMENT_ON_TIME') coinsLater(syncPaymentCoins(currentMonth()));
   res.json(rule);
 });
 coinsAdminRouter.delete('/rules/:id', async (req, res) => {
