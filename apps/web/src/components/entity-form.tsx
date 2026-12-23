@@ -20,6 +20,8 @@ export type FieldDef = {
   placeholder?: string;
   createOnly?: boolean;
   editOnly?: boolean;
+  /** boshqa maydon qiymatiga qarab ko'rsatish; bir nomli bir nechta maydondan bittasi ko'rinsin */
+  when?: (values: FormValues) => boolean;
 };
 
 export type FormValues = Record<string, string | boolean | string[]>;
@@ -64,7 +66,7 @@ export function EntityForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const visible = fields.filter((f) => (isEdit ? !f.createOnly : !f.editOnly));
+  const visible = fields.filter((f) => (isEdit ? !f.createOnly : !f.editOnly) && (!f.when || f.when(values)));
   const set = (name: string, v: string | boolean | string[]) => setValues((s) => ({ ...s, [name]: v }));
 
   async function submit(e: React.FormEvent) {

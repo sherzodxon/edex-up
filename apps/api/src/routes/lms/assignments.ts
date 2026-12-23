@@ -28,6 +28,7 @@ import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
 import { validateFiles } from '../../services/tasks/validate';
 import { nextLessonDate, reencodeImage, storeBuffer } from '../../services/tasks/files';
 import { parseGithubUrl, snapshotRepo } from '../../services/tasks/github';
+import { applyScoreCoin } from '../../services/score-coins';
 import { hideScores } from '../../services/tasks/ai-task';
 import { fingerprint, similarity } from '../../services/tasks/similarity';
 
@@ -233,6 +234,17 @@ assignmentsRouter.patch('/:id', staffOnly, async (req, res) => {
 assignmentsRouter.delete('/:id', staffOnly, async (req, res) => {
   await findAssignment(param(req, 'id'), param(req, 'gid'));
   await prisma.$transaction(async (tx) => {
+    // vazifa bahosi uchun berilgan coin ham bekor bo'ladi
+    const assignmentId = param(req, 'id');
+    const paid = [
+      ...(await tx.submission.findMany({ where: { assignmentId, coinTxId: { not: null } }, select: { coinTxId: true } })),
+      ...(await tx.homeworkResult.findMany({ where: { homework: { assignmentId }, coinTxId: { not: null } }, select: { coinTxId: true } })),
+    ];
+    if (paid.length)
+      await tx.coinTransaction.updateMany({
+        where: { id: { in: paid.map((s) => s.coinTxId!) }, voidedAt: null },
+        data: { voidedAt: new Date(), voidReason: uz.coins.scoreChanged },
+      });
     await tx.assignment.delete({ where: { id: param(req, 'id') } });
     await audit(tx, req.auth!.userId, 'assignment.delete', 'Assignment', param(req, 'id'));
   });
@@ -433,10 +445,23 @@ assignmentsRouter.get('/:id/submissions/:sid/file-url', async (req, res) => {
 assignmentsRouter.patch('/:id/submissions/:sid', staffOnly, async (req, res) => {
   const d = gradeSchema.parse(req.body);
   const s = await findSubmission(req);
+  const { title } = await findAssignment(param(req, 'id'), param(req, 'gid'));
   const updated = await prisma.$transaction(async (tx) => {
+    const coinTxId =
+      d.grade === undefined || d.grade === s.grade
+        ? undefined
+        : await applyScoreCoin(tx, {
+            kind: 'HOMEWORK_RESULT',
+            value: d.grade,
+            prevTxId: s.coinTxId,
+            studentId: s.studentId,
+            groupId: param(req, 'gid'),
+            actorId: req.auth!.userId,
+            reason: `${title} (${d.grade}%)`,
+          });
     const u = await tx.submission.update({
       where: { id: s.id },
-      data: { grade: d.grade, feedback: d.feedback, gradedAt: d.grade === undefined ? undefined : d.grade === null ? null : new Date() },
+      data: { coinTxId, grade: d.grade, feedback: d.feedback, gradedAt: d.grade === undefined ? undefined : d.grade === null ? null : new Date() },
       select: submissionSelect,
     });
     await audit(tx, req.auth!.userId, 'submission.grade', 'Submission', s.id, { grade: d.grade });

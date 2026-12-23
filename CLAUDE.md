@@ -451,3 +451,13 @@ packages/
 - API: `POST .../vocab/:vid/review {known}` (faqat o'quvchi). `GET .../topics/:tid`: o'quvchiga so'zda `box`, `due`; ustozga `learners`. `GET .../units`: o'quvchiga mavzuda `due`.
 - Talaffuz qurilma ovozi bilan (web — Web Speech, ilova — `expo-speech`), audio fayl yo'q. Til — `Course.language` (en, ru, de, ar; admin kurs formasi), bo'sh bo'lsa tugma chiqmaydi.
 - Web `components/lms/vocab-cards.tsx`, ilova `src/vocab.tsx`.
+
+## Avtomatik coin: to'lov muddati va vazifa bahosi (2026-12-23)
+- Yangi qoida turi `PAYMENT_ON_TIME`: `minPercent` = oyning kuni (1–31, kun oxirigacha, Tashkent; qisqa oyda — oy oxirigacha). Bir nechta muddat bo'lsa eng ertasi beriladi.
+  Shart: shu oy uchun oylik hisoblangan (>0) va muddatgacha oylik + eski qarz to'liq yopilgan. Shu oydagi qo'lda yozilgan qo'shimcha hisob (MANUAL) hisobga olinmaydi.
+  Muddatidan keyin yaratilgan qoida o'sha oyga qo'llanmaydi. Sof qoidalar `coin-rules.ts` (`pickPaymentRule`, testlar shu yerda).
+- `services/payment-coins.ts`: `syncPaymentCoins(month, studentId?)` — oyiga bir marta (`CoinTransaction.dedupeKey` = `pay:<o'quvchi>:<oy>`), takror chaqirish xavfsiz.
+  Chaqiriladi (fon, `coinsLater`): to'lov, oyni hisoblash, sababli kun, hisobni bekor qilish, qoida saqlanganda. To'lov bekor qilinsa muddati buzilgan oy coini ham bekor bo'ladi;
+  admin qo'lda bekor qilgan coin qayta berilmaydi. Ota-ona botiga xabar ketmaydi (avtomatik coin).
+- `HOMEWORK_RESULT` endi platformadagi vazifa bahosiga ham (`Submission.coinTxId`, `applyScoreCoin`): baho o'zgarsa yangilanadi, vazifa o'chirilsa bekor bo'ladi.
+- `EntityForm` maydonida `when(values)` — boshqa maydon qiymatiga qarab ko'rsatish (qoida turiga mos chegara maydoni).

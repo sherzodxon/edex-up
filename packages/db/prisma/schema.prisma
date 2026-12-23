@@ -386,6 +386,9 @@ model Submission {
   grade        Int?
   feedback     String?
   gradedAt     DateTime?
+  /// HOMEWORK_RESULT qoidasi bo'yicha coin
+  coinTxId     String?           @unique
+  coinTx       CoinTransaction?  @relation(fields: [coinTxId], references: [id], onDelete: SetNull)
   /// AI yordam natijasi (ustoz uchun maslahat; baho emas)
   aiStatus     AiStatus          @default(NONE)
   aiResult     Json?
@@ -654,6 +657,8 @@ enum CoinRuleKind {
   GRADE
   /// Uy vazifasi foizi: minPercent — eng kam foiz
   HOMEWORK_RESULT
+  /// Oylik to'lov muddatida: minPercent — oyning kuni (1–31), shu kungacha qarzi yopilgan bo'lsa
+  PAYMENT_ON_TIME
 }
 
 /// Coin qoidasi: admin belgilaydi. amount manfiy bo'lsa — jarima.
@@ -662,7 +667,7 @@ model CoinRule {
   name       String
   kind       CoinRuleKind      @default(MANUAL)
   amount     Int
-  /// EXAM_RESULT, HOMEWORK_RESULT — foiz, GRADE — baho chegarasi (eng yuqori mos keluvchi qoida beriladi)
+  /// EXAM_RESULT, HOMEWORK_RESULT — foiz, GRADE — baho, PAYMENT_ON_TIME — oy kuni (eng yuqori mos keluvchi qoida beriladi)
   minPercent Int?
   isActive   Boolean           @default(true)
   createdAt  DateTime          @default(now())
@@ -694,10 +699,13 @@ model CoinTransaction {
   createdAt  DateTime        @default(now())
   voidedAt   DateTime?
   voidReason String?
+  /// avtomatik coin bir marta berilsin (masalan `pay:<o'quvchi>:<oy>`)
+  dedupeKey  String?         @unique
   attendance Attendance?
   order      ShopOrder?
   grade      LessonGrade?
   homework   HomeworkResult?
+  submission Submission?
 
   @@index([studentId, createdAt])
 }

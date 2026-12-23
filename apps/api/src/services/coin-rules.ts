@@ -1,3 +1,5 @@
+import { monthRange } from '@edex/shared';
+
 /** Davomat → coin: sof qoida (testlanadi). */
 export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT';
 export type RuleRef = { id: string; name: string; amount: number };
@@ -29,9 +31,34 @@ export function scoreCoinChange(
   return { voidTxId: prev?.txId ?? null, create: next };
 }
 
-/** Baho/foiz chegarasi to'g'rimi: GRADE — 1–5, foizli qoidalar — chegara majburiy. null — to'g'ri. */
-export function ruleThresholdError(kind: string, minPercent: number | null | undefined): 'grade' | 'percent' | null {
+/** Chegara to'g'rimi: GRADE — 1–5, PAYMENT_ON_TIME — oy kuni 1–31, foizli qoidalar — chegara majburiy. null — to'g'ri. */
+export function ruleThresholdError(kind: string, minPercent: number | null | undefined): 'grade' | 'percent' | 'day' | null {
+  if (kind === 'PAYMENT_ON_TIME') return minPercent != null && minPercent >= 1 && minPercent <= 31 ? null : 'day';
   if (kind === 'GRADE') return minPercent != null && minPercent >= 1 && minPercent <= 5 ? null : 'grade';
   if (kind === 'HOMEWORK_RESULT') return minPercent == null ? 'percent' : null;
   return null;
+}
+
+type Paid = { amount: number; at: Date };
+
+/** Muddat: oyning `day`-kuni oxirigacha (Tashkent); qisqa oyda — oy oxirigacha. */
+export function paymentDeadline(month: string, day: number): Date {
+  const { start, end } = monthRange(month);
+  return new Date(Math.min(start.getTime() + day * 86_400_000, end.getTime()));
+}
+
+/** `owed` — oy boshidagi to'lovlardan keyin qolgan qarz; muddatgacha to'liq yopilganmi. */
+export function paidBy(month: string, day: number, owed: number, payments: Paid[]): boolean {
+  const deadline = paymentDeadline(month, day);
+  return payments.filter((p) => p.at < deadline).reduce((s, p) => s + p.amount, 0) >= owed;
+}
+
+/** Eng erta mos muddat qoidasi. Muddatidan keyin yaratilgan qoida o'sha oyga qo'llanmaydi. */
+export function pickPaymentRule<R extends { minPercent: number | null; createdAt: Date }>(rules: R[], month: string, owed: number, payments: Paid[]): R | null {
+  return (
+    rules
+      .filter((r) => r.minPercent !== null && r.createdAt < paymentDeadline(month, r.minPercent))
+      .sort((a, b) => a.minPercent! - b.minPercent!)
+      .find((r) => paidBy(month, r.minPercent!, owed, payments)) ?? null
+  );
 }

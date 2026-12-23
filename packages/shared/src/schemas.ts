@@ -331,7 +331,7 @@ export const coinRuleCreateSchema = z.object({
   name: text,
   kind: z.enum(COIN_RULE_KINDS).default('MANUAL'),
   amount: coins,
-  /** EXAM_RESULT uchun foiz chegarasi */
+  /** chegara: foiz (imtihon, uy vazifasi), baho (GRADE) yoki oy kuni (PAYMENT_ON_TIME) */
   minPercent: percent.nullish(),
   isActive: z.boolean().default(true),
 });

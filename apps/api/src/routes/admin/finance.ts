@@ -29,6 +29,7 @@ import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../services/finance-rules';
 import { allBalances, chargeSelect, paymentSelect, salaries, studentFinance } from '../../services/finance';
+import { coinsLater, paymentCoinsAfterPayment, paymentCoinsAfterVoid, syncPaymentCoins } from '../../services/payment-coins';
 import { assertUserRole } from '../../services/users';
 import { notifyLater } from '../../services/notify';
 import { later, parentPayment, parentPaymentVoided } from '../../services/telegram/parents';
@@ -120,12 +121,14 @@ financeRouter.post('/payments', async (req, res) => {
     data: { screen: 'finance' },
   });
   later(parentPayment({ id: payment.id, studentId: d.studentId, amount: d.amount, groupName: group.name }));
+  coinsLater(paymentCoinsAfterPayment(d.studentId, payment.paidAt));
   res.status(201).json(payment);
 });
 
 financeRouter.post('/payments/:id/void', async (req, res) => {
   await voidRecord(req, 'Payment', (where, data) => prisma.payment.updateMany({ where, data }), (id) => prisma.payment.findUnique({ where: { id } }));
   later(parentPaymentVoided(String(req.params.id)));
+  coinsLater(paymentCoinsAfterVoid(String(req.params.id)));
   res.status(204).end();
 });
 
@@ -208,6 +211,8 @@ financeRouter.post('/charges/generate', async (req, res) => {
     if (data.length) await tx.charge.createMany({ data });
     await audit(tx, req.auth!.userId, 'charge.generate', 'Charge', null, { month, created: data.length });
   });
+  // oldindan to'laganlar: coin oylik hisoblangach beriladi
+  coinsLater(syncPaymentCoins(month));
   res.json({ created: data.length, skipped: eligible.length - data.length });
 });
 
@@ -231,6 +236,7 @@ financeRouter.post('/charges', async (req, res) => {
 
 financeRouter.post('/charges/:id/void', async (req, res) => {
   await voidRecord(req, 'Charge', (where, data) => prisma.charge.updateMany({ where, data }), (id) => prisma.charge.findUnique({ where: { id } }));
+  coinsLater(syncPaymentCoins(currentMonth()));
   res.status(204).end();
 });
 
@@ -275,6 +281,8 @@ financeRouter.post('/excused', async (req, res) => {
     await audit(tx, req.auth!.userId, 'excused.create', 'ExcusedAbsence', a.id, { date: d.date, credit: credit?.amount ?? null });
     return a;
   });
+  // qarz kamaydi — muddatida to'lagan bo'lib chiqishi mumkin
+  coinsLater(syncPaymentCoins(month, d.studentId));
   res.status(201).json(absence);
 });
 
