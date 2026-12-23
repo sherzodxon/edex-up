@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { formatDateTimeTashkent, uz, type AttemptResult, type TopicDetail } from '@edex/shared';
+import { formatDateTimeTashkent, uz, VOCAB_LEARNED_BOX, type AttemptResult, type TopicDetail } from '@edex/shared';
 import { api } from '../../../api';
 import { c } from '../../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, Screen, s } from '../../../ui';
+import { SpeakButton, VocabPractice } from '../../../vocab';
 
 const t = uz.lms;
 
@@ -17,6 +18,8 @@ export default function TopicScreen() {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const [practicing, setPracticing] = useState(false);
+  const qc = useQueryClient();
   const tp = q.data;
   const byQ = new Map(result?.results.map((r) => [r.questionId, r]));
 
@@ -49,18 +52,41 @@ export default function TopicScreen() {
           )}
 
           <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{`${t.vocab} (${tp.vocab.length})`.toUpperCase()}</Text>
-          <Card>
-            {tp.vocab.length === 0 && <Empty icon="language-outline" text={t.noVocab} />}
-            {tp.vocab.map((v) => (
-              <View key={v.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.sand100 }}>
-                <Text style={s.name}>
-                  {v.word}
-                  <Text style={{ fontFamily: 'Onest_400Regular', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
-                </Text>
-                {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }]}>{v.example}</Text>}
-              </View>
-            ))}
-          </Card>
+          {practicing ? (
+            <VocabPractice
+              groupId={gid}
+              words={tp.vocab}
+              language={tp.language}
+              onClose={() => {
+                setPracticing(false);
+                // mavzu va unitlar ro'yxatidagi «takrorlash» soni
+                void qc.invalidateQueries({ queryKey: ['lms', gid] });
+              }}
+            />
+          ) : (
+            <Card>
+              {tp.vocab.length === 0 && <Empty icon="language-outline" text={t.noVocab} />}
+              {tp.vocab.length > 0 && (
+                <>
+                  <Text style={s.muted}>{t.learnedCount(tp.vocab.filter((v) => (v.box ?? 0) >= VOCAB_LEARNED_BOX).length, tp.vocab.length)}</Text>
+                  <Btn label={t.practice(tp.vocab.filter((v) => v.due).length)} icon="albums-outline" onPress={() => setPracticing(true)} />
+                </>
+              )}
+              {tp.vocab.map((v) => (
+                <View key={v.id} style={[s.row, { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.sand100 }]}>
+                  <SpeakButton text={v.word} language={tp.language} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.name}>
+                      {v.word}
+                      <Text style={{ fontFamily: 'Onest_400Regular', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
+                    </Text>
+                    {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }]}>{v.example}</Text>}
+                  </View>
+                  {(v.box ?? 0) >= VOCAB_LEARNED_BOX && <Badge text={t.learned} />}
+                </View>
+              ))}
+            </Card>
+          )}
 
           {tp.questions.length > 0 && (
             <>

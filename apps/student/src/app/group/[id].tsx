@@ -89,6 +89,7 @@ function Units({ groupId }: { groupId: string }) {
                 <Text style={s.name}>{tp.title}</Text>
                 <Text style={[s.muted, { fontSize: 12 }]}>{t.counts(tp._count.vocab, tp._count.questions)}</Text>
               </View>
+              {!!tp.due && <Badge text={t.dueCount(tp.due)} tone="amber" />}
               <Ionicons name="chevron-forward" size={18} color={c.sand400} />
             </Pressable>
           ))}
