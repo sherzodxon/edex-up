@@ -21,7 +21,7 @@ export const FOUNDATION_RETAKE_AFTER_MS = 12 * 60 * 60 * 1000;
 /** Qayta topshirishda eski savollar tushmasligi uchun bankda kamida ikki urinishlik savol kerak */
 export const FOUNDATION_BANK_MIN: Record<FoundationSection, number> = { LITERACY: 10, PROGRAMMING: 20, CYBER: 20 };
 
-function shuffle<T>(xs: T[], rand: () => number) {
+export function shuffle<T>(xs: T[], rand: () => number) {
   const a = [...xs];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));

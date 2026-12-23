@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { prisma } from '@edex/db';
 import {
@@ -5,15 +6,22 @@ import {
   questionCreateSchema,
   topicCreateSchema,
   topicUpdateSchema,
+  unitCopySchema,
   unitCreateSchema,
   unitUpdateSchema,
   uz,
   vocabCreateSchema,
+  vocabImportSchema,
+  vocabKey,
+  vocabQuestions,
+  vocabTestSchema,
   vocabUpdateSchema,
+  type UnitSource,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
+import { teacherGroupsWhere } from '../../services/assistants';
 import { scoreTest } from '../../services/test-scoring';
 import { memberOnly, nextPosition, staffOnly } from './access';
 
@@ -21,6 +29,8 @@ import { memberOnly, nextPosition, staffOnly } from './access';
 export const unitsRouter = Router({ mergeParams: true });
 
 const byPosition = [{ position: 'asc' as const }, { id: 'asc' as const }];
+
+const byCreated = [{ createdAt: 'asc' as const }, { id: 'asc' as const }];
 
 async function findUnit(id: string, groupId: string) {
   const u = await prisma.unit.findFirst({ where: { id, groupId } });
@@ -42,7 +52,7 @@ unitsRouter.get('/units', async (req, res) => {
       include: {
         topics: {
           orderBy: byPosition,
-          select: { id: true, title: true, position: true, _count: { select: { vocab: true, questions: true } } },
+          select: { id: true, title: true, body: true, position: true, _count: { select: { vocab: true, questions: true } } },
         },
       },
     }),
@@ -74,6 +84,66 @@ unitsRouter.delete('/units/:uid', staffOnly, async (req, res) => {
     await audit(tx, req.auth!.userId, 'unit.delete', 'Unit', param(req, 'uid'));
   });
   res.status(204).end();
+});
+
+/** Nusxalash manbalari: o'zi staff bo'lgan, uniti bor boshqa guruhlar. */
+unitsRouter.get('/units/sources', staffOnly, async (req, res) => {
+  const { role, userId } = req.auth!;
+  const groups = await prisma.group.findMany({
+    where: { id: { not: param(req, 'gid') }, units: { some: {} }, ...(role !== 'ADMIN' && teacherGroupsWhere(userId)) },
+    orderBy: { name: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      course: { select: { name: true } },
+      units: { orderBy: byPosition, select: { id: true, title: true, _count: { select: { topics: true } } } },
+    },
+  });
+  res.json(
+    groups.map((g): UnitSource => ({
+      id: g.id,
+      name: g.name,
+      course: g.course?.name ?? null,
+      units: g.units.map((u) => ({ id: u.id, title: u.title, topics: u._count.topics })),
+    })),
+  );
+});
+
+/** Unitlarni boshqa guruhdan nusxalash (mavzu, lug'at, savollar; urinishlarsiz). */
+unitsRouter.post('/units/copy', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { role, userId } = req.auth!;
+  const d = unitCopySchema.parse(req.body);
+  const units = await prisma.unit.findMany({
+    where: { id: { in: d.unitIds }, group: { id: d.fromGroupId, ...(role !== 'ADMIN' && teacherGroupsWhere(userId)) } },
+    orderBy: byPosition,
+    include: { topics: { orderBy: byPosition, include: { vocab: true, questions: true } } },
+  });
+  if (units.length !== d.unitIds.length) throw notFound();
+  const last = await prisma.unit.aggregate({ where: { groupId }, _max: { position: true } });
+  const start = (last._max.position ?? -1) + 1;
+
+  const newUnits = units.map((u, i) => ({ id: randomUUID(), groupId, title: u.title, position: start + i }));
+  const topics = units.flatMap((u, i) => u.topics.map((tp) => ({ ...tp, newId: randomUUID(), newUnitId: newUnits[i].id })));
+  await prisma.$transaction(async (tx) => {
+    await tx.unit.createMany({ data: newUnits });
+    await tx.topic.createMany({
+      data: topics.map((tp) => ({ id: tp.newId, unitId: tp.newUnitId, title: tp.title, body: tp.body, position: tp.position })),
+    });
+    // createdAt — ro'yxat tartibi, shuning uchun saqlanadi
+    await tx.vocabItem.createMany({
+      data: topics.flatMap((tp) =>
+        tp.vocab.map((v) => ({ topicId: tp.newId, word: v.word, translation: v.translation, example: v.example, createdAt: v.createdAt })),
+      ),
+    });
+    await tx.question.createMany({
+      data: topics.flatMap((tp) =>
+        tp.questions.map((q) => ({ topicId: tp.newId, text: q.text, options: q.options, correctIndex: q.correctIndex, createdAt: q.createdAt })),
+      ),
+    });
+    await audit(tx, userId, 'unit.copy', 'Group', groupId, { fromGroupId: d.fromGroupId, units: units.length });
+  });
+  res.status(201).json({ copied: units.length });
 });
 
 // ----- Mavzular -----
@@ -109,10 +179,10 @@ unitsRouter.get('/topics/:tid', async (req, res) => {
   const topic = await findTopic(param(req, 'tid'), param(req, 'gid'));
   const staff = req.groupAccess === 'staff';
   const [vocab, questions, attempts] = await Promise.all([
-    prisma.vocabItem.findMany({ where: { topicId: topic.id }, orderBy: { createdAt: 'asc' } }),
+    prisma.vocabItem.findMany({ where: { topicId: topic.id }, orderBy: byCreated }),
     prisma.question.findMany({
       where: { topicId: topic.id },
-      orderBy: { createdAt: 'asc' },
+      orderBy: byCreated,
       select: { id: true, text: true, options: true, correctIndex: staff },
     }),
     prisma.testAttempt.findMany({
@@ -130,6 +200,23 @@ unitsRouter.post('/topics/:tid/vocab', staffOnly, async (req, res) => {
   const topic = await findTopic(param(req, 'tid'), param(req, 'gid'));
   const d = vocabCreateSchema.parse(req.body);
   res.status(201).json(await prisma.vocabItem.create({ data: { ...d, topicId: topic.id } }));
+});
+
+/** createMany bitta vaqt qo'yadi — tartib saqlansin deb har qatorga 1 ms qo'shiladi. */
+const inOrder = <T>(rows: T[]) => {
+  const now = Date.now();
+  return rows.map((r, i) => ({ ...r, createdAt: new Date(now + i) }));
+};
+
+/** Ro'yxat bilan qo'shish: mavzuda bor so'zlar o'tkazib yuboriladi. */
+unitsRouter.post('/topics/:tid/vocab/bulk', staffOnly, async (req, res) => {
+  const topic = await findTopic(param(req, 'tid'), param(req, 'gid'));
+  const { items } = vocabImportSchema.parse(req.body);
+  const have = await prisma.vocabItem.findMany({ where: { topicId: topic.id }, select: { word: true } });
+  const seen = new Set(have.map((v) => vocabKey(v.word)));
+  const fresh = items.filter((v) => !seen.has(vocabKey(v.word)) && seen.add(vocabKey(v.word)));
+  if (fresh.length) await prisma.vocabItem.createMany({ data: inOrder(fresh.map((v) => ({ ...v, topicId: topic.id }))) });
+  res.status(201).json({ added: fresh.length, skipped: items.length - fresh.length });
 });
 
 async function findVocab(id: string, groupId: string) {
@@ -154,6 +241,25 @@ unitsRouter.post('/topics/:tid/questions', staffOnly, async (req, res) => {
   const topic = await findTopic(param(req, 'tid'), param(req, 'gid'));
   const d = questionCreateSchema.parse(req.body);
   res.status(201).json(await prisma.question.create({ data: { ...d, topicId: topic.id } }));
+});
+
+/** Mavzu lug'atidan test tuzish; chalg'ituvchi variantlar guruhning butun lug'atidan. */
+unitsRouter.post('/topics/:tid/questions/generate', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const topic = await findTopic(param(req, 'tid'), groupId);
+  const { max, replace } = vocabTestSchema.parse(req.body);
+  const [pool, old] = await Promise.all([
+    prisma.vocabItem.findMany({ where: { topic: { unit: { groupId } } }, select: { topicId: true, word: true, translation: true } }),
+    replace ? [] : prisma.question.findMany({ where: { topicId: topic.id }, select: { text: true } }),
+  ]);
+  const made = vocabQuestions(pool.filter((v) => v.topicId === topic.id), pool, max, old.map((q) => q.text));
+  if (!made.length) throw new HttpError(400, uz.lms.testNotEnough);
+  await prisma.$transaction(async (tx) => {
+    if (replace) await tx.question.deleteMany({ where: { topicId: topic.id } });
+    await tx.question.createMany({ data: inOrder(made.map((q) => ({ ...q, topicId: topic.id }))) });
+    await audit(tx, req.auth!.userId, 'topic.generateTest', 'Topic', topic.id, { created: made.length, replace });
+  });
+  res.status(201).json({ created: made.length });
 });
 
 unitsRouter.delete('/questions/:qid', staffOnly, async (req, res) => {

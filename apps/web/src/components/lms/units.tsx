@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, Copy, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   questionFormSchema,
@@ -10,6 +10,8 @@ import {
   unitUpdateSchema,
   uz,
   vocabCreateSchema,
+  vocabTestSchema,
+  vocabUpdateSchema,
   type AttemptResult,
   type TopicDetail,
   type TopicSummary,
@@ -20,7 +22,9 @@ import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { EntityForm, type FieldDef, type FormValues } from '../entity-form';
 import { Badge, Button, Card, cx, ErrorText, Spinner } from '../ui';
+import { toast } from '../feedback';
 import { confirmDelete, useLms } from './use-lms';
+import { CopyUnits, ImportWords } from './vocab-tools';
 
 const t = uz.lms;
 
@@ -43,11 +47,18 @@ const topicFields: FieldDef[] = [
   { name: 'position', label: t.position, type: 'number' },
 ];
 
+const wordFields: FieldDef[] = [
+  { name: 'word', label: t.word },
+  { name: 'translation', label: t.translation },
+  { name: 'example', label: t.example },
+];
+
 /** Til kursi rejasi: ustoz tuzadi, o'quvchi o'qiydi va test topshiradi. */
 export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
   const units = useLms<Unit[]>(groupId, '/units');
   const [topicId, setTopicId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
+  const [copying, setCopying] = useState(false);
   const base = `/groups/${groupId}`;
 
   const save = (fn: (data: unknown) => Promise<unknown>) => async (data: unknown) => {
@@ -69,7 +80,7 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
       title: uz.common.edit,
       fields: topicFields,
       isEdit: true,
-      initial: { title: tp.title, position: String(tp.position) },
+      initial: { title: tp.title, body: tp.body ?? '', position: String(tp.position) },
       schema: topicUpdateSchema,
       submit: save((d) => api.patch(`${base}/topics/${tp.id}`, d)),
     });
@@ -77,7 +88,11 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
   return (
     <div className="space-y-3">
       {staff && (
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setCopying(true)}>
+            <Copy className="size-4" aria-hidden />
+            {t.copyUnits}
+          </Button>
           <Button
             onClick={() =>
               setForm({
@@ -171,6 +186,7 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
       ))}
 
       {form && <EntityForm {...form} onSubmit={form.submit} onClose={() => setForm(null)} />}
+      {copying && <CopyUnits groupId={groupId} onDone={units.refresh} onClose={() => setCopying(false)} />}
     </div>
   );
 }
@@ -189,6 +205,7 @@ function TopicView({
   setForm: (f: FormState | null) => void;
 }) {
   const topic = useLms<TopicDetail>(groupId, `/topics/${topicId}`);
+  const [importing, setImporting] = useState(false);
   const base = `/groups/${groupId}`;
   const save = (fn: (data: unknown) => Promise<unknown>) => async (data: unknown) => {
     await fn(data);
@@ -214,24 +231,27 @@ function TopicView({
             {t.vocab} ({tp.vocab.length})
           </h3>
           {staff && (
-            <Button
-              size="sm"
-              onClick={() =>
-                setForm({
-                  title: t.addWord,
-                  fields: [
-                    { name: 'word', label: t.word },
-                    { name: 'translation', label: t.translation },
-                    { name: 'example', label: t.example },
-                  ],
-                  initial: {},
-                  schema: vocabCreateSchema,
-                  submit: save((d) => api.post(`${base}/topics/${topicId}/vocab`, d)),
-                })
-              }
-            >
-              {t.addWord}
-            </Button>
+            <div className="flex gap-1">
+              <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
+                <ListPlus className="size-3.5" aria-hidden />
+                {t.importWords}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() =>
+                  setForm({
+                    title: t.addWord,
+                    fields: wordFields,
+                    initial: {},
+                    schema: vocabCreateSchema,
+                    submit: save((d) => api.post(`${base}/topics/${topicId}/vocab`, d)),
+                  })
+                }
+              >
+                <Plus className="size-3.5" aria-hidden />
+                {t.addWord}
+              </Button>
+            </div>
           )}
         </div>
         {tp.vocab.length === 0 ? (
@@ -245,10 +265,29 @@ function TopicView({
                   {v.example && <span className="block text-xs text-ink-muted italic">{v.example}</span>}
                 </div>
                 {staff && (
-                  <Button size="sm" variant="ghost" onClick={() => confirmDelete(`${base}/vocab/${v.id}`, topic.refresh)}>
-                    <Trash2 className="size-3.5" aria-hidden />
-                    {uz.common.delete}
-                  </Button>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setForm({
+                          title: t.editWord,
+                          fields: wordFields,
+                          isEdit: true,
+                          initial: { word: v.word, translation: v.translation, example: v.example ?? '' },
+                          schema: vocabUpdateSchema,
+                          submit: save((d) => api.patch(`${base}/vocab/${v.id}`, d)),
+                        })
+                      }
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                      {uz.common.edit}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => confirmDelete(`${base}/vocab/${v.id}`, topic.refresh)}>
+                      <Trash2 className="size-3.5" aria-hidden />
+                      {uz.common.delete}
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}
@@ -262,24 +301,51 @@ function TopicView({
             {t.test} ({tp.questions.length})
           </h3>
           {staff && (
-            <Button
-              size="sm"
-              onClick={() =>
-                setForm({
-                  title: t.addQuestion,
-                  fields: [
-                    { name: 'text', label: t.question, type: 'textarea' },
-                    { name: 'optionsText', label: t.optionsText, type: 'textarea' },
-                    { name: 'correct', label: t.correctOption, type: 'number' },
-                  ],
-                  initial: { correct: '1' },
-                  schema: questionFormSchema,
-                  submit: save((d) => api.post(`${base}/topics/${topicId}/questions`, d)),
-                })
-              }
-            >
-              {t.addQuestion}
-            </Button>
+            <div className="flex gap-1">
+              {tp.vocab.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    setForm({
+                      title: t.makeTest,
+                      fields: [
+                        { name: 'max', label: t.makeTestCount, type: 'number', hint: t.makeTestHint },
+                        ...(tp.questions.length ? [{ name: 'replace', label: t.makeTestReplace, type: 'checkbox' as const, hint: t.makeTestReplaceHint }] : []),
+                      ],
+                      initial: { max: String(Math.min(20, tp.vocab.length * 2)) },
+                      schema: vocabTestSchema,
+                      submit: save(async (d) => {
+                        const r = await api.post<{ created: number }>(`${base}/topics/${topicId}/questions/generate`, d);
+                        toast.success(t.testMade(r.created));
+                      }),
+                    })
+                  }
+                >
+                  <Sparkles className="size-3.5" aria-hidden />
+                  {t.makeTest}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                onClick={() =>
+                  setForm({
+                    title: t.addQuestion,
+                    fields: [
+                      { name: 'text', label: t.question, type: 'textarea' },
+                      { name: 'optionsText', label: t.optionsText, type: 'textarea' },
+                      { name: 'correct', label: t.correctOption, type: 'number' },
+                    ],
+                    initial: { correct: '1' },
+                    schema: questionFormSchema,
+                    submit: save((d) => api.post(`${base}/topics/${topicId}/questions`, d)),
+                  })
+                }
+              >
+                <Plus className="size-3.5" aria-hidden />
+                {t.addQuestion}
+              </Button>
+            </div>
           )}
         </div>
         {tp.questions.length === 0 ? (
@@ -332,6 +398,7 @@ function TopicView({
           </ul>
         )}
       </Card>
+      {importing && <ImportWords groupId={groupId} topicId={topicId} onDone={topic.refresh} onClose={() => setImporting(false)} />}
     </div>
   );
 }

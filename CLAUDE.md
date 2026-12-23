@@ -437,3 +437,11 @@ packages/
 - Parollar faqat xesh holida: mavjud parolni eksport qilib bo'lmaydi. Varaqa tanlanganlarga YANGI parol beradi (sessiyalar yopiladi) va bir marta ko'rsatadi.
 - `POST /admin/users/reset-passwords {userIds}` (≤100, faqat STUDENT/TEACHER, bitta tranzaksiya, audit `user.resetPassword` meta `{sheet: true}`).
 - Web `components/login-sheet.tsx`: guruh sahifasi, Ustozlar, Yordamchi ustozlar. PDF — brauzerning chop etish oynasi (`#print-sheet`, globals.css), kutubxonasiz.
+
+## Lug'at vositalari — 1-bosqich, ustoz (2026-12-23)
+- Sof funksiyalar `@edex/shared` `utils/vocab.ts` (testlar shu yerda): `parseVocab` (qator: so'z - tarjima - misol; tab, tire, `=`, `;`), `vocabQuestions`
+  (har so'zga 2 savol, 4 variant, ma'nodosh variantga tushmaydi, bor savol qaytarilmaydi).
+- API (staff, LESSONS): `POST .../topics/:tid/vocab/bulk` (≤300, bor so'z o'tkaziladi), `POST .../topics/:tid/questions/generate {max, replace}`
+  (chalg'ituvchilar guruhning butun lug'atidan), `GET .../units/sources`, `POST .../units/copy {fromGroupId, unitIds}` — manba guruhda ham staff bo'lishi shart.
+- So'z tahrirlansa tuzilgan savollar o'zgarmaydi — «Eski savollarni o'chirish» bilan qayta tuziladi.
+- 2-bosqich (o'quvchi): kartochka va takrorlash, talaffuz, yodlangan so'zlar hisobi.

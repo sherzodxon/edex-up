@@ -244,11 +244,15 @@ export type SubmissionRow = { student: Person; submission: MySubmission | null }
 export type TopicSummary = {
   id: string;
   title: string;
+  body: string | null;
   position: number;
   _count: { vocab: number; questions: number };
 };
 
 export type Unit = { id: string; title: string; position: number; topics: TopicSummary[] };
+
+/** Unit nusxalash uchun guruh (o'zi staff bo'lgan) */
+export type UnitSource = { id: string; name: string; course: string | null; units: { id: string; title: string; topics: number }[] };
 
 export type VocabItem = { id: string; word: string; translation: string; example: string | null };
 
