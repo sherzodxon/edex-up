@@ -101,6 +101,7 @@ adminExamsRouter.get('/ai-costs', async (req, res) => {
     exams: sum(jobs.filter((j) => j.kind === 'EXAM_PROJECT')),
     homework: sum(jobs.filter((j) => j.kind === 'HOMEWORK')),
     advice: sum(jobs.filter((j) => j.kind === 'PLAN_ADVICE')),
+    questions: sum(jobs.filter((j) => j.kind === 'EXAM_QUESTIONS')),
     byExam: exams.map((e) => ({ examId: e.id, group: e.group.name, ...sum(jobs.filter((j) => j.examId === e.id)) })),
     previousMonth: addMonths(month, -1),
     aiEnabled: aiEnabled(),
