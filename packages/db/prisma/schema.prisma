@@ -60,6 +60,7 @@ model User {
   uploadedFiles      StoredFile[]
   submissions        Submission[]
   testAttempts       TestAttempt[]
+  vocabProgress      VocabProgress[]
   charges            Charge[]            @relation("ChargeStudent")
   excusedAbsences    ExcusedAbsence[]
   payments           Payment[]           @relation("PaymentStudent")
@@ -158,6 +159,8 @@ model Course {
   monthlyPrice Int
   /// Foundation: 12 dars (savodxonlik, dasturlash, kiber) + yo'nalish testi (oylik imtihon o'rniga)
   isFoundation Boolean    @default(false)
+  /// o'rgatiladigan til: en | ru | de | ar (talaffuz uchun), kompyuter kursida null
+  language     String?
   isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -424,8 +427,23 @@ model VocabItem {
   translation String
   example     String?
   createdAt   DateTime @default(now())
+  progress    VocabProgress[]
 
   @@index([topicId])
+}
+
+/// O'quvchining so'zni yodlash holati (kartochkalar). box >= 3 — yodlangan
+model VocabProgress {
+  studentId String
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  vocabId   String
+  vocab     VocabItem @relation(fields: [vocabId], references: [id], onDelete: Cascade)
+  box       Int       @default(0)
+  dueAt     DateTime
+  updatedAt DateTime  @updatedAt
+
+  @@id([studentId, vocabId])
+  @@index([vocabId])
 }
 
 model Question {

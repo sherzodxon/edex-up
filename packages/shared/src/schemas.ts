@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COURSE_LANGUAGES,
   COURSE_TYPES,
   ENABLED_PAYMENT_METHODS,
   EXAM_TYPES,
@@ -134,6 +135,7 @@ export const courseCreateSchema = z.object({
   type: z.enum(COURSE_TYPES),
   examType: z.enum(EXAM_TYPES),
   monthlyPrice: money,
+  language: z.enum(COURSE_LANGUAGES).nullish(),
   isFoundation: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
@@ -247,6 +249,7 @@ export const topicUpdateSchema = patchOf(topicCreateSchema);
 
 export const vocabCreateSchema = z.object({ word: text, translation: text, example: optText });
 export const vocabUpdateSchema = patchOf(vocabCreateSchema);
+export const vocabReviewSchema = z.object({ known: z.boolean() });
 export const vocabImportSchema = z.object({ items: z.array(vocabCreateSchema).min(1, e.required).max(300) });
 /** Lug'atdan test: `replace` — mavzudagi eski savollar o'chiriladi */
 export const vocabTestSchema = z.object({ max: int.min(1, e.minOne).max(100), replace: z.boolean().default(false) });

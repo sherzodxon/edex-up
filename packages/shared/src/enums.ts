@@ -1,6 +1,9 @@
 export const ROLES = ['ADMIN', 'TEACHER', 'STUDENT'] as const;
 export const STUDENT_STATUSES = ['ACTIVE', 'FROZEN', 'LEFT'] as const;
 export const COURSE_TYPES = ['COMPUTER', 'LANGUAGE'] as const;
+/** O'rgatiladigan til — so'zlarni ovozli o'qish uchun */
+export const COURSE_LANGUAGES = ['en', 'ru', 'de', 'ar'] as const;
+export const SPEECH_LOCALE = { en: 'en-US', ru: 'ru-RU', de: 'de-DE', ar: 'ar-SA' } as const;
 export const EXAM_TYPES = ['TEST', 'PROJECT', 'MIXED'] as const;
 export const GROUP_STATUSES = ['ACTIVE', 'FINISHED'] as const;
 
@@ -60,6 +63,7 @@ export type FinishReason = (typeof FINISH_REASONS)[number];
 export type Role = (typeof ROLES)[number];
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 export type CourseType = (typeof COURSE_TYPES)[number];
+export type CourseLanguage = (typeof COURSE_LANGUAGES)[number];
 export type ExamType = (typeof EXAM_TYPES)[number];
 export type GroupStatus = (typeof GROUP_STATUSES)[number];
 

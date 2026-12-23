@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVocab, vocabQuestions } from './vocab';
+import { parseVocab, reviewVocab, vocabDue, vocabQuestions } from './vocab';
 
 describe('parseVocab', () => {
   it('ajratgichlar, raqamlash, misol va defisli so\'z', () => {
@@ -46,5 +46,26 @@ describe('vocabQuestions', () => {
     for (let i = 0; i < 30; i++)
       for (const q of vocabQuestions(syn, syn, 50))
         if (q.text.includes('atta')) expect(q.options.filter((o) => o === 'big' || o === 'large')).toHaveLength(1);
+  });
+});
+
+describe('reviewVocab', () => {
+  const at = (s: string) => new Date(`${s}+05:00`);
+
+  it("bilsa — ertaga, Tashkent kuni boshidan; 3 xil kunda bilsa 3-bosqich", () => {
+    const a = reviewVocab(null, true, at('2026-12-24T23:30:00'));
+    expect(a).toEqual({ box: 1, dueAt: at('2026-12-25T00:00:00') });
+    const b = reviewVocab(a, true, at('2026-12-25T00:10:00'));
+    expect(b).toEqual({ box: 2, dueAt: at('2026-12-28T00:00:00') });
+    expect(reviewVocab(b, true, at('2026-12-28T09:00:00')).box).toBe(3);
+  });
+  it("bir kunda qayta-qayta bosish bosqichni oshirmaydi; bilmasa — boshidan va darhol", () => {
+    const now = at('2026-12-24T10:00:00');
+    const a = reviewVocab(null, true, now);
+    expect(reviewVocab(a, true, now)).toEqual(a);
+    const z = reviewVocab({ box: 5, dueAt: at('2027-01-20T00:00:00') }, false, now);
+    expect(z).toEqual({ box: 0, dueAt: now });
+    expect(vocabDue(z, now)).toBe(true);
+    expect(reviewVocab({ box: 5, dueAt: now }, true, now).box).toBe(5);
   });
 });

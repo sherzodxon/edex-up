@@ -1,5 +1,6 @@
 // Til kurslari lug'ati: ro'yxat matnini ajratish va lug'atdan test tuzish (sof funksiyalar).
 import { uz } from '../messages/uz';
+import { addDays } from './discipline';
 import { shuffle } from './foundation';
 
 export type VocabInput = { word: string; translation: string; example?: string };
@@ -63,4 +64,23 @@ export function vocabQuestions(
   const list = shuffle(words, rand);
   const round = (flip: number) => list.map((w, i) => make(w, (i + flip) % 2 ? 'translation' : 'word'));
   return [...round(0), ...round(1)].filter((q) => q !== null).slice(0, Math.max(0, max));
+}
+
+// ----- Kartochkalar bilan takrorlash (har to'g'ri javobdan keyin oraliq uzayadi) -----
+/** box → keyingi takrorlashgacha kunlar: 1-marta bilsa ertaga, keyin 3, 7, 14, 30 kun */
+const REVIEW_DAYS = [0, 1, 3, 7, 14, 30];
+/** Shu bosqichdan "yodlangan": so'z kamida 3 xil kunda to'g'ri eslangan */
+export const VOCAB_LEARNED_BOX = 3;
+
+export type VocabReview = { box: number; dueAt: Date };
+
+export const vocabDue = (p: { dueAt: Date } | null | undefined, now: Date) => !p || p.dueAt <= now;
+
+/** Bilmasa — boshidan. Muddati kelmagan so'zni oldinroq takrorlash bosqichni oshirmaydi. Muddat — Tashkent kuni boshidan. */
+export function reviewVocab(cur: VocabReview | null, known: boolean, now: Date): VocabReview {
+  if (!known) return { box: 0, dueAt: now };
+  if (cur && !vocabDue(cur, now)) return cur;
+  const box = Math.min((cur?.box ?? 0) + 1, REVIEW_DAYS.length - 1);
+  const today = new Date(now.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
+  return { box, dueAt: new Date(`${addDays(today, REVIEW_DAYS[box])}T00:00:00+05:00`) };
 }

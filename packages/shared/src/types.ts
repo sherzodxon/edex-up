@@ -8,6 +8,7 @@ import type {
   ExamKind,
   ExamStatus,
   FinishReason,
+  CourseLanguage,
   CourseType,
   ExamType,
   ExpenseCategory,
@@ -74,6 +75,7 @@ export type Course = {
   type: CourseType;
   examType: ExamType;
   monthlyPrice: number;
+  language: CourseLanguage | null;
   isFoundation: boolean;
   isActive: boolean;
 };
@@ -247,6 +249,8 @@ export type TopicSummary = {
   body: string | null;
   position: number;
   _count: { vocab: number; questions: number };
+  /** faqat o'quvchiga: bugun takrorlanadigan so'zlar */
+  due?: number;
 };
 
 export type Unit = { id: string; title: string; position: number; topics: TopicSummary[] };
@@ -254,7 +258,8 @@ export type Unit = { id: string; title: string; position: number; topics: TopicS
 /** Unit nusxalash uchun guruh (o'zi staff bo'lgan) */
 export type UnitSource = { id: string; name: string; course: string | null; units: { id: string; title: string; topics: number }[] };
 
-export type VocabItem = { id: string; word: string; translation: string; example: string | null };
+/** `box`, `due` — faqat o'quvchining o'ziga (yodlash bosqichi, bugun takrorlash kerakmi) */
+export type VocabItem = { id: string; word: string; translation: string; example: string | null; box?: number; due?: boolean };
 
 export type Question = { id: string; text: string; options: string[]; correctIndex?: number };
 
@@ -265,7 +270,10 @@ export type TopicDetail = {
   title: string;
   body: string | null;
   position: number;
+  language: CourseLanguage | null;
   vocab: VocabItem[];
+  /** faqat ustozga: kim nechta so'zni yodlagan */
+  learners?: { student: Person; learned: number; started: number }[];
   questions: Question[];
   attempts: Attempt[];
 };

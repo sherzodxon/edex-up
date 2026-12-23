@@ -4,16 +4,20 @@ import { prisma } from '@edex/db';
 import {
   attemptSchema,
   questionCreateSchema,
+  reviewVocab,
   topicCreateSchema,
   topicUpdateSchema,
   unitCopySchema,
   unitCreateSchema,
   unitUpdateSchema,
   uz,
+  VOCAB_LEARNED_BOX,
   vocabCreateSchema,
+  vocabDue,
   vocabImportSchema,
   vocabKey,
   vocabQuestions,
+  vocabReviewSchema,
   vocabTestSchema,
   vocabUpdateSchema,
   type UnitSource,
@@ -45,9 +49,10 @@ async function findTopic(id: string, groupId: string) {
 
 // ----- Unitlar -----
 unitsRouter.get('/units', async (req, res) => {
-  res.json(
-    await prisma.unit.findMany({
-      where: { groupId: param(req, 'gid') },
+  const groupId = param(req, 'gid');
+  const [units, later] = await Promise.all([
+    prisma.unit.findMany({
+      where: { groupId },
       orderBy: byPosition,
       include: {
         topics: {
@@ -56,7 +61,18 @@ unitsRouter.get('/units', async (req, res) => {
         },
       },
     }),
-  );
+    // o'quvchiga: muddati hali kelmagan so'zlar — qolgani bugun takrorlanadi
+    req.groupAccess === 'member'
+      ? prisma.vocabProgress.findMany({
+          where: { studentId: req.auth!.userId, dueAt: { gt: new Date() }, vocab: { topic: { unit: { groupId } } } },
+          select: { vocab: { select: { topicId: true } } },
+        })
+      : null,
+  ]);
+  if (!later) return void res.json(units);
+  const waiting = new Map<string, number>();
+  for (const { vocab } of later) waiting.set(vocab.topicId, (waiting.get(vocab.topicId) ?? 0) + 1);
+  res.json(units.map((u) => ({ ...u, topics: u.topics.map((tp) => ({ ...tp, due: tp._count.vocab - (waiting.get(tp.id) ?? 0) })) })));
 });
 
 unitsRouter.post('/units', staffOnly, async (req, res) => {
@@ -178,7 +194,16 @@ unitsRouter.delete('/topics/:tid', staffOnly, async (req, res) => {
 unitsRouter.get('/topics/:tid', async (req, res) => {
   const topic = await findTopic(param(req, 'tid'), param(req, 'gid'));
   const staff = req.groupAccess === 'staff';
-  const [vocab, questions, attempts] = await Promise.all([
+  const me = req.auth!.userId;
+  const now = new Date();
+  const [group, vocab, questions, attempts, progress] = await Promise.all([
+    prisma.group.findUniqueOrThrow({
+      where: { id: param(req, 'gid') },
+      select: {
+        course: { select: { language: true } },
+        students: { where: { leftAt: null }, select: { student: { select: personSelect } } },
+      },
+    }),
     prisma.vocabItem.findMany({ where: { topicId: topic.id }, orderBy: byCreated }),
     prisma.question.findMany({
       where: { topicId: topic.id },
@@ -191,8 +216,23 @@ unitsRouter.get('/topics/:tid', async (req, res) => {
       take: staff ? 100 : 10,
       select: { id: true, score: true, total: true, createdAt: true, ...(staff && { student: { select: personSelect } }) },
     }),
+    prisma.vocabProgress.findMany({
+      where: { vocab: { topicId: topic.id }, ...(!staff && { studentId: me }) },
+      select: { studentId: true, vocabId: true, box: true, dueAt: true },
+    }),
   ]);
-  res.json({ ...topic, vocab, questions, attempts });
+  const base = { ...topic, language: group.course?.language ?? null, questions, attempts };
+  if (staff) {
+    const learners = group.students
+      .map(({ student }) => {
+        const mine = progress.filter((p) => p.studentId === student.id);
+        return { student, started: mine.length, learned: mine.filter((p) => p.box >= VOCAB_LEARNED_BOX).length };
+      })
+      .sort((a, b) => b.learned - a.learned || b.started - a.started);
+    return void res.json({ ...base, vocab, learners });
+  }
+  const byWord = new Map(progress.map((p) => [p.vocabId, p]));
+  res.json({ ...base, vocab: vocab.map((v) => ({ ...v, box: byWord.get(v.id)?.box ?? 0, due: vocabDue(byWord.get(v.id), now) })) });
 });
 
 // ----- Lug'at -----
@@ -234,6 +274,17 @@ unitsRouter.delete('/vocab/:vid', staffOnly, async (req, res) => {
   await findVocab(param(req, 'vid'), param(req, 'gid'));
   await prisma.vocabItem.delete({ where: { id: param(req, 'vid') } });
   res.status(204).end();
+});
+
+/** O'quvchi kartochkada «Bilaman» / «Bilmayman» dedi. */
+unitsRouter.post('/vocab/:vid/review', memberOnly, async (req, res) => {
+  const vocabId = param(req, 'vid');
+  const { known } = vocabReviewSchema.parse(req.body);
+  await findVocab(vocabId, param(req, 'gid'));
+  const key = { studentId_vocabId: { studentId: req.auth!.userId, vocabId } };
+  const next = reviewVocab(await prisma.vocabProgress.findUnique({ where: key, select: { box: true, dueAt: true } }), known, new Date());
+  await prisma.vocabProgress.upsert({ where: key, create: { ...key.studentId_vocabId, ...next }, update: next });
+  res.json(next);
 });
 
 // ----- Test savollari -----

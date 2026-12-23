@@ -79,7 +79,7 @@ async function main() {
 
   const [prog, eng] = await Promise.all([
     prisma.course.create({ data: { name: 'Dasturlash', type: 'COMPUTER', examType: 'PROJECT', monthlyPrice: 800_000 } }),
-    prisma.course.create({ data: { name: 'Ingliz tili', type: 'LANGUAGE', examType: 'TEST', monthlyPrice: 600_000 } }),
+    prisma.course.create({ data: { name: 'Ingliz tili', type: 'LANGUAGE', language: 'en', examType: 'TEST', monthlyPrice: 600_000 } }),
   ]);
 
   const [r1, r2] = await Promise.all([

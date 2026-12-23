@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, Copy, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronLeft, Copy, Layers, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   questionFormSchema,
@@ -9,6 +9,7 @@ import {
   unitCreateSchema,
   unitUpdateSchema,
   uz,
+  VOCAB_LEARNED_BOX,
   vocabCreateSchema,
   vocabTestSchema,
   vocabUpdateSchema,
@@ -24,6 +25,7 @@ import { EntityForm, type FieldDef, type FormValues } from '../entity-form';
 import { Badge, Button, Card, cx, ErrorText, Spinner } from '../ui';
 import { toast } from '../feedback';
 import { confirmDelete, useLms } from './use-lms';
+import { SpeakButton, VocabPractice } from './vocab-cards';
 import { CopyUnits, ImportWords } from './vocab-tools';
 
 const t = uz.lms;
@@ -167,6 +169,7 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
                   <span className="font-medium text-brand-700 hover:underline">{tp.title}</span>
                   <span className="block text-xs text-sand-500">{t.counts(tp._count.vocab, tp._count.questions)}</span>
                 </button>
+                {!!tp.due && <Badge tone="amber">{t.dueCount(tp.due)}</Badge>}
                 {staff && (
                   <div className="flex gap-1">
                     <Button size="sm" variant="ghost" onClick={() => editTopic(tp)}>
@@ -206,6 +209,7 @@ function TopicView({
 }) {
   const topic = useLms<TopicDetail>(groupId, `/topics/${topicId}`);
   const [importing, setImporting] = useState(false);
+  const [practicing, setPracticing] = useState(false);
   const base = `/groups/${groupId}`;
   const save = (fn: (data: unknown) => Promise<unknown>) => async (data: unknown) => {
     await fn(data);
@@ -229,7 +233,18 @@ function TopicView({
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-semibold">
             {t.vocab} ({tp.vocab.length})
+            {!staff && tp.vocab.length > 0 && (
+              <span className="block text-xs font-normal text-ink-muted">
+                {t.learnedCount(tp.vocab.filter((v) => (v.box ?? 0) >= VOCAB_LEARNED_BOX).length, tp.vocab.length)}
+              </span>
+            )}
           </h3>
+          {!staff && tp.vocab.length > 0 && (
+            <Button size="sm" keepLabel onClick={() => setPracticing(true)}>
+              <Layers className="size-3.5" aria-hidden />
+              {t.practice(tp.vocab.filter((v) => v.due).length)}
+            </Button>
+          )}
           {staff && (
             <div className="flex gap-1">
               <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
@@ -260,10 +275,14 @@ function TopicView({
           <ul className="divide-y divide-sand-100 text-sm">
             {tp.vocab.map((v) => (
               <li key={v.id} className="flex items-start justify-between gap-3 py-2">
-                <div>
-                  <span className="font-semibold">{v.word}</span> — {v.translation}
-                  {v.example && <span className="block text-xs text-ink-muted italic">{v.example}</span>}
+                <div className="flex min-w-0 items-start gap-1.5">
+                  <SpeakButton text={v.word} language={tp.language} />
+                  <div className="min-w-0 self-center">
+                    <span className="font-semibold">{v.word}</span> — {v.translation}
+                    {v.example && <span className="block text-xs text-ink-muted italic">{v.example}</span>}
+                  </div>
                 </div>
+                {(v.box ?? 0) >= VOCAB_LEARNED_BOX && <Badge tone="green">{t.learned}</Badge>}
                 {staff && (
                   <div className="flex shrink-0 gap-1">
                     <Button
@@ -294,6 +313,26 @@ function TopicView({
           </ul>
         )}
       </Card>
+
+      {!!tp.learners?.length && tp.vocab.length > 0 && (
+        <Card>
+          <h3 className="font-semibold">{t.learners}</h3>
+          <p className="mb-2 text-xs text-ink-muted">{t.learnersHint}</p>
+          <ul className="divide-y divide-sand-100 text-sm">
+            {tp.learners.map((l) => (
+              <li key={l.student.id} className="flex justify-between gap-3 py-2">
+                <span>{fullName(l.student)}</span>
+                <span className="text-ink-muted">
+                  {t.learnersStarted(l.started)} ·{' '}
+                  <b className="text-ink">
+                    {l.learned} / {tp.vocab.length}
+                  </b>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card>
         <div className="mb-2 flex items-center justify-between">
@@ -398,6 +437,17 @@ function TopicView({
           </ul>
         )}
       </Card>
+      {practicing && (
+        <VocabPractice
+          groupId={groupId}
+          words={tp.vocab}
+          language={tp.language}
+          onClose={() => {
+            setPracticing(false);
+            topic.refresh();
+          }}
+        />
+      )}
       {importing && <ImportWords groupId={groupId} topicId={topicId} onDone={topic.refresh} onClose={() => setImporting(false)} />}
     </div>
   );

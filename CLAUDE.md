@@ -444,4 +444,10 @@ packages/
 - API (staff, LESSONS): `POST .../topics/:tid/vocab/bulk` (≤300, bor so'z o'tkaziladi), `POST .../topics/:tid/questions/generate {max, replace}`
   (chalg'ituvchilar guruhning butun lug'atidan), `GET .../units/sources`, `POST .../units/copy {fromGroupId, unitIds}` — manba guruhda ham staff bo'lishi shart.
 - So'z tahrirlansa tuzilgan savollar o'zgarmaydi — «Eski savollarni o'chirish» bilan qayta tuziladi.
-- 2-bosqich (o'quvchi): kartochka va takrorlash, talaffuz, yodlangan so'zlar hisobi.
+
+## Lug'at vositalari — 2-bosqich, o'quvchi (2026-12-23)
+- `VocabProgress` (o'quvchi + so'z): `box`, `dueAt`. Qoida `reviewVocab` (`utils/vocab.ts`, testlar shu yerda): «Bilaman» — oraliq 1, 3, 7, 14, 30 kun
+  (Tashkent kuni boshidan), «Bilmayman» — boshidan; muddati kelmagan so'z bosqichi oshmaydi. `box >= 3` (3 xil kun) — yodlangan.
+- API: `POST .../vocab/:vid/review {known}` (faqat o'quvchi). `GET .../topics/:tid`: o'quvchiga so'zda `box`, `due`; ustozga `learners`. `GET .../units`: o'quvchiga mavzuda `due`.
+- Talaffuz qurilma ovozi bilan (web — Web Speech, ilova — `expo-speech`), audio fayl yo'q. Til — `Course.language` (en, ru, de, ar; admin kurs formasi), bo'sh bo'lsa tugma chiqmaydi.
+- Web `components/lms/vocab-cards.tsx`, ilova `src/vocab.tsx`.
