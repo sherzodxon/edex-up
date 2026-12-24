@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import {
   addMonths,
+  carryVideos,
   currentMonth,
   dateOf,
   holidaySchema,
@@ -21,8 +22,10 @@ import {
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { MB, receiveFile } from '../../lib/upload';
-import { groupPlan, planOrder, toRow } from '../../services/plan/core';
+import { receiveVideo, videoLink } from '../../services/lesson-video';
+import { groupPlan, planOrder, toRow, videoInclude } from '../../services/plan/core';
 import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
+import { sweepLater } from '../../services/storage';
 
 /** Kurs rejasi (bitta kurs — bitta reja) va dam olish kunlari. Faqat admin. */
 export const planAdminRouter = Router();
@@ -32,7 +35,7 @@ const json = (terms: unknown) => terms as Prisma.InputJsonValue;
 planAdminRouter.get('/courses/:id/plan', async (req, res) => {
   const course = await prisma.course.findUnique({ where: { id: param(req, 'id') }, select: { id: true, name: true, type: true } });
   if (!course) throw notFound();
-  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder });
+  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: videoInclude });
   const body: CoursePlan = { course, lessons: lessons.map(toRow) };
   res.json(body);
 });
@@ -43,7 +46,7 @@ planAdminRouter.post('/courses/:id/plan/lessons', async (req, res) => {
   if (!(await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }))) throw notFound();
   const last = await prisma.planLesson.aggregate({ where: { courseId }, _max: { position: true } });
   const row = await prisma.$transaction(async (tx) => {
-    const l = await tx.planLesson.create({ data: { ...data, terms: json(data.terms), courseId, position: (last._max.position ?? 0) + 1 } });
+    const l = await tx.planLesson.create({ data: { ...data, terms: json(data.terms), courseId, position: (last._max.position ?? 0) + 1 }, include: videoInclude });
     await audit(tx, req.auth!.userId, 'plan.create', 'PlanLesson', l.id, { courseId, title: l.title });
     return l;
   });
@@ -54,7 +57,7 @@ planAdminRouter.patch('/plan-lessons/:id', async (req, res) => {
   const id = param(req, 'id');
   const data = patchOf(planLessonSchema).parse(req.body);
   const row = await prisma.$transaction(async (tx) => {
-    const l = await tx.planLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined } }).catch(() => {
+    const l = await tx.planLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined }, include: videoInclude }).catch(() => {
       throw notFound();
     });
     await audit(tx, req.auth!.userId, 'plan.update', 'PlanLesson', id, { fields: Object.keys(data) });
@@ -71,7 +74,42 @@ planAdminRouter.delete('/plan-lessons/:id', async (req, res) => {
     });
     await audit(tx, req.auth!.userId, 'plan.delete', 'PlanLesson', id, { courseId: l.courseId, title: l.title });
   });
+  sweepLater();
   res.status(204).end();
+});
+
+/** Dars videosi — kursning barcha guruhlari o'z dars kunida ko'radi (`/groups/:gid/plan/:itemId/video-url`). */
+planAdminRouter.post('/plan-lessons/:id/video', async (req, res) => {
+  const id = param(req, 'id');
+  const lesson = await prisma.planLesson.findUnique({ where: { id }, select: { title: true } });
+  if (!lesson) throw notFound();
+  const data = await receiveVideo(req, res, lesson.title);
+  const row = await prisma.$transaction(async (tx) => {
+    const file = await tx.storedFile.create({ data });
+    const l = await tx.planLesson.update({ where: { id }, data: { videoFileId: file.id }, include: videoInclude });
+    await audit(tx, req.auth!.userId, 'plan.video', 'PlanLesson', id, { size: data.size });
+    return l;
+  });
+  sweepLater(); // eski video
+  res.json(toRow(row));
+});
+
+planAdminRouter.delete('/plan-lessons/:id/video', async (req, res) => {
+  const id = param(req, 'id');
+  await prisma.$transaction(async (tx) => {
+    await tx.planLesson.update({ where: { id }, data: { videoFileId: null } }).catch(() => {
+      throw notFound();
+    });
+    await audit(tx, req.auth!.userId, 'plan.videoRemove', 'PlanLesson', id);
+  });
+  sweepLater();
+  res.status(204).end();
+});
+
+planAdminRouter.get('/plan-lessons/:id/video-url', async (req, res) => {
+  const lesson = await prisma.planLesson.findUnique({ where: { id: param(req, 'id') }, select: { videoFileId: true } });
+  if (!lesson?.videoFileId) throw notFound();
+  res.json(await videoLink(lesson.videoFileId, req.auth!.userId));
 });
 
 /** Tartib: berilgan id'lar shu ketma-ketlikda (odatda bitta oy ichida). */
@@ -107,16 +145,19 @@ planAdminRouter.post('/plan/parse', async (req, res) => {
   }
 });
 
-/** Rejani to'liq almashtirish (import tasdiqlangach). */
+/** Rejani to'liq almashtirish (import tasdiqlangach). Videolar mavzu nomi bo'yicha saqlanadi (`carryVideos`). */
 planAdminRouter.put('/courses/:id/plan', async (req, res) => {
   const courseId = param(req, 'id');
   const lessons = planImportSchema.parse(req.body);
   if (!(await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }))) throw notFound();
   await prisma.$transaction(async (tx) => {
+    const old = await tx.planLesson.findMany({ where: { courseId }, orderBy: planOrder, select: { title: true, videoFileId: true } });
+    const { videoIds } = carryVideos(old, lessons);
     await tx.planLesson.deleteMany({ where: { courseId } });
-    await tx.planLesson.createMany({ data: lessons.map((l, i) => ({ ...l, terms: json(l.terms), courseId, position: i + 1 })) });
+    await tx.planLesson.createMany({ data: lessons.map((l, i) => ({ ...l, terms: json(l.terms), courseId, position: i + 1, videoFileId: videoIds[i] })) });
     await audit(tx, req.auth!.userId, 'plan.replace', 'Course', courseId, { lessons: lessons.length });
   });
+  sweepLater();
   res.status(204).end();
 });
 

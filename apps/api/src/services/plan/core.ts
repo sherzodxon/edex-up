@@ -5,6 +5,7 @@ import {
   mergeExtras,
   sessionDates,
   todayTashkent,
+  type FileMeta,
   type GroupPlan,
   type GroupPlanItem,
   type PlanLessonRow,
@@ -17,13 +18,16 @@ import { teacherGroupsWhere } from '../assistants';
 /** Darslar tartibi: oy, keyin oy ichidagi o'rin. Guruh dars kunlari shu tartibda taqsimlanadi. */
 export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const }];
 
-export const toRow = (l: { id: string; month: number; position: number; title: string; content: string; terms: unknown; updatedAt: Date }): PlanLessonRow => ({
+export const videoInclude = { videoFile: { select: { id: true, originalName: true, size: true } } } as const;
+
+export const toRow = (l: { id: string; month: number; position: number; title: string; content: string; terms: unknown; videoFile: FileMeta | null; updatedAt: Date }): PlanLessonRow => ({
   id: l.id,
   month: l.month,
   position: l.position,
   title: l.title,
   content: l.content,
   terms: Array.isArray(l.terms) ? (l.terms as PlanLessonRow['terms']) : [],
+  videoFile: l.videoFile,
   updatedAt: l.updatedAt.toISOString(),
 });
 
@@ -65,8 +69,8 @@ export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; t
 
   const start = dateOf(group.startDate);
   const [lessons, extras, reports, holidays] = await Promise.all([
-    prisma.planLesson.findMany({ where: { courseId: group.course.id }, orderBy: planOrder }),
-    prisma.groupExtraLesson.findMany({ where: { groupId }, orderBy: { createdAt: 'asc' } }),
+    prisma.planLesson.findMany({ where: { courseId: group.course.id }, orderBy: planOrder, include: videoInclude }),
+    prisma.groupExtraLesson.findMany({ where: { groupId }, orderBy: { createdAt: 'asc' }, include: videoInclude }),
     prisma.groupLessonReport.findMany({ where: { groupId }, orderBy: { date: 'asc' }, include: reportInclude }),
     prisma.holiday.findMany({ where: { date: { gte: group.startDate } }, select: { date: true } }),
   ]);
@@ -124,7 +128,7 @@ export async function todayTopics(userId: string, role: string): Promise<TodayTo
       const next = plan.items.find((x) => x.date && x.date > today) ?? null;
       // o'quvchi keyingi mavzuni faqat nomini ko'radi, hisobotlarni ko'rmaydi
       const student = role === 'STUDENT';
-      const nextView = next && student ? { ...next, content: '', terms: [], reports: [], carry: null } : next;
+      const nextView = next && student ? { ...next, content: '', terms: [], videoFile: null, reports: [], carry: null } : next;
       const lessonView = lesson && student ? { ...lesson, reports: [], carry: null } : lesson;
       return { groupId: g.id, groupName: g.name, courseName: g.course?.name ?? null, date: today, lesson: lessonView, next: nextView };
     }),

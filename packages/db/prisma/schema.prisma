@@ -289,6 +289,8 @@ model StoredFile {
   createdAt    DateTime @default(now())
 
   lessonVideo             Lesson?
+  planLessonVideo         PlanLesson?           @relation("PlanLessonVideo")
+  extraLessonVideo        GroupExtraLesson?     @relation("ExtraLessonVideo")
   submission              Submission?
   facePhotoOf             StudentProfile?
   avatarOf                User?                 @relation("UserAvatar")
@@ -423,13 +425,13 @@ model Topic {
 }
 
 model VocabItem {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   topicId     String
-  topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic       Topic           @relation(fields: [topicId], references: [id], onDelete: Cascade)
   word        String
   translation String
   example     String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime        @default(now())
   progress    VocabProgress[]
 
   @@index([topicId])
@@ -1298,21 +1300,23 @@ model ExamResult {
 
 /// Kurs rejasi (butun markaz uchun bitta, faqat admin tahrirlaydi). Oy → dars; guruh darslari jadval bo'yicha shu tartibda ketadi.
 model PlanLesson {
-  id        String             @id @default(cuid())
-  courseId  String
-  course    Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  id          String             @id @default(cuid())
+  courseId    String
+  course      Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// rejadagi oy raqami (1-oy, 2-oy ...), kalendar oyi emas
-  month     Int
+  month       Int
   /// kurs bo'yicha umumiy tartib (1..N)
-  position  Int
-  title     String
+  position    Int
+  title       String
   /// konspekt — Markdown
-  content   String             @default("")
+  content     String             @default("")
   /// [{ term, definition }]
-  terms     Json               @default("[]")
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-  extras    GroupExtraLesson[]
+  terms       Json               @default("[]")
+  videoFileId String?            @unique
+  videoFile   StoredFile?        @relation("PlanLessonVideo", fields: [videoFileId], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  extras      GroupExtraLesson[]
 
   @@index([courseId, position])
 }
@@ -1365,6 +1369,8 @@ model GroupExtraLesson {
   title         String
   content       String      @default("")
   terms         Json        @default("[]")
+  videoFileId   String?     @unique
+  videoFile     StoredFile? @relation("ExtraLessonVideo", fields: [videoFileId], references: [id], onDelete: SetNull)
   authorId      String?
   author        User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt     DateTime    @default(now())

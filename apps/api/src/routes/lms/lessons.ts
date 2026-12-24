@@ -1,20 +1,13 @@
-import { rm } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { recordViews } from './views';
 import { prisma } from '@edex/db';
 import { lessonCreateSchema, lessonUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { HttpError, notFound, param } from '../../lib/http';
-import { signMedia } from '../../lib/tokens';
-import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
-import { storage, sweepLater } from '../../services/storage';
+import { notFound, param } from '../../lib/http';
+import { sweepLater } from '../../services/storage';
 import { notifyGroupStudents } from '../../services/notify';
-import { bunny, BUNNY_PREFIX, videoDriver } from '../../services/video';
+import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { nextPosition, staffOnly } from './access';
-
-const MAX_VIDEO_MB = Number(process.env.MAX_VIDEO_MB ?? 1024);
-const VIDEO_URL_TTL_SEC = 3 * 60 * 60;
 
 export const lessonsRouter = Router({ mergeParams: true });
 
@@ -79,22 +72,11 @@ lessonsRouter.delete('/:id', staffOnly, async (req, res) => {
 
 lessonsRouter.post('/:id/video', staffOnly, async (req, res) => {
   const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
-  const file = await receiveFile(req, res, MAX_VIDEO_MB * MB);
-  const kind = await assertKind(file, ['mp4', 'webm'], uz.errors.invalidVideo);
-  let key = `videos/${randomUUID()}.${kind}`;
-  try {
-    if (videoDriver === 'bunny') key = await bunny().upload(file.path, lesson.title);
-    else await storage.put(file.path, key, MIME[kind]);
-  } finally {
-    await rm(file.path, { force: true });
-  }
-
+  const data = await receiveVideo(req, res, lesson.title);
   const updated = await prisma.$transaction(async (tx) => {
-    const stored = await tx.storedFile.create({
-      data: { key, originalName: file.originalname, mime: MIME[kind], size: file.size, uploadedById: req.auth!.userId },
-    });
+    const stored = await tx.storedFile.create({ data });
     const l = await tx.lesson.update({ where: { id: lesson.id }, data: { videoFileId: stored.id }, select: lessonSelect });
-    await audit(tx, req.auth!.userId, 'lesson.video', 'Lesson', lesson.id, { size: file.size });
+    await audit(tx, req.auth!.userId, 'lesson.video', 'Lesson', lesson.id, { size: data.size });
     return l;
   });
   sweepLater(); // eski video
@@ -117,14 +99,5 @@ lessonsRouter.get('/:id/video-url', async (req, res) => {
   if (!lesson.videoFileId) throw notFound();
   // o'quvchi videoni ochdi — ustoz "ko'rdi" deb ko'radi
   if (req.groupAccess === 'member') await recordViews(param(req, 'gid'), req.auth!.userId, 'LESSON', [lesson.id]);
-  const file = await prisma.storedFile.findUniqueOrThrow({ where: { id: lesson.videoFileId }, select: { key: true } });
-  if (file.key.startsWith(BUNNY_PREFIX)) {
-    // HLS (Bunny Stream): `url` to'liq manzil, `path` yo'q
-    const p = await bunny().playback(file.key, VIDEO_URL_TTL_SEC);
-    if (p.state === 'processing') throw new HttpError(409, uz.errors.videoProcessing);
-    if (p.state === 'failed') throw new HttpError(409, uz.errors.videoFailed);
-    res.json({ url: p.url, hls: true });
-    return;
-  }
-  res.json({ path: `/media/${signMedia({ fid: lesson.videoFileId, uid: req.auth!.userId }, VIDEO_URL_TTL_SEC)}` });
+  res.json(await videoLink(lesson.videoFileId, req.auth!.userId));
 });

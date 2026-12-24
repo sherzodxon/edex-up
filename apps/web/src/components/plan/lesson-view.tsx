@@ -2,6 +2,7 @@
 
 import { BookOpenText } from 'lucide-react';
 import { uz, type PlanLessonRow } from '@edex/shared';
+import { LessonVideo } from '../lms/lesson-video';
 import { Markdown } from './markdown';
 
 const t = uz.plan;
@@ -27,14 +28,15 @@ export function TermList({ terms }: { terms: PlanLessonRow['terms'] }) {
   );
 }
 
-/** Dars sahifasi (Notion ko'rinishi): mavzu, konspekt, terminlar. */
-export function LessonView({ lesson, meta }: { lesson: Pick<PlanLessonRow, 'title' | 'content' | 'terms'>; meta?: React.ReactNode }) {
+/** Dars sahifasi (Notion ko'rinishi): mavzu, video, konspekt, terminlar. `videoUrl` — `.../video-url` endpoint. */
+export function LessonView({ lesson, videoUrl, meta }: { lesson: Pick<PlanLessonRow, 'title' | 'content' | 'terms' | 'videoFile'>; videoUrl: string; meta?: React.ReactNode }) {
   return (
     <article className="space-y-4">
       <header>
         {meta && <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">{meta}</div>}
         <h2 className="text-3xl leading-tight">{lesson.title}</h2>
       </header>
+      {lesson.videoFile && <LessonVideo key={lesson.videoFile.id} endpoint={videoUrl} />}
       {lesson.content ? <Markdown text={lesson.content} /> : null}
       <TermList terms={lesson.terms} />
     </article>

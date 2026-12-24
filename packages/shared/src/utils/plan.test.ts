@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutPlan, mergeExtras, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
+import { carryVideos, layoutPlan, mergeExtras, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
 
 describe('parsePlanMarkdown', () => {
   it('oy, dars, konspekt va terminlar', () => {
@@ -84,5 +84,20 @@ describe('layoutPlan', () => {
   it('boshqa mavzuga yozilgan hisobot ketma-ketlikni o\'sha joydan davom ettiradi', () => {
     const r = layoutPlan(ids, dates, [{ date: '2026-12-01', itemId: 'b', status: 'DONE' }], '2026-12-10');
     expect(r.map((x) => x.dates)).toEqual([[], ['2026-12-01'], ['2026-12-03']]);
+  });
+});
+
+describe('carryVideos', () => {
+  it("video mavzu nomi bo'yicha ko'chadi, mos kelmagani yo'qoladi", () => {
+    const old = [
+      { title: 'Sikllar', videoFileId: 'a' },
+      { title: 'Eski mavzu', videoFileId: 'b' },
+      { title: 'Videosiz', videoFileId: null },
+    ];
+    expect(carryVideos(old, [{ title: 'Yangi' }, { title: '  sikllar ' }, { title: 'Videosiz' }])).toEqual({ videoIds: [null, 'a', null], lost: 1 });
+  });
+  it('bir xil nomli darslarda bitta video ikki marta berilmaydi', () => {
+    const old = [{ title: 'Amaliyot', videoFileId: 'a' }, { title: 'Amaliyot', videoFileId: 'b' }];
+    expect(carryVideos(old, [{ title: 'Amaliyot' }, { title: 'Amaliyot' }, { title: 'Amaliyot' }])).toEqual({ videoIds: ['a', 'b', null], lost: 0 });
   });
 });

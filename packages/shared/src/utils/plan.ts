@@ -128,3 +128,17 @@ export function layoutPlan(itemIds: string[], dates: string[], reports: ReportLi
   }
   return out;
 }
+
+/**
+ * Reja qayta yuklanganda eski darslarning videosi mavzu nomi bo'yicha yangi darsga o'tadi (har video bir marta).
+ * `videoIds[i]` — i-yangi darsning videosi, `lost` — nomi mos kelmagani uchun o'chadigan videolar soni.
+ */
+export function carryVideos(old: { title: string; videoFileId: string | null }[], drafts: { title: string }[]) {
+  const norm = (x: string) => x.trim().replace(/\s+/g, ' ').toLowerCase();
+  const left = old.filter((l) => l.videoFileId);
+  const videoIds = drafts.map((d) => {
+    const i = left.findIndex((l) => norm(l.title) === norm(d.title));
+    return i < 0 ? null : left.splice(i, 1)[0].videoFileId;
+  });
+  return { videoIds, lost: left.length };
+}

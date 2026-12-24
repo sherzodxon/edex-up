@@ -468,3 +468,12 @@ packages/
 - Qisman o'tilgan mavzuning qolgan qismi (`leftover`) promptda `<not_taught>` — undan savol tuzilmaydi.
 - Matn formulasiz saqlanadi (`fromText` emas): koddagi `$` va `[[` formula bo'lib ketmasin.
 - Savollar to'g'ridan-to'g'ri imtihonga (qoralama) tushadi, ustoz tekshiradi. Model `AI_MODELS.questions` (`AI_QUESTIONS_MODEL`), sarf `AiReviewJob` kind EXAM_QUESTIONS → «AI xarajatlari».
+
+## Kurs rejasi darslariga video (2026-12-24)
+- Har dars o'z videosiga ega: `PlanLesson.videoFileId` (admin yuklaydi, kursning barcha guruhlari ko'radi) va `GroupExtraLesson.videoFileId` (ustoz, faqat shu guruh).
+  Guruhning «Darslar» bo'limi (`Lesson`) alohida qoladi. Umumiy qism `services/lesson-video.ts` (`receiveVideo`, `videoLink`).
+- API: `POST|DELETE /admin/plan-lessons/:id/video`, `GET .../video-url`; `POST|DELETE /groups/:gid/plan/extras/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url`
+  (o'quvchi — faqat o'tilgan va bugungi dars, kelajakdagisi 404).
+- Reja qayta import qilinsa video mavzu nomi bo'yicha saqlanadi (`carryVideos`, `@edex/shared` `utils/plan.ts`, testlar shu yerda); nomi mos kelmagani o'chadi, tasdiqda soni aytiladi.
+- `StoredFile`ga yangi bog'lanish qo'shilsa `sweepOrphanFiles` shartiga ham qo'shilsin, aks holda fayl o'chib ketadi.
+- Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi. «Ko'rdi» hisobi reja videolarida yo'q.

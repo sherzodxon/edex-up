@@ -17,6 +17,7 @@ import {
   type GroupInfo,
   type Lesson,
   type Unit,
+  type VideoLink,
 } from '@edex/shared';
 import { GroupPlanView } from '../../plan';
 import { LessonVideo } from '../../video';
@@ -31,15 +32,15 @@ type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'founda
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
-function Video({ groupId, lessonId, title }: { groupId: string; lessonId: string; title: string }) {
+function Video({ endpoint, title }: { endpoint: string; title: string }) {
   const [uri, setUri] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
     api
-      .get<{ path?: string; url?: string }>(`/groups/${groupId}/lessons/${lessonId}/video-url`)
+      .get<VideoLink>(endpoint)
       .then((r) => setUri(r.url ?? mediaUrl(r.path)))
       .catch(setError);
-  }, [groupId, lessonId]);
+  }, [endpoint]);
   if (error) return <ErrorBox error={error} />;
   if (!uri) return <Loading />;
   return <LessonVideo uri={uri} title={title} />;
@@ -66,7 +67,7 @@ function Lessons({ groupId }: { groupId: string }) {
             {l.videoFile && <Ionicons name={open === l.id ? 'chevron-up' : 'play-circle'} size={30} color={c.brand600} />}
           </Pressable>
           {l.body && <Text style={s.muted}>{l.body}</Text>}
-          {open === l.id && <Video groupId={groupId} lessonId={l.id} title={l.title} />}
+          {open === l.id && <Video endpoint={`/groups/${groupId}/lessons/${l.id}/video-url`} title={l.title} />}
         </Card>
       ))}
     </>
@@ -294,7 +295,7 @@ export default function GroupScreen() {
             {g.data.teacher ? ` · ${g.data.teacher.firstName} ${g.data.teacher.lastName}` : ''}
           </Text>
           <Segmented items={tabs} value={active} onChange={setTab} />
-          {active === 'plan' && <GroupPlanView gid={id} staff={false} />}
+          {active === 'plan' && <GroupPlanView gid={id} staff={false} renderVideo={(x) => <Video key={x.videoFile!.id} endpoint={`/groups/${id}/plan/${x.id}/video-url`} title={x.title} />} />}
           {active === 'lessons' && <Lessons groupId={id} />}
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}
