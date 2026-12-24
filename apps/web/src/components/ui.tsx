@@ -39,13 +39,13 @@ export function Button({ variant = 'primary', size = 'md', className, keepLabel,
       className={cx(
         'inline-flex items-center justify-center gap-1.5 font-semibold tracking-tight transition-colors duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
         size === 'sm' ? 'min-h-8 rounded-lg text-xs' : 'min-h-11 rounded-xl text-sm',
-        // ikkita px-* bo'lsa kattasi yutadi va ikonka siqiladi — chaqiruvchi bergan bo'lsa standarti qo'yilmaydi
+        // Tailwind'da ikkita px-* (yoki rang) to'qnashsa className yutishi kafolatlanmagan — chaqiruvchi bergan bo'lsa standarti qo'yilmaydi
         !/(^|\s)px-/.test(className ?? '') && (size === 'sm' ? 'px-3' : 'px-5'),
         variant === 'primary' && 'bg-brand-600 text-white shadow-[0_10px_30px_-12px_rgba(51,117,0,0.6)] hover:bg-brand-700 active:bg-brand-700',
         variant === 'secondary' && 'bg-white text-ink ring-1 ring-sand-200 hover:bg-sand-100',
         variant === 'danger' && 'bg-alert-50 text-alert-600 hover:ring-1 hover:ring-alert-500/30',
         variant === 'destructive' && 'bg-alert-600 text-white shadow-[0_10px_30px_-12px_rgba(168,52,34,0.6)] hover:bg-alert-500',
-        variant === 'ghost' && 'text-ink-muted hover:bg-sand-100',
+        variant === 'ghost' && cx('hover:bg-sand-100', !/(^|\s)text-alert-/.test(className ?? '') && 'text-ink-muted'),
         compact && (size === 'sm' ? 'max-sm:min-w-8 max-sm:px-2' : 'max-sm:min-w-11 max-sm:px-3'),
         className,
       )}
