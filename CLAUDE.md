@@ -410,8 +410,7 @@ packages/
 - zod 4 (3.x tuzatilmaydi). Tahrirlash sxemalari faqat `patchOf(schema)` bilan: zod 4'da `.partial()` default'larni qo'yadi
   (PATCH yuborilmagan maydonni, masalan `isActive`, qayta yozardi). `.partial()` ishlatilmasin. Testlar `shared/src/schemas.test.ts`.
 - Xato matnlari: `z.config({ customError })` — yo'q maydon «To'ldirilishi shart»; param `{ error }` (`required_error` yo'q).
-- Tranzitiv tuzatishlar `pnpm-workspace.yaml` `overrides`da. Qolgan (moderate): minimatch (`@expo/fingerprint`, tuzatilgan versiyasiga o'tilmagan),
-  glob (`exceljs>archiver`; ≥14.0.6 da tuzatilgan, `archiver` bilan mosligi sinalmagan).
+- Tranzitiv tuzatishlar `pnpm-workspace.yaml` `overrides`da (2026-12-24: `pnpm audit` toza). `@expo/fingerprint>minimatch` — Expo o'zi 11 ga o'tsa olib tashlansin.
 
 ## Ota-onalar Telegram boti — 2-bosqich (2026-12-15)
 - Navbat: `ParentMessage` (har chatga bitta yozuv), `services/telegram/parents.ts`; har 5 s `sendQueued` (`startParentJobs`). Triggerda `later(parent…(…))`.
