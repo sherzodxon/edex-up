@@ -8,6 +8,8 @@ export const AI_MODELS = {
   task: process.env.AI_TASK_MODEL || 'gpt-6.2-sol',
   /** Dars hisoboti maslahati (kurs rejasi) */
   planAdvice: process.env.AI_PLAN_MODEL || 'gpt-6-luna',
+  /** Dars konspektini boyitish (kurs rejasi) */
+  planEnrich: process.env.AI_ENRICH_MODEL || 'gpt-6.2-sol',
   /** O'tilgan mavzulardan test savollari */
   questions: process.env.AI_QUESTIONS_MODEL || 'gpt-6.2-sol',
 } as const;

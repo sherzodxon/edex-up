@@ -89,6 +89,18 @@ export function sessionDates(weekdays: number[], start: string, count: number, h
   return out;
 }
 
+/** Hozirdan keyingi birinchi dars boshlanishi (ISO, Tashkent jadvali); jadval yo'q yoki guruh tugagan bo'lsa — null. */
+export function nextLessonStart(slots: { weekday: number; startTime: string }[], now: Date, holidays: Set<string>, end?: string | null): string | null {
+  const today = new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+  // bugungi dars boshlanib bo'lgan bo'lishi mumkin — keyingi dars kuni ham olinadi
+  for (const date of sessionDates(slots.map((s) => s.weekday), today, 2, holidays, end)) {
+    const starts = slots.filter((s) => s.weekday === weekdayOf(date)).map((s) => new Date(`${date}T${s.startTime}:00+05:00`)).sort((a, b) => a.getTime() - b.getTime());
+    const next = starts.find((x) => x > now);
+    if (next) return next.toISOString();
+  }
+  return null;
+}
+
 /**
  * Guruh ketma-ketligi: kurs rejasi + ustozning qo'shimcha darslari (`afterLessonId` darsidan keyin, yaratilish tartibida).
  * Bog'langan dars yo'q (null yoki o'chirilgan) — reja oxirida.

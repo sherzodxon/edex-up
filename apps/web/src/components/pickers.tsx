@@ -34,6 +34,10 @@ export function DateInput({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const str = value == null ? '' : String(value);
+  const strRef = useRef(str);
+  strRef.current = str;
+  // yashirin input qiymatini faqat flatpickr yozadi: defaultValue o'zgarsa React uni o'zi yangilab, pastdagi solishtiruv buziladi
+  const [initial] = useState(str);
 
   useEffect(() => {
     let dead = false;
@@ -50,7 +54,7 @@ export function DateInput({
         allowInput: true,
         disableMobile: true,
         altInputClass: cx(control, 'cursor-pointer pr-11'),
-        defaultDate: str || undefined,
+        defaultDate: strRef.current || undefined,
         minDate: min ? String(min) : undefined,
         maxDate: max ? String(max) : undefined,
         onChange: (_d, dateStr) => onChangeRef.current?.({ target: { value: dateStr }, currentTarget: { value: dateStr } } as React.ChangeEvent<HTMLInputElement>),
@@ -91,7 +95,7 @@ export function DateInput({
   return (
     <span className={cx('relative block', className)}>
       {/* flatpickr yuklanguncha shu input ko'rinadi (layout sakramaydi) */}
-      <input ref={ref} id={id} name={name} readOnly defaultValue={str} aria-label={ariaLabel} disabled={disabled} className={cx(control, 'pr-11')} />
+      <input ref={ref} id={id} name={name} readOnly defaultValue={initial} aria-label={ariaLabel} disabled={disabled} className={cx(control, 'pr-11')} />
       <Icon aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink-muted" />
     </span>
   );

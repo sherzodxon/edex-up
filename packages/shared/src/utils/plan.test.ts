@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carryVideos, layoutPlan, mergeExtras, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
+import { carryVideos, layoutPlan, mergeExtras, nextLessonStart, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
 
 describe('parsePlanMarkdown', () => {
   it('oy, dars, konspekt va terminlar', () => {
@@ -99,5 +99,19 @@ describe('carryVideos', () => {
   it('bir xil nomli darslarda bitta video ikki marta berilmaydi', () => {
     const old = [{ title: 'Amaliyot', videoFileId: 'a' }, { title: 'Amaliyot', videoFileId: 'b' }];
     expect(carryVideos(old, [{ title: 'Amaliyot' }, { title: 'Amaliyot' }, { title: 'Amaliyot' }])).toEqual({ videoIds: ['a', 'b', null], lost: 0 });
+  });
+});
+
+describe('nextLessonStart', () => {
+  const slots = [{ weekday: 5, startTime: '14:00' }, { weekday: 1, startTime: '09:30' }];
+  // 2026-12-25 — juma
+  it("bugungi dars hali boshlanmagan bo'lsa — o'sha, boshlangan bo'lsa — keyingisi", () => {
+    expect(nextLessonStart(slots, new Date('2026-12-25T13:00:00+05:00'), new Set())).toBe('2026-12-25T09:00:00.000Z');
+    expect(nextLessonStart(slots, new Date('2026-12-25T14:30:00+05:00'), new Set())).toBe('2026-12-28T04:30:00.000Z');
+  });
+  it("dam olish kuni o'tkaziladi; jadvalsiz yoki tugagan guruh — null", () => {
+    expect(nextLessonStart(slots, new Date('2026-12-25T01:00:00+05:00'), new Set(['2026-12-25']))).toBe('2026-12-28T04:30:00.000Z');
+    expect(nextLessonStart([], new Date(), new Set())).toBeNull();
+    expect(nextLessonStart(slots, new Date('2026-12-25T15:00:00+05:00'), new Set(), '2026-12-27')).toBeNull();
   });
 });

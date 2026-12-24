@@ -10,6 +10,7 @@ import {
   monthQuerySchema,
   parsePlanMarkdown,
   patchOf,
+  planEnrichSchema,
   planImportSchema,
   planLessonSchema,
   planReorderSchema,
@@ -23,6 +24,8 @@ import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { MB, receiveFile } from '../../lib/upload';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
+import { aiEnabled } from '../../services/exams/ai-config';
+import { enrichForCourse } from '../../services/plan/enrich';
 import { groupPlan, planOrder, toRow, videoInclude } from '../../services/plan/core';
 import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
 import { sweepLater } from '../../services/storage';
@@ -36,7 +39,7 @@ planAdminRouter.get('/courses/:id/plan', async (req, res) => {
   const course = await prisma.course.findUnique({ where: { id: param(req, 'id') }, select: { id: true, name: true, type: true } });
   if (!course) throw notFound();
   const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: videoInclude });
-  const body: CoursePlan = { course, lessons: lessons.map(toRow) };
+  const body: CoursePlan = { course, lessons: lessons.map(toRow), aiEnabled: aiEnabled() };
   res.json(body);
 });
 
@@ -110,6 +113,20 @@ planAdminRouter.get('/plan-lessons/:id/video-url', async (req, res) => {
   const lesson = await prisma.planLesson.findUnique({ where: { id: param(req, 'id') }, select: { videoFileId: true } });
   if (!lesson?.videoFileId) throw notFound();
   res.json(await videoLink(lesson.videoFileId, req.auth!.userId));
+});
+
+/** Konspektni AI bilan boyitish: natija saqlanmaydi, admin ko'rib chiqib saqlaydi. Kalitsiz 409. */
+planAdminRouter.post('/courses/:id/plan/enrich', async (req, res) => {
+  if (!aiEnabled()) throw new HttpError(409, uz.plan.enrichOff);
+  const id = param(req, 'id');
+  const draft = planEnrichSchema.parse(req.body);
+  if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
+  res.json(
+    await enrichForCourse(id, id, draft).catch((e) => {
+      console.error('[plan enrich]', e);
+      throw new HttpError(502, uz.plan.adviceFailed);
+    }),
+  );
 });
 
 /** Tartib: berilgan id'lar shu ketma-ketlikda (odatda bitta oy ichida). */

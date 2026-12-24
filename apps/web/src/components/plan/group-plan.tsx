@@ -188,6 +188,7 @@ function ExtraModal({ ctx, initial, id, onClose }: { ctx: Ctx; initial: ExtraDra
       <p className="mb-4 text-sm text-ink-muted">{t.extraHint}</p>
       <LessonEditor
         initial={initial}
+        enrichUrl={ctx.plan.aiEnabled ? `/groups/${ctx.groupId}/plan/enrich` : undefined}
         head={(d, set) => (
           <Field label={t.extraAfter}>
             <Select value={d.afterLessonId ?? ''} onChange={(e) => set({ ...d, afterLessonId: e.target.value || null })}>

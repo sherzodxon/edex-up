@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, todayTashkent, uz } from '@edex/shared';
+import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, planEnrichSchema, todayTashkent, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { lessonAdvice, nextLessonMinutes } from '../../services/plan/advice';
+import { enrichForCourse } from '../../services/plan/enrich';
 import { groupPlan, reportInclude, toReport, toRow, videoInclude } from '../../services/plan/core';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { sweepLater } from '../../services/storage';
@@ -114,6 +115,21 @@ planRouter.post('/extras', staffOnly, async (req, res) => {
     return e;
   });
   res.status(201).json(toRow({ ...row, month: 0, position: 0 }));
+});
+
+/** Qo'shimcha dars konspektini AI bilan boyitish (saqlanmaydi). Kalitsiz 409. */
+planRouter.post('/enrich', staffOnly, async (req, res) => {
+  if (!aiEnabled()) throw new HttpError(409, uz.plan.enrichOff);
+  const groupId = param(req, 'gid');
+  const draft = planEnrichSchema.parse(req.body);
+  const { courseId } = await prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { courseId: true } });
+  if (!courseId) throw new HttpError(400, uz.plan.emptyCourse);
+  res.json(
+    await enrichForCourse(courseId, groupId, draft).catch((e) => {
+      console.error('[plan enrich]', e);
+      throw new HttpError(502, uz.plan.adviceFailed);
+    }),
+  );
 });
 
 async function ownExtra(groupId: string, id: string) {

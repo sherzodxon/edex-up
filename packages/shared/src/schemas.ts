@@ -469,6 +469,8 @@ export const planLessonSchema = z.object({
   content: z.string().max(50_000).default(''),
   terms: z.array(planTermSchema).max(100).default([]),
 });
+/** AI bilan boyitish: saqlanmagan qoralama ham bo'lishi mumkin */
+export const planEnrichSchema = planLessonSchema.omit({ month: true }).extend({ content: z.string().max(15_000, uz.plan.enrichTooLong).default('') });
 export const planReorderSchema = z.object({ ids: z.array(id).min(1).max(1000) });
 export const planImportSchema = z.array(planLessonSchema).min(1).max(1000);
 export const holidaySchema = z.object({ title: text.pipe(z.string().max(120)) });

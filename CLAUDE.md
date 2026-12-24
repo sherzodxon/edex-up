@@ -477,3 +477,13 @@ packages/
 - Reja qayta import qilinsa video mavzu nomi bo'yicha saqlanadi (`carryVideos`, `@edex/shared` `utils/plan.ts`, testlar shu yerda); nomi mos kelmagani o'chadi, tasdiqda soni aytiladi.
 - `StoredFile`ga yangi bog'lanish qo'shilsa `sweepOrphanFiles` shartiga ham qo'shilsin, aks holda fayl o'chib ketadi.
 - Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi. «Ko'rdi» hisobi reja videolarida yo'q.
+
+## Konspektni AI bilan boyitish va vazifa muddati (2026-12-24)
+- Ixtiyoriy tugma dars muharririda (`lesson-editor.tsx`, `enrichUrl`): `POST /admin/courses/:id/plan/enrich` (admin) va `POST /groups/:gid/plan/enrich` (ustoz, qo'shimcha dars).
+  Server saqlamaydi: natija muharrirga tushadi, «Oldingi holatga qaytarish» bor. Kalitsiz tugma ko'rinmaydi (API 409).
+- «Qisqa darslarni boyitish» (admin reja sahifasi): konspekti 400 belgidan qisqa darslar, brauzerdan 3 tadan parallel va darhol saqlanadi; to'xtatish mumkin.
+- `services/plan/enrich.ts` (testlar shu yerda): ustoz terminlari va izohlari hech qachon o'zgarmaydi (`mergeTerms`), matn ≤15 000 belgi. Model `AI_MODELS.planEnrich`
+  (`AI_ENRICH_MODEL`), sarf `AiReviewJob` kind PLAN_ENRICH → «AI xarajatlari».
+- Vazifa muddati: `GET /groups/:gid/assignments/next-lesson` (`nextLessonStart`, `utils/plan.ts`) — formada «Dars boshida / 1 soat / 3 soat / 1 kun oldin» tugmalari aniq `dueAt` qo'yadi
+  (jadval keyin o'zgarsa surilmaydi). Kechikkan ish «Kechikdi» belgisi bilan qabul qilinadi.
+- `DateInput` (`pickers.tsx`): yashirin input qiymatini faqat flatpickr yozadi (`defaultValue` o'zgarmaydi) — aks holda tashqaridan berilgan qiymat ko'rinmay qoladi.
