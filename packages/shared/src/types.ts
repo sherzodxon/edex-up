@@ -252,6 +252,7 @@ export type Assignment = {
   title: string;
   description: string | null;
   dueAt: string | null;
+  acceptLate: boolean;
   maxSizeMb: number;
   aiHelp: boolean;
   checkMode: AssignmentCheck;

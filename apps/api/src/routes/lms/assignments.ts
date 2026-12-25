@@ -11,6 +11,7 @@ import {
   nextLessonStart,
   MAX_SUBMISSION_IMAGES,
   submissionPartsSchema,
+  submissionsClosed,
   uz,
   type SubmissionFormat,
   type TaskAiResult,
@@ -74,10 +75,11 @@ async function saveCriteria(assignmentId: string, criteria: { name: string; desc
 }
 
 /** O'quvchining topshirig'i: baholangan bo'lsa o'zgarmaydi; yuborish soni chegarasi (`counts` — zip/GitHub/havola/matn). */
-async function openSubmission(a: { id: string; maxAttempts: number; checkMode: string }, studentId: string, counts: boolean) {
+async function openSubmission(a: { id: string; maxAttempts: number; checkMode: string; acceptLate: boolean; dueAt: Date | null }, studentId: string, counts: boolean) {
   if (a.checkMode === 'IN_CLASS') throw new HttpError(400, uz.task.formatNotAllowed);
   const existing = await prisma.submission.findUnique({ where: { assignmentId_studentId: { assignmentId: a.id, studentId } } });
   if (existing && existing.grade !== null) throw new HttpError(409, uz.task.graded);
+  if (submissionsClosed(a)) throw new HttpError(409, uz.task.closedStudent);
   if (existing && counts && existing.attempts >= a.maxAttempts) throw new HttpError(409, uz.task.noAttempts);
   return existing;
 }

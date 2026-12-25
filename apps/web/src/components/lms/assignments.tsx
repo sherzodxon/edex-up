@@ -1,9 +1,9 @@
 'use client';
 
-import { CheckCheck, ClipboardList, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckCheck, ClipboardList, Copy, Lock, LockOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SeenButton, useReportViews, useViews } from './seen';
-import { gradeSchema, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
+import { gradeSchema, submissionsClosed, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { toast } from '../feedback';
@@ -132,6 +132,15 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
   const [copying, setCopying] = useState<Assignment | null>(null);
   const [viewing, setViewing] = useState<Assignment | null>(null);
   const base = `/groups/${groupId}/assignments`;
+  async function setAccept(a: Assignment, acceptLate: boolean) {
+    try {
+      await api.patch(`${base}/${a.id}`, { acceptLate });
+      toast.success(acceptLate ? uz.task.reopenedNow : uz.task.closedNow);
+      list.refresh();
+    } catch (e) {
+      toast.error(e);
+    }
+  }
   const views = useViews(groupId, 'ASSIGNMENT', staff);
   useReportViews(groupId, 'ASSIGNMENT', list.data?.map((a) => a.id), !staff);
 
@@ -162,6 +171,13 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                     {a.checkMode !== 'IN_CLASS' && (
                       <Button size="sm" onClick={() => setViewing(a)}>
                         {`${t.submissions}: ${a._count.submissions}`}
+                      </Button>
+                    )}
+                    {/* muddat hali kelmagan bo'lsa yopish — forma sozlamasida */}
+                    {a.checkMode !== 'IN_CLASS' && (!a.dueAt || new Date(a.dueAt) < new Date()) && (
+                      <Button size="sm" variant="secondary" onClick={() => void setAccept(a, submissionsClosed(a))}>
+                        {submissionsClosed(a) ? <LockOpen className="size-3.5" aria-hidden /> : <Lock className="size-3.5" aria-hidden />}
+                        {submissionsClosed(a) ? uz.task.reopen : uz.task.close}
                       </Button>
                     )}
                     <Button size="sm" variant="secondary" onClick={() => setEditing(a)}>

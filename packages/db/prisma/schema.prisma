@@ -367,6 +367,8 @@ model Assignment {
   title         String
   description   String?
   dueAt         DateTime?
+  /// false — muddatdan keyin topshirib bo'lmaydi (muddatsiz vazifada darhol yopiq)
+  acceptLate    Boolean                @default(true)
   /// ustoz sozlaydi, standart 10 MB
   maxSizeMb     Int                    @default(10)
   /// eski maydon: checkMode === AI bilan bir xil saqlanadi

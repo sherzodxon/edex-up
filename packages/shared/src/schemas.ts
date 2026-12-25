@@ -213,6 +213,8 @@ const assignmentBase = z.object({
   /** vazifa mazmuni — har doim yoziladi (keyingi darsda tekshirilsa ham) */
   description: optText,
   dueAt: isoDateTime.nullish(),
+  /** muddatdan keyin ham qabul qilinsinmi («Kechikdi» belgisi bilan) */
+  acceptLate: z.boolean().default(true),
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
   checkMode: z.enum(ASSIGNMENT_CHECKS).default('MANUAL'),
   formats: z.array(z.enum(SUBMISSION_FORMATS)).max(SUBMISSION_FORMATS.length).default(['ZIP']),
