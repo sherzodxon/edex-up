@@ -12,6 +12,7 @@ import {
   uz,
   weekdayOf,
   type GroupRow,
+  type Person,
   type Room,
   type ScheduleItem,
   type TeacherRow,
@@ -20,10 +21,11 @@ import { EntityForm } from '@/components/entity-form';
 import { toast } from '@/components/feedback';
 import { LessonMoves, MoveLessonModal } from '@/components/lesson-moves';
 import { courseTones, teacherOf, toLessons, toLive, type Change, type Lesson } from '@/components/schedule/model';
-import { CardBody, CLOSE, OPEN, RoomGrid } from '@/components/schedule/room-grid';
+import { CardBody, RoomGrid } from '@/components/schedule/room-grid';
 import { SlotModal } from '@/components/schedule/slot-modal';
+import { CLOSE, OPEN } from '@/components/schedule/time-grid';
+import { WeekCalendar } from '@/components/schedule/week-calendar';
 import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
-import { WeekGrid } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -62,7 +64,7 @@ export default function SchedulePage() {
   // to'qnashuv va bandlik uchun hammasi olinadi, filtr shu yerda
   const slots = useQuery({ queryKey: ['/admin/schedule'], queryFn: () => api.get<ScheduleItem[]>('/admin/schedule') });
   const all = useMemo(() => (slots.data ?? []).map(toLive), [slots.data]);
-  const tone = useMemo(() => courseTones(slots.data ?? []), [slots.data]);
+  const tone = useMemo(() => courseTones((slots.data ?? []).map((s) => s.group.course?.id)), [slots.data]);
 
   const undo = useMutation({
     mutationFn: ({ ids, old }: { ids: string[]; old: Change }) => api.patch('/admin/schedule', { ids, ...old }),
@@ -77,15 +79,12 @@ export default function SchedulePage() {
   const days = daysOf(view);
   const q = filter.q.trim().toLowerCase();
   const onDays = all.filter((s) => days.includes(s.weekday));
-  const matched = onDays.filter(({ roomId, teacherId, item }) => {
-    const teacher = teacherOf(item);
-    return (
-      (!filter.roomId || roomId === filter.roomId) &&
-      // yordamchi o'tadigan dars guruh ustozi bo'yicha ham topiladi
-      (!filter.teacherId || teacherId === filter.teacherId || item.group.teacher?.id === filter.teacherId) &&
-      (!q || [item.group.name, item.group.course?.name, teacher && fullName(teacher)].some((x) => x?.toLowerCase().includes(q)))
-    );
-  });
+  const fits = (l: { roomId: string | null; teacherId: string | null; groupTeacherId: string | null; groupName: string; course: { name: string } | null; teacher: Person | null }) =>
+    (!filter.roomId || l.roomId === filter.roomId) &&
+    // yordamchi o'tadigan dars guruh ustozi bo'yicha ham topiladi
+    (!filter.teacherId || l.teacherId === filter.teacherId || l.groupTeacherId === filter.teacherId) &&
+    (!q || [l.groupName, l.course?.name, l.teacher && fullName(l.teacher)].some((x) => x?.toLowerCase().includes(q)));
+  const matched = onDays.filter((s) => fits({ ...s, course: s.item.group.course, teacher: teacherOf(s.item), groupTeacherId: s.item.group.teacher?.id ?? null }));
   const courses = [...new Map(matched.flatMap((s) => (s.item.group.course ? [[s.item.group.course.id, s.item.group.course.name] as const] : []))).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const groupCount = (courseId?: string) => new Set(matched.filter((s) => !courseId || s.item.group.course?.id === courseId).map((s) => s.groupId)).size;
   const shown = matched.filter((s) => !filter.courseId || s.item.group.course?.id === filter.courseId);
@@ -184,24 +183,21 @@ export default function SchedulePage() {
       )}
 
       <ErrorText>{slots.error?.message ?? rooms.error?.message}</ErrorText>
-      <LessonMoves canManage />
+      {view !== 'WEEK' && <LessonMoves canManage />}
 
       {slots.isLoading || rooms.isLoading ? (
         <Spinner />
       ) : view === 'WEEK' ? (
-        <WeekGrid
-          items={shown.map((s) => ({
-            id: s.id,
-            weekday: s.weekday,
-            startTime: s.startTime,
-            endTime: s.endTime,
-            title: s.groupName,
-            // yordamchi o'tadigan dars — uning ismi
-            subtitle: `${fullName(teacherOf(s.item))}${s.item.assistant ? ` (${uz.assistant.badge})` : ''} · ${s.item.room?.name ?? s.item.group.room?.name ?? uz.common.none}`,
-            colorKey: s.groupId,
-          }))}
-          onItemClick={(item) => open({ slots: [item] })}
-        />
+        <>
+          <WeekCalendar
+            path="/admin/schedule/week"
+            tone={tone}
+            fits={(l) => fits(l) && (!filter.courseId || l.course?.id === filter.courseId)}
+          />
+          <div className="mt-4">
+            <LessonMoves canManage />
+          </div>
+        </>
       ) : (
         <>
           {!lessons.length && <EmptyState small icon={CalendarX2} text={t.empty} />}

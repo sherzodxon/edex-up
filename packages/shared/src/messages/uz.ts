@@ -134,6 +134,7 @@ export const uz = {
     },
     teacher: {
       home: { title: 'Mening guruhlarim', text: "Bugungi mavzu, belgilanmagan darslar va guruhlaringiz." },
+      schedule: { title: 'Dars jadvali', text: "Haftalik darslaringiz. Darsni boshqa kunga surib ko'chiring." },
       exams: { title: 'Oylik imtihonlar', text: "Oylik imtihonni tuzing: savolni o'zingiz yozing yoki AI tuzib bersin." },
       bank: { title: 'Savollar banki', text: 'Savollarni saqlab, keyingi imtihonlarda qayta ishlating.' },
       salary: { title: 'Mening oyligim', text: "Shu oy uchun hisoblangan oylik, bonus va jarimalar." },
@@ -1279,6 +1280,24 @@ export const uz = {
     onceHint: "Bitta dars ko'chadi, haftalik jadval o'zgarmaydi",
     groupPage: 'Guruh sahifasi',
     removeAsk: (group: string, days: string, time: string) => `${group}: ${days} ${time} jadvaldan o'chirilsinmi? Bu dars endi bo'lmaydi.`,
+  },
+  weekMoves: {
+    day: 'Kun',
+    prev: 'Oldingi hafta',
+    next: 'Keyingi hafta',
+    current: 'Shu hafta',
+    help: "Suring: boshqa kun yoki vaqt. Chetidan torting: davomiyligi. Faqat shu bitta dars o'zgaradi, haftalik jadval emas.",
+    phoneHelp: "Ko'chirish uchun darsni bosing. Faqat shu bitta dars o'zgaradi.",
+    empty: "Bu haftada dars yo'q",
+    was: 'Hozir',
+    restore: 'Asl vaqtiga qaytarish',
+    restoreYes: 'Qaytarish',
+    locked: {
+      marked: "Bu darsda davomat yoki baho belgilangan, ko'chirib bo'lmaydi",
+      started: "Ko'chirilgan dars boshlangan, qayta ko'chirib bo'lmaydi",
+      old: "Bu dars eskirgan, uni faqat administrator ko'chira oladi",
+      notOwner: "Bu darsni guruh ustozi yoki administrator ko'chira oladi",
+    },
   },
   lessonMove: {
     button: "Darsni ko'chirish",

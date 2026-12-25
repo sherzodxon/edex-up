@@ -40,7 +40,7 @@ const PLAIN = { card: 'bg-sand-50 ring-sand-200 border-sand-400', text: 'text-in
 export type Tone = typeof PLAIN;
 
 /** Kurs id → rang (id vaqt bo'yicha o'sadi: yangi kurs eskilarining rangini o'zgartirmaydi). shortcut: 9 dan ko'p kursda ranglar takrorlanadi. */
-export function courseTones(items: ScheduleItem[]) {
-  const ids = [...new Set(items.flatMap((s) => s.group.course?.id ?? []))].sort();
+export function courseTones(courseIds: (string | undefined)[]) {
+  const ids = [...new Set(courseIds.filter((x) => x !== undefined))].sort();
   return (id: string | undefined): Tone => (id ? TONES[ids.indexOf(id) % TONES.length] : PLAIN);
 }

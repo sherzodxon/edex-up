@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { dayOf, formatDateOnly, todayTashkent, uz, type SlotRow } from '@edex/shared';
 import { cx } from './ui';
 
-export type GridItem = {
+type GridItem = {
   id: string;
   weekday: number;
   startTime: string;
@@ -14,9 +14,6 @@ export type GridItem = {
   colorKey: string;
 };
 
-const DAY_START = 7 * 60;
-const DAY_END = 22 * 60;
-const PX_PER_MIN = 1;
 const COLORS = [
   'bg-brand-100 text-brand-900 ring-brand-300',
   'bg-emerald-100 text-emerald-900 ring-emerald-300',
@@ -27,90 +24,7 @@ const COLORS = [
   'bg-teal-100 text-teal-900 ring-teal-300',
 ];
 
-const toMin = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
 const colorFor = (key: string) => COLORS[[...key].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-
-/** Bir kunda kesishgan darslar yonma-yon "yo'lak"larga joylanadi. */
-function layoutDay(items: GridItem[]) {
-  const sorted = [...items].sort((a, b) => a.startTime.localeCompare(b.startTime));
-  const laneEnds: string[] = [];
-  const placed = sorted.map((item) => {
-    let lane = laneEnds.findIndex((end) => end <= item.startTime);
-    if (lane === -1) lane = laneEnds.push(item.endTime) - 1;
-    else laneEnds[lane] = item.endTime;
-    return { item, lane };
-  });
-  return { placed, lanes: Math.max(1, laneEnds.length) };
-}
-
-/** Haftalik ko'rinish: kunlar × vaqt. */
-export function WeekGrid({ items, onItemClick }: { items: GridItem[]; onItemClick?: (item: GridItem) => void }) {
-  const height = (DAY_END - DAY_START) * PX_PER_MIN;
-  const hours = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START / 60 + i);
-
-  return (
-    <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-      <div className="grid min-w-[760px]" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
-        <div />
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-          <div key={d} className="border-b border-l border-sand-200 py-2 text-center text-xs font-semibold text-ink-muted">
-            {uz.weekdays[d]}
-          </div>
-        ))}
-
-        <div className="relative" style={{ height }}>
-          {hours.map((h) => (
-            <span
-              key={h}
-              className="absolute right-1 -translate-y-1/2 text-[10px] text-sand-400"
-              style={{ top: (h * 60 - DAY_START) * PX_PER_MIN }}
-            >
-              {String(h).padStart(2, '0')}:00
-            </span>
-          ))}
-        </div>
-
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-          const { placed, lanes } = layoutDay(items.filter((i) => i.weekday === d));
-          return (
-            <div
-              key={d}
-              className="relative border-l border-sand-200"
-              style={{
-                height,
-                backgroundImage: 'linear-gradient(to bottom, #f1f5f9 1px, transparent 1px)',
-                backgroundSize: `100% ${60 * PX_PER_MIN}px`,
-              }}
-            >
-              {placed.map(({ item, lane }) => {
-                const top = Math.max(0, toMin(item.startTime) - DAY_START) * PX_PER_MIN;
-                const h = Math.max(20, (toMin(item.endTime) - toMin(item.startTime)) * PX_PER_MIN);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onItemClick?.(item)}
-                    className={`absolute overflow-hidden rounded-md p-1 text-left text-[11px] leading-tight ring-1 ${colorFor(item.colorKey)}`}
-                    style={{ top, height: h, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
-                  >
-                    <div className="font-semibold">{item.title}</div>
-                    <div>
-                      {item.startTime}–{item.endTime}
-                    </div>
-                    {item.subtitle && <div className="opacity-80">{item.subtitle}</div>}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 /** O'quvchining bir haftasi: 7 kun yonma-yon, darslar vaqt tartibida (soat chizig'isiz — ixcham). `dates` — dushanbadan boshlab. */
 export function WeekStrip({ dates, items }: { dates: string[]; items: (GridItem & { date: string; moved: boolean })[] }) {

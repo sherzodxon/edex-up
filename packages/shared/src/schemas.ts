@@ -362,6 +362,9 @@ export const attemptSchema = z.object({ answers: z.record(z.string(), int.min(0)
 const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, e.invalidMonth);
 const amount = int.min(1, e.minOne).max(1_000_000_000);
 
+/** Hafta jadvali: shu sana kirgan hafta (bo'sh — joriy hafta) */
+export const weekQuerySchema = z.object({ date: dateString.optional() });
+
 export const monthQuerySchema = z.object({ month: monthString.optional() });
 
 export const paymentListQuerySchema = listQuerySchema.extend({

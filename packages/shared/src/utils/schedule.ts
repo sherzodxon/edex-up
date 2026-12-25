@@ -1,3 +1,5 @@
+import { weekdayOf } from './plan';
+
 /** Dars jadvali — sof funksiyalar (testlanadi): to'qnashuv server va web'da bir xil tekshiriladi. */
 export type SlotLike = {
   id?: string;
@@ -87,4 +89,19 @@ export function busyShare(slots: readonly Pick<SlotLike, 'weekday' | 'startTime'
     }
   }
   return days.length ? busy / (days.length * (to - from)) : 0;
+}
+
+/** Aniq sanadagi dars (hafta jadvali). `fromDate` — jadvaldagi asl sanasi. */
+export type DatedLesson = Omit<SlotLike, 'weekday' | 'id'> & { id: string; date: string; fromDate: string };
+export type MoveTo = { date: string; startTime: string; endTime: string };
+export type MoveClash = { kind: 'past' | 'holiday' | 'busyDay' } | Conflict;
+
+/** Darsni shu sana va vaqtga ko'chirib bo'lmasa — sababi. Server (`moveLesson`) ham shularni tekshiradi, bu faqat surish paytida darrov ko'rsatish uchun. */
+export function moveClash(lesson: DatedLesson, to: MoveTo, all: readonly DatedLesson[], holidays: ReadonlySet<string>, now: Date): MoveClash | null {
+  if (new Date(`${to.date}T${to.startTime}:00+05:00`) <= now) return { kind: 'past' };
+  if (holidays.has(to.date)) return { kind: 'holiday' };
+  const others = all.filter((l) => l.id !== lesson.id && l.date === to.date).map((l) => ({ ...l, weekday: weekdayOf(l.date) }));
+  // davomat va baho kun bo'yicha: guruhning bir kunda ikkita darsi bo'lmasin
+  if (to.date !== lesson.fromDate && others.some((l) => l.groupId === lesson.groupId)) return { kind: 'busyDay' };
+  return findConflicts({ ...lesson, ...to, weekday: weekdayOf(to.date) }, others)[0] ?? null;
 }

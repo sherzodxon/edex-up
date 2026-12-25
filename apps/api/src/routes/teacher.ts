@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent, lessonsOn } from '@edex/shared';
+import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent, lessonsOn, weekQuerySchema } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
 import { teacherGroupsWhere } from '../services/assistants';
 import { lessonsPending } from '../services/discipline';
+import { weekView } from '../services/lesson-moves';
 import { teacherRatings } from '../services/rating';
 import { avatarPath } from './me';
 import { groupInclude, personSelect, slotsInclude } from '../lib/selects';
@@ -46,6 +47,11 @@ teacherRouter.get('/pending', async (req, res) => {
   const today = todayTashkent();
   const items = await lessonsPending(teacherGroupsWhere(req.auth!.userId), addDays(today, -PENDING_LOOKBACK_DAYS), today);
   res.json({ items: items.map((i) => ({ ...i, editable: canEditDate(i.date, today, false) })), editWindowDays: EDIT_WINDOW_DAYS });
+});
+
+/** Hafta jadvali: o'z va yordamchi bo'lgan guruhlari */
+teacherRouter.get('/schedule/week', async (req, res) => {
+  res.json(await weekView({ id: req.auth!.userId, isAdmin: false }, weekQuerySchema.parse(req.query).date));
 });
 
 teacherRouter.get('/salary', async (req, res) => {

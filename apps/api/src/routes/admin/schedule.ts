@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { dayOf, scheduleQuerySchema, scheduleSlotCreateSchema, scheduleSlotsUpdateSchema, sessionDates, todayTashkent, uz, type ScheduleItem } from '@edex/shared';
+import { dayOf, scheduleQuerySchema, scheduleSlotCreateSchema, scheduleSlotsUpdateSchema, sessionDates, todayTashkent, uz, weekQuerySchema, type ScheduleItem } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { movesSelect, personSelect } from '../../lib/selects';
 import { assertGroupAssistant } from '../../services/assistants';
 import { assertSlotFree, assertSlotsFree } from '../../services/schedule';
-import { upcomingMoves } from '../../services/lesson-moves';
+import { upcomingMoves, weekView } from '../../services/lesson-moves';
 import { notifyLater } from '../../services/notify';
 
 /** Jadval o'zgarsa — guruh ustozi va o'quvchilariga. */
@@ -68,6 +68,11 @@ scheduleRouter.get('/', async (req, res) => {
 /** Barcha guruhlardagi vaqtincha o'zgarishlar (o'tib ketmaganlari) */
 scheduleRouter.get('/moves', async (_req, res) => {
   res.json(await upcomingMoves({}));
+});
+
+/** Hafta jadvali: aniq sanalar, ko'chirilgan darslar o'z joyida */
+scheduleRouter.get('/week', async (req, res) => {
+  res.json(await weekView({ id: req.auth!.userId, isAdmin: true }, weekQuerySchema.parse(req.query).date));
 });
 
 scheduleRouter.post('/', async (req, res) => {

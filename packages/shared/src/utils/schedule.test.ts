@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyShare, dragTimes, findConflicts, lanesOf, mergeSlots, type SlotLike } from './schedule';
+import { busyShare, dragTimes, findConflicts, lanesOf, mergeSlots, moveClash, type DatedLesson, type SlotLike } from './schedule';
 
 const base: SlotLike = {
   id: 'x', groupId: 'g1', groupName: 'DS-1', weekday: 1, startTime: '14:00', endTime: '16:00', roomId: 'r1', teacherId: 't1',
@@ -68,5 +68,24 @@ describe('xona jadvali', () => {
     expect(busyShare(s, [1], 480, 1200)).toBe(0.25);
     expect(busyShare(s, [1, 3], 480, 1200)).toBeCloseTo(240 / 1440);
     expect(busyShare([], [], 480, 1200)).toBe(0);
+  });
+});
+
+describe('moveClash', () => {
+  const at = (o: Partial<DatedLesson>): DatedLesson => ({ id: 'a', groupId: 'g1', groupName: 'DS-1', roomId: 'r1', teacherId: 't1', date: '2026-12-28', fromDate: '2026-12-28', startTime: '14:00', endTime: '16:00', ...o });
+  const all = [
+    at({}),
+    at({ id: 'b', date: '2026-12-30', fromDate: '2026-12-30' }),
+    at({ id: 'c', groupId: 'g2', groupName: 'EN-1', teacherId: 't2', date: '2026-12-29', fromDate: '2026-12-29' }),
+    at({ id: 'd', groupId: 'g3', roomId: 'r3', date: '2026-12-31', fromDate: '2026-12-31' }),
+  ];
+  const now = new Date('2026-12-28T10:00:00+05:00');
+  const kind = (date: string, startTime = '14:00', endTime = '16:00', lesson = all[0]) => moveClash(lesson, { date, startTime, endTime }, all, new Set(['2027-01-01']), now)?.kind;
+  it("o'tgan vaqt, dam olish kuni, guruhning boshqa darsi, band xona va ustoz", () => {
+    expect([kind('2026-12-28', '09:00', '11:00'), kind('2027-01-01'), kind('2026-12-30', '08:00', '09:00'), kind('2026-12-29'), kind('2026-12-31')]).toEqual(['past', 'holiday', 'busyDay', 'room', 'teacher']);
+  });
+  it("bo'sh vaqt, o'z kunida vaqti almashishi va ko'chirilganini asl kuniga qaytarish mumkin", () => {
+    expect([kind('2026-12-29', '16:00', '18:00'), kind('2026-12-28', '15:00', '17:00'), kind('2027-01-02')]).toEqual([undefined, undefined, undefined]);
+    expect(kind('2026-12-28', '14:00', '16:00', at({ date: '2027-01-02' }))).toBeUndefined();
   });
 });

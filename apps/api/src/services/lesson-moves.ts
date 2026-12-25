@@ -14,10 +14,11 @@ import {
   type LessonMoveInput,
   type LessonMoveOptions,
   type LessonMoveRow,
+  type WeekView,
 } from '@edex/shared';
 import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
-import { movesSelect } from '../lib/selects';
+import { movesSelect, personSelect } from '../lib/selects';
 import { adminIds, notifyLater } from './notify';
 import { assertFreeOn } from './schedule';
 
@@ -107,6 +108,90 @@ export async function moveOptions(groupId: string): Promise<LessonMoveOptions> {
     }
   }
   return { lessons, rooms };
+}
+
+/** Bir hafta darslari aniq sanalarda. Admin — hammasi, ustoz — o'z (va yordamchi bo'lgan) guruhlari; `all` — band vaqtlar uchun. */
+export async function weekView(actor: Actor, date = todayTashkent(), now = new Date()): Promise<WeekView> {
+  const from = addDays(date, 1 - weekdayOf(date));
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  const range = { gte: new Date(from), lte: new Date(dates[6]!) };
+  const [slots, holidays, marked, graded, rooms] = await Promise.all([
+    prisma.scheduleSlot.findMany({
+      where: { group: { status: 'ACTIVE' } },
+      include: {
+        room: true,
+        assistant: { select: personSelect },
+        moves: { select: { id: true, ...movesSelect.select } },
+        group: {
+          select: {
+            name: true, startDate: true, endDate: true, teacherId: true, roomId: true, room: true,
+            teacher: { select: personSelect },
+            course: { select: { id: true, name: true } },
+            assistants: { select: { userId: true } },
+            _count: { select: { students: { where: { leftAt: null } } } },
+          },
+        },
+      },
+    }),
+    prisma.holiday.findMany({ where: { date: range }, select: { date: true, title: true } }),
+    prisma.attendance.findMany({ where: { date: range }, select: { groupId: true, date: true }, distinct: ['groupId', 'date'] }),
+    prisma.lessonGrade.findMany({ where: { date: range }, select: { groupId: true, date: true }, distinct: ['groupId', 'date'] }),
+    prisma.room.findMany({ orderBy: { name: 'asc' } }),
+  ]);
+  const off = new Set(holidays.map((h) => dayOf(h.date)));
+  const held = new Set([...marked, ...graded].map((x) => `${x.groupId}|${dayOf(x.date)}`));
+  const today = dateOf(now);
+
+  const rows = dates
+    .filter((d) => !off.has(d))
+    .flatMap((day) =>
+      slots
+        .filter((s) => inGroup(s.group, day))
+        .flatMap((slot) =>
+          lessonsOn([slot], day).map((s) => {
+            const fromDate = s.movedFrom ?? day;
+            const { group } = slot;
+            const locked =
+              !actor.isAdmin && group.teacherId !== actor.id ? ('notOwner' as const)
+              : held.has(`${slot.groupId}|${day}`) ? ('marked' as const)
+              : s.movedFrom && at(day, s.startTime) <= now ? ('started' as const)
+              : fromDate < today && !canEditDate(fromDate, today, actor.isAdmin) ? ('old' as const)
+              : null;
+            return {
+              id: `${slot.id}|${fromDate}`,
+              groupId: slot.groupId,
+              groupName: group.name,
+              date: day,
+              fromDate,
+              startTime: s.startTime,
+              endTime: s.endTime,
+              roomId: s.roomId ?? group.roomId,
+              teacherId: slot.assistantId ?? group.teacherId,
+              more: {
+                slotId: slot.id,
+                oldStart: slot.startTime,
+                oldEnd: slot.endTime,
+                usualRoomId: slot.roomId ?? group.roomId,
+                moveId: s.movedFrom ? slot.moves.find((m) => dayOf(m.fromDate) === fromDate)!.id : null,
+                room: s.room ?? group.room,
+                teacher: slot.assistant ?? group.teacher,
+                groupTeacherId: group.teacherId,
+                course: group.course,
+                students: group._count.students,
+                locked,
+              },
+              mine: actor.isAdmin || group.teacherId === actor.id || group.assistants.some((a) => a.userId === actor.id),
+            };
+          }),
+        ),
+    );
+  return {
+    from,
+    lessons: rows.filter((r) => r.mine).map(({ more, mine: _, ...r }) => ({ ...r, ...more })),
+    all: rows.map(({ more: _m, mine: _, ...r }) => r),
+    holidays: holidays.map((h) => ({ date: dayOf(h.date), title: h.title })),
+    rooms,
+  };
 }
 
 const inGroup = (g: { startDate: Date; endDate: Date | null }, date: string) => date >= dayOf(g.startDate) && (!g.endDate || date <= dayOf(g.endDate));

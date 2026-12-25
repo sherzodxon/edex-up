@@ -79,14 +79,14 @@ export const dayOf = (d: Date | string) => (typeof d === 'string' ? d : d.toISOS
  * Shu kuni haqiqatda bo'ladigan darslar: haftalik jadval − boshqa kunga ko'chirilganlar + shu kunga ko'chirilganlar
  * (yangi vaqti va xonasi bilan). Dars kunini bilish kerak bo'lgan HAMMA joy shu funksiyadan o'tadi; dam olish kunini chaqiruvchi tekshiradi.
  */
-export function lessonsOn<S extends SlotLite>(slots: readonly S[], date: string): S[] {
+export function lessonsOn<S extends SlotLite>(slots: readonly S[], date: string): (S & { movedFrom?: string })[] {
   const weekday = weekdayOf(date);
   return slots.flatMap((s) => {
     const own = s.weekday === weekday && !s.moves?.some((m) => dayOf(m.fromDate) === date);
     const moved = (s.moves ?? []).filter((m) => dayOf(m.toDate) === date);
     return [
       ...(own ? [s] : []),
-      ...moved.map((m) => ({ ...s, weekday, startTime: m.startTime, endTime: m.endTime, ...(m.roomId && { roomId: m.roomId, room: (m as { room?: unknown }).room }) })),
+      ...moved.map((m) => ({ ...s, weekday, startTime: m.startTime, endTime: m.endTime, movedFrom: dayOf(m.fromDate), ...(m.roomId && { roomId: m.roomId, room: (m as { room?: unknown }).room }) })),
     ];
   });
 }
