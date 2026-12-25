@@ -73,13 +73,21 @@ export function TimeGrid<T extends Item>({ label, rows, items, lane, scrollKey, 
 
   const same = (a: Drop, b: Drop) => a.startTime === b.startTime && a.endTime === b.endTime && a.rowId === b.rowId;
 
+  // tez qo'yib yuborilsa dnd-kit oxirgi onDragMove'ni onDragEnd'dan keyin yuboradi: nishon qolib ketmasin
+  const dragging = useRef(false);
+  const stop = () => {
+    dragging.current = false;
+    setDraft(null);
+  };
+
   function onMove(e: DragMoveEvent) {
+    if (!dragging.current) return;
     const next = draftOf(e)?.next ?? null;
     setDraft((d) => (d && next && d.key === next.key && d.lane === next.lane && same(d, next) ? d : next));
   }
 
   function onEnd(e: DragMoveEvent) {
-    setDraft(null);
+    stop();
     const d = draftOf(e);
     if (!d || same(d.next, d.item)) return;
     const { startTime, endTime, rowId, clash } = d.next;
@@ -105,7 +113,7 @@ export function TimeGrid<T extends Item>({ label, rows, items, lane, scrollKey, 
   }, []);
 
   return (
-    <DndContext id="time-grid" sensors={sensors} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={() => setDraft(null)}>
+    <DndContext id="time-grid" sensors={sensors} onDragStart={() => void (dragging.current = true)} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={stop}>
       <div ref={box} className="scrollbar-thin relative max-h-[max(24rem,calc(100dvh-var(--grid-top,19rem)))] overflow-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200 max-sm:hidden">
         <div style={{ width: HEAD + (to - from) * PX }}>
           <div className="sticky top-0 z-30 flex h-10 border-b border-sand-200 bg-white">
