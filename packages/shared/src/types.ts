@@ -225,7 +225,17 @@ export type GroupMember = {
 export type GroupDetail = GroupRow & { slots: SlotRow[]; students: GroupMember[] };
 
 export type ScheduleItem = SlotRow & {
-  group: { id: string; name: string; teacher: Person | null; course: { name: string } | null; room: Room | null };
+  group: {
+    id: string;
+    name: string;
+    teacher: Person | null;
+    course: { id: string; name: string } | null;
+    room: Room | null;
+    /** faol o'quvchilar */
+    students: number;
+    /** jadval bo'yicha shu kungacha o'tgan darslar */
+    held: number;
+  };
 };
 
 export type AdminStats = {

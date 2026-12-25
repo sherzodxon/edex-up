@@ -578,3 +578,11 @@ packages/
   Javob raqam bazada borligini bildirmaydi. Shu raqam va ismli ochiq lid bo'lsa yangisi ochilmaydi, ariza tarixiga yoziladi (`applyLead`, hodisa `APPLIED`). Adminlarga TASK bildirishnoma.
 - Hisobot `GET /admin/leads/report?months=1|3|6|12` (`leadReport`): shu davrda QO'SHILGAN lidlar taqdiri; faqat «Oylar kesimida» yopilgan sanasi bo'yicha ham sanaydi.
   Voronka — `leadFunnel` (`@edex/shared` `utils/leads.ts`, testlar shu yerda): lid eng uzoq borgan bosqichi (`LeadEvent.toStageId`) va undan oldingilarda sanaladi, WON — hammasida.
+
+## Dars jadvali: xona × soat (2026-12-26)
+- `/admin/schedule`: kun / «Toq kunlar» (Du, Ch, Ju) / «Juft kunlar» (Se, Pa, Sh) — xona × soat (`components/schedule/room-grid.tsx`), «Hafta» — eski `WeekGrid`. Telefonda — xonalar bo'yicha ro'yxat.
+- Surish — boshqa xona/vaqt, chetidan tortish — davomiyligi (15 daqiqa qadam). Qo'yib yuborilganda hech narsa saqlanmaydi: `SlotModal` ochiladi (qaysi kunlar, xona, vaqt; «Faqat bir marta» → `LessonMove`).
+- `PATCH /admin/schedule {ids, startTime, endTime, roomId}` — bitta guruhning bir nechta kuni birga yoki hech biri; audit `schedule.update`; ustoz, yordamchi va o'quvchilarga SCHEDULE.
+  Hafta kuni o'zgartirilmaydi: o'tgan darslar, kurs rejasi va to'lov jadval kunlaridan hisoblanadi. Guruhning o'z xonasi tanlansa slotda `roomId = null`.
+- Sof funksiyalar `@edex/shared` `utils/schedule.ts` (testlar shu yerda): `findConflicts` (server va web bir xil), `mergeSlots`, `lanesOf`, `dragTimes`, `busyShare` (bandlik 08:00–20:00 oralig'ida).
+- Rang — kurs bo'yicha (`courseTones`). `ScheduleItem.group`da `students` (faol) va `held` (jadval bo'yicha o'tgan darslar).

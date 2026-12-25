@@ -248,6 +248,11 @@ export const scheduleSlotCreateSchema = z
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 
+/** Doimiy darslar vaqti va xonasini o'zgartirish (bitta guruhning bir nechta kuni birga). Kuni o'zgarmaydi: o'tgan darslar va to'lov hisobi shunga bog'liq. */
+export const scheduleSlotsUpdateSchema = z
+  .object({ ids: z.array(id).min(1).max(14), startTime: timeString, endTime: timeString, roomId: z.string().min(1).nullish() })
+  .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
+
 /** Bitta darsni vaqtincha boshqa kun yoki vaqtga ko'chirish (haftalik jadval o'zgarmaydi). */
 export const lessonMoveSchema = z
   .object({

@@ -89,8 +89,10 @@ export function MoveLessonButton({ groupId }: { groupId: string }) {
   );
 }
 
-/** `slotId` — jadvaldan bosilgan dars: shu slotning eng yaqin darsi tanlab qo'yiladi. */
-export function MoveLessonModal({ groupId, slotId, onClose }: { groupId: string; slotId?: string; onClose: () => void }) {
+type Preset = { startTime: string; endTime: string; roomId: string | null };
+
+/** `slotId` — jadvaldan bosilgan dars: shu slotning eng yaqin darsi tanlab qo'yiladi; `preset` — surib tanlangan vaqt va xona. */
+export function MoveLessonModal({ groupId, slotId, preset, onClose }: { groupId: string; slotId?: string; preset?: Preset; onClose: () => void }) {
   const q = useQuery({
     queryKey: ['move-options', groupId],
     queryFn: () => api.get<LessonMoveOptions>(`/groups/${groupId}/moves/options`),
@@ -100,7 +102,7 @@ export function MoveLessonModal({ groupId, slotId, onClose }: { groupId: string;
     <Modal title={t.title} onClose={onClose}>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isFetching && <Spinner />}
-      {q.data && !q.isFetching && (q.data.lessons.length ? <MoveForm groupId={groupId} slotId={slotId} options={q.data} onClose={onClose} /> : <EmptyState bare small icon={CalendarX2} text={t.noLessons} />)}
+      {q.data && !q.isFetching && (q.data.lessons.length ? <MoveForm groupId={groupId} slotId={slotId} preset={preset} options={q.data} onClose={onClose} /> : <EmptyState bare small icon={CalendarX2} text={t.noLessons} />)}
     </Modal>
   );
 }
@@ -110,14 +112,14 @@ const initial = (l: LessonMoveOptions['lessons'][number], today: string) =>
   l.moved ?? { toDate: l.date < today ? today : l.date, startTime: l.startTime, endTime: l.endTime };
 const keyOf = (l: { slotId: string; date: string }) => `${l.slotId}|${l.date}`;
 
-function MoveForm({ groupId, slotId, options, onClose }: { groupId: string; slotId?: string; options: LessonMoveOptions; onClose: () => void }) {
+function MoveForm({ groupId, slotId, preset, options, onClose }: { groupId: string; slotId?: string; preset?: Preset; options: LessonMoveOptions; onClose: () => void }) {
   const refresh = useRefresh();
   const today = todayTashkent();
   const { lessons, rooms } = options;
   const mine = lessons.filter((l) => !slotId || l.slotId === slotId);
   const first = mine.find((l) => l.date >= today && !l.moved) ?? mine[0] ?? lessons[0]!;
   const [key, setKey] = useState(keyOf(first));
-  const [form, setForm] = useState({ ...initial(first, today), roomId: '', reason: '' });
+  const [form, setForm] = useState({ ...initial(first, today), ...preset, roomId: preset?.roomId ?? '', reason: '' });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
