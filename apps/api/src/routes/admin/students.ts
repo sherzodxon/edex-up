@@ -5,11 +5,10 @@ import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, notFound, paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
-import { savePassword } from '../../services/passwords';
 import { studentSelect } from '../../lib/selects';
 import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
 import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
-import { assertIdentity, assertUserRole, revokeAllSessions, withPhoto } from '../../services/users';
+import { assertIdentity, assertUserRole, createStudent, revokeAllSessions, withPhoto } from '../../services/users';
 
 export const studentsRouter = Router();
 
@@ -41,30 +40,7 @@ studentsRouter.post('/', async (req, res) => {
   const password = d.password ?? generatePassword();
   const passwordHash = await hashPassword(password);
 
-  const user = await prisma.$transaction(async (tx) => {
-    const u = await tx.user.create({
-      data: {
-        role: 'STUDENT',
-        phone: d.phone,
-        firstName: d.firstName,
-        lastName: d.lastName,
-        passwordHash,
-        studentProfile: {
-          create: {
-            birthDate: dateOrNull(d.birthDate),
-            parentName: d.parentName,
-            parentPhone: d.parentPhone,
-            note: d.note,
-            status: d.status,
-          },
-        },
-      },
-      select: studentSelect,
-    });
-    await savePassword(tx, u.id, password);
-    await audit(tx, req.auth!.userId, 'student.create', 'User', u.id);
-    return u;
-  });
+  const user = await prisma.$transaction((tx) => createStudent(tx, req.auth!.userId, d, password, passwordHash));
 
   await resyncStudentParents(user.id);
   // Generatsiya qilingan parol faqat shu javobda, bir marta.

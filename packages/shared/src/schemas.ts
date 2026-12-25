@@ -17,6 +17,8 @@ import {
   NOTIFICATION_KINDS,
   EXAM_KINDS,
   FINISH_REASONS,
+  LEAD_LOST_REASONS,
+  LEAD_SOURCES,
 } from './enums';
 import { uz } from './messages/uz';
 import { normalizePhone } from './utils/phone';
@@ -111,6 +113,50 @@ const studentBase = z.object({
 });
 export const studentCreateSchema = studentBase.extend({ password: passwordSchema.optional() });
 export const studentUpdateSchema = patchOf(studentBase).extend({ isActive: z.boolean().optional() });
+
+// --- Lidlar ---
+const leadBase = z.object({
+  firstName: text.pipe(z.string().max(60)),
+  lastName: z.string().trim().max(60).nullish().transform((v) => v ?? ''),
+  phone: phoneSchema,
+  parentName: z.string().trim().max(120).nullish(),
+  parentPhone: optPhone,
+  birthDate: dateString.nullish(),
+  courseId: id.nullish(),
+  source: z.enum(LEAD_SOURCES).nullish(),
+  school: z.string().trim().max(120).nullish(),
+  district: z.string().trim().max(120).nullish(),
+  availability: z.string().trim().max(200).nullish(),
+});
+const leadNote = z.string().trim().max(2000);
+export const leadCreateSchema = leadBase.extend({ stageId: id.optional(), note: leadNote.nullish() });
+/** lastName yuborilmasa o'zgarmaydi (transform bo'sh satrga aylantirib yubormasin) */
+export const leadUpdateSchema = patchOf(leadBase).extend({
+  lastName: z.string().trim().max(60).nullable().transform((v) => v ?? '').optional(),
+  assigneeId: id.nullable().optional(),
+});
+/** beforeId — shu lid ustiga qo'yiladi; null — ustun oxiriga */
+export const leadMoveSchema = z.object({ stageId: id, beforeId: id.nullable() });
+export const leadNoteSchema = z.object({ text: leadNote.min(1, e.required) });
+/** null — yozilganini bekor qilish */
+export const leadTrialSchema = z.object({ trial: z.object({ groupId: id, date: dateString }).nullable() });
+export const leadLoseSchema = z
+  .object({ reason: z.enum(LEAD_LOST_REASONS), note: leadNote.nullish() })
+  .refine((v) => v.reason !== 'OTHER' || !!v.note, { message: e.required, path: ['note'] });
+/** studentId — shu raqamli mavjud o'quvchi (yangi akkaunt ochilmaydi) */
+export const leadConvertSchema = z.object({
+  groupId: id,
+  joinedAt: dateString.optional(),
+  studentId: id.optional(),
+  firstName: text,
+  lastName: text,
+  phone: phoneSchema,
+});
+/** To'liq almashtirish: tartib — ro'yxatdagidek, ro'yxatda yo'q ustun o'chiriladi */
+export const leadStagesSchema = z.object({
+  stages: z.array(z.object({ id: id.optional(), name: text.pipe(z.string().max(40)) })).min(1).max(12),
+});
+export const leadClosedQuerySchema = listQuerySchema.extend({ status: z.enum(['WON', 'LOST']) });
 
 // --- Ustoz ---
 const teacherBase = z.object({

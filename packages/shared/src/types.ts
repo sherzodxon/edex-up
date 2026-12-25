@@ -17,6 +17,10 @@ import type {
   Role,
   ShopOrderStatus,
   StudentStatus,
+  LeadEventKind,
+  LeadLostReason,
+  LeadSource,
+  LeadStatus,
 } from './enums';
 import type { FoundationSection, FoundationTrack, FoundationVerdict } from './utils/foundation';
 
@@ -55,6 +59,55 @@ export type StudentRow = {
     status: StudentStatus;
   } | null;
   studentGroups: { group: GroupRef }[];
+};
+
+type PersonName = { id: string; firstName: string; lastName: string };
+export type LeadStageRow = { id: string; name: string };
+export type LeadRow = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  parentName: string | null;
+  parentPhone: string | null;
+  birthDate: string | null;
+  courseId: string | null;
+  course: { id: string; name: string } | null;
+  source: LeadSource | null;
+  school: string | null;
+  district: string | null;
+  availability: string | null;
+  status: LeadStatus;
+  stageId: string | null;
+  stageAt: string;
+  assignee: PersonName | null;
+  trialDate: string | null;
+  trialGroup: GroupRef | null;
+  lostReason: LeadLostReason | null;
+  lostNote: string | null;
+  closedAt: string | null;
+  student: PersonName | null;
+  createdAt: string;
+};
+export type LeadBoard = { stages: LeadStageRow[]; leads: LeadRow[] };
+export type LeadDetail = LeadRow & {
+  events: { id: string; kind: LeadEventKind; text: string | null; createdAt: string; actor: PersonName | null }[];
+  /** shu raqamli o'quvchi bazada bor */
+  existingStudent: PersonName | null;
+  /** shu raqamli boshqa lidlar (aka-uka yoki takror) */
+  samePhone: { id: string; firstName: string; lastName: string; status: LeadStatus }[];
+};
+/** Lidni yozish mumkin bo'lgan guruh: yaqin dars kunlari bilan */
+export type LeadGroupOption = {
+  id: string;
+  name: string;
+  courseId: string | null;
+  course: string | null;
+  teacher: string | null;
+  students: number;
+  capacity: number | null;
+  slots: { weekday: number; startTime: string; endTime: string }[];
+  dates: string[];
 };
 
 export type TeacherRow = {
