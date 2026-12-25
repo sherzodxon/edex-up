@@ -24,7 +24,8 @@ applyRouter.get('/', async (_req, res) => {
 applyRouter.post('/', async (req, res) => {
   const { website, ...d } = leadApplySchema.parse(req.body);
   if (!(await branchSettings()).leadFormEnabled) throw new HttpError(409, uz.apply.closed);
-  const ip = req.ip ?? '';
+  // Render oldida Cloudflare turadi: req.ip — har safar boshqa Cloudflare manzili, mijozniki shu sarlavhada (Cloudflare o'zi yozadi)
+  const ip = req.get('cf-connecting-ip') ?? req.ip ?? '';
   if (byIp.blockedMinutes(ip) || byPhone.blockedMinutes(d.phone)) throw new HttpError(429, uz.apply.tooMany);
   byIp.fail(ip);
   byPhone.fail(d.phone);
