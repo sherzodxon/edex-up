@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, Globe, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -26,6 +26,7 @@ import { leadFields, leadForm, leadName, LEADS_KEY } from './fields';
 const t = uz.leads;
 const EVENT_ICON: Record<LeadEventKind, LucideIcon> = {
   CREATED: CirclePlus,
+  APPLIED: Globe,
   NOTE: MessageSquareText,
   MOVED: ArrowRight,
   ASSIGNED: UserRound,

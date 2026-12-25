@@ -63,7 +63,7 @@ export type FinishReason = (typeof FINISH_REASONS)[number];
 /** Lid qayerdan keldi */
 export const LEAD_SOURCES = ['INSTAGRAM', 'TELEGRAM', 'FRIEND', 'WALK_IN', 'CALL', 'BANNER', 'SITE', 'OTHER'] as const;
 export const LEAD_LOST_REASONS = ['PRICE', 'TIME', 'LOCATION', 'OTHER_CENTER', 'NO_ANSWER', 'CHANGED_MIND', 'WRONG_NUMBER', 'OTHER'] as const;
-export const LEAD_EVENT_KINDS = ['CREATED', 'NOTE', 'MOVED', 'ASSIGNED', 'TRIAL', 'WON', 'LOST', 'REOPENED'] as const;
+export const LEAD_EVENT_KINDS = ['CREATED', 'APPLIED', 'NOTE', 'MOVED', 'ASSIGNED', 'TRIAL', 'WON', 'LOST', 'REOPENED'] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export type LeadLostReason = (typeof LEAD_LOST_REASONS)[number];
 export type LeadEventKind = (typeof LEAD_EVENT_KINDS)[number];

@@ -5,7 +5,7 @@
  * to'r chiziqlari yengil, har birida hover tooltip.
  */
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, PolarAngleAxis, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatMonth, formatSum, uz, type AdminStats } from '@edex/shared';
+import { formatMonth, formatSum, uz, type AdminStats, type LeadReport } from '@edex/shared';
 import { cx } from './ui';
 
 const C = {
@@ -160,6 +160,49 @@ export function AttendanceGauge({ rate }: { rate: number | null }) {
       <div className="pointer-events-none absolute inset-x-0 bottom-5 text-center">
         <div className={cx('font-mono text-3xl font-semibold tabular-nums', rate === null && 'text-ink-muted')}>{rate === null ? uz.common.none : `${v}%`}</div>
         <div className="text-xs text-ink-muted">{uz.admin.statsAttendance}</div>
+      </div>
+    </div>
+  );
+}
+
+const FLOW = [
+  { key: 'created', label: uz.leadReport.created, color: '#4f46e5' },
+  { key: 'won', label: uz.leadReport.won, color: 'var(--color-brand-500)' },
+  { key: 'lost', label: uz.leadReport.lost, color: 'var(--color-alert-600)' },
+] as const;
+
+/** Lidlar oylar kesimida: qo'shildi / o'quvchi bo'ldi / yo'qotildi. Yozuvlar — oddiy matnda, rang faqat belgi. */
+export function LeadFlowChart({ data }: { data: LeadReport['flow'] }) {
+  const rows = data.map((d) => ({ ...d, label: formatMonth(d.month).split(' ')[0].slice(0, 3) }));
+  return (
+    <div>
+      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+        {FLOW.map((x) => (
+          <li key={x.key} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: x.color }} aria-hidden />
+            {x.label}
+          </li>
+        ))}
+      </ul>
+      <div className="h-64" role="img" aria-label={data.map((d) => `${formatMonth(d.month)}: ${FLOW.map((x) => `${x.label} ${d[x.key]}`).join(', ')}`).join('; ')}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barGap={2}>
+            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 4" />
+            <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} />
+            <YAxis allowDecimals={false} tick={monoTick} tickLine={false} axisLine={false} width={32} />
+            <Tooltip
+              cursor={{ fill: 'var(--color-sand-100)' }}
+              content={({ active, payload }) =>
+                active && payload?.[0] ? (
+                  <Tip title={formatMonth(payload[0].payload.month)} rows={FLOW.map((x) => ({ label: x.label, value: String(payload[0].payload[x.key]), color: x.color }))} />
+                ) : null
+              }
+            />
+            {FLOW.map((x) => (
+              <Bar key={x.key} dataKey={x.key} fill={x.color} radius={[4, 4, 0, 0]} maxBarSize={18} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

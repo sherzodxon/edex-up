@@ -4,9 +4,11 @@ import {
   leadClosedQuerySchema,
   leadConvertSchema,
   leadCreateSchema,
+  leadFormSchema,
   leadLoseSchema,
   leadMoveSchema,
   leadNoteSchema,
+  leadReportQuerySchema,
   leadStagesSchema,
   leadTrialSchema,
   leadUpdateSchema,
@@ -17,7 +19,8 @@ import {
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { convertLead, leadDetail, leadGroups, leadSelect, lockBoard, logLead, moveLead, openLead, saveStages, setTrial, stageList, topPosition, toRows } from '../../services/leads';
+import { convertLead, leadDetail, leadGroups, leadReport, leadSelect, lockBoard, logLead, moveLead, openLead, saveStages, setTrial, stageList, topPosition, toRows } from '../../services/leads';
+import { branchSettings } from '../../services/checkin';
 import { notifyLater } from '../../services/notify';
 
 export const leadsRouter = Router();
@@ -64,6 +67,22 @@ leadsRouter.get('/groups', async (_req, res) => {
 /** Mas'ul bo'lishi mumkin bo'lganlar: adminlar va ustozlar */
 leadsRouter.get('/staff', async (_req, res) => {
   res.json(await prisma.user.findMany({ where: { role: { in: ['ADMIN', 'TEACHER'] }, isActive: true }, select: { ...personSelect, role: true }, orderBy: [{ role: 'asc' }, { firstName: 'asc' }] }));
+});
+
+leadsRouter.get('/report', async (req, res) => {
+  res.json(await leadReport(leadReportQuerySchema.parse(req.query).months));
+});
+
+/** Ochiq ariza sahifasi (/ariza) yoqilganmi */
+leadsRouter.get('/form', async (_req, res) => {
+  res.json({ enabled: (await branchSettings()).leadFormEnabled });
+});
+
+leadsRouter.put('/form', async (req, res) => {
+  const { enabled } = leadFormSchema.parse(req.body);
+  await prisma.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, leadFormEnabled: enabled }, update: { leadFormEnabled: enabled } });
+  await audit(prisma, req.auth!.userId, 'lead.form', 'BranchSettings', '1', { enabled });
+  res.json({ enabled });
 });
 
 leadsRouter.put('/stages', async (req, res) => {

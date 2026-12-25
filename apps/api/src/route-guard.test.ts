@@ -12,6 +12,8 @@ const PUBLIC: Record<string, string> = {
   'GET /auth/support': "kirish sahifasidagi yordam havolasi (admin kiritgan Telegram username)",
   'POST /auth/refresh': 'refresh cookie bilan',
   'POST /auth/logout': 'refresh cookie bilan',
+  'GET /apply': "ariza sahifasi: yoqilganmi va faol kurslar nomi",
+  'POST /apply': "ariza yuborish (IP va raqam bo'yicha cheklov, admin yoqadi)",
   'GET /media/:token': 'qisqa muddatli imzolangan token',
   'POST /face/events': 'terminal kaliti (X-Device-Key)',
   'POST /face/hik/:key': 'terminal kaliti yo\'lda',
