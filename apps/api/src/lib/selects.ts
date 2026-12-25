@@ -1,4 +1,5 @@
 import type { Prisma } from '@edex/db';
+import { addDays, todayTashkent, weekdayOf } from '@edex/shared';
 
 export const personSelect = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
 
@@ -34,10 +35,27 @@ export const groupInclude = {
   _count: { select: { students: { where: { leftAt: null } } } },
 } satisfies Prisma.GroupInclude;
 
-export const slotsInclude = {
-  include: { room: true, assistant: { select: personSelect } },
-  orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
-} satisfies Prisma.Group$slotsArgs;
+/** `lessonsOn` uchun: slotning barcha ko'chirilgan darslari */
+export const movesSelect = { select: { fromDate: true, toDate: true, startTime: true, endTime: true, roomId: true, room: true } } satisfies Prisma.ScheduleSlot$movesArgs;
+
+/** Shu kuni darsi bo'lishi mumkin slotlar (jadval kuni yoki shu kunga ko'chirilgan); aniq ro'yxat — `lessonsOn` */
+export const slotsOnDay = (date: string) =>
+  ({ OR: [{ weekday: weekdayOf(date) }, { moves: { some: { toDate: new Date(date) } } }] }) satisfies Prisma.ScheduleSlotWhereInput;
+
+/** Jadval ko'rinishi: slotlar va shu haftadan boshlab ko'chirilgan darslar */
+export const slotsInclude = () =>
+  ({
+    include: {
+      room: true,
+      assistant: { select: personSelect },
+      moves: {
+        where: { OR: ['fromDate', 'toDate'].map((k) => ({ [k]: { gte: new Date(addDays(todayTashkent(), -7)) } })) },
+        select: { id: true, reason: true, ...movesSelect.select },
+        orderBy: { toDate: 'asc' },
+      },
+    },
+    orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+  }) satisfies Prisma.Group$slotsArgs;
 
 export const authUserSelect = {
   id: true,

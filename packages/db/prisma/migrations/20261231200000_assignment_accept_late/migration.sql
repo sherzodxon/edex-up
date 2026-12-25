@@ -1,0 +1,1 @@
+ALTER TABLE "Assignment" ADD COLUMN "acceptLate" BOOLEAN NOT NULL DEFAULT true;

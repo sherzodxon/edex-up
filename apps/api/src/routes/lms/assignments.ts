@@ -11,13 +11,14 @@ import {
   nextLessonStart,
   MAX_SUBMISSION_IMAGES,
   submissionPartsSchema,
+  submissionsClosed,
   uz,
   type SubmissionFormat,
   type TaskAiResult,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, param } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { personSelect, movesSelect } from '../../lib/selects';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
@@ -74,10 +75,11 @@ async function saveCriteria(assignmentId: string, criteria: { name: string; desc
 }
 
 /** O'quvchining topshirig'i: baholangan bo'lsa o'zgarmaydi; yuborish soni chegarasi (`counts` — zip/GitHub/havola/matn). */
-async function openSubmission(a: { id: string; maxAttempts: number; checkMode: string }, studentId: string, counts: boolean) {
+async function openSubmission(a: { id: string; maxAttempts: number; checkMode: string; acceptLate: boolean; dueAt: Date | null }, studentId: string, counts: boolean) {
   if (a.checkMode === 'IN_CLASS') throw new HttpError(400, uz.task.formatNotAllowed);
   const existing = await prisma.submission.findUnique({ where: { assignmentId_studentId: { assignmentId: a.id, studentId } } });
   if (existing && existing.grade !== null) throw new HttpError(409, uz.task.graded);
+  if (submissionsClosed(a)) throw new HttpError(409, uz.task.closedStudent);
   if (existing && counts && existing.attempts >= a.maxAttempts) throw new HttpError(409, uz.task.noAttempts);
   return existing;
 }
@@ -189,7 +191,7 @@ assignmentsRouter.get('/next-lesson', staffOnly, async (req, res) => {
   const now = new Date();
   const g = await prisma.group.findUniqueOrThrow({
     where: { id: param(req, 'gid') },
-    select: { endDate: true, slots: { select: { weekday: true, startTime: true } } },
+    select: { endDate: true, slots: { select: { weekday: true, startTime: true, moves: movesSelect } } },
   });
   const holidays = await prisma.holiday.findMany({ where: { date: { gte: new Date(now.getTime() - 24 * 3600_000) } }, select: { date: true } });
   res.json({ startsAt: nextLessonStart(g.slots, now, new Set(holidays.map((h) => dateOf(h.date))), g.endDate ? dateOf(g.endDate) : null) });

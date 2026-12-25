@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   formatDateTimeTashkent,
   formatSum,
+  lessonsOn,
   todayTashkent,
   uz,
   type ExamSummary,
@@ -23,9 +24,6 @@ import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 const t = uz.studentApp;
 type ExamRow = ExamSummary & { results: { finalPercent: number | null }[] };
 
-/** Bugungi hafta kuni (1 — dushanba), Tashkent bo'yicha */
-const todayWeekday = () => ((new Date(`${todayTashkent()}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-
 export default function Home() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MyProfile>('/me') });
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<MyGroup[]>('/student/groups') });
@@ -35,9 +33,9 @@ export default function Home() {
   const refreshing = groups.isRefetching || coins.isRefetching;
   const refresh = () => [me, groups, coins, finance, exams].forEach((q) => q.refetch());
 
-  const wd = todayWeekday();
+  const day = todayTashkent();
   const today = (groups.data ?? [])
-    .flatMap(({ group: g }) => g.slots.filter((x) => x.weekday === wd).map((x) => ({ g, x })))
+    .flatMap(({ group: g }) => lessonsOn(g.slots, day).map((x) => ({ g, x })))
     .sort((a, b) => a.x.startTime.localeCompare(b.x.startTime));
   const upcoming = exams.data?.find((e) => e.status === 'SCHEDULED' || e.status === 'ACTIVE');
   const balance = finance.data?.balance ?? 0;

@@ -7,9 +7,10 @@
  * Har biri dedupeKey bilan — qayta ishga tushsa takrorlanmaydi.
  */
 import { prisma } from '@edex/db';
-import { currentMonth, formatDateTimeTashkent, uz, type AssistantPermission } from '@edex/shared';
+import { currentMonth, formatDateTimeTashkent, uz, type AssistantPermission, lessonsOn } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
+import { movesSelect, slotsOnDay } from '../../lib/selects';
 
 export const AFTER_LESSON_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -39,14 +40,14 @@ export async function recipients(groupId: string, perm: AssistantPermission, slo
 }
 
 export async function runTeacherTasks(now = new Date()) {
-  const { weekday, date } = tashkentMoment(now);
+  const { date } = tashkentMoment(now);
   const day = new Date(`${date}T00:00:00Z`);
-  const [slots, holiday] = await Promise.all([
-    prisma.scheduleSlot.findMany({ where: { weekday, group: { status: 'ACTIVE', startDate: { lte: day } } }, include: { group: { select: { id: true, name: true } } } }),
+  const [rows, holiday] = await Promise.all([
+    prisma.scheduleSlot.findMany({ where: { ...slotsOnDay(date), group: { status: 'ACTIVE', startDate: { lte: day } } }, include: { moves: movesSelect, group: { select: { id: true, name: true } } } }),
     prisma.holiday.findUnique({ where: { date: day } }),
   ]);
   if (!holiday) {
-    for (const s of finishedLessons(slots, now)) {
+    for (const s of finishedLessons(lessonsOn(rows, date), now)) {
       const dayTime = { gte: new Date(day.getTime() - 5 * 3600_000), lt: new Date(day.getTime() + 19 * 3600_000) };
       const [att, present, grades, hwMade, taskMade, hwCheck] = await Promise.all([
         prisma.attendance.count({ where: { groupId: s.groupId, date: day } }),

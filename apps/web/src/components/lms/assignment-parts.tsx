@@ -14,6 +14,7 @@ import {
   isoToTashkentLocal,
   MAX_SUBMISSION_IMAGES,
   SUBMISSION_FORMATS,
+  submissionsClosed,
   tashkentLocalToIso,
   toDateInput,
   uz,
@@ -25,7 +26,7 @@ import {
 } from '@edex/shared';
 import { api, openDownload } from '@/lib/api';
 import { ask, toast } from '../feedback';
-import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
+import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea, Toggle } from '../ui';
 import { FileButton } from './file-button';
 import { AiQuotaNote } from '../ai-quota';
 import { AiLoader, Rise, useTyped } from '../ai-motion';
@@ -38,7 +39,7 @@ export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: Calen
 export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type, FLAG: Flag };
 
 // ---------- Ustoz: vazifa formasi ----------
-type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; flag: string; criteria: { name: string; description: string; maxPoints: string }[] };
+type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; acceptLate: boolean; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; flag: string; criteria: { name: string; description: string; maxPoints: string }[] };
 
 /** `copyOf` — shu vazifa sozlamalari bilan yangisi (muddat va flag ko'chmaydi) */
 export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { base: string; editing: Assignment | null; copyOf?: Assignment | null; onClose: () => void; onSaved: () => void }) {
@@ -51,6 +52,8 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
           checkMode: from.checkMode,
           formats: from.formats,
           dueAt: editing ? isoToTashkentLocal(editing.dueAt) : '',
+          // muddatsiz yopilgan vazifadan nusxa darhol yopiq bo'lib qolmasin
+          acceptLate: from.acceptLate || (!editing && !from.dueAt),
           checkDate: editing ? toDateInput(editing.checkDate) : '',
           links: from.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
           requiredFiles: from.requiredFiles.join(', '),
@@ -59,7 +62,7 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
           maxAttempts: String(from.maxAttempts),
           maxSizeMb: String(from.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', acceptLate: true, checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -85,6 +88,7 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
       checkMode: d.checkMode,
       formats: inClass ? [] : d.formats,
       dueAt: dueAt && !inClass ? tashkentLocalToIso(dueAt) : null,
+      acceptLate: d.acceptLate || (!editing && !dueAt),
       checkDate: inClass && d.checkDate ? d.checkDate : null,
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
@@ -185,6 +189,7 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
                 )}
                 <p>{t.dueHint}</p>
               </div>
+              {(dueAt || editing) && <Toggle checked={d.acceptLate} onChange={(v) => setD({ ...d, acceptLate: v })} label={t.acceptLate} description={t.acceptLateHint} />}
               {d.checkMode === 'AI' && (
                 <Field label={t.criteria} hint={t.criteriaHint} error={errors.criteria}>
                   <span className="space-y-2">
@@ -368,6 +373,7 @@ export function AssignmentMeta({ a }: { a: Assignment }) {
         );
       })}
       {a.dueAt && <span>{`${l.dueAt}: ${formatDateTimeTashkent(a.dueAt)}`}</span>}
+      {a.checkMode !== 'IN_CLASS' && submissionsClosed(a) && <Badge tone="red">{t.closed}</Badge>}
     </span>
   );
 }
@@ -594,6 +600,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
     return null; // tekshirish kuni vazifa belgilarida yozilgan
   const url = `${base}/${a.id}/submission`;
   const graded = mine?.grade != null;
+  const closed = submissionsClosed(a);
   const left = a.maxAttempts - (mine?.attempts ?? 0);
   const noMore = !!mine && left <= 0;
   const put = (body: object) => api.put(url, body).then(onChange);
@@ -604,7 +611,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
           s={mine}
           criteria={a.criteria}
           downloadUrl={`${base}/${a.id}/submissions/${mine.id}/file-url`}
-          onRemoveImage={graded ? undefined : (id) => api.delete(`${url}/images/${id}`).then(onChange).catch(toast.error)}
+          onRemoveImage={graded || closed ? undefined : (id) => api.delete(`${url}/images/${id}`).then(onChange).catch(toast.error)}
         />
       )}
       {mine?.grade != null && (
@@ -613,8 +620,8 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
           {mine.feedback && <span className="block text-ink-muted">{mine.feedback}</span>}
         </p>
       )}
-      {graded ? (
-        <p className="text-xs text-ink-muted">{t.graded}</p>
+      {graded || closed ? (
+        <p className="text-xs text-ink-muted">{graded ? t.graded : t.closedStudent}</p>
       ) : (
         <>
           <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>

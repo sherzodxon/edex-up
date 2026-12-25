@@ -3,10 +3,10 @@
 import { ArrowRight, UsersRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { formatDateOnly, formatPhone, uz, type MyGroup, type StudentMe } from '@edex/shared';
+import { addDays, dayOf, formatDateOnly, formatPhone, lessonsOn, todayTashkent, uz, weekdayOf, type MyGroup, type StudentMe } from '@edex/shared';
 import { Card, EmptyState, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
-import { SlotList, WeekGrid } from '@/components/week-grid';
+import { SlotList, WeekStrip } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -20,16 +20,23 @@ export default function StudentHome() {
   if (!me.data) return <ErrorText>{me.error?.message ?? uz.errors.notFound}</ErrorText>;
   const p = me.data.studentProfile;
 
+  // shu hafta: vaqtincha ko'chirilgan darslar yangi joyida
+  const today = todayTashkent();
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, 1 - weekdayOf(today) + i));
   const items = (groups.data ?? []).flatMap(({ group: g }) =>
-    g.slots.map((s) => ({
-      id: s.id,
-      weekday: s.weekday,
-      startTime: s.startTime,
-      endTime: s.endTime,
-      title: g.name,
-      subtitle: s.room?.name ?? g.room?.name,
-      colorKey: g.id,
-    })),
+    week.flatMap((date) =>
+      lessonsOn(g.slots, date).map((s) => ({
+        id: `${s.id}|${date}`,
+        date,
+        weekday: s.weekday,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        title: g.name,
+        subtitle: s.room?.name ?? g.room?.name,
+        colorKey: g.id,
+        moved: !!s.moves?.some((m) => dayOf(m.toDate) === date),
+      })),
+    ),
   );
 
   return (
@@ -72,8 +79,8 @@ export default function StudentHome() {
         {items.length > 0 && (
           // telefonda dars vaqtlari guruh kartasida bor
           <div className="max-md:hidden lg:col-span-3">
-            <h2 className="mb-2 font-semibold">{f.schedule}</h2>
-            <WeekGrid items={items} />
+            <h2 className="mb-2 font-semibold">{uz.student.thisWeek}</h2>
+            <WeekStrip items={items} dates={week} />
           </div>
         )}
       </div>

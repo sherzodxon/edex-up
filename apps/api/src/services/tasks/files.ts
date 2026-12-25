@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { prisma } from '@edex/db';
 import { dateOf, sessionDates, todayTashkent } from '@edex/shared';
 import { storage } from '../storage';
+import { movesSelect } from '../../lib/selects';
 
 /** Buferni saqlash (storage.put fayl yo'li bilan ishlaydi) → StoredFile. */
 export async function storeBuffer(buf: Buffer, key: string, name: string, mime: string, uploadedById: string) {
@@ -25,10 +26,10 @@ export const reencodeImage = (input: Buffer | string) =>
 /** Guruh jadvalidagi keyingi dars kuni (ertadan boshlab, dam olish kunlarisiz); jadval bo'lmasa null. */
 export async function nextLessonDate(groupId: string) {
   const [slots, holidays] = await Promise.all([
-    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true } }),
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, moves: movesSelect } }),
     prisma.holiday.findMany({ where: { date: { gt: new Date() } }, select: { date: true } }),
   ]);
   const tomorrow = new Date(`${todayTashkent()}T00:00:00Z`);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  return sessionDates(slots.map((s) => s.weekday), tomorrow.toISOString().slice(0, 10), 1, new Set(holidays.map((h) => dateOf(h.date))))[0] ?? null;
+  return sessionDates(slots, tomorrow.toISOString().slice(0, 10), 1, new Set(holidays.map((h) => dateOf(h.date))))[0] ?? null;
 }

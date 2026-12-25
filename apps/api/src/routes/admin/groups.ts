@@ -36,7 +36,7 @@ groupsRouter.get('/:id', async (req, res) => {
     where: { id: req.params.id },
     include: {
       ...groupInclude,
-      slots: slotsInclude,
+      slots: slotsInclude(),
       students: {
         where: { leftAt: null },
         orderBy: { joinedAt: 'asc' },

@@ -27,7 +27,7 @@ studentRouter.get('/groups', async (req, res) => {
           course: { select: { name: true } },
           teacher: { select: personSelect },
           room: true,
-          slots: slotsInclude,
+          slots: slotsInclude(),
         },
       },
     },

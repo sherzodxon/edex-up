@@ -8,11 +8,13 @@ import {
   type CheckInRow,
   type CheckKind,
   type MyCheckIns,
+  lessonsOn,
 } from '@edex/shared';
 import { HttpError } from '../lib/http';
 import { autoMarkPresent } from './face';
 import { tashkentMoment } from './face/rules';
 import { adminIds, notify } from './notify';
+import { movesSelect, slotsOnDay } from '../lib/selects';
 
 const t = uz.checkin;
 /** Bir xil tugma qayta bosilsa (tarmoq takrori) — yangi qayd yozilmaydi */
@@ -49,15 +51,16 @@ export async function myCheckIns(userId: string, now = new Date()): Promise<MyCh
 }
 
 /** Ustozning bugungi darslari (darsni yordamchi o'tsa — yordamchiniki) */
-function teacherSlotsToday(userId: string, weekday: number, day: Date) {
-  return prisma.scheduleSlot.findMany({
+async function teacherSlotsToday(userId: string, date: string, day: Date) {
+  const rows = await prisma.scheduleSlot.findMany({
     where: {
-      weekday,
+      AND: slotsOnDay(date),
       group: { status: 'ACTIVE', startDate: { lte: day } },
       OR: [{ assistantId: userId }, { assistantId: null, group: { teacherId: userId } }],
     },
-    select: { startTime: true },
+    select: { weekday: true, startTime: true, moves: movesSelect },
   });
+  return lessonsOn(rows, date);
 }
 
 /** «Keldim» / «Ketdim». Vaqt — server vaqti; o'quvchi «keldim»i darsga "Keldi" qo'yadi (Face ID qoidasi). */
@@ -87,7 +90,7 @@ export async function checkIn(user: { id: string; role: string }, d: { kind: Che
     const holiday = await prisma.holiday.findUnique({ where: { date: today.day } });
     if (first && !holiday) {
       const m = tashkentMoment(now);
-      const slots = await teacherSlotsToday(user.id, m.weekday, today.day);
+      const slots = await teacherSlotsToday(user.id, m.date, today.day);
       lateMinutes = teacherLate(slots.map((s) => s.startTime), m.minute, b.teacherLateMinutes);
     }
   }
@@ -102,14 +105,14 @@ export async function checkIn(user: { id: string; role: string }, d: { kind: Che
 export async function runLateTeacherAlerts(now = new Date()) {
   const b = await branchSettings();
   if (b.latitude == null || b.teacherLateMinutes == null) return;
-  const { weekday, minute } = tashkentMoment(now);
+  const { date, minute } = tashkentMoment(now);
   const today = dayRange(now);
   if (await prisma.holiday.findUnique({ where: { date: today.day } })) return;
   const slots = await prisma.scheduleSlot.findMany({
-    where: { weekday, group: { status: 'ACTIVE', startDate: { lte: today.day } } },
-    select: { startTime: true, endTime: true, assistantId: true, group: { select: { id: true, name: true, teacherId: true } } },
+    where: { ...slotsOnDay(date), group: { status: 'ACTIVE', startDate: { lte: today.day } } },
+    select: { weekday: true, moves: movesSelect, startTime: true, endTime: true, assistantId: true, group: { select: { id: true, name: true, teacherId: true } } },
   });
-  const rows = slots.map((s) => ({ ...s, teacherId: s.assistantId ?? s.group.teacherId }));
+  const rows = lessonsOn(slots, date).map((s) => ({ ...s, teacherId: s.assistantId ?? s.group.teacherId }));
   const arrived = new Set(
     (await prisma.checkIn.findMany({ where: { kind: 'IN', at: today.at }, select: { userId: true }, distinct: ['userId'] })).map((c) => c.userId),
   );

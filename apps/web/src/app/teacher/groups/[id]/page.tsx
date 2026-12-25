@@ -7,17 +7,23 @@ import { useParams } from 'next/navigation';
 import { formatPhone, uz, type GroupDetail } from '@edex/shared';
 import { GroupContent } from '@/components/lms/group-content';
 import { BackLink, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 
 export default function TeacherGroupDetail() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const group = useQuery({ queryKey: ['/teacher/groups', id], queryFn: () => api.get<GroupDetail>(`/teacher/groups/${id}`) });
 
   if (group.isLoading) return <Spinner />;
   if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
   const g = group.data;
+
+  // yordamchi ustoz darsni ko'chira olmaydi
+  const own = g.teacherId === user?.id;
 
   const students = (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -53,7 +59,8 @@ export default function TeacherGroupDetail() {
   return (
     <>
       <BackLink href="/teacher" label={uz.common.back} />
-      <PageHeader title={`${g.name} · ${(g.course?.name ?? uz.lms.noCourse)}`} />
+      <PageHeader title={`${g.name} · ${(g.course?.name ?? uz.lms.noCourse)}`} actions={own && g.status === 'ACTIVE' && <MoveLessonButton groupId={g.id} />} />
+      <LessonMoves groupId={g.id} canManage={own} />
       <GroupContent groupId={g.id} courseType={g.course?.type} staff studentsTab={students} />
     </>
   );

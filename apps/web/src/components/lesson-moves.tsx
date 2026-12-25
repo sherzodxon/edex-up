@@ -1,0 +1,196 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, CalendarClock, CalendarX2, Undo2 } from 'lucide-react';
+import { useState } from 'react';
+import { formatDateOnly, lessonMoveSchema, todayTashkent, uz, weekdayOf, type LessonMoveOptions, type LessonMoveRow } from '@edex/shared';
+import { api } from '@/lib/api';
+import { ask, toast } from './feedback';
+import { DateInput } from './pickers';
+import { Button, Card, EmptyState, ErrorText, Field, Input, Modal, Select, Spinner } from './ui';
+
+const t = uz.lessonMove;
+const day = (d: string) => `${uz.weekdaysShort[weekdayOf(d)]}, ${formatDateOnly(d)}`;
+
+/** Jadvalga bog'liq hamma ko'rinish yangilanadi: guruhlar, jadval, kurs rejasi, davomat */
+function useRefresh() {
+  const qc = useQueryClient();
+  return () => void qc.invalidateQueries();
+}
+
+/** Vaqtincha ko'chirilgan darslar ro'yxati. `groupId` bo'lmasa — admin uchun barcha guruhlar. Bo'sh bo'lsa ko'rinmaydi. */
+export function LessonMoves({ groupId, canManage }: { groupId?: string; canManage?: boolean }) {
+  const refresh = useRefresh();
+  const path = groupId ? `/groups/${groupId}/moves` : '/admin/schedule/moves';
+  const q = useQuery({ queryKey: groupId ? [path] : ['/admin/schedule', 'moves'], queryFn: () => api.get<LessonMoveRow[]>(path) });
+  const cancel = useMutation({
+    mutationFn: (m: LessonMoveRow) => api.delete(`/groups/${m.group.id}/moves/${m.id}`),
+    onSuccess: () => {
+      toast.success(t.cancelled);
+      refresh();
+    },
+    onError: toast.error,
+  });
+  if (!q.data?.length) return <ErrorText>{q.error?.message}</ErrorText>;
+
+  return (
+    <Card className="mb-4 ring-amber-300">
+      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+        <CalendarClock className="size-5 text-amber-600" aria-hidden />
+        {t.list}
+      </h2>
+      <ul className="divide-y divide-sand-100">
+        {q.data.map((m) => (
+          <li key={m.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                {!groupId && <span className="font-semibold">{m.group.name}</span>}
+                <span className="text-ink-muted line-through">
+                  {day(m.fromDate)} {m.oldStart}
+                </span>
+                <ArrowRight className="size-3.5 text-ink-muted" aria-hidden />
+                <span className="font-medium">
+                  {day(m.toDate)} {m.startTime}–{m.endTime}
+                  {m.room && ` · ${m.room.name}`}
+                </span>
+              </div>
+              {(m.reason || (canManage && m.authorName)) && (
+                <p className="mt-0.5 text-xs text-ink-muted">{[m.reason, canManage && m.authorName].filter(Boolean).join(' · ')}</p>
+              )}
+            </div>
+            {canManage && m.canCancel && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={cancel.isPending}
+                onClick={() => ask(t.cancelAsk(`${day(m.fromDate)} ${m.oldStart}`), () => cancel.mutate(m))}
+              >
+                <Undo2 className="size-4" aria-hidden />
+                {t.cancel}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export function MoveLessonButton({ groupId }: { groupId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <CalendarClock className="size-4" aria-hidden />
+        {t.button}
+      </Button>
+      {open && <MoveLessonModal groupId={groupId} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** `slotId` — jadvaldan bosilgan dars: shu slotning eng yaqin darsi tanlab qo'yiladi. */
+export function MoveLessonModal({ groupId, slotId, onClose }: { groupId: string; slotId?: string; onClose: () => void }) {
+  const q = useQuery({
+    queryKey: ['move-options', groupId],
+    queryFn: () => api.get<LessonMoveOptions>(`/groups/${groupId}/moves/options`),
+    staleTime: 0,
+  });
+  return (
+    <Modal title={t.title} onClose={onClose}>
+      <ErrorText>{q.error?.message}</ErrorText>
+      {q.isFetching && <Spinner />}
+      {q.data && !q.isFetching && (q.data.lessons.length ? <MoveForm groupId={groupId} slotId={slotId} options={q.data} onClose={onClose} /> : <EmptyState bare small icon={CalendarX2} text={t.noLessons} />)}
+    </Modal>
+  );
+}
+
+/** Forma boshlang'ich qiymati: ko'chirilgan darsda — hozirgi yangi vaqti, aks holda asl vaqti (o'tgan bo'lsa bugun) */
+const initial = (l: LessonMoveOptions['lessons'][number], today: string) =>
+  l.moved ?? { toDate: l.date < today ? today : l.date, startTime: l.startTime, endTime: l.endTime };
+const keyOf = (l: { slotId: string; date: string }) => `${l.slotId}|${l.date}`;
+
+function MoveForm({ groupId, slotId, options, onClose }: { groupId: string; slotId?: string; options: LessonMoveOptions; onClose: () => void }) {
+  const refresh = useRefresh();
+  const today = todayTashkent();
+  const { lessons, rooms } = options;
+  const mine = lessons.filter((l) => !slotId || l.slotId === slotId);
+  const first = mine.find((l) => l.date >= today && !l.moved) ?? mine[0] ?? lessons[0]!;
+  const [key, setKey] = useState(keyOf(first));
+  const [form, setForm] = useState({ ...initial(first, today), roomId: '', reason: '' });
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  function pick(k: string) {
+    const l = lessons.find((x) => keyOf(x) === k)!;
+    setKey(k);
+    setForm((f) => ({ ...f, ...initial(l, today) }));
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const l = lessons.find((x) => keyOf(x) === key)!;
+    const d = lessonMoveSchema.safeParse({ ...form, slotId: l.slotId, fromDate: l.date, roomId: form.roomId || null });
+    if (!d.success) return setError(d.error.issues[0]?.message);
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.post(`/groups/${groupId}/moves`, d.data);
+      toast.success(t.saved);
+      refresh();
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <p className="text-sm text-ink-muted">{t.hint}</p>
+      <Field label={t.lesson}>
+        <Select value={key} onChange={(e) => pick(e.target.value)}>
+          {lessons.map((l) => (
+            <option key={keyOf(l)} value={keyOf(l)}>
+              {`${uz.weekdays[weekdayOf(l.date)]}, ${formatDateOnly(l.date)} · ${l.startTime}–${l.endTime}${l.moved ? ` (${t.moved}: ${day(l.moved.toDate)})` : ''}`}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t.toDate}>
+        <DateInput type="date" min={today} value={form.toDate} onChange={set('toDate')} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={uz.fields.startTime}>
+          <DateInput type="time" value={form.startTime} onChange={set('startTime')} />
+        </Field>
+        <Field label={uz.fields.endTime}>
+          <DateInput type="time" value={form.endTime} onChange={set('endTime')} />
+        </Field>
+      </div>
+      <Field label={t.room}>
+        <Select value={form.roomId} onChange={set('roomId')}>
+          <option value="">{t.sameRoom}</option>
+          {rooms.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t.reason} hint={t.reasonHint}>
+        <Input value={form.reason} maxLength={200} onChange={set('reason')} />
+      </Field>
+      <ErrorText>{error}</ErrorText>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onClose}>
+          {uz.common.cancel}
+        </Button>
+        <Button type="submit" disabled={busy}>
+          {t.save}
+        </Button>
+      </div>
+    </form>
+  );
+}

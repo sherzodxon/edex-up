@@ -186,6 +186,20 @@ export const scheduleSlotCreateSchema = z
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 
+/** Bitta darsni vaqtincha boshqa kun yoki vaqtga ko'chirish (haftalik jadval o'zgarmaydi). */
+export const lessonMoveSchema = z
+  .object({
+    slotId: id,
+    fromDate: dateString,
+    toDate: dateString,
+    startTime: timeString,
+    endTime: timeString,
+    roomId: z.string().min(1).nullish(),
+    reason: z.string().trim().max(200).default(''),
+  })
+  .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
+export type LessonMoveInput = z.infer<typeof lessonMoveSchema>;
+
 // --- LMS ---
 const position = int.min(0, e.minZero).optional();
 const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });
@@ -199,6 +213,8 @@ const assignmentBase = z.object({
   /** vazifa mazmuni — har doim yoziladi (keyingi darsda tekshirilsa ham) */
   description: optText,
   dueAt: isoDateTime.nullish(),
+  /** muddatdan keyin ham qabul qilinsinmi («Kechikdi» belgisi bilan) */
+  acceptLate: z.boolean().default(true),
   maxSizeMb: int.min(1, e.minOne).max(100).default(10),
   checkMode: z.enum(ASSIGNMENT_CHECKS).default('MANUAL'),
   formats: z.array(z.enum(SUBMISSION_FORMATS)).max(SUBMISSION_FORMATS.length).default(['ZIP']),

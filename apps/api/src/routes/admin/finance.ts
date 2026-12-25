@@ -26,7 +26,7 @@ import {
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { personSelect, movesSelect } from '../../lib/selects';
 import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../services/finance-rules';
 import { allBalances, chargeSelect, paymentSelect, salaries, studentFinance } from '../../services/finance';
 import { coinsLater, paymentCoinsAfterPayment, paymentCoinsAfterVoid, syncPaymentCoins } from '../../services/payment-coins';
@@ -165,7 +165,7 @@ financeRouter.post('/charges/generate', async (req, res) => {
         group: { status: 'ACTIVE' },
         student: { isActive: true, studentProfile: { status: 'ACTIVE' } },
       },
-      include: { group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true } } } } },
+      include: { group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true, moves: movesSelect } } } } },
     }),
     prisma.charge.findMany({ where: { month, kind: 'MONTHLY' }, select: { studentId: true, groupId: true } }),
     // Hali ayirma yozilmagan sababli kunlar (oy hisoblanmasdan oldin belgilanganlar)
@@ -189,7 +189,7 @@ financeRouter.post('/charges/generate', async (req, res) => {
       const c = monthlyCharge({
         price: m.group.monthlyPrice,
         discountPercent: m.discountPercent,
-        lessons: lessonDates(month, m.group.slots.map((s) => s.weekday)),
+        lessons: lessonDates(month, m.group.slots),
         joinedDate: monthOf(m.joinedAt) === month ? dateOf(m.joinedAt) : null,
         excusedDates: excusedBy.get(key) ?? [],
       });
@@ -246,11 +246,11 @@ financeRouter.post('/excused', async (req, res) => {
   const d = excusedCreateSchema.parse(req.body);
   const membership = await prisma.groupStudent.findUnique({
     where: { groupId_studentId: { groupId: d.groupId, studentId: d.studentId } },
-    include: { group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true } } } } },
+    include: { group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true, moves: movesSelect } } } } },
   });
   if (!membership) throw new HttpError(400, uz.errors.notMember);
   const month = d.date.slice(0, 7);
-  const lessons = lessonDates(month, membership.group.slots.map((s) => s.weekday));
+  const lessons = lessonDates(month, membership.group.slots);
   if (!lessons.includes(d.date)) throw new HttpError(400, uz.errors.noLessonOnDate);
   const date = new Date(d.date);
   if (await prisma.excusedAbsence.findFirst({ where: { studentId: d.studentId, groupId: d.groupId, date, voidedAt: null } }))

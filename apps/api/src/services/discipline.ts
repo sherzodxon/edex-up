@@ -2,6 +2,7 @@
 import { prisma, type Prisma } from '@edex/db';
 import { addDays, dateOf, pendingLessons, type DayFacts, type DisciplineGroup } from '@edex/shared';
 import { tashkentMoment } from './face/rules';
+import { movesSelect } from '../lib/selects';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Tashkent kuni → UTC vaqt oralig'i (createdAt kabi vaqt ustunlari uchun) */
@@ -17,7 +18,7 @@ export async function lessonsPending(where: Prisma.GroupWhereInput, from: string
       teacherId: true,
       startDate: true,
       endDate: true,
-      slots: { select: { weekday: true, startTime: true, endTime: true } },
+      slots: { select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } },
       students: { select: { joinedAt: true, leftAt: true } },
     },
   });

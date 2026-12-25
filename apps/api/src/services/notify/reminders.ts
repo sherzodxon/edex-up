@@ -1,11 +1,12 @@
 import { prisma } from '@edex/db';
-import { uz } from '@edex/shared';
+import { uz, lessonsOn } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
 import { groupPlan } from '../plan/core';
 import { runTeacherTasks } from './tasks';
 import { runLateTeacherAlerts } from '../checkin';
 import { alertError } from '../../lib/alert';
+import { movesSelect, slotsOnDay } from '../../lib/selects';
 
 export const REMIND_BEFORE_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -18,17 +19,18 @@ export function dueReminders<T extends { weekday: number; startTime: string }>(s
 
 /** Har daqiqada: dars eslatmasi ustoz va guruh o'quvchilariga (har slot uchun kuniga bir marta). */
 export async function runLessonReminders(now = new Date()) {
-  const { weekday, date } = tashkentMoment(now);
-  const slots = await prisma.scheduleSlot.findMany({
-    where: { weekday, group: { status: 'ACTIVE' } },
+  const { date } = tashkentMoment(now);
+  const rows = await prisma.scheduleSlot.findMany({
+    where: { ...slotsOnDay(date), group: { status: 'ACTIVE' } },
     include: {
+      moves: movesSelect,
       room: { select: { name: true } },
       group: {
         select: { id: true, name: true, teacherId: true, room: { select: { name: true } }, students: { where: { leftAt: null }, select: { studentId: true } } },
       },
     },
   });
-  for (const s of dueReminders(slots, now)) {
+  for (const s of dueReminders(lessonsOn(rows, date), now)) {
     const g = s.group;
     // bugungi mavzu (kurs rejasi bo'lsa) — eslatmaga qo'shiladi
     const topic = await groupPlan(g.id, { today: date })
@@ -39,7 +41,7 @@ export async function runLessonReminders(now = new Date()) {
       title: uz.notify.reminderTitle(g.name),
       body: [uz.notify.reminderBody(s.startTime, s.room?.name ?? g.room?.name ?? null), topic && uz.notify.todayTopic(topic)].filter(Boolean).join('. '),
       data: { screen: 'group', id: g.id },
-      dedupeKey: `reminder:${s.id}:${date}`,
+      dedupeKey: `reminder:${s.id}:${date}:${s.startTime}`,
     });
   }
 }

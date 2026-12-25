@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthRange } from '@edex/shared';
-import { accrueSalary, activeInMonth, excusedCredit, lessonDates, mergeBalances, monthlyCharge, weekdayOf } from './finance-rules';
+import { accrueSalary, activeInMonth, excusedCredit, lessonDates, mergeBalances, monthlyCharge } from './finance-rules';
 
 const dec = monthRange('2026-12');
 const at = (iso: string) => new Date(iso);
@@ -45,12 +45,17 @@ describe('balans', () => {
 
 describe('darslar bo‘yicha hisoblash', () => {
   // Dekabr 2026: 1-dekabr seshanba. Du/Cho/Ju darslari = 13 ta.
-  const lessons = lessonDates('2026-12', [1, 3, 5]);
+  const lessons = lessonDates('2026-12', [{ weekday: 1 }, { weekday: 3 }, { weekday: 5 }]);
 
+  it("ko'chirilgan dars: oy ichida — yangi sana, boshqa oyga — asl sana, soni o'zgarmaydi", () => {
+    const move = (fromDate: string, toDate: string) => ({ fromDate, toDate, startTime: '14:00', endTime: '16:00' });
+    const r = lessonDates('2026-12', [{ weekday: 4, moves: [move('2026-12-10', '2026-12-12'), move('2026-12-31', '2027-01-02')] }]);
+    expect(r).toEqual(['2026-12-03', '2026-12-12', '2026-12-17', '2026-12-24', '2026-12-31']);
+    expect(lessonDates('2027-01', [{ weekday: 4, moves: [move('2026-12-31', '2027-01-02')] }])).toHaveLength(4);
+  });
   it('dars kunlari', () => {
     expect(lessons).toHaveLength(13);
     expect(lessons[0]).toBe('2026-12-02');
-    expect(weekdayOf('2026-12-07')).toBe(1);
   });
 
   it('eski o‘quvchi — sababsiz qoldirsa ham to‘liq', () => {

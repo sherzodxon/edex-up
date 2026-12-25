@@ -9,6 +9,7 @@ import {
   formatBytes,
   formatDateOnly,
   formatDateTimeTashkent,
+  submissionsClosed,
   uz,
   type Assignment,
   type AttendanceMonth,
@@ -136,6 +137,7 @@ function Assignments({ groupId }: { groupId: string }) {
       {q.data?.length === 0 && <Empty icon="document-text-outline" text={t.noAssignments} />}
       {q.data?.map((a) => {
         const mine = a.submissions?.[0];
+        const closed = submissionsClosed(a);
         const late = !!mine && !!a.dueAt && new Date(mine.submittedAt) > new Date(a.dueAt);
         return (
           <Card key={a.id}>
@@ -177,10 +179,11 @@ function Assignments({ groupId }: { groupId: string }) {
               </View>
             )}
             {a.checkMode === 'IN_CLASS' && !!a.checkDate && <Text style={[s.muted, { color: c.amber600 }]}>{uz.task.inClassNote(formatDateOnly(a.checkDate))}</Text>}
-            {a.checkMode !== 'IN_CLASS' && mine?.grade == null && (
+            {a.checkMode !== 'IN_CLASS' && mine?.grade == null && closed && <Text style={[s.muted, { color: c.amber600 }]}>{uz.task.closedStudent}</Text>}
+            {a.checkMode !== 'IN_CLASS' && mine?.grade == null && !closed && (
               <SubmitParts groupId={groupId} a={a} mine={mine} onChange={() => qc.invalidateQueries({ queryKey: key })} />
             )}
-            {a.checkMode !== 'IN_CLASS' && a.formats.includes('ZIP') && mine?.grade == null && (
+            {a.checkMode !== 'IN_CLASS' && a.formats.includes('ZIP') && mine?.grade == null && !closed && (
               <Btn
                 label={busy === a.id ? uz.common.loading : mine ? t.resubmitZip : t.submitZip}
                 icon="cloud-upload"
