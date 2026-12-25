@@ -869,6 +869,21 @@ export interface AdminCheckIn extends CheckInRow {
   user: { id: string; firstName: string; lastName: string; role: Role };
 }
 
+/** Haftalik AI so'rovlari; limit null — cheklanmagan */
+export interface AiQuota {
+  limit: number | null;
+  used: number;
+  resetsAt: string;
+}
+
+export interface AiLimits {
+  teacher: number | null;
+  student: number | null;
+  resetsAt: string;
+  /** own — shaxsiy istisno (null — rol standarti) */
+  users: { id: string; role: Role; firstName: string; lastName: string; own: number | null; used: number }[];
+}
+
 /** Admin «Parollar» sahifasi; parolning o'zi alohida so'rovda (`/admin/passwords/reveal`) */
 export interface PasswordList {
   /** shifrlash kaliti o'rnatilgan */

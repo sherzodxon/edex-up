@@ -19,6 +19,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FilePenLine,
+  Gauge,
   KeyRound,
   Compass,
   Circle,
@@ -97,6 +98,7 @@ const ICONS: Record<string, LucideIcon> = {
   'exam-limits': ListOrdered,
   bank: Library,
   'ai-costs': Sparkles,
+  'ai-limits': Gauge,
   settings: Settings,
 };
 const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;

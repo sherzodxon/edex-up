@@ -17,6 +17,7 @@ import { hashPassword, verifyPassword } from '../lib/password';
 import { authUserSelect } from '../lib/selects';
 import { signMedia } from '../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../lib/upload';
+import { aiQuota } from '../services/ai-quota';
 import { savePassword } from '../services/passwords';
 import { todayTopics } from '../services/plan/core';
 import { storage, sweepLater } from '../services/storage';
@@ -76,6 +77,11 @@ meRouter.post('/avatar', async (req, res) => {
   await prisma.user.update({ where: { id: uid }, data: { avatarFileId: stored.id } });
   sweepLater();
   res.status(201).json({ avatarPath: avatarPath(stored.id, uid) });
+});
+
+/** Shu haftadagi AI so'rovlari qoldig'i */
+meRouter.get('/ai-quota', async (req, res) => {
+  res.json(await aiQuota(req.auth!.userId));
 });
 
 /** Parolni o'zi almashtiradi: joriy sessiyadan boshqa hammasi yopiladi. */

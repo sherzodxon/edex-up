@@ -504,3 +504,14 @@ packages/
   Eski foydalanuvchining paroli keyingi kirishida saqlanadi (`rememberPassword`). Kalit yo'q bo'lsa saqlanmaydi, sahifa ogohlantiradi; kirish buzilmaydi.
 - `GET /admin/passwords` (parolsiz ro'yxat), `POST /admin/passwords/reveal {userIds}` (`no-store`, har biri audit `user.viewPassword`). Web `/admin/passwords`.
 - «Login varaqasi» bo'limidagi «mavjud parolni eksport qilib bo'lmaydi» qoidasi eskirdi. Parol almashtirish formasida foydalanuvchiga administrator ko'rishi aytiladi.
+
+## AI limitlari, dars jurnali (2026-12-25)
+- AI haftalik limiti — so'rovlar soni (token emas), bir amal = bitta so'rov. Hafta dushanba 00:00 dan (Tashkent, `aiWeek`, `@edex/shared` `utils/ai-quota.ts`, testlar shu yerda).
+  Standart: ustoz 40, o'quvchi 10 (`BranchSettings.aiTeacherWeekly/aiStudentWeekly`, null — cheksiz); istisno `User.aiWeeklyLimit` (null — standart, 0 — AI o'chiq). Admin cheklanmagan.
+  Web `/admin/ai-limits`, API `/admin/ai-limits`, qoldiq `GET /me/ai-quota`.
+- Yangi AI chaqiruvi `withAiQuota(userId, kind, targetId, call)` (`services/ai-quota.ts`) orqali bo'lsin: joy qulf bilan band qilinadi, AI yiqilsa qaytariladi; tugasa 429.
+  Vazifada limit tugasa ish baribir qabul qilinadi (AI'siz, ustoz tekshiradi); qo'lda «AI tekshiruvi» 429, urinish ketmaydi. Oylik imtihon loyihasi o'quvchi limitidan yechilmaydi.
+- Dars jurnali (`components/lms/journal.tsx`, guruhning birinchi tabi, staff): davomat, baho 1–5, uy vazifasi foizi, coin va tezkor uy vazifasi bitta ekranda; har bosish darhol saqlanadi.
+  «Davomat» tabi — faqat oylik jadval. Havola: `?tab=journal&date=YYYY-MM-DD` («Belgilanmagan darslar» shunga olib boradi). Ruxsat — yordamchi `canDo` bo'yicha.
+- Vazifa bahosi ro'yxatning o'zida (`Chips`, «AI taklifini tasdiqlash»); vazifadan nusxa olish, standart muddat — keyingi dars boshi, tayyor mezonlar (`uz.task.criteriaPresets`).
+- Telefonda keng jadvalli `grid` doim `grid-cols-1` bilan yozilsin (aks holda sahifa yoyilib ketadi).

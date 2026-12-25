@@ -11,6 +11,7 @@ import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { sweepLater } from '../../services/storage';
 import { staffOnly } from './access';
 import { alertError } from '../../lib/alert';
+import { withAiQuota } from '../../services/ai-quota';
 import { aiErrorText } from '../../services/openai';
 
 /**
@@ -80,7 +81,7 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
   const topic = plan.items[i] ?? { title: report.itemTitle, content: '', terms: [] };
   const next = report.status === 'PARTIAL' ? plan.items[i + 1] : plan.items.find((x, j) => j > i);
   const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true } });
-  const advice = await lessonAdvice({
+  const advice = await withAiQuota(req.auth!.userId, 'PLAN_ADVICE', report.id, () => lessonAdvice({
     reportId: report.id,
     course: plan.course?.name ?? '',
     topic,
@@ -89,7 +90,8 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
     leftover: report.leftover,
     next: next?.title ?? null,
     minutes: nextLessonMinutes(slots, dateOf(date)),
-  }).catch((e) => {
+  })).catch((e) => {
+    if (e instanceof HttpError) throw e;
     alertError('plan advice', e);
     throw new HttpError(502, aiErrorText(e));
   });
@@ -127,7 +129,8 @@ planRouter.post('/enrich', staffOnly, async (req, res) => {
   const { courseId } = await prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { courseId: true } });
   if (!courseId) throw new HttpError(400, uz.plan.emptyCourse);
   res.json(
-    await enrichForCourse(courseId, groupId, draft).catch((e) => {
+    await withAiQuota(req.auth!.userId, 'PLAN_ENRICH', groupId, () => enrichForCourse(courseId, groupId, draft)).catch((e) => {
+      if (e instanceof HttpError) throw e;
       alertError('plan enrich', e);
       throw new HttpError(502, aiErrorText(e));
     }),

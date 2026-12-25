@@ -27,6 +27,7 @@ import { api, openDownload } from '@/lib/api';
 import { ask, toast } from '../feedback';
 import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
 import { FileButton } from './file-button';
+import { AiQuotaNote } from '../ai-quota';
 import { AiLoader, Rise, useTyped } from '../ai-motion';
 
 const t = uz.task;
@@ -39,22 +40,24 @@ export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArch
 // ---------- Ustoz: vazifa formasi ----------
 type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; flag: string; criteria: { name: string; description: string; maxPoints: string }[] };
 
-export function AssignmentForm({ base, editing, onClose, onSaved }: { base: string; editing: Assignment | null; onClose: () => void; onSaved: () => void }) {
+/** `copyOf` — shu vazifa sozlamalari bilan yangisi (muddat va flag ko'chmaydi) */
+export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { base: string; editing: Assignment | null; copyOf?: Assignment | null; onClose: () => void; onSaved: () => void }) {
+  const from = editing ?? copyOf;
   const [d, setD] = useState<Draft>(
-    editing
+    from
       ? {
-          title: editing.title,
-          description: editing.description ?? '',
-          checkMode: editing.checkMode,
-          formats: editing.formats,
-          dueAt: isoToTashkentLocal(editing.dueAt),
-          checkDate: toDateInput(editing.checkDate),
-          links: editing.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
-          requiredFiles: editing.requiredFiles.join(', '),
+          title: from.title,
+          description: from.description ?? '',
+          checkMode: from.checkMode,
+          formats: from.formats,
+          dueAt: editing ? isoToTashkentLocal(editing.dueAt) : '',
+          checkDate: editing ? toDateInput(editing.checkDate) : '',
+          links: from.attachments.filter((x) => x.url).map((x) => ({ url: x.url!, title: x.title ?? '' })),
+          requiredFiles: from.requiredFiles.join(', '),
           flag: '',
-          criteria: editing.criteria.map((c) => ({ name: c.name, description: c.description ?? '', maxPoints: String(c.maxPoints) })),
-          maxAttempts: String(editing.maxAttempts),
-          maxSizeMb: String(editing.maxSizeMb),
+          criteria: from.criteria.map((c) => ({ name: c.name, description: c.description ?? '', maxPoints: String(c.maxPoints) })),
+          maxAttempts: String(from.maxAttempts),
+          maxSizeMb: String(from.maxSizeMb),
         }
       : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
   );
@@ -62,7 +65,17 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const inClass = d.checkMode === 'IN_CLASS';
+  // yopiq bo'limdagi xato ko'rinmay qolmasin
+  const [more, setMore] = useState(d.links.length > 0 || !!d.requiredFiles);
+  const showMore = more || !!(errors.links || errors.maxAttempts || errors.maxSizeMb || errors.requiredFiles);
   const next = useQuery({ queryKey: [`${base}/next-lesson`], queryFn: () => api.get<{ startsAt: string | null }>(`${base}/next-lesson`) }).data?.startsAt;
+  // yangi vazifada muddat o'zi qo'yiladi: keyingi dars boshlanishi (ustoz o'zgartirsa — tegilmaydi)
+  const [dueTouched, setDueTouched] = useState(!!editing);
+  const dueAt = dueTouched || !next ? d.dueAt : isoToTashkentLocal(next);
+  const setDue = (v: string) => {
+    setDueTouched(true);
+    setD({ ...d, dueAt: v });
+  };
   const toggle = (f: SubmissionFormat) => setD({ ...d, formats: d.formats.includes(f) ? d.formats.filter((x) => x !== f) : [...d.formats, f] });
 
   async function save() {
@@ -71,7 +84,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
       description: d.description.trim() || null,
       checkMode: d.checkMode,
       formats: inClass ? [] : d.formats,
-      dueAt: d.dueAt ? tashkentLocalToIso(d.dueAt) : null,
+      dueAt: dueAt && !inClass ? tashkentLocalToIso(dueAt) : null,
       checkDate: inClass && d.checkDate ? d.checkDate : null,
       maxAttempts: Number(d.maxAttempts),
       maxSizeMb: Number(d.maxSizeMb),
@@ -108,29 +121,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
             <Input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} />
           </Field>
           <Field label={l.description} hint={inClass ? t.checkHint.IN_CLASS : undefined}>
-            <Textarea rows={9} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
-          </Field>
-          <Field label={t.materials} hint={t.materialsHint} error={errors.links}>
-            <span className="space-y-2">
-              {d.links.map((x, i) => {
-                const set = (patch: Partial<Draft['links'][number]>) => setD({ ...d, links: d.links.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
-                return (
-                  <span key={i} className="grid grid-cols-[1fr_8rem_auto] gap-2">
-                    <Input placeholder="https://figma.com/…" value={x.url} onChange={(e) => set({ url: e.target.value })} aria-label={t.format.LINK} />
-                    <Input placeholder={t.linkTitle} value={x.title} onChange={(e) => set({ title: e.target.value })} aria-label={t.linkTitle} />
-                    <Button variant="ghost" className="px-3" aria-label={uz.common.delete} onClick={() => setD({ ...d, links: d.links.filter((_, j) => j !== i) })}>
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </span>
-                );
-              })}
-              {d.links.length < 10 && (
-                <Button size="sm" variant="secondary" onClick={() => setD({ ...d, links: [...d.links, { url: '', title: '' }] })}>
-                  <Link2 className="size-3.5" aria-hidden />
-                  {t.addLink}
-                </Button>
-              )}
-            </span>
+            <Textarea rows={6} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
           </Field>
         </div>
         <div className="space-y-3">
@@ -173,7 +164,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                 </span>
               </Field>
               <Field label={l.dueAt}>
-                <Input type="datetime-local" value={d.dueAt} onChange={(e) => setD({ ...d, dueAt: e.target.value })} />
+                <Input type="datetime-local" value={dueAt} onChange={(e) => setDue(e.target.value)} />
               </Field>
               <div className="space-y-1.5 text-xs text-ink-muted">
                 {next && (
@@ -184,7 +175,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                         const at = new Date(new Date(next).getTime() - h * 3600_000);
                         const local = isoToTashkentLocal(at.toISOString());
                         return (
-                          <Button key={h} size="sm" variant={d.dueAt === local ? 'primary' : 'secondary'} aria-pressed={d.dueAt === local} disabled={at <= new Date()} onClick={() => setD({ ...d, dueAt: local })}>
+                          <Button key={h} size="sm" variant={dueAt === local ? 'primary' : 'secondary'} aria-pressed={dueAt === local} disabled={at <= new Date()} onClick={() => setDue(local)}>
                             {t.beforeLesson[h]}
                           </Button>
                         );
@@ -194,19 +185,19 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                 )}
                 <p>{t.dueHint}</p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label={t.maxAttempts} error={errors.maxAttempts}>
-                  <Input type="number" min={1} max={10} value={d.maxAttempts} onChange={(e) => setD({ ...d, maxAttempts: e.target.value })} />
-                </Field>
-                {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
-                  <Field label={l.maxSizeMb} error={errors.maxSizeMb}>
-                    <Input type="number" min={1} max={100} value={d.maxSizeMb} onChange={(e) => setD({ ...d, maxSizeMb: e.target.value })} />
-                  </Field>
-                )}
-              </div>
               {d.checkMode === 'AI' && (
                 <Field label={t.criteria} hint={t.criteriaHint} error={errors.criteria}>
                   <span className="space-y-2">
+                    {!d.criteria.length && (
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs text-ink-muted">{t.criteriaPreset}:</span>
+                        {t.criteriaPresets.map((p) => (
+                          <Button key={p.name} size="sm" variant="secondary" onClick={() => setD({ ...d, criteria: p.items.map(([name, description, max]) => ({ name, description, maxPoints: String(max) })) })}>
+                            {p.name}
+                          </Button>
+                        ))}
+                      </span>
+                    )}
                     {d.criteria.map((c, i) => {
                       const set = (patch: Partial<Draft['criteria'][number]>) => setD({ ...d, criteria: d.criteria.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
                       return (
@@ -234,13 +225,62 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                   <Input className="font-mono" placeholder={t.flagPlaceholder} value={d.flag} onChange={(e) => setD({ ...d, flag: e.target.value })} autoComplete="off" />
                 </Field>
               )}
-              {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
-                <Field label={t.requiredFiles} hint={t.requiredFilesHint} error={errors.requiredFiles}>
-                  <Input placeholder="index.html, style.css" value={d.requiredFiles} onChange={(e) => setD({ ...d, requiredFiles: e.target.value })} />
-                </Field>
-              )}
             </>
           )}
+          <div className="rounded-2xl ring-1 ring-sand-200">
+            <button type="button" aria-expanded={showMore} onClick={() => setMore(!showMore)} className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition hover:bg-sand-50">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{t.moreSettings}</span>
+                <span className="block text-xs text-ink-muted">{t.moreSettingsHint}</span>
+              </span>
+              <ChevronDown className={cx('size-4 shrink-0 text-ink-muted transition-transform', showMore && 'rotate-180')} aria-hidden />
+            </button>
+            {showMore && (
+              <div className="space-y-3 px-4 pb-4">
+                <Field label={t.materials} hint={t.materialsHint} error={errors.links}>
+                  <span className="space-y-2">
+                    {d.links.map((x, i) => {
+                      const set = (patch: Partial<Draft['links'][number]>) => setD({ ...d, links: d.links.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
+                      return (
+                        <span key={i} className="grid grid-cols-[1fr_8rem_auto] gap-2">
+                          <Input placeholder="https://figma.com/…" value={x.url} onChange={(e) => set({ url: e.target.value })} aria-label={t.format.LINK} />
+                          <Input placeholder={t.linkTitle} value={x.title} onChange={(e) => set({ title: e.target.value })} aria-label={t.linkTitle} />
+                          <Button variant="ghost" className="px-3" aria-label={uz.common.delete} onClick={() => setD({ ...d, links: d.links.filter((_, j) => j !== i) })}>
+                            <Trash2 className="size-4" aria-hidden />
+                          </Button>
+                        </span>
+                      );
+                    })}
+                    {d.links.length < 10 && (
+                      <Button size="sm" variant="secondary" onClick={() => setD({ ...d, links: [...d.links, { url: '', title: '' }] })}>
+                        <Link2 className="size-3.5" aria-hidden />
+                        {t.addLink}
+                      </Button>
+                    )}
+                  </span>
+                </Field>
+                {!inClass && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Field label={t.maxAttempts} error={errors.maxAttempts}>
+                        <Input type="number" min={1} max={10} value={d.maxAttempts} onChange={(e) => setD({ ...d, maxAttempts: e.target.value })} />
+                      </Field>
+                      {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
+                        <Field label={l.maxSizeMb} error={errors.maxSizeMb}>
+                          <Input type="number" min={1} max={100} value={d.maxSizeMb} onChange={(e) => setD({ ...d, maxSizeMb: e.target.value })} />
+                        </Field>
+                      )}
+                    </div>
+                    {(d.formats.includes('ZIP') || d.formats.includes('GITHUB')) && (
+                      <Field label={t.requiredFiles} hint={t.requiredFilesHint} error={errors.requiredFiles}>
+                        <Input placeholder="index.html, style.css" value={d.requiredFiles} onChange={(e) => setD({ ...d, requiredFiles: e.target.value })} />
+                      </Field>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>
@@ -465,7 +505,7 @@ function AiResultBody({ s, result, names }: { s: MySubmission; result: NonNullab
       <>
       {result.percent !== undefined && (
         <Rise step={step++} as="p" className="flex items-center gap-2">
-          <Badge tone="brand">{t.aiSuggestion(result.percent)}</Badge>
+          <span className="shrink-0"><Badge tone="brand">{t.aiSuggestion(result.percent)}</Badge></span>
           <span className="text-ink-muted">{t.aiSuggestionHint}</span>
         </Rise>
       )}
@@ -551,12 +591,7 @@ function SendField({ label, placeholder, initial, multiline, hint, disabled, onS
 
 export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine: MySubmission | undefined; base: string; onChange: () => void }) {
   if (a.checkMode === 'IN_CLASS')
-    return (
-      <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-        <CalendarCheck className="size-4 shrink-0" aria-hidden />
-        {a.checkDate ? t.inClassNote(formatDateOnly(a.checkDate)) : t.check.IN_CLASS}
-      </p>
-    );
+    return null; // tekshirish kuni vazifa belgilarida yozilgan
   const url = `${base}/${a.id}/submission`;
   const graded = mine?.grade != null;
   const left = a.maxAttempts - (mine?.attempts ?? 0);
@@ -583,6 +618,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
       ) : (
         <>
           <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>
+          {a.checkMode === 'AI' && !noMore && <AiQuotaNote watch={mine?.submittedAt} note={uz.aiLimit.teacherChecks} />}
           <div className="flex flex-wrap items-start gap-2 empty:hidden">
             {a.checkMode === 'AI' && mine && !noMore && mine.aiStatus !== 'PENDING' && mine.aiStatus !== 'RUNNING' && (
               <Button size="sm" variant="secondary" onClick={() => api.post(`${url}/check`, {}).then(onChange).catch(toast.error)}>

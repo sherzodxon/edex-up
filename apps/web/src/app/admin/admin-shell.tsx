@@ -33,6 +33,7 @@ const nav = [
   { href: '/admin/foundation', label: uz.foundation.results, section: S.exam },
   { href: '/admin/exam-limits', label: uz.exam.limits, section: S.exam },
   { href: '/admin/ai-costs', label: uz.exam.aiCosts, section: S.exam },
+  { href: '/admin/ai-limits', label: uz.nav.aiLimits, section: S.exam },
   { href: '/admin/face', label: uz.face.devices, section: S.face },
   { href: '/admin/face-events', label: uz.face.events, section: S.face },
   { href: '/admin/passwords', label: uz.nav.passwords, section: uz.nav.sections.other },

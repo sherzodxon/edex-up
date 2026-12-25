@@ -35,17 +35,9 @@ export default function StudentHome() {
   return (
     <>
       <TodayTopics hrefBase="/student/groups" />
-      <PageHeader title={uz.nav.profile} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <h2 className="mb-2 text-lg font-semibold">{fullName(me.data)}</h2>
-          <InfoRow label={f.phone} value={formatPhone(me.data.phone)} />
-          <InfoRow label={f.birthDate} value={formatDateOnly(p?.birthDate)} />
-          <InfoRow label={f.parentName} value={p?.parentName} />
-          <InfoRow label={f.parentPhone} value={formatPhone(p?.parentPhone)} />
-          <InfoRow label={f.status} value={p && uz.studentStatus[p.status]} />
-        </Card>
-
+      <PageHeader title={uz.nav.dashboard} />
+      {/* grid-cols-1: keng haftalik jadval telefonda sahifani yoyib yubormasin */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <h2 className="font-semibold">{uz.nav.myGroups}</h2>
           <ErrorText>{groups.error?.message}</ErrorText>
@@ -68,8 +60,18 @@ export default function StudentHome() {
           </div>
         </div>
 
+        <Card>
+          <h2 className="mb-2 text-lg font-semibold">{fullName(me.data)}</h2>
+          <InfoRow label={f.phone} value={formatPhone(me.data.phone)} />
+          <InfoRow label={f.birthDate} value={formatDateOnly(p?.birthDate)} />
+          <InfoRow label={f.parentName} value={p?.parentName} />
+          <InfoRow label={f.parentPhone} value={formatPhone(p?.parentPhone)} />
+          <InfoRow label={f.status} value={p && uz.studentStatus[p.status]} />
+        </Card>
+
         {items.length > 0 && (
-          <div className="lg:col-span-3">
+          // telefonda dars vaqtlari guruh kartasida bor
+          <div className="max-md:hidden lg:col-span-3">
             <h2 className="mb-2 font-semibold">{f.schedule}</h2>
             <WeekGrid items={items} />
           </div>

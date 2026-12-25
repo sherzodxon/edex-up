@@ -35,6 +35,7 @@ import { notifyLater } from '../../services/notify';
 import { groupPlan } from '../../services/plan/core';
 import { storage, sweepLater } from '../../services/storage';
 import { alertError } from '../../lib/alert';
+import { withAiQuota } from '../../services/ai-quota';
 import { aiErrorText } from '../../services/openai';
 
 /** /teacher/exams — ustoz o'z guruhlarining oylik imtihonlari. Admin faqat ko'radi (routes/exams/admin.ts). */
@@ -258,7 +259,8 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   if (room <= 0) throw new HttpError(400, uz.exam.tooMany(limit.max ?? 0, existing.length));
   const made =
     d.mode === 'AI'
-      ? await aiQuestions({ examId: id, course: plan.course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) }).catch((err) => {
+      ? await withAiQuota(me(req).userId, 'EXAM_QUESTIONS', id, () => aiQuestions({ examId: id, course: plan.course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) })).catch((err) => {
+          if (err instanceof HttpError) throw err;
           alertError('exam questions', err);
           throw new HttpError(502, aiErrorText(err));
         })
@@ -411,7 +413,7 @@ teacherExamsRouter.post('/:id/submissions/:sid/retry-ai', async (req, res) => {
   if (!e.aiReview || !aiEnabled()) throw new HttpError(409, uz.exam.aiStatus.FAILED);
   const s = await prisma.projectSubmission.findFirst({ where: { id: pid(req, 'sid'), examId: id, approvedAt: null, fileId: { not: null } } });
   if (!s) throw notFound();
-  await enqueueProjectReview(s.id, id);
+  await withAiQuota(me(req).userId, 'EXAM_PROJECT', s.id, () => enqueueProjectReview(s.id, id));
   res.json(await examResults(id, me(req).userId));
 });
 
