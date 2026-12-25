@@ -10,7 +10,8 @@ import { jsonFormat, openai, outputJson, type AiParams, type AiResponse } from '
 import { AI_MODELS, costMicroUsd } from './ai-config';
 
 export type AiTopic = { title: string; content: string; terms: { term: string; definition: string }[]; leftover?: string };
-export type AiPart = { topic: AiTopic; count: number };
+/** slice — katta mavzu bir nechta so'rovga bo'linsa: [nechinchi, jami] */
+export type AiPart = { topic: AiTopic; count: number; slice?: [number, number] };
 
 export const MAX_AI_QUESTIONS = 30;
 const PER_CALL = 10;
@@ -41,11 +42,16 @@ export function splitQuestions(topics: AiTopic[], max: number): AiPart[] {
     .filter((p) => p.count > 0);
 }
 
-/** So'rovlarga bo'lish: har birida ≤ PER_CALL savol; katta mavzu bir nechta so'rovga bo'linmaydi, faqat o'zi alohida ketadi. */
+/** So'rovlarga bo'lish: har birida ≤ PER_CALL savol. Katta mavzu ham bo'linadi — aks holda javob token yoki vaqt chegarasiga urilib, butunlay yiqiladi. */
 export function groupParts(parts: AiPart[]): AiPart[][] {
   const calls: AiPart[][] = [];
   let size = Infinity;
-  for (const p of parts) {
+  const small = parts.flatMap((p): AiPart[] => {
+    const n = Math.ceil(p.count / PER_CALL);
+    if (n <= 1) return [p];
+    return Array.from({ length: n }, (_, i) => ({ topic: p.topic, count: Math.floor(p.count / n) + (i < p.count % n ? 1 : 0), slice: [i + 1, n] }));
+  });
+  for (const p of small) {
     if (size + p.count > PER_CALL) {
       calls.push([]);
       size = 0;
@@ -59,11 +65,12 @@ export function groupParts(parts: AiPart[]): AiPart[][] {
 const tid = (i: number) => `t${i + 1}`;
 
 export function buildQuestionParams(input: { model: string; course: string; parts: AiPart[]; existing: string[] }): AiParams {
-  const topics = input.parts.map(({ topic, count }, i) =>
+  const topics = input.parts.map(({ topic, count, slice }, i) =>
     [
       `<plan id="${tid(i)}">`,
       `Mavzu: ${topic.title}`,
       `Savollar soni: ${count}`,
+      slice ? `Bu mavzu ${slice[1]} qismga bo'lingan. Savollarni konspektning ${slice[0]}-qismidan (${slice[1]} tadan) tuzing, boshqa qismlarini boshqalar yozadi.` : '',
       topic.terms.length ? `Terminlar:\n${topic.terms.map((t) => `- ${t.term}${t.definition ? `: ${t.definition}` : ''}`).join('\n')}` : '',
       topic.content.trim() ? `Konspekt:\n${topic.content.slice(0, CONTENT_CHARS)}` : '',
       topic.leftover ? `<not_taught>${topic.leftover}</not_taught>` : '',
@@ -161,6 +168,6 @@ export async function aiQuestions(input: { examId: string; course: string; topic
     }),
   );
   for (const r of results) if (r.status === 'rejected') console.error('[exam questions]', r.reason);
-  if (results.every((r) => r.status === 'rejected')) throw new Error('exam questions: all calls failed');
+  if (results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
   return dropRepeats(results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])), input.existing.map((q) => q.content));
 }

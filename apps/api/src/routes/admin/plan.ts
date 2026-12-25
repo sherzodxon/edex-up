@@ -29,6 +29,8 @@ import { enrichForCourse } from '../../services/plan/enrich';
 import { groupPlan, planOrder, toRow, videoInclude } from '../../services/plan/core';
 import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
 import { sweepLater } from '../../services/storage';
+import { alertError } from '../../lib/alert';
+import { aiErrorText } from '../../services/openai';
 
 /** Kurs rejasi (bitta kurs — bitta reja) va dam olish kunlari. Faqat admin. */
 export const planAdminRouter = Router();
@@ -123,8 +125,8 @@ planAdminRouter.post('/courses/:id/plan/enrich', async (req, res) => {
   if (!(await prisma.course.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
   res.json(
     await enrichForCourse(id, id, draft).catch((e) => {
-      console.error('[plan enrich]', e);
-      throw new HttpError(502, uz.plan.adviceFailed);
+      alertError('plan enrich', e);
+      throw new HttpError(502, aiErrorText(e));
     }),
   );
 });

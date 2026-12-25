@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { InstallCard } from '@/components/install-card';
 import { TodayTopics } from '@/components/plan/today-card';
 import { PendingLessons } from '@/components/pending-lessons';
 import { SlotList } from '@/components/week-grid';
@@ -21,6 +22,7 @@ export default function TeacherGroups() {
 
   return (
     <>
+      <InstallCard banner />
       <PendingLessons hrefBase="/teacher/groups" />
       <TodayTopics hrefBase="/teacher/groups" />
       <PageHeader title={uz.nav.myGroups} />

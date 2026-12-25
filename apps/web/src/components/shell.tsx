@@ -7,6 +7,7 @@ import { uz, type Role } from '@edex/shared';
 import { homeFor, useAuth } from '@/lib/auth';
 import { toast } from './feedback';
 import { hrefFor, useNotifications } from './notifications-page';
+import { Tour } from './tour';
 import {
   Activity,
   Banknote,
@@ -18,6 +19,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FilePenLine,
+  KeyRound,
   Compass,
   Circle,
   CircleAlert,
@@ -41,6 +43,7 @@ import {
   MessageCircle,
   ReceiptText,
   ScanFace,
+  Settings,
   ShoppingBag,
   Sparkles,
   Store,
@@ -70,6 +73,7 @@ const ICONS: Record<string, LucideIcon> = {
   'plan-monitor': ListTree,
   discipline: ClipboardList,
   'grade-log': FilePenLine,
+  passwords: KeyRound,
   checkins: MapPin,
   foundation: Compass,
   chat: MessageCircle,
@@ -93,6 +97,7 @@ const ICONS: Record<string, LucideIcon> = {
   'exam-limits': ListOrdered,
   bank: Library,
   'ai-costs': Sparkles,
+  settings: Settings,
 };
 const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
 
@@ -172,6 +177,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         </div>
         <button
           type="button"
+          data-tour="menu"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls="side-nav"
@@ -221,6 +227,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         <nav className="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
+            data-tour="notifications"
             onClick={() => setOpen(false)}
             title={mini ? uz.notify.title : undefined}
             className={cx(
@@ -250,6 +257,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
                 )}
                 <Link
                   href={item.href}
+                  data-tour={item.href.split('/')[2] ?? 'home'}
                   onClick={() => setOpen(false)}
                   title={mini ? item.label : undefined}
                   className={cx(
@@ -277,6 +285,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
           </div>
           <button
             type="button"
+            data-tour="logout"
             onClick={logout}
             aria-label={uz.common.logout}
             title={uz.common.logout}
@@ -288,6 +297,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+      <Tour id={role} onMenu={setOpen} />
     </div>
   );
 }

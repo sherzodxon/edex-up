@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import { uz, type AdminStats } from '@edex/shared';
+import { InstallCard } from '@/components/install-card';
 import { AttendanceGauge, CourseBars, PaymentsChart, StatusDonut } from '@/components/charts';
 import { api } from '@/lib/api';
 import { Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
@@ -55,6 +56,7 @@ export default function AdminDashboard() {
   const d = stats.data;
   return (
     <>
+      <InstallCard banner />
       <PageHeader title={uz.nav.dashboard} />
       <ErrorText>{stats.error?.message}</ErrorText>
       {stats.isLoading && <Spinner />}

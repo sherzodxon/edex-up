@@ -34,6 +34,8 @@ import { examResults } from '../../services/exams/views';
 import { notifyLater } from '../../services/notify';
 import { groupPlan } from '../../services/plan/core';
 import { storage, sweepLater } from '../../services/storage';
+import { alertError } from '../../lib/alert';
+import { aiErrorText } from '../../services/openai';
 
 /** /teacher/exams — ustoz o'z guruhlarining oylik imtihonlari. Admin faqat ko'radi (routes/exams/admin.ts). */
 export const teacherExamsRouter = Router();
@@ -257,8 +259,8 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   const made =
     d.mode === 'AI'
       ? await aiQuestions({ examId: id, course: plan.course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) }).catch((err) => {
-          console.error('[exam questions]', err);
-          throw new HttpError(502, uz.plan.adviceFailed);
+          alertError('exam questions', err);
+          throw new HttpError(502, aiErrorText(err));
         })
       : termQuestions(topics, plan.items.flatMap((x) => x.terms), room);
   if (!made.length) throw new HttpError(400, d.mode === 'AI' ? uz.exam.genAiEmpty : uz.exam.genEmpty);

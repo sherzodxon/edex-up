@@ -5,6 +5,7 @@ import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, notFound, paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
+import { savePassword } from '../../services/passwords';
 import { studentSelect } from '../../lib/selects';
 import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
 import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
@@ -60,6 +61,7 @@ studentsRouter.post('/', async (req, res) => {
       },
       select: studentSelect,
     });
+    await savePassword(tx, u.id, password);
     await audit(tx, req.auth!.userId, 'student.create', 'User', u.id);
     return u;
   });

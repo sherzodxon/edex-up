@@ -14,10 +14,13 @@ describe('AI savollar', () => {
     expect(splitQuestions([topic('a'), topic('b')], 1).map((p) => p.topic.title)).toEqual(['a']);
     expect(splitQuestions([topic('b', '')], 5)).toEqual([]);
   });
-  it("so'rovda ≤10 savol, katta mavzu alohida", () => {
+  it("so'rovda ≤10 savol, katta mavzu ham bo'linadi", () => {
     const sizes = (ns: number[]) => groupParts(ns.map((count) => ({ topic: topic('x'), count }))).map((c) => c.map((p) => p.count));
-    expect(sizes([4, 4, 4, 30])).toEqual([[4, 4], [4], [30]]);
+    expect(sizes([4, 4, 4, 30])).toEqual([[4, 4], [4], [10], [10], [10]]);
+    expect(sizes([15, 15])).toEqual([[8], [7], [8], [7]]);
     expect(sizes([])).toEqual([]);
+    const [first] = groupParts([{ topic: topic('Massiv'), count: 30 }]);
+    expect(buildQuestionParams({ model: 'm', course: 'JS', parts: first, existing: [] }).input).toContain('1-qismidan (3 tadan)');
   });
   it("o'tilmagan qism alohida belgilanadi, javob saqlanmaydi", () => {
     const p = buildQuestionParams({ model: 'm', course: 'JS', parts: [{ topic: { ...topic('Massiv'), leftover: 'reduce' }, count: 2 }], existing: ['eski'] });

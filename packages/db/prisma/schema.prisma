@@ -35,6 +35,14 @@ enum GroupStatus {
   FINISHED
 }
 
+/// Admin ko'radigan joriy parol: AES-256-GCM (FACE_SECRET_KEY). Faqat STUDENT/TEACHER
+model UserPassword {
+  userId    String   @id
+  sealed    String
+  updatedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 model User {
   id               String    @id @default(cuid())
   role             Role
@@ -81,6 +89,7 @@ model User {
   planReports        GroupLessonReport[]
   contentViews       ContentView[]
   assistingGroups    GroupAssistant[]
+  password           UserPassword?
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   extraLessons       GroupExtraLesson[]
   parentLinks        ParentLink[]        @relation("ParentLinkStudent")
@@ -1623,6 +1632,8 @@ model BranchSettings {
   radiusM            Int      @default(150)
   /// Dars boshlanganidan shuncha daqiqa o'tib ustoz «keldim» bosmagan bo'lsa — ogohlantirish. null — o'chiq.
   teacherLateMinutes Int?     @default(10)
+  /// Kirish sahifasidagi «Parolni unutdingizmi?» havolasi (@siz). null — faqat matn ko'rinadi.
+  supportTelegram    String?
   updatedAt          DateTime @updatedAt
 }
 

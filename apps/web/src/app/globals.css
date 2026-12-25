@@ -212,3 +212,32 @@ html[data-role='ADMIN'] :is(h1, h2) {
   .ai-star, .ai-shimmer, .ai-caret, .ai-rise { animation: none !important; }
   .ai-shimmer { color: var(--color-ink-muted); }
 }
+
+/* Tanishuv: strelka chiziladi, matn yumshoq almashadi */
+@keyframes tour-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tour-arrow {
+  stroke-dasharray: 1;
+  animation: tour-draw 0.5s 0.25s var(--ease-calm) both;
+}
+.tour-text {
+  animation: tour-fade 0.4s var(--ease-calm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-arrow,
+  .tour-text {
+    animation: none;
+  }
+}

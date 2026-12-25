@@ -2,7 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ApiError, loginSchema, uz } from '@edex/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Send } from 'lucide-react';
+import { ApiError, loginSchema, uz, type SupportInfo } from '@edex/shared';
+import { api } from '@/lib/api';
 import { homeFor, useAuth } from '@/lib/auth';
 import { BrandBackdrop } from '@/components/brand/BrandBackdrop';
 import { Button, ErrorText, Field, Input, Logo } from '@/components/ui';
@@ -13,6 +16,8 @@ export default function LoginPage() {
   const [form, setForm] = useState({ login: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState(false);
+  const telegram = useQuery({ queryKey: ['/auth/support'], queryFn: () => api.get<SupportInfo>('/auth/support') }).data?.telegram;
 
   useEffect(() => {
     if (!loading && user) router.replace(homeFor(user.role));
@@ -66,6 +71,19 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? uz.common.loading : uz.auth.submit}
         </Button>
+        <div className="text-center text-sm" aria-live="polite">
+          {telegram ? (
+            <a href={`https://t.me/${telegram}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-medium text-brand-700 hover:underline">
+              <Send className="size-4" aria-hidden />
+              {uz.auth.forgot}
+            </a>
+          ) : (
+            <button type="button" aria-expanded={help} onClick={() => setHelp(!help)} className="min-h-11 rounded-lg px-3 font-medium text-brand-700 hover:underline">
+              {uz.auth.forgot}
+            </button>
+          )}
+          {help && !telegram && <p className="text-ink-muted">{uz.auth.forgotNoContact}</p>}
+        </div>
       </form>
     </main>
   );

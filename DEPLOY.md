@@ -43,7 +43,7 @@ CORS sozlash shart emas. Videolar ham R2'ga tushadi (`VIDEO_DRIVER=local`). Bunn
 |---|---|
 | `DATABASE_URL` | 1-qadamdagi Neon manzili |
 | `WEB_URL` | hozircha `https://example.com`, 4-qadamdan keyin Vercel manziliga almashtiring |
-| `FACE_SECRET_KEY` | terminalda `openssl rand -base64 32` natijasi |
+| `FACE_SECRET_KEY` | terminalda `openssl rand -base64 32` natijasi. Admin «Parollar» sahifasi ham shu kalit bilan ishlaydi; almashtirilsa saqlangan parollar ochilmaydi |
 | `R2_*` | 2-qadamdagi qiymatlar |
 | `OPENAI_API_KEY` | ixtiyoriy — bo'sh qolsa AI tekshiruv o'chiq, ustoz qo'lda baholaydi |
 

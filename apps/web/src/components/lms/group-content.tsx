@@ -6,6 +6,7 @@ import { Lock } from 'lucide-react';
 import { canDo, uz, type AssistantPermission, type CourseType, type GroupInfo } from '@edex/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { Tour } from '../tour';
 import { cx, EmptyState } from '../ui';
 import { Assignments } from './assignments';
 import { Attendance } from './attendance';
@@ -54,6 +55,7 @@ export function GroupContent({
             key={tab.key}
             type="button"
             role="tab"
+            data-tour={`tab-${tab.key}`}
             aria-selected={active === tab.key}
             onClick={() => setActive(tab.key)}
             className={cx(
@@ -66,6 +68,7 @@ export function GroupContent({
         ))}
       </div>
       {tabs.find((tab) => tab.key === active)?.node}
+      {user?.role === 'TEACHER' && <Tour id="GROUP" />}
     </div>
   );
 }

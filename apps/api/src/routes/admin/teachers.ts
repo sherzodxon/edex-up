@@ -4,6 +4,7 @@ import { listQuerySchema, teacherCreateSchema, teacherUpdateSchema } from '@edex
 import { audit } from '../../lib/audit';
 import { paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
+import { savePassword } from '../../services/passwords';
 import { teacherSelect } from '../../lib/selects';
 import { assertIdentity, assertUserRole, revokeAllSessions, withPhoto } from '../../services/users';
 
@@ -45,6 +46,7 @@ teachersRouter.post('/', async (req, res) => {
       },
       select: teacherSelect,
     });
+    await savePassword(tx, u.id, password);
     await audit(tx, req.auth!.userId, 'teacher.create', 'User', u.id, { salaryPercent: d.salaryPercent, isAssistant: d.isAssistant, permissions: d.permissions });
     return u;
   });

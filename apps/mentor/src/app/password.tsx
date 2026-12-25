@@ -33,6 +33,7 @@ export default function Password() {
         <TextInput style={s.input} secureTextEntry value={form.currentPassword} onChangeText={(v) => setForm({ ...form, currentPassword: v })} />
         <Text style={s.label}>{t.newPassword}</Text>
         <TextInput style={s.input} secureTextEntry value={form.newPassword} onChangeText={(v) => setForm({ ...form, newPassword: v })} />
+        <Text style={s.muted}>{t.passwordSeen}</Text>
       </Card>
       <ErrorBox error={error} />
       <Btn label={busy ? uz.common.loading : uz.common.save} onPress={save} disabled={busy || form.newPassword.length < 6 || !form.currentPassword} />

@@ -853,6 +853,11 @@ export interface MyCheckIns {
   last: { kind: import('./utils/geo').CheckKind; at: string; via: 'GEO' | 'FACE'; lateMinutes: number | null } | null;
 }
 
+/** Ochiq: kirish sahifasidagi yordam havolasi */
+export interface SupportInfo {
+  telegram: string | null;
+}
+
 export interface BranchSettingsDto {
   latitude: number | null;
   longitude: number | null;
@@ -862,6 +867,22 @@ export interface BranchSettingsDto {
 
 export interface AdminCheckIn extends CheckInRow {
   user: { id: string; firstName: string; lastName: string; role: Role };
+}
+
+/** Admin «Parollar» sahifasi; parolning o'zi alohida so'rovda (`/admin/passwords/reveal`) */
+export interface PasswordList {
+  /** shifrlash kaliti o'rnatilgan */
+  ready: boolean;
+  items: {
+    id: string;
+    role: Role;
+    firstName: string;
+    lastName: string;
+    login: string;
+    isActive: boolean;
+    groups: { id: string; name: string }[];
+    saved: boolean;
+  }[];
 }
 
 export interface GradeLogRow {
