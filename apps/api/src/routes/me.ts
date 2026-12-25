@@ -152,6 +152,7 @@ meRouter.get('/notification-settings', async (req, res) => {
 });
 
 meRouter.put('/notification-settings', async (req, res) => {
+  if (req.auth!.role === 'STUDENT') throw new HttpError(403, uz.notify.locked);
   const { muted } = notificationSettingsSchema.parse(req.body);
   await prisma.user.update({ where: { id: req.auth!.userId }, data: { mutedNotifications: [...new Set(muted)] } });
   res.status(204).end();

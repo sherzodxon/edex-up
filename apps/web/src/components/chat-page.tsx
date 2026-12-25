@@ -1,13 +1,16 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckCheck, ChevronLeft, MessageCircle, MessageSquarePlus, MessagesSquare, Phone, Send } from 'lucide-react';
+import { Check, CheckCheck, ChevronLeft, Megaphone, MessageCircle, MessageSquarePlus, MessagesSquare, Phone, Send, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { formatDateTimeTashkent, formatPhone, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
+import { formatDateTimeTashkent, formatPhone, splitLinks, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
+import { AnnounceModal } from './announce-modal';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Spinner } from './ui';
-import { toast } from '@/components/feedback';
+import { ask, toast } from '@/components/feedback';
 
 const t = uz.chat;
 const POLL_MS = 5000;
@@ -24,7 +27,30 @@ function Ticks({ r, group }: { r: ChatReceipt; group: boolean }) {
   );
 }
 
-function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
+/** Matn: havolalar bosiladi */
+function Linked({ text }: { text: string }) {
+  return splitLinks(text).map((p, i) =>
+    p.href ? (
+      <a key={i} href={p.href} target="_blank" rel="noreferrer noopener" className="break-all underline underline-offset-2">
+        {p.text}
+      </a>
+    ) : (
+      p.text
+    ),
+  );
+}
+
+/** Birinchi kelgan havola saqlanadi: har so'rovda token yangi, rasm qayta yuklanib miltillamasin */
+function MessageImage({ path, onLoad }: { path: string; onLoad: () => void }) {
+  const [src] = useState(`/api${path}`);
+  return (
+    <a href={src} target="_blank" rel="noreferrer noopener" className="mb-1.5 block">
+      <img src={src} alt={t.photo} onLoad={onLoad} className="max-h-80 w-full rounded-xl object-contain" />
+    </a>
+  );
+}
+
+function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBack: () => void; admin: boolean; onAnnounce: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
@@ -40,9 +66,17 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
       qc.invalidateQueries({ queryKey: ['/chats'] });
     },
   });
-  useEffect(() => {
+  const toEnd = () => {
     end.current?.scrollIntoView({ block: 'end' }); // yangi Chrome Promise qaytaradi — cleanup bo'lib qolmasin
-  }, [msgs.data?.length]);
+  };
+  useEffect(toEnd, [msgs.data?.length]);
+  const removeAnnouncement = (id: string) =>
+    ask(t.confirmDeleteAnnouncement, () =>
+      api
+        .delete(`/chats/announcements/${id}`)
+        .then(() => qc.invalidateQueries({ queryKey: ['/chats'] }))
+        .catch(toast.error),
+    );
 
   return (
     <Card className="flex h-[70dvh] flex-col p-0">
@@ -54,6 +88,12 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
           <div className="font-semibold">{chat.title}</div>
           {chat.subtitle && <div className="text-xs text-ink-muted">{chat.subtitle}</div>}
         </div>
+        {admin && chat.kind === 'GROUP' && (
+          <Button size="sm" variant="secondary" onClick={onAnnounce}>
+            <Megaphone className="size-3.5" aria-hidden />
+            {t.announce}
+          </Button>
+        )}
         {chat.phone && (
           <a href={`tel:${chat.phone}`} title={formatPhone(chat.phone)}>
             <Button size="sm" variant="secondary">
@@ -68,9 +108,25 @@ function Thread({ chat, onBack }: { chat: ChatListItem; onBack: () => void }) {
         {msgs.data?.length === 0 && <EmptyState bare small icon={MessageCircle} text={t.empty} />}
         {msgs.data?.map((m) => (
           <div key={m.id} className={cx('flex', m.mine ? 'justify-end' : 'justify-start')}>
-            <div className={cx('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'bg-brand-600 text-white' : 'bg-sand-100 text-ink')}>
+            <div className={cx('max-w-[80%] min-w-0 rounded-2xl px-3 py-2 text-sm', m.mine ? 'bg-brand-600 text-white' : 'bg-sand-100 text-ink', m.announcementId && !m.mine && 'ring-2 ring-brand-500')}>
+              {m.announcementId && (
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-bold">
+                  <Megaphone className="size-3.5" aria-hidden />
+                  <span className="flex-1">{t.announcement}</span>
+                  {admin && (
+                    <button type="button" aria-label={t.deleteAnnouncement} title={t.deleteAnnouncement} onClick={() => removeAnnouncement(m.announcementId!)} className="-my-1 grid size-7 place-items-center rounded-lg opacity-80 hover:opacity-100">
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )}
               {!m.mine && chat.kind !== 'DIRECT' && <div className="text-xs font-semibold text-brand-700">{fullName(m.sender)}</div>}
-              <div className="whitespace-pre-wrap">{m.text}</div>
+              {m.imagePath && <MessageImage path={m.imagePath} onLoad={toEnd} />}
+              {m.text && (
+                <div className="whitespace-pre-wrap wrap-anywhere">
+                  <Linked text={m.text} />
+                </div>
+              )}
               <div className={cx('mt-0.5 flex items-center justify-end gap-1 text-[10px]', m.mine ? 'text-white/75' : 'text-ink-muted')}>
                 {formatDateTimeTashkent(m.createdAt)}
                 {m.mine && m.receipt && <Ticks r={m.receipt} group={chat.kind !== 'DIRECT'} />}
@@ -141,7 +197,16 @@ function NewChat({ onOpen, onClose }: { onOpen: (id: string) => void; onClose: (
 export function ChatPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { user } = useAuth();
+  const admin = user?.role === 'ADMIN';
+  // bildirishnomadan: /chat?id=… — shu suhbat ochiladi
+  const asked = useSearchParams().get('id');
+  const [openId, setOpenId] = useState<string | null>(asked);
+  useEffect(() => {
+    if (asked) setOpenId(asked);
+  }, [asked]);
+  /** e'lon oynasi: oldindan tanlangan guruhlar */
+  const [announcing, setAnnouncing] = useState<string[] | null>(null);
   const [creating, setCreating] = useState(false);
   const chats = useQuery({ queryKey: ['/chats'], queryFn: () => api.get<ChatListItem[]>('/chats'), refetchInterval: POLL_MS });
   const list = (chats.data ?? []).filter((c) => c.title.toLowerCase().includes(q.toLowerCase()));
@@ -150,10 +215,21 @@ export function ChatPage() {
 
   return (
     <>
-      <PageHeader title={t.title} actions={<Button onClick={() => setCreating(true)}>
-            <MessageSquarePlus className="size-4" aria-hidden />
-            {t.newChat}
-          </Button>} />
+      <PageHeader title={t.title} actions={
+          <>
+            {admin && (
+              <Button variant="secondary" onClick={() => setAnnouncing([])}>
+                <Megaphone className="size-4" aria-hidden />
+                {t.announce}
+              </Button>
+            )}
+            <Button onClick={() => setCreating(true)}>
+              <MessageSquarePlus className="size-4" aria-hidden />
+              {t.newChat}
+            </Button>
+          </>
+        }
+      />
       <p className="-mt-2 mb-3 text-sm text-ink-muted">{t.unread(unread)}</p>
       <div className="grid gap-4 md:grid-cols-[320px_1fr]">
         <div className={cx('space-y-2', current && 'hidden md:block')}>
@@ -194,13 +270,14 @@ export function ChatPage() {
           </ul>
         </div>
         {current ? (
-          <Thread key={current.id} chat={current} onBack={() => setOpenId(null)} />
+          <Thread key={current.id} chat={current} onBack={() => setOpenId(null)} admin={admin} onAnnounce={() => setAnnouncing([current.groupId!])} />
         ) : (
           <Card className="hidden h-[70dvh] place-items-center md:grid">
             <EmptyState bare icon={MessagesSquare} text={t.empty} />
           </Card>
         )}
       </div>
+      {announcing && <AnnounceModal initial={announcing} onClose={() => setAnnouncing(null)} />}
       {creating && (
         <NewChat
           onClose={() => setCreating(false)}

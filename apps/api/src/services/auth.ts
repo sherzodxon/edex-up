@@ -1,4 +1,4 @@
-import { prisma } from '@edex/db';
+import { prisma, type Role } from '@edex/db';
 import { normalizePhone, uz, type AuthResponse, type LoginInput } from '@edex/shared';
 import { HttpError } from '../lib/http';
 import { hashPassword, verifyPassword } from '../lib/password';
@@ -80,8 +80,8 @@ export async function login(input: LoginInput, meta: ClientMeta): Promise<AuthRe
   });
 }
 
-/** Refresh rotatsiyasi: har chaqiruvda yangi secret, eskisi darhol yaroqsiz. */
-export async function refresh(token: string | undefined): Promise<AuthResponse> {
+/** Refresh rotatsiyasi: har chaqiruvda yangi secret, eskisi darhol yaroqsiz. `role` berilsa boshqa rolning sessiyasi tegilmaydi. */
+export async function refresh(token: string | undefined, role?: Role): Promise<AuthResponse> {
   const parsed = token ? parseRefreshToken(token) : null;
   if (!parsed) throw unauthorized();
 
@@ -91,6 +91,7 @@ export async function refresh(token: string | undefined): Promise<AuthResponse> 
     include: { user: { select: { ...authUserSelect, isActive: true } } },
   });
   if (!session || session.revokedAt || session.expiresAt <= now || !session.user.isActive) throw unauthorized();
+  if (role && session.user.role !== role) throw unauthorized();
 
   if (!hashesEqual(session.refreshTokenHash, hashRefresh(parsed.secret))) {
     // Eski (allaqachon almashtirilgan) token qayta ishlatildi — o'g'irlangan bo'lishi mumkin, sessiyani yopamiz.

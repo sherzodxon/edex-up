@@ -71,7 +71,6 @@ export default function Profile() {
 
         <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>
         <Card>
-          <Item icon="notifications" color="#f3a521" label={uz.notify.settings} onPress={() => router.push('/notification-settings')} />
           <Item icon="location" color="#2aa5c9" label={t.branch} value={t.branchName} onPress={() => undefined} />
           <Item icon="lock-closed" color={c.inkMuted} label={t.password} onPress={() => router.push('/password')} />
           <Item icon="log-out" color={c.alert600} label={uz.common.logout} onPress={logout} />

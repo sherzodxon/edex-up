@@ -390,6 +390,10 @@ export const adjustmentCreateSchema = z.object({
 
 export const directChatSchema = z.object({ userId: id });
 export const messageCreateSchema = z.object({ text: z.string().trim().min(1, e.required).max(4000) });
+/** Admin e'loni: matn yoki rasm, bir nechta guruh chatiga */
+export const announcementSchema = z
+  .object({ text: z.string().trim().max(4000).default(''), imageId: id.nullish(), groupIds: z.array(id).min(1, e.required).max(500) })
+  .refine((v) => v.text || v.imageId, { message: e.required, path: ['text'] });
 export const messagesQuerySchema = z.object({ before: z.string().datetime({ offset: true }).optional() });
 
 export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1, e.required), newPassword: passwordSchema });

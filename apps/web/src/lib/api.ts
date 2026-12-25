@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, createApiClient, uz, type AuthResponse } from '@edex/shared';
+import { ApiError, createApiClient, ROLES, uz, type AuthResponse } from '@edex/shared';
 
 // Access token faqat xotirada; refresh token httpOnly cookie'da.
 let accessToken: string | null = null;
@@ -10,9 +10,22 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
-/** Bir vaqtda bitta refresh: rotatsiyada eski token qayta ishlatilmasin. */
+/** Panel roli manzildan (/admin, /teacher, /student): har rolning sessiyasi alohida, bir brauzerda birga ochiladi. */
+const pathRole = () => ROLES.find((r) => window.location.pathname.split('/')[1] === r.toLowerCase());
+
+const postRefresh = async (): Promise<Response> =>
+  fetch('/api/auth/refresh', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: pathRole() }),
+  });
+
+const lockedRefresh = async (): Promise<Response> => (navigator.locks ? await navigator.locks.request('edex-refresh', postRefresh) : postRefresh());
+
+/** Bir vaqtda bitta refresh: rotatsiyada eski token qayta ishlatilmasin (tablar orasida ham — Web Locks). */
 export function refreshSession(): Promise<AuthResponse | null> {
-  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
+  refreshing ??= lockedRefresh()
     .then((r) => (r.ok ? (r.json() as Promise<AuthResponse>) : null))
     .catch(() => null)
     .then((data) => {

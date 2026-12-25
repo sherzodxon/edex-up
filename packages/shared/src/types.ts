@@ -544,6 +544,8 @@ export type ChatListItem = {
   id: string;
   /** COURSE — kurs chati (shu kursdagi barcha guruhlar) */
   kind: 'DIRECT' | 'GROUP' | 'COURSE';
+  /** GROUP — guruh id */
+  groupId: string | null;
   title: string;
   subtitle: string | null;
   /** read — DIRECT'da ikkinchi tomon o'qigan (mening xabarim) */
@@ -555,7 +557,18 @@ export type ChatListItem = {
 
 /** receipt — faqat mening xabarlarimda: nechta qabul qiluvchi o'qidi (DIRECT'da total 1) */
 export type ChatReceipt = { readCount: number; total: number; readers: string[] };
-export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean; receipt?: ChatReceipt };
+export type ChatMessageRow = {
+  id: string;
+  text: string;
+  createdAt: string;
+  sender: Person | null;
+  mine: boolean;
+  receipt?: ChatReceipt;
+  /** admin e'loni (bir nechta guruhga bitta id) */
+  announcementId: string | null;
+  /** media havola — har so'rovda yangi token, birinchisini saqlab turing */
+  imagePath: string | null;
+};
 
 export type ChatContacts = {
   staff: (Person & { role: Role })[];

@@ -11,11 +11,10 @@ import { toast } from '@/components/feedback';
 
 const t = uz.notify;
 
-/** Rolga qarab sozlanadigan turlar */
-export const KINDS_BY_ROLE: Record<Role, NotificationKind[]> = {
+/** Rolga qarab sozlanadigan turlar (o'quvchida sozlama yo'q — muhim xabar o'tib ketmasin) */
+const KINDS_BY_ROLE: Record<Exclude<Role, 'STUDENT'>, NotificationKind[]> = {
   ADMIN: ['CHAT', 'ORDER'],
   TEACHER: ['CHAT', 'TASK', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'],
-  STUDENT: ['CHAT', 'LESSON_REMINDER', 'LESSON', 'ATTENDANCE', 'SCHEDULE', 'COIN', 'GRADE', 'HOMEWORK', 'PAYMENT', 'ORDER', 'EXAM'],
 };
 
 export function hrefFor(role: Role, d: NotificationData | null): string {
@@ -23,7 +22,7 @@ export function hrefFor(role: Role, d: NotificationData | null): string {
   if (!d) return `/${base}/notifications`;
   switch (d.screen) {
     case 'chat':
-      return `/${base}/chat`;
+      return `/${base}/chat${d.id ? `?id=${d.id}` : ''}`;
     case 'group':
     case 'foundation':
       return d.id ? `/${base}/groups/${d.id}${d.tab ? `?tab=${d.tab}` : ''}` : `/${base}`;
@@ -53,7 +52,7 @@ export function NotificationsPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const q = useNotifications();
-  const settings = useQuery({ queryKey: ['/me/notification-settings'], queryFn: () => api.get<{ muted: NotificationKind[] }>('/me/notification-settings') });
+  const settings = useQuery({ queryKey: ['/me/notification-settings'], queryFn: () => api.get<{ muted: NotificationKind[] }>('/me/notification-settings'), enabled: !!user && user.role !== 'STUDENT' });
   const refresh = () => qc.invalidateQueries({ queryKey: ['/me/notifications'] });
   if (!user) return null;
 
@@ -78,7 +77,7 @@ export function NotificationsPage() {
           ) : undefined
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className={cx('grid grid-cols-1 gap-4', user.role !== 'STUDENT' && 'lg:grid-cols-[1fr_300px]')}>
         <div className="space-y-2">
           <ErrorText>{q.error?.message}</ErrorText>
           {q.isLoading && <Spinner />}
@@ -107,13 +106,15 @@ export function NotificationsPage() {
             </button>
           ))}
         </div>
-        <Card className="h-fit">
-          <h2 className="mb-2 font-semibold">{t.settings}</h2>
-          {KINDS_BY_ROLE[user.role].map((k) => (
-            <Toggle key={k} label={t.kind[k]} checked={!(settings.data?.muted ?? []).includes(k)} onChange={() => toggle(k)} />
-          ))}
-          <p className="mt-2 text-xs text-ink-muted">{t.settingsHint}</p>
-        </Card>
+        {user.role !== 'STUDENT' && (
+          <Card className="h-fit">
+            <h2 className="mb-2 font-semibold">{t.settings}</h2>
+            {KINDS_BY_ROLE[user.role].map((k) => (
+              <Toggle key={k} label={t.kind[k]} checked={!(settings.data?.muted ?? []).includes(k)} onChange={() => toggle(k)} />
+            ))}
+            <p className="mt-2 text-xs text-ink-muted">{t.settingsHint}</p>
+          </Card>
+        )}
       </div>
     </>
   );

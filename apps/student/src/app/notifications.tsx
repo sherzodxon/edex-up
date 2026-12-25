@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { formatDateTimeTashkent, uz, type NotificationList } from '@edex/shared';
 import { api } from '../api';
@@ -33,11 +33,6 @@ export default function Notifications() {
       <Stack.Screen
         options={{
           title: uz.notify.title,
-          headerRight: () => (
-            <Pressable onPress={() => router.push('/notification-settings')} hitSlop={10} accessibilityLabel={uz.notify.settings}>
-              <Ionicons name="settings-outline" size={22} color={c.brand700} />
-            </Pressable>
-          ),
         }}
       />
       {q.isLoading && <Loading />}

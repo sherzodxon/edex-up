@@ -531,3 +531,12 @@ packages/
 - `Assignment.acceptLate` (standart true — kechikkan ish «Kechikdi» bilan qabul qilinadi). false — muddatdan keyin (muddatsizda darhol) topshirish, rasm o'chirish va AI tekshiruvi 409.
   Qoida bitta joyda: `submissionsClosed` (`@edex/shared` `utils/assignment.ts`, testlar shu yerda); serverda `openSubmission` tekshiradi. Ustoz baholashi yopilmaydi.
 - Web: formada toggle, muddati o'tgan yoki muddatsiz vazifa kartasida «Qabulni yopish / ochish».
+
+## Rollar birga, o'quvchi bildirishnomalari, e'lonlar (2026-12-25)
+- Web sessiya har rolga alohida cookie: `edex_rt_{admin|teacher|student}` (`routes/auth.ts`). Bitta brauzerda uchta rol birga ochiladi; bitta rolda bitta akkaunt.
+  Web `refresh`ga rolni manzildan yuboradi (`pathRole`, `lib/api.ts`), rol aytilmasa — birinchi yaroqli sessiya. Tablar orasida refresh Web Locks bilan navbatda.
+  Eski `edex_rt` birinchi yangilashda rol cookie'siga o'tadi. `/login` kirgan odamni o'zi o'tkazmaydi — «Davom etish» tugmasi.
+- O'quvchi bildirishnomani o'chira olmaydi: sozlama yo'q (web, ilova), API 403, `notify` o'quvchida `mutedNotifications`ga qaramaydi.
+- E'lon (faqat admin, web «Chat» → «E'lon berish»): matn va/yoki rasm tanlangan guruhlar chatiga. Har guruhga alohida `ChatMessage`, `announcementId` bitta
+  (birga o'chiriladi), rasm bitta fayl (`imageId`, kalit `chat/`). `services/announcements.ts`; bildirishnoma odamga bitta (dedupeKey `announcement:<id>`).
+- API: `POST /chats/announcements/image`, `POST /chats/announcements`, `DELETE /chats/announcements/:id`. Chatda havolalar bosiladi (`splitLinks`, `@edex/shared` `utils/links.ts`).
