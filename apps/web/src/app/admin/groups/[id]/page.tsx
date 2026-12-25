@@ -21,6 +21,7 @@ import { EntityForm } from '@/components/entity-form';
 import { LoginSheetButton } from '@/components/login-sheet';
 import { GroupContent } from '@/components/lms/group-content';
 import { BackLink, Badge, Button, Card, cx, EmptyState, ErrorText, Field, InfoRow, Input, Modal, PageHeader, Spinner, Toggle } from '@/components/ui';
+import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
@@ -142,10 +143,12 @@ export default function GroupDetailPage() {
         actions={
           <>
             {g.students.length > 0 && <LoginSheetButton title={g.name} people={async () => g.students.map((m) => ({ id: m.studentId, name: fullName(m.student), login: formatPhone(m.student.phone) }))} />}
+            {g.status === 'ACTIVE' && g.slots.length > 0 && <MoveLessonButton groupId={g.id} />}
             <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />{uz.admin.addStudent}</Button>
           </>
         }
       />
+      <LessonMoves groupId={g.id} canManage />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>

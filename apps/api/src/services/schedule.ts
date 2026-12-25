@@ -1,15 +1,16 @@
 import { prisma, type Prisma } from '@edex/db';
-import { uz } from '@edex/shared';
+import { lessonsOn, uz } from '@edex/shared';
 import { HttpError } from '../lib/http';
+import { movesSelect, slotsOnDay } from '../lib/selects';
 import { findConflicts, type Conflict, type SlotLike } from './schedule-conflict';
 
 /** Faol guruhlardagi slotlar, amaldagi xona va ustoz bilan. */
-async function loadSlots(where: Prisma.ScheduleSlotWhereInput): Promise<SlotLike[]> {
+async function loadSlots(where: Prisma.ScheduleSlotWhereInput, date?: string): Promise<SlotLike[]> {
   const rows = await prisma.scheduleSlot.findMany({
     where: { ...where, group: { status: 'ACTIVE' } },
-    include: { group: { select: { name: true, teacherId: true, roomId: true } } },
+    include: { moves: movesSelect, group: { select: { name: true, teacherId: true, roomId: true } } },
   });
-  return rows.map((s) => ({
+  return (date ? lessonsOn(rows, date) : rows).map((s) => ({
     id: s.id,
     groupId: s.groupId,
     groupName: s.group.name,
@@ -29,6 +30,13 @@ function conflictError({ kind, slot }: Conflict) {
   );
 }
 
+/** Bitta kunga ko'chirilayotgan dars: o'sha kungi haqiqiy darslar bilan (boshqa ko'chirilganlari ham) solishtiriladi. */
+export async function assertFreeOn(date: string, candidate: SlotLike) {
+  const hit = findConflicts(candidate, await loadSlots(slotsOnDay(date), date))[0];
+  if (hit) throw conflictError(hit);
+}
+
+// shortcut: doimiy slot faqat haftalik jadval bilan solishtiriladi; vaqtincha ko'chirilgan dars bilan to'qnashuv ko'p chiqsa, uni ham qo'shish kerak
 export async function assertSlotFree(candidate: SlotLike) {
   const hit = findConflicts(candidate, await loadSlots({ weekday: candidate.weekday }))[0];
   if (hit) throw conflictError(hit);

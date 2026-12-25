@@ -94,6 +94,7 @@ model User {
   password           UserPassword?
   aiUsage            AiUsage[]
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
+  lessonMoves        LessonMove[]
   extraLessons       GroupExtraLesson[]
   parentLinks        ParentLink[]        @relation("ParentLinkStudent")
   parentMessages     ParentMessage[]     @relation("ParentMessageStudent")
@@ -192,6 +193,7 @@ model Room {
 
   groups Group[]
   slots  ScheduleSlot[]
+  moves  LessonMove[]
 }
 
 model Group {
@@ -253,9 +255,9 @@ model GroupStudent {
 }
 
 model ScheduleSlot {
-  id          String  @id @default(cuid())
+  id          String       @id @default(cuid())
   groupId     String
-  group       Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group       Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
   /// 1 = Dushanba ... 7 = Yakshanba
   weekday     Int
   /// "HH:mm", Tashkent vaqti
@@ -263,13 +265,36 @@ model ScheduleSlot {
   endTime     String
   /// bo'sh bo'lsa guruh xonasi ishlatiladi
   roomId      String?
-  room        Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  room        Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
   /// shu darsni yordamchi ustoz o'tadi (bo'sh — guruh ustozi)
   assistantId String?
-  assistant   User?   @relation("SlotAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
+  assistant   User?        @relation("SlotAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
+  moves       LessonMove[]
 
   @@index([weekday])
   @@index([groupId])
+}
+
+/// Bitta darsning vaqtincha ko'chirilishi: `fromDate` kungi dars `toDate` kuni shu vaqtda o'tadi (sana bir xil — faqat vaqt o'zgargan).
+/// Haftalik jadval (ScheduleSlot) o'zgarmaydi.
+model LessonMove {
+  id          String       @id @default(cuid())
+  slotId      String
+  slot        ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  fromDate    DateTime     @db.Date
+  toDate      DateTime     @db.Date
+  startTime   String
+  endTime     String
+  /// bo'sh bo'lsa darsning odatdagi xonasi
+  roomId      String?
+  room        Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  reason      String       @default("")
+  createdById String?
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+
+  @@unique([slotId, fromDate])
+  @@index([toDate])
 }
 
 model AuditLog {

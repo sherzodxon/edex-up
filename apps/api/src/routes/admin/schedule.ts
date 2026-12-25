@@ -6,6 +6,7 @@ import { notFound } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { assertGroupAssistant } from '../../services/assistants';
 import { assertSlotFree } from '../../services/schedule';
+import { upcomingMoves } from '../../services/lesson-moves';
 import { notifyLater } from '../../services/notify';
 
 /** Jadval o'zgarsa — guruh ustozi va o'quvchilariga. */
@@ -44,6 +45,11 @@ scheduleRouter.get('/', async (req, res) => {
     orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
   });
   res.json(slots);
+});
+
+/** Barcha guruhlardagi vaqtincha o'zgarishlar (o'tib ketmaganlari) */
+scheduleRouter.get('/moves', async (_req, res) => {
+  res.json(await upcomingMoves({}));
 });
 
 scheduleRouter.post('/', async (req, res) => {

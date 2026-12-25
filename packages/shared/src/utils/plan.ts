@@ -70,31 +70,51 @@ const DAY_MS = 86_400_000;
 /** 1 = Dushanba ... 7 = Yakshanba ("YYYY-MM-DD" bo'yicha) */
 export const weekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
+/** Bitta darsning vaqtincha ko'chirilishi; sanalar bazadan Date, API'dan ISO satr bo'lib keladi. */
+export type MoveLike = { fromDate: Date | string; toDate: Date | string; startTime: string; endTime: string; roomId?: string | null };
+export type SlotLite = { weekday: number; moves?: readonly MoveLike[] };
+export const dayOf = (d: Date | string) => (typeof d === 'string' ? d : d.toISOString()).slice(0, 10);
+
 /**
- * Guruhning birinchi `count` ta dars kuni: `start`dan boshlab, jadval kunlari bo'yicha, dam olish kunlarisiz.
+ * Shu kuni haqiqatda bo'ladigan darslar: haftalik jadval − boshqa kunga ko'chirilganlar + shu kunga ko'chirilganlar
+ * (yangi vaqti va xonasi bilan). Dars kunini bilish kerak bo'lgan HAMMA joy shu funksiyadan o'tadi; dam olish kunini chaqiruvchi tekshiradi.
+ */
+export function lessonsOn<S extends SlotLite>(slots: readonly S[], date: string): S[] {
+  const weekday = weekdayOf(date);
+  return slots.flatMap((s) => {
+    const own = s.weekday === weekday && !s.moves?.some((m) => dayOf(m.fromDate) === date);
+    const moved = (s.moves ?? []).filter((m) => dayOf(m.toDate) === date);
+    return [
+      ...(own ? [s] : []),
+      ...moved.map((m) => ({ ...s, weekday, startTime: m.startTime, endTime: m.endTime, ...(m.roomId && { roomId: m.roomId, room: (m as { room?: unknown }).room }) })),
+    ];
+  });
+}
+
+/**
+ * Guruhning birinchi `count` ta dars kuni: `start`dan boshlab, jadval kunlari bo'yicha (ko'chirilganlari bilan), dam olish kunlarisiz.
  * `end` (guruh tugash sanasi) dan keyin dars yo'q. Ko'pi bilan 3 yil oldinga qaraladi.
  */
-export function sessionDates(weekdays: number[], start: string, count: number, holidays: Set<string>, end?: string | null): string[] {
-  const days = new Set(weekdays);
+export function sessionDates(slots: readonly SlotLite[], start: string, count: number, holidays: Set<string>, end?: string | null): string[] {
   const out: string[] = [];
-  if (!days.size || count <= 0) return out;
+  if (!slots.length || count <= 0) return out;
   let t = new Date(`${start}T00:00:00Z`).getTime();
   const stop = t + 3 * 366 * DAY_MS;
   while (out.length < count && t <= stop) {
     const d = new Date(t).toISOString().slice(0, 10);
     if (end && d > end) break;
-    if (days.has(weekdayOf(d)) && !holidays.has(d)) out.push(d);
+    if (!holidays.has(d) && lessonsOn(slots, d).length) out.push(d);
     t += DAY_MS;
   }
   return out;
 }
 
 /** Hozirdan keyingi birinchi dars boshlanishi (ISO, Tashkent jadvali); jadval yo'q yoki guruh tugagan bo'lsa — null. */
-export function nextLessonStart(slots: { weekday: number; startTime: string }[], now: Date, holidays: Set<string>, end?: string | null): string | null {
+export function nextLessonStart(slots: (SlotLite & { startTime: string })[], now: Date, holidays: Set<string>, end?: string | null): string | null {
   const today = new Date(now.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
   // bugungi dars boshlanib bo'lgan bo'lishi mumkin — keyingi dars kuni ham olinadi
-  for (const date of sessionDates(slots.map((s) => s.weekday), today, 2, holidays, end)) {
-    const starts = slots.filter((s) => s.weekday === weekdayOf(date)).map((s) => new Date(`${date}T${s.startTime}:00+05:00`)).sort((a, b) => a.getTime() - b.getTime());
+  for (const date of sessionDates(slots, today, 2, holidays, end)) {
+    const starts = lessonsOn(slots, date).map((s) => new Date(`${date}T${s.startTime}:00+05:00`)).sort((a, b) => a.getTime() - b.getTime());
     const next = starts.find((x) => x > now);
     if (next) return next.toISOString();
   }

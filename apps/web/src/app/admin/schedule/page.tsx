@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { CalendarClock, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   scheduleSlotCreateSchema,
@@ -13,7 +13,8 @@ import {
   type TeacherRow,
 } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
-import { Button, ErrorText, PageHeader, Select } from '@/components/ui';
+import { Button, ErrorText, Modal, PageHeader, Select } from '@/components/ui';
+import { LessonMoves, MoveLessonModal } from '@/components/lesson-moves';
 import { WeekGrid } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
@@ -22,10 +23,14 @@ import { ask, toast } from '@/components/feedback';
 const f = uz.fields;
 const weekdayOptions = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: String(d), label: uz.weekdays[d] }));
 
+const label = (s: ScheduleItem) => `${s.group.name} · ${uz.weekdays[s.weekday]} ${s.startTime}–${s.endTime}`;
+
 export default function SchedulePage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState({ roomId: '', teacherId: '' });
   const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState<ScheduleItem | null>(null);
+  const [moving, setMoving] = useState<ScheduleItem | null>(null);
 
   const rooms = useAll<Room>('/admin/rooms');
   const teachers = useAll<TeacherRow>('/admin/teachers');
@@ -92,12 +97,38 @@ export default function SchedulePage() {
       </div>
 
       <ErrorText>{slots.error?.message}</ErrorText>
-      <WeekGrid
-        items={items}
-        onItemClick={(item) =>
-          ask(`${item.title} · ${uz.weekdays[item.weekday]} ${item.startTime}–${item.endTime}\n\n${uz.admin.confirmDeleteSlot}`, () => remove.mutate(item.id))
-        }
-      />
+      <LessonMoves canManage />
+      <WeekGrid items={items} onItemClick={(item) => setPicked(slots.data?.find((s) => s.id === item.id) ?? null)} />
+
+      {picked && (
+        <Modal title={label(picked)} onClose={() => setPicked(null)}>
+          <p className="mb-4 text-sm text-ink-muted">{uz.lessonMove.slotHint}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button
+              keepLabel
+              variant="destructive"
+              onClick={() => {
+                setPicked(null);
+                ask(`${label(picked)}\n\n${uz.admin.confirmDeleteSlot}`, () => remove.mutate(picked.id));
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {uz.lessonMove.remove}
+            </Button>
+            <Button
+              keepLabel
+              onClick={() => {
+                setPicked(null);
+                setMoving(picked);
+              }}
+            >
+              <CalendarClock className="size-4" aria-hidden />
+              {uz.lessonMove.button}
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {moving && <MoveLessonModal groupId={moving.group.id} slotId={moving.id} onClose={() => setMoving(null)} />}
 
       {adding && (
         <EntityForm

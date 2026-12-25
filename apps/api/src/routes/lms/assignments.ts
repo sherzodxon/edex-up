@@ -17,7 +17,7 @@ import {
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, param } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { personSelect, movesSelect } from '../../lib/selects';
 import { signMedia } from '../../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../../lib/upload';
 import { storage, sweepLater } from '../../services/storage';
@@ -189,7 +189,7 @@ assignmentsRouter.get('/next-lesson', staffOnly, async (req, res) => {
   const now = new Date();
   const g = await prisma.group.findUniqueOrThrow({
     where: { id: param(req, 'gid') },
-    select: { endDate: true, slots: { select: { weekday: true, startTime: true } } },
+    select: { endDate: true, slots: { select: { weekday: true, startTime: true, moves: movesSelect } } },
   });
   const holidays = await prisma.holiday.findMany({ where: { date: { gte: new Date(now.getTime() - 24 * 3600_000) } }, select: { date: true } });
   res.json({ startsAt: nextLessonStart(g.slots, now, new Set(holidays.map((h) => dateOf(h.date))), g.endDate ? dateOf(g.endDate) : null) });

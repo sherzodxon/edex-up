@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatSum, uz, type NotificationList, type TeacherHome } from '@edex/shared';
+import { formatSum, lessonsOn, todayTashkent, uz, type NotificationList, type TeacherHome } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
@@ -14,7 +14,6 @@ import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from 
 
 const t = uz.teacherHome;
 const tashkentHour = () => (new Date().getUTCHours() + 5) % 24;
-const weekday = () => ((new Date(Date.now() + 5 * 3600_000).getUTCDay() + 6) % 7) + 1;
 
 export default function Home() {
   const q = useQuery({ queryKey: ['home'], queryFn: () => api.get<TeacherHome>('/teacher/home'), refetchInterval: 60_000 });
@@ -109,7 +108,7 @@ export default function Home() {
         </View>
         {groups.length === 0 && <Empty icon="calendar-outline" text={filter === 'today' ? t.noToday : uz.teacher.noGroups} />}
         {groups.map((g) => {
-          const slot = g.slots.find((x) => x.weekday === weekday()) ?? g.slots[0];
+          const slot = lessonsOn(g.slots, todayTashkent())[0] ?? g.slots[0];
           return (
             <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
               <View style={s.rowBetween}>

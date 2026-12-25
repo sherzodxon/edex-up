@@ -14,6 +14,7 @@ import {
 } from '@edex/shared';
 import { aiEnabled } from '../exams/ai-config';
 import { teacherGroupsWhere } from '../assistants';
+import { movesSelect } from '../../lib/selects';
 
 /** Darslar tartibi: oy, keyin oy ichidagi o'rin. Guruh dars kunlari shu tartibda taqsimlanadi. */
 export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const }];
@@ -62,7 +63,7 @@ export const toReport = (r: ReportDb): PlanReportRow => ({
 export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; today?: string } = {}): Promise<GroupPlan> {
   const group = await prisma.group.findUniqueOrThrow({
     where: { id: groupId },
-    select: { startDate: true, endDate: true, course: { select: { id: true, name: true } }, slots: { select: { weekday: true } } },
+    select: { startDate: true, endDate: true, course: { select: { id: true, name: true } }, slots: { select: { weekday: true, moves: movesSelect } } },
   });
   const base = { hasSchedule: group.slots.length > 0, aiEnabled: aiEnabled() };
   if (!group.course) return { ...base, course: null, total: 0, done: 0, items: [] };
@@ -86,7 +87,7 @@ export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; t
   );
   const rows = reports.map(toReport);
   const scheduled = sessionDates(
-    group.slots.map((s) => s.weekday),
+    group.slots,
     start,
     seq.length + rows.length + 1,
     new Set(holidays.map((h) => dateOf(h.date))),

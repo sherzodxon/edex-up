@@ -95,6 +95,36 @@ export type SlotRow = {
   /** darsni yordamchi ustoz o'tadi */
   assistantId?: string | null;
   assistant?: Person | null;
+  /** vaqtincha ko'chirilgan darslar (oxirgi haftadan boshlab) */
+  moves?: SlotMove[];
+};
+
+/** Bitta darsning ko'chirilishi; `toDate === fromDate` — faqat vaqti (yoki xonasi) o'zgargan */
+export type SlotMove = {
+  id: string;
+  fromDate: string;
+  toDate: string;
+  startTime: string;
+  endTime: string;
+  roomId: string | null;
+  room: Room | null;
+  reason: string;
+};
+
+export type LessonMoveRow = SlotMove & {
+  /** jadvaldagi asl vaqti */
+  oldStart: string;
+  oldEnd: string;
+  group: { id: string; name: string };
+  authorName: string | null;
+  /** hali boshlanmagan — bekor qilish mumkin */
+  canCancel: boolean;
+};
+/** Ko'chirish oynasi uchun: yaqin darslar va xonalar */
+export type LessonMoveOptions = {
+  /** `moved` — allaqachon ko'chirilgan (hali o'tmagan): qayta ko'chirish mumkin */
+  lessons: { slotId: string; date: string; startTime: string; endTime: string; moved?: { toDate: string; startTime: string; endTime: string } }[];
+  rooms: Room[];
 };
 
 export type GroupRow = {

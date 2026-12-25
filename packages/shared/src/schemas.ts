@@ -186,6 +186,20 @@ export const scheduleSlotCreateSchema = z
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 
+/** Bitta darsni vaqtincha boshqa kun yoki vaqtga ko'chirish (haftalik jadval o'zgarmaydi). */
+export const lessonMoveSchema = z
+  .object({
+    slotId: id,
+    fromDate: dateString,
+    toDate: dateString,
+    startTime: timeString,
+    endTime: timeString,
+    roomId: z.string().min(1).nullish(),
+    reason: z.string().trim().max(200).default(''),
+  })
+  .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
+export type LessonMoveInput = z.infer<typeof lessonMoveSchema>;
+
 // --- LMS ---
 const position = int.min(0, e.minZero).optional();
 const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });

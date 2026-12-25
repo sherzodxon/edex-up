@@ -1,10 +1,11 @@
 import { prisma } from '@edex/db';
-import { uz } from '@edex/shared';
+import { uz, lessonsOn } from '@edex/shared';
 import { HttpError } from '../../lib/http';
 import { faceAdapter } from './adapter';
 import { matchingGroups, tashkentMoment } from './rules';
 import { markAttendance } from '../attendance';
 import { later, parentAttendance } from '../telegram/parents';
+import { movesSelect } from '../../lib/selects';
 
 /**
  * Terminal qaydini qayta ishlash: o'quvchini topadi, shu vaqtda darsi bor guruhlarida "Keldi" qo'yadi.
@@ -50,9 +51,9 @@ export async function autoMarkPresent(studentId: string, at: Date, source: 'FACE
   const dayStart = new Date(`${date}T00:00:00+05:00`);
   const memberships = await prisma.groupStudent.findMany({
     where: { studentId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], group: { status: 'ACTIVE' } },
-    select: { group: { select: { id: true, name: true, slots: { select: { weekday: true, startTime: true, endTime: true } } } } },
+    select: { group: { select: { id: true, name: true, slots: { select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } } } } },
   });
-  const slots = memberships.flatMap((m) => m.group.slots.map((s) => ({ ...s, groupId: m.group.id })));
+  const slots = memberships.flatMap((m) => lessonsOn(m.group.slots, date).map((s) => ({ ...s, groupId: m.group.id })));
   const groupIds = matchingGroups(slots, at);
   if (!groupIds.length) return null;
 

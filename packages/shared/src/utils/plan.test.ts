@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carryVideos, layoutPlan, mergeExtras, nextLessonStart, parsePlanMarkdown, parseTermLine, sessionDates, weekdayOf } from './plan';
+import { carryVideos, layoutPlan, mergeExtras, nextLessonStart, parsePlanMarkdown, parseTermLine, lessonsOn, sessionDates, weekdayOf } from './plan';
 
 describe('parsePlanMarkdown', () => {
   it('oy, dars, konspekt va terminlar', () => {
@@ -43,15 +43,37 @@ describe('parsePlanMarkdown', () => {
 });
 
 describe('sessionDates', () => {
+  const days = (...w: number[]) => w.map((weekday) => ({ weekday }));
   it('hafta kuni', () => {
     expect(weekdayOf('2026-12-07')).toBe(1); // dushanba
     expect(weekdayOf('2026-12-06')).toBe(7);
   });
   it('jadval kunlari, dam olish kunisiz, tugash sanasigacha', () => {
     // Du/Chor/Ju, 2026-12-07 dushanba; 2026-12-09 — dam olish
-    expect(sessionDates([1, 3, 5], '2026-12-07', 4, new Set(['2026-12-09']))).toEqual(['2026-12-07', '2026-12-11', '2026-12-14', '2026-12-16']);
-    expect(sessionDates([1, 3, 5], '2026-12-07', 10, new Set(), '2026-12-11')).toEqual(['2026-12-07', '2026-12-09', '2026-12-11']);
+    expect(sessionDates(days(1, 3, 5), '2026-12-07', 4, new Set(['2026-12-09']))).toEqual(['2026-12-07', '2026-12-11', '2026-12-14', '2026-12-16']);
+    expect(sessionDates(days(1, 3, 5), '2026-12-07', 10, new Set(), '2026-12-11')).toEqual(['2026-12-07', '2026-12-09', '2026-12-11']);
     expect(sessionDates([], '2026-12-07', 3, new Set())).toEqual([]);
+  });
+});
+
+describe("ko'chirilgan dars", () => {
+  // payshanba (2026-12-10) darsi juma kuniga, boshqa vaqtga
+  const slot = { id: 's', weekday: 4, startTime: '14:00', endTime: '16:00', roomId: 'r1' as string | null };
+  const move = { fromDate: '2026-12-10', toDate: '2026-12-11', startTime: '09:00', endTime: '11:00' };
+  const slots = [{ ...slot, moves: [move] }];
+  it("eski kunda yo'q, yangi kunda yangi vaqt bilan, keyingi hafta odatdagidek", () => {
+    expect(lessonsOn(slots, '2026-12-10')).toEqual([]);
+    expect(lessonsOn(slots, '2026-12-11')).toMatchObject([{ id: 's', weekday: 5, startTime: '09:00', endTime: '11:00', roomId: 'r1' }]);
+    expect(lessonsOn(slots, '2026-12-17')).toMatchObject([{ weekday: 4, startTime: '14:00' }]);
+  });
+  it("faqat vaqti o'zgarsa kun o'sha, xona berilsa almashadi; sana Date ham bo'lishi mumkin", () => {
+    const at = new Date('2026-12-10T00:00:00Z');
+    const same = [{ ...slot, moves: [{ ...move, fromDate: at, toDate: at, roomId: 'r2' }] }];
+    expect(lessonsOn(same, '2026-12-10')).toMatchObject([{ startTime: '09:00', roomId: 'r2' }]);
+  });
+  it('dars kunlari va keyingi dars', () => {
+    expect(sessionDates(slots, '2026-12-07', 2, new Set())).toEqual(['2026-12-11', '2026-12-17']);
+    expect(nextLessonStart(slots, new Date('2026-12-10T08:00:00+05:00'), new Set())).toBe('2026-12-11T04:00:00.000Z');
   });
 });
 

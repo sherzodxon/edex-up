@@ -13,6 +13,7 @@ import { staffOnly } from './access';
 import { alertError } from '../../lib/alert';
 import { withAiQuota } from '../../services/ai-quota';
 import { aiErrorText } from '../../services/openai';
+import { movesSelect } from '../../lib/selects';
 
 /**
  * /groups/:gid/plan — staff: butun reja sanalari va hisobotlar bilan; o'quvchi: faqat o'tilgan va bugungi darslar.
@@ -80,7 +81,7 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
   const i = plan.items.findIndex((x) => x.id === report.itemId);
   const topic = plan.items[i] ?? { title: report.itemTitle, content: '', terms: [] };
   const next = report.status === 'PARTIAL' ? plan.items[i + 1] : plan.items.find((x, j) => j > i);
-  const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true } });
+  const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } });
   const advice = await withAiQuota(req.auth!.userId, 'PLAN_ADVICE', report.id, () => lessonAdvice({
     reportId: report.id,
     course: plan.course?.name ?? '',

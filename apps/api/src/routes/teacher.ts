@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent } from '@edex/shared';
+import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent, lessonsOn } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
 import { teacherGroupsWhere } from '../services/assistants';
-import { weekdayOf } from '../services/finance-rules';
 import { lessonsPending } from '../services/discipline';
 import { teacherRatings } from '../services/rating';
 import { avatarPath } from './me';
@@ -18,7 +17,7 @@ export const teacherRouter = Router();
 teacherRouter.get('/groups', async (req, res) => {
   const groups = await prisma.group.findMany({
     where: teacherGroupsWhere(req.auth!.userId),
-    include: { ...groupInclude, slots: slotsInclude },
+    include: { ...groupInclude, slots: slotsInclude() },
     orderBy: [{ status: 'asc' }, { name: 'asc' }],
   });
   res.json(groups);
@@ -29,7 +28,7 @@ teacherRouter.get('/groups/:id', async (req, res) => {
     where: { id: req.params.id, ...teacherGroupsWhere(req.auth!.userId) },
     include: {
       ...groupInclude,
-      slots: slotsInclude,
+      slots: slotsInclude(),
       students: {
         where: { leftAt: null },
         orderBy: { joinedAt: 'asc' },
@@ -59,12 +58,12 @@ teacherRouter.get('/salary', async (req, res) => {
 teacherRouter.get('/home', async (req, res) => {
   const uid = req.auth!.userId;
   const month = currentMonth();
-  const weekday = weekdayOf(todayTashkent());
+  const today = todayTashkent();
   const [user, groups, [salary], ratings, unread] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: uid }, select: { ...personSelect, avatarFileId: true } }),
     prisma.group.findMany({
       where: { ...teacherGroupsWhere(uid), status: 'ACTIVE' },
-      include: { ...groupInclude, slots: slotsInclude },
+      include: { ...groupInclude, slots: slotsInclude() },
       orderBy: { name: 'asc' },
     }),
     salaries(month, uid),
@@ -72,11 +71,11 @@ teacherRouter.get('/home', async (req, res) => {
     unreadTotal(req.auth!),
   ]);
   const { avatarFileId, ...person } = user;
-  const withToday = groups.map((g) => ({ ...g, isToday: g.slots.some((s) => s.weekday === weekday) }));
+  const withToday = groups.map((g) => ({ ...g, isToday: lessonsOn(g.slots, today).length > 0 }));
   res.json({
     user: person,
     avatarPath: avatarPath(avatarFileId, uid),
-    todayLessons: groups.reduce((n, g) => n + g.slots.filter((s) => s.weekday === weekday).length, 0),
+    todayLessons: groups.reduce((n, g) => n + lessonsOn(g.slots, today).length, 0),
     rating: ratings.get(uid) ?? { score: null, rank: null, total: 0 },
     salary: { month, total: salary?.total ?? 0 },
     unreadChats: unread,

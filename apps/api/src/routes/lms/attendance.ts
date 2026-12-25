@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, uz } from '@edex/shared';
+import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, lessonsOn, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, param } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { movesSelect, personSelect } from '../../lib/selects';
 import { markAttendance } from '../../services/attendance';
 import { notifyLater } from '../../services/notify';
 import { later, parentAttendance } from '../../services/telegram/parents';
-import { lessonDates, weekdayOf } from '../../services/finance-rules';
+import { monthDays } from '../../services/finance-rules';
 import { assertEditableDate, staffOnly } from './access';
 
 /** /groups/:gid/attendance — ustoz/admin belgilaydi, o'quvchi o'zinikini ko'radi. */
@@ -31,12 +31,12 @@ attendanceRouter.get('/', staffOnly, async (req, res) => {
   const [members, marks, slots] = await Promise.all([
     membersOn(groupId, date),
     prisma.attendance.findMany({ where: { groupId, date: new Date(date) }, select: { studentId: true, status: true, source: true } }),
-    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true } }),
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, moves: movesSelect } }),
   ]);
   const byStudent = new Map(marks.map((m) => [m.studentId, m]));
   res.json({
     date,
-    isLessonDay: slots.some((s) => s.weekday === weekdayOf(date)),
+    isLessonDay: lessonsOn(slots, date).length > 0,
     students: members.map((m) => ({
       student: m.student,
       status: byStudent.get(m.student.id)?.status ?? null,
@@ -81,7 +81,7 @@ attendanceRouter.get('/month', async (req, res) => {
   const { month } = attendanceMonthQuerySchema.parse(req.query);
   const member = req.groupAccess === 'member';
   const [slots, marks, members] = await Promise.all([
-    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true } }),
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, moves: movesSelect } }),
     prisma.attendance.findMany({
       where: {
         groupId,
@@ -97,7 +97,7 @@ attendanceRouter.get('/month', async (req, res) => {
     }),
   ]);
   // Jadvaldagi kunlar + jadvaldan tashqari belgilangan kunlar (qo'shimcha dars)
-  const dates = [...new Set([...lessonDates(month, slots.map((s) => s.weekday)), ...marks.map((m) => m.date.toISOString().slice(0, 10))])].sort();
+  const dates = [...new Set([...monthDays(month).filter((d) => lessonsOn(slots, d).length), ...marks.map((m) => m.date.toISOString().slice(0, 10))])].sort();
   const marksBy = new Map<string, Record<string, string>>();
   for (const m of marks) {
     const row = marksBy.get(m.studentId) ?? {};

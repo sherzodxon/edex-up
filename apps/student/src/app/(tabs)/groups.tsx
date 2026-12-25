@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { uz, type MyGroup } from '@edex/shared';
+import { dayOf, formatDateOnly, todayTashkent, uz, type MyGroup } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
 import { Card, Empty, ErrorBox, Loading, Screen, s, Title } from '../../ui';
@@ -31,6 +31,14 @@ export default function Groups() {
                 </Text>
               ))}
             </View>
+            {g.slots
+              .flatMap((x) => x.moves ?? [])
+              .filter((m) => dayOf(m.toDate) >= todayTashkent())
+              .map((m) => (
+                <Text key={m.id} style={[s.muted, { color: c.amber600, marginTop: 4 }]}>
+                  {`${uz.lessonMove.moved}: ${formatDateOnly(m.fromDate)} — ${formatDateOnly(m.toDate)} ${m.startTime}–${m.endTime}`}
+                </Text>
+              ))}
           </Card>
         ))}
       </Screen>

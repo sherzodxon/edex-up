@@ -2,7 +2,7 @@
  * Dars hisoboti bo'yicha AI maslahati (ustozga): qolgan qismni keyingi darsda qanday ulash, nimaga e'tibor berish.
  * Kalit bo'lmasa chaqirilmaydi (route 409 qaytaradi). Ustoz yozgan matn — faqat ma'lumot.
  */
-import { toMin, weekdayOf } from '@edex/shared';
+import { addDays, lessonsOn, sessionDates, toMin, type SlotLite } from '@edex/shared';
 import { prisma } from '@edex/db';
 import { AI_MODELS, costMicroUsd } from '../exams/ai-config';
 import { openai, outputText } from '../openai';
@@ -19,11 +19,10 @@ export type AdviceInput = {
   minutes: number | null;
 };
 
-/** Berilgan kundan keyingi dars necha daqiqa (guruh haftalik jadvali bo'yicha). */
-export function nextLessonMinutes(slots: { weekday: number; startTime: string; endTime: string }[], date: string): number | null {
-  const today = weekdayOf(date);
-  const ahead = (w: number) => (w - today + 6) % 7; // shu hafta kunining o'zi — eng oxirida (bir haftadan keyin)
-  const next = [...slots].sort((a, b) => ahead(a.weekday) - ahead(b.weekday) || a.startTime.localeCompare(b.startTime))[0];
+/** Berilgan kundan keyingi dars necha daqiqa (guruh jadvali bo'yicha, ko'chirilgan darslar bilan). */
+export function nextLessonMinutes(slots: (SlotLite & { startTime: string; endTime: string })[], date: string): number | null {
+  const day = sessionDates(slots, addDays(date, 1), 1, new Set())[0];
+  const next = day && lessonsOn(slots, day).sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
   return next ? toMin(next.endTime) - toMin(next.startTime) : null;
 }
 

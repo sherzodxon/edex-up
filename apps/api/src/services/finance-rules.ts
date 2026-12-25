@@ -1,4 +1,4 @@
-import { applyDiscount, teacherShare } from '@edex/shared';
+import { applyDiscount, teacherShare, dayOf, weekdayOf, type SlotLite } from '@edex/shared';
 
 /** Sof moliya qoidalari (testlanadi). */
 
@@ -28,20 +28,28 @@ export function mergeBalances(
   });
 }
 
-/** "YYYY-MM-DD" → hafta kuni 1 (Dushanba) … 7 (Yakshanba) */
-export const weekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-
-/** Oydagi dars kunlari (Tashkent sanalari). Bir kunda 2 ta slot bo'lsa, sana 2 marta keladi. */
-export function lessonDates(month: string, weekdays: number[]): string[] {
+export function monthDays(month: string): string[] {
   const [y, m] = month.split('-').map(Number);
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const out: string[] = [];
-  for (let d = 1; d <= days; d++) {
-    const date = `${month}-${String(d).padStart(2, '0')}`;
-    const wd = weekdayOf(date);
-    for (const w of weekdays) if (w === wd) out.push(date);
-  }
-  return out;
+  return Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+}
+
+/**
+ * Oylik to'lov uchun dars kunlari (Tashkent sanalari). Bir kunda 2 ta slot bo'lsa, sana 2 marta keladi.
+ * Dars shu oy ichida ko'chirilsa — yangi sanasi, boshqa oyga ko'chirilsa — asl sanasi: oydagi darslar soni (dars narxi) hech qachon o'zgarmaydi.
+ */
+export function lessonDates(month: string, slots: SlotLite[]): string[] {
+  return monthDays(month)
+    .flatMap((date) => {
+      const wd = weekdayOf(date);
+      return slots
+        .filter((s) => s.weekday === wd)
+        .map((s) => {
+          const to = s.moves?.find((m) => dayOf(m.fromDate) === date)?.toDate;
+          return to && dayOf(to).startsWith(month) ? dayOf(to) : date;
+        });
+    })
+    .sort();
 }
 
 /**

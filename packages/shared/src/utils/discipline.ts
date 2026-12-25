@@ -3,7 +3,7 @@
  * - tahrirlash muddati: ustoz davomat/baho/uy vazifasini faqat oxirgi EDIT_WINDOW_DAYS kun ichida o'zgartiradi;
  * - belgilanmagan darslar: o'tgan dars kunlari, davomat / baho / uy vazifasi (berilmagan yoki tekshirilmagan) yo'q.
  */
-import { weekdayOf } from './plan';
+import { lessonsOn, type MoveLike } from './plan';
 
 export const EDIT_WINDOW_DAYS = 2;
 /** Ustoz bosh sahifasi va eslatmalar shuncha kun orqaga qaraydi */
@@ -25,7 +25,7 @@ export type DisciplineGroup = {
   teacherId: string | null;
   startDate: string;
   endDate: string | null;
-  slots: { weekday: number; startTime: string; endTime: string }[];
+  slots: { weekday: number; startTime: string; endTime: string; moves?: MoveLike[] }[];
   members: { joinedAt: string; leftAt: string | null }[];
 };
 
@@ -62,7 +62,7 @@ export function pendingLessons(input: {
   for (const g of input.groups) {
     for (let d = input.from; d <= input.to && d <= input.now.date; d = addDays(d, 1)) {
       if (d < g.startDate || (g.endDate && d > g.endDate) || input.holidays.has(d)) continue;
-      const slots = g.slots.filter((s) => s.weekday === weekdayOf(d));
+      const slots = lessonsOn(g.slots, d);
       if (!slots.length) continue;
       const lastEnd = Math.max(...slots.map((s) => toMin(s.endTime)));
       if (d === input.now.date && input.now.minute < lastEnd) continue; // dars hali tugamagan

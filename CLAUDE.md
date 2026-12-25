@@ -516,3 +516,13 @@ packages/
 - Vazifa bahosi ro'yxatning o'zida (`Chips`, «AI taklifini tasdiqlash»); vazifadan nusxa olish, standart muddat — keyingi dars boshi, tayyor mezonlar (`uz.task.criteriaPresets`).
 - Telefonda keng jadvalli `grid` doim `grid-cols-1` bilan yozilsin (aks holda sahifa yoyilib ketadi).
 - O'quvchi baholari: guruhdagi «Baholar» tabi (web), `GET /groups/:gid/my-scores?month=` (faqat o'zi: baho va uy vazifasi foizi). Baho bildirishnomasi shu tabni ochadi (`NotificationData.tab`).
+
+## Darsni vaqtincha ko'chirish (2026-12-25)
+- `LessonMove` (slotId + fromDate @unique → toDate, vaqt, xona, sabab): faqat bitta dars o'zgaradi, haftalik jadval emas. Admin va guruh ustozi (yordamchi — yo'q).
+- Dars kuni kerak bo'lgan HAMMA joyda `lessonsOn(slots, date)` / `sessionDates` (`@edex/shared` `utils/plan.ts`, testlar shu yerda) ishlatilsin, `s.weekday === …` yozilmasin;
+  so'rovda slotga `moves: movesSelect`, kun bo'yicha qidiruvda `slotsOnDay(date)` (`lib/selects.ts`).
+- To'lov: `lessonDates` — oy ichida ko'chirilsa yangi sana, boshqa oyga ko'chirilsa asl sana (oydagi darslar soni o'zgarmaydi; sababli kun ham asl sanaga yoziladi).
+- API: `/groups/:gid/moves` (GET — a'zolar ham, `/options`, POST — qayta ko'chirish ham, DELETE), `GET /admin/schedule/moves`. Qoidalar `services/lesson-moves.ts`:
+  davomat/baho qo'yilgan dars ko'chmaydi; guruhning boshqa darsi bor kun, dam olish kuni, band xona/ustoz — rad; ko'pi bilan 60 kun; asl vaqti o'tgach bekor qilinmaydi (qayta ko'chirsa bo'ladi).
+- Bildirishnoma `SCHEDULE`: o'quvchilar, ustoz, darsni o'tadigan yordamchi; ustoz ko'chirsa — adminlarga ham.
+- Web: `components/lesson-moves.tsx`; o'quvchi bosh sahifasida `WeekStrip` (shu hafta, soat chizig'isiz). Ilovalarda faqat ko'rinadi, ko'chirish — web.
