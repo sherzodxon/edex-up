@@ -551,3 +551,11 @@ packages/
 - Foundation'ning 12 soatlik qayta topshirishi qoladi, lekin qoidabuzarlik bilan yopilgan urinishga berilmaydi — uni faqat ustoz/admin ochadi.
 - O'quvchiga kelajakdagi dars mavzusi, matni, termini va videosi API'dan ham ketmaydi (`lockedItem`, `services/plan/core.ts`) — faqat raqami va sanasi, qulf bilan.
 - Statistika raqami oddiy kartada yozilmaydi: web `components/stat-card.tsx` (`StatCard`, `shareTone`), ilovalarda `src/stat.tsx` (ikkalasida bir xil, faqat shrift farq qiladi).
+
+## Arab tili (2026-12-25)
+- Shrift: web — Noto Naskh Arabic (`src/app/fonts`, `EdEx Arabic`, `unicode-range` — faqat arab harflariga, sahifada arabcha matn bo'lsa yuklanadi). Yangi shrift to'plami qo'shilsa
+  `"EdEx Arabic"` birinchi yozilsin. O'quvchi ilovasida — `src/arabic.tsx` (`arabicStyle`, `mixed`); Mentor'da va konspektda telefonning o'z shrifti.
+- Yo'nalish: `dir="auto"` ishlatilmaydi («كتاب» tarjimasi qaysi? teskari chiqadi). Web'da foydalanuvchi matniga `textAttrs(matn)` (`lib/bidi.ts`), ilovada matn `bidi()` bilan.
+  Sof funksiyalar `@edex/shared` `utils/arabic.ts` (testlar shu yerda). Arabchada kursiv, harf oralig'i va bir xil kenglikdagi shrift yo'q.
+- Lug'at importi: arabcha raqam (١.), `؛`, ko'rinmas belgilar va "kitob - كتاب" (teskari) qator tushuniladi. `vocabKey`: harakati boshqa so'z — alohida so'z.
+- Talaffuz va arabcha import namunasi uchun kurs formasida til «Arab» tanlangan bo'lishi kerak (`Course.language = 'ar'`).

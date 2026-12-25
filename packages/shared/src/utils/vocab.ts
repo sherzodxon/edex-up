@@ -1,5 +1,6 @@
 // Til kurslari lug'ati: ro'yxat matnini ajratish va lug'atdan test tuzish (sof funksiyalar).
 import { uz } from '../messages/uz';
+import { hasArabic, stripBidi } from './arabic';
 import { addDays } from './discipline';
 import { shuffle } from './foundation';
 
@@ -9,22 +10,27 @@ export type VocabQuestion = { text: string; options: string[]; correctIndex: num
 export const VOCAB_IMPORT_MAX = 300;
 const OPTIONS = 4;
 
-/** Taqqoslash uchun: katta-kichik harf va ortiqcha bo'shliq farq qilmaydi. */
-export const vocabKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+/**
+ * Taqqoslash uchun: katta-kichik harf, ortiqcha bo'shliq, arabcha cho'zish chizig'i (ـ) va harakatlar yozilish tartibi farq qilmaydi.
+ * Harakatlarning o'zi farq qiladi: عِلْم (ilm) va عَلَم (bayroq) — ikki xil so'z.
+ */
+export const vocabKey = (s: string) => stripBidi(s).normalize('NFC').replace(/\u0640/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 // Qatorda birinchi topilgan ajratgich ishlatiladi: Excel'dan nusxa (tab), "so'z - tarjima", "so'z = tarjima", "so'z; tarjima"
-const SEPARATORS = [/\t/, /\s+[-–—]\s+/, /\s*=\s*/, /\s*;\s*/];
+const SEPARATORS = [/\t/, /\s+[-–—]\s+/, /\s*=\s*/, /\s*[;؛]\s*/];
 
 /** Har qator — "so'z — tarjima — misol". Tushunilmagan qatorlar raqami `bad` da, takror so'zlar tashlanadi. */
 export function parseVocab(text: string): { items: VocabInput[]; bad: number[] } {
   const items: VocabInput[] = [];
   const bad: number[] = [];
   const seen = new Set<string>();
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const line = raw.trim().replace(/^\d+[.)]\s+/, '');
+  stripBidi(text).split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim().replace(/^[\d٠-٩]+[.)]\s+/, '');
     if (!line) return;
     const sep = SEPARATORS.find((s) => s.test(line));
-    const [word = '', translation = '', ...rest] = sep ? line.split(sep).map((x) => x.trim()) : [];
+    const [a = '', b = '', ...rest] = sep ? line.split(sep).map((x) => x.trim()) : [];
+    // "kitob - كتاب": arabcha tomoni doim o'rganilayotgan so'z
+    const [word, translation] = hasArabic(b) && !hasArabic(a) ? [b, a] : [a, b];
     if (!word || !translation) return void bad.push(i + 1);
     if (seen.has(vocabKey(word))) return;
     seen.add(vocabKey(word));

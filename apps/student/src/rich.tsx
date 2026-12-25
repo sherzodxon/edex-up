@@ -1,7 +1,9 @@
 import { createElement, useMemo, useState } from 'react';
 import { Platform, Text, View, type TextStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { hasArabic, textDir } from '@edex/shared';
 import { emptyContent, parseContent, renderLatex } from '@edex/shared/exam';
+import { arabicStyle, mixed } from './arabic';
 import { c } from './theme';
 
 /**
@@ -46,29 +48,36 @@ export function RichText({ content, size = 16, style }: { content: unknown; size
   const doc = parseContent(content) ?? emptyContent();
   return (
     <View style={{ gap: 4, flexShrink: 1 }}>
-      {doc.blocks.map((block, i) => (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          {block.map((seg, j) =>
-            seg.type === 'math' ? (
-              <MathView key={j} latex={seg.latex} size={size} />
-            ) : (
-              <Text
-                key={j}
-                style={[
-                  // test matni — Delius (web bilan bir xil)
-                  { fontSize: size, color: c.ink, lineHeight: size * 1.45, fontFamily: 'Delius_400Regular' },
-                  seg.bold && { fontFamily: 'Onest_700Bold' },
-                  seg.italic && { fontStyle: 'italic' },
-                  seg.underline && { textDecorationLine: 'underline' },
-                  style,
-                ]}
-              >
-                {seg.text}
-              </Text>
-            ),
-          )}
-        </View>
-      ))}
+      {doc.blocks.map((block, i) => {
+        const line = block.map((seg) => (seg.type === 'math' ? '' : seg.text)).join('');
+        const rtl = textDir(line) === 'rtl';
+        const mark = rtl ? '\u200f' : hasArabic(line) ? '\u200e' : '';
+        return (
+          <View key={i} style={{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+            {block.map((seg, j) =>
+              seg.type === 'math' ? (
+                <MathView key={j} latex={seg.latex} size={size} />
+              ) : (
+                <Text
+                  key={j}
+                  style={[
+                    // test matni — Delius (web bilan bir xil)
+                    { fontSize: size, color: c.ink, lineHeight: size * 1.45, fontFamily: 'Delius_400Regular' },
+                    seg.bold && { fontFamily: 'Onest_700Bold' },
+                    seg.italic && { fontStyle: 'italic' },
+                    arabicStyle(seg.text, size, seg.bold),
+                    seg.underline && { textDecorationLine: 'underline' },
+                    style,
+                  ]}
+                >
+                  {mark}
+                  {mixed(seg.text, size, seg.bold)}
+                </Text>
+              ),
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }

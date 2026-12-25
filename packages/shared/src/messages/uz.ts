@@ -1576,6 +1576,7 @@ export const uz = {
     importWords: "Ro'yxat bilan qo'shish",
     importHint: "Har qatorda: so'z - tarjima - misol (misol shart emas). Excel ustunlarini ham shu yerga nusxalab qo'yish mumkin.",
     importPlaceholder: 'book - kitob - I read a book\napple - olma',
+    importPlaceholderAr: 'كِتَابٌ - kitob - هٰذَا كِتَابٌ\nقَلَمٌ - qalam',
     importReady: (n: number) => `${n} ta so'z tayyor`,
     importBad: (lines: string) => `Tarjimasi topilmagan qatorlar: ${lines}. Ular qo'shilmaydi.`,
     importTooMany: (max: number) => `Bir martada ko'pi bilan ${max} ta so'z`,

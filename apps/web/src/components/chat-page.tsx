@@ -5,6 +5,7 @@ import { Check, CheckCheck, ChevronLeft, Megaphone, MessageCircle, MessageSquare
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, formatPhone, splitLinks, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
+import { textAttrs } from '@/lib/bidi';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
@@ -123,7 +124,7 @@ function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBac
               {!m.mine && chat.kind !== 'DIRECT' && <div className="text-xs font-semibold text-brand-700">{fullName(m.sender)}</div>}
               {m.imagePath && <MessageImage path={m.imagePath} onLoad={toEnd} />}
               {m.text && (
-                <div className="whitespace-pre-wrap wrap-anywhere">
+                <div className="whitespace-pre-wrap wrap-anywhere" {...textAttrs(m.text)}>
                   <Linked text={m.text} />
                 </div>
               )}

@@ -2,8 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { formatDateTimeTashkent, uz, VOCAB_LEARNED_BOX, type AttemptResult, type TopicDetail } from '@edex/shared';
+import { bidi, formatDateTimeTashkent, uz, VOCAB_LEARNED_BOX, type AttemptResult, type TopicDetail } from '@edex/shared';
 import { api } from '../../../api';
+import { arabicStyle, mixed } from '../../../arabic';
 import { c } from '../../../theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, Screen, s } from '../../../ui';
 import { SpeakButton, VocabPractice } from '../../../vocab';
@@ -47,7 +48,11 @@ export default function TopicScreen() {
         <>
           {tp.body && (
             <Card>
-              <Text style={{ fontSize: 16, color: c.ink, lineHeight: 23, fontFamily: 'Onest_400Regular' }}>{tp.body}</Text>
+              {tp.body.split('\n').map((line, i) => (
+                <Text key={i} style={[{ fontSize: 16, color: c.ink, lineHeight: 23, fontFamily: 'Onest_400Regular' }, arabicStyle(line, 16)]}>
+                  {bidi(line)}
+                </Text>
+              ))}
             </Card>
           )}
 
@@ -77,10 +82,12 @@ export default function TopicScreen() {
                   <SpeakButton text={v.word} language={tp.language} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.name}>
-                      {v.word}
+                      {/* qator boshidagi belgi: arabcha so'z ham chapda, tarjimasi undan keyin tursin */}
+                      {'\u200e'}
+                      <Text style={arabicStyle(v.word, 16, true)}>{v.word}</Text>
                       <Text style={{ fontFamily: 'Onest_400Regular', color: c.inkMuted }}>{` — ${v.translation}`}</Text>
                     </Text>
-                    {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }]}>{v.example}</Text>}
+                    {v.example && <Text style={[s.muted, { fontStyle: 'italic', fontSize: 13 }, arabicStyle(v.example, 14), { textAlign: 'left' }]}>{bidi(v.example)}</Text>}
                   </View>
                   {(v.box ?? 0) >= VOCAB_LEARNED_BOX && <Badge text={t.learned} />}
                 </View>
@@ -96,7 +103,7 @@ export default function TopicScreen() {
                 return (
                   <Card key={x.id}>
                     <View style={s.rowBetween}>
-                      <Text style={[s.name, { flex: 1 }]}>{`${i + 1}. ${x.text}`}</Text>
+                      <Text style={[s.name, { flex: 1 }, arabicStyle(x.text, 16, true)]}>{mixed(`${i + 1}. ${x.text}`, 16, true)}</Text>
                       {r && <Badge text={r.chosen === r.correctIndex ? t.correct : t.wrong} tone={r.chosen === r.correctIndex ? 'brand' : 'alert'} />}
                     </View>
                     {x.options.map((o, oi) => {
@@ -120,7 +127,7 @@ export default function TopicScreen() {
                           <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.brand600 : c.sand300, alignItems: 'center', justifyContent: 'center' }}>
                             {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.brand600 }} />}
                           </View>
-                          <Text style={{ fontSize: 15, color: c.ink, flexShrink: 1, fontFamily: right ? 'Onest_700Bold' : 'Delius_400Regular' }}>{o}</Text>
+                          <Text style={[{ fontSize: 15, color: c.ink, flexShrink: 1, fontFamily: right ? 'Onest_700Bold' : 'Delius_400Regular' }, arabicStyle(o, 16, !!right)]}>{bidi(o)}</Text>
                         </Pressable>
                       );
                     })}

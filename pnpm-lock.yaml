@@ -385,6 +385,9 @@ importers:
       '@expo-google-fonts/marcellus':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo-google-fonts/noto-naskh-arabic':
+        specifier: ^0.4.5
+        version: 0.4.5
       '@expo-google-fonts/onest':
         specifier: ^0.4.2
         version: 0.4.2
@@ -1302,6 +1305,9 @@ packages:
 
   '@expo-google-fonts/marcellus@0.4.1':
     resolution: {integrity: sha512-oSi/MHPkzy8WXTv1ii71zRZq5NyLbb73dNhQf7zJTZkuar9pUqUeutii9IqzXYEkCyR+auq5Fz8zbFO2zkHaaA==}
+
+  '@expo-google-fonts/noto-naskh-arabic@0.4.5':
+    resolution: {integrity: sha512-KN73tROdoKQubTZ/ZsERCdAlZ1cBLRbRIe196tISAcPLgIqMvIgFCUs1xsrS/pe3fIYxT9l+c95sQF8wv48ijA==}
 
   '@expo-google-fonts/onest@0.4.2':
     resolution: {integrity: sha512-BJELCJFIZWmztzxvvzcQ5H6WXXnsdBgN/jhOQZkG4LQ+tYMqAZ6Z3Z7xe9yzbToe+Ul0RJ+hqPzAjkVJqvWVLg==}
@@ -6832,6 +6838,8 @@ snapshots:
   '@expo-google-fonts/jetbrains-mono@0.4.1': {}
 
   '@expo-google-fonts/marcellus@0.4.1': {}
+
+  '@expo-google-fonts/noto-naskh-arabic@0.4.5': {}
 
   '@expo-google-fonts/onest@0.4.2': {}
 

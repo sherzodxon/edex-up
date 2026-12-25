@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
-import { formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
+import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
@@ -22,8 +22,9 @@ const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\))/g;
 
 function Inline({ text, style }: { text: string; style?: TextStyle }) {
   return (
-    <Text style={[st.p, style]}>
-      {text.split(INLINE).map((part, i) => {
+    // arabcha: yo'nalish belgisi qator boshida, shrift — telefonniki (Noto Naskh / Geeza)
+    <Text style={[st.p, style, textDir(text) === 'rtl' && st.rtl]}>
+      {bidi(text).split(INLINE).map((part, i) => {
         if (!part) return null;
         if (part.startsWith('**')) return <Text key={i} style={{ fontFamily: 'Faustina_700Bold' }}>{part.slice(2, -2)}</Text>;
         if (part.startsWith('`')) return <Text key={i} style={st.code}>{part.slice(1, -1)}</Text>;
@@ -109,7 +110,7 @@ export function Markdown({ text }: { text: string }) {
           );
         if (b.kind === 'li' || b.kind === 'ol')
           return (
-            <View key={i} style={{ flexDirection: 'row', gap: 8, paddingLeft: 4 }}>
+            <View key={i} style={{ flexDirection: textDir(b.text) === 'rtl' ? 'row-reverse' : 'row', gap: 8, paddingHorizontal: 4 }}>
               <Text style={[st.p, { color: c.brand600, fontFamily: b.kind === 'ol' ? MONO : 'Faustina_700Bold' }]}>{b.kind === 'ol' ? `${b.n}.` : '•'}</Text>
               <View style={{ flex: 1 }}>
                 <Inline text={b.text} />
@@ -132,8 +133,8 @@ export function TermList({ terms }: { terms: GroupPlanItem['terms'] }) {
       </View>
       {terms.map((x) => (
         <View key={x.term} style={{ gap: 2 }}>
-          <Text style={{ fontFamily: MONO, color: c.brand700, fontSize: 14 }}>{x.term}</Text>
-          {!!x.definition && <Text style={s.muted}>{x.definition}</Text>}
+          <Text style={[{ fontFamily: MONO, color: c.brand700, fontSize: 14, textAlign: 'left' }, hasArabic(x.term) && st.arabicTerm]}>{bidi(x.term)}</Text>
+          {!!x.definition && <Text style={s.muted}>{bidi(x.definition)}</Text>}
         </View>
       ))}
     </View>
@@ -163,7 +164,7 @@ export function TodayTopics() {
           </View>
           {r.lesson ? (
             <>
-              <Text style={{ fontSize: 19, fontFamily: 'Faustina_700Bold', color: c.ink }}>{r.lesson.title}</Text>
+              <Text style={{ fontSize: 19, fontFamily: 'Faustina_700Bold', color: c.ink, textAlign: 'left' }}>{r.lesson.title}</Text>
               {r.lesson.terms.length > 0 && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {r.lesson.terms.slice(0, 6).map((x) => (
@@ -398,7 +399,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
             {item.state === 'today' && <Badge text={t.today} />}
             {item.state === 'partial' && <Badge text={t.partial} tone="amber" />}
           </View>
-          <Text style={[s.name, item.state === 'upcoming' && { color: c.inkMuted }]}>{item.title}</Text>
+          <Text style={[s.name, { textAlign: 'left' }, item.state === 'upcoming' && { color: c.inkMuted }]}>{item.title}</Text>
           {item.date && (
             <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>
               {formatDateOnly(item.date)}
@@ -505,6 +506,9 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
 }
 
 const st = {
+  rtl: { textAlign: 'right', lineHeight: 30, fontStyle: 'normal' } as TextStyle,
+  // bir xil kenglikdagi shriftda arab harflari bir-biriga ulanmaydi
+  arabicTerm: { fontFamily: 'Faustina_600SemiBold', fontSize: 17, lineHeight: 30 } as TextStyle,
   p: { fontSize: 15, lineHeight: 22, color: c.ink, fontFamily: 'Faustina_400Regular' } as TextStyle,
   h: { fontSize: 20, lineHeight: 26, fontFamily: 'Marcellus_400Regular', marginTop: 4 } as TextStyle,
   h3: { fontSize: 16, fontFamily: 'Faustina_700Bold', marginTop: 2 } as TextStyle,

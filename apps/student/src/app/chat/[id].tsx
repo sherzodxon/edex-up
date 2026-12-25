@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { formatDateTimeTashkent, splitLinks, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
+import { bidi, formatDateTimeTashkent, splitLinks, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { Empty, ErrorBox, Loading, s } from '../../ui';
@@ -78,7 +78,7 @@ export default function ChatThread() {
               {item.imagePath && <MessageImage path={item.imagePath} />}
               {!!item.text && (
                 <Text style={{ color: item.mine ? c.white : c.ink, fontSize: 15, fontFamily: 'Onest_400Regular' }}>
-                  {splitLinks(item.text).map((p, i) =>
+                  {splitLinks(bidi(item.text)).map((p, i) =>
                     p.href ? (
                       <Text key={i} onPress={() => void Linking.openURL(p.href!)} style={{ textDecorationLine: 'underline', fontFamily: 'Onest_400Regular' }}>
                         {p.text}

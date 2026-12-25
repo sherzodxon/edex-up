@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { SPEECH_LOCALE, uz, type CourseLanguage, type VocabItem } from '@edex/shared';
+import { bidi, SPEECH_LOCALE, uz, type CourseLanguage, type VocabItem } from '@edex/shared';
 import { api } from './api';
+import { arabicStyle } from './arabic';
 import { toast } from './feedback';
 import { c } from './theme';
 import { Btn, Card, Empty, s } from './ui';
@@ -62,12 +63,12 @@ export function VocabPractice({ groupId, words, language, onClose }: { groupId: 
         <>
           <Text style={s.muted}>{t.practiceLeft(queue.length)}</Text>
           <View style={{ minHeight: 200, borderRadius: 20, backgroundColor: c.sand50, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 }}>
-            <Text style={{ fontSize: 30, textAlign: 'center', color: c.ink, fontFamily: 'Onest_700Bold' }}>{card.word}</Text>
+            <Text style={[{ fontSize: 30, color: c.ink, fontFamily: 'Onest_700Bold' }, arabicStyle(card.word, 32, true), { textAlign: 'center' }]}>{bidi(card.word)}</Text>
             <SpeakButton text={card.word} language={language} />
             {open && (
               <>
                 <Text style={{ fontSize: 20, textAlign: 'center', color: c.brand700, fontFamily: 'Onest_600SemiBold' }}>{card.translation}</Text>
-                {card.example && <Text style={[s.muted, { textAlign: 'center' }]}>{card.example}</Text>}
+                {card.example && <Text style={[s.muted, arabicStyle(card.example, 16), { textAlign: 'center' }]}>{bidi(card.example)}</Text>}
               </>
             )}
           </View>
