@@ -8,6 +8,7 @@ import { formatDateTimeTashkent, isoToTashkentLocal, tashkentLocalToIso, uz, typ
 import { api, downloadFile, openDownload } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Badge, Button, Card, ErrorText, Field, Input, Modal, Spinner, Textarea } from '../ui';
+import { ReopenButton } from './reopen-button';
 import { pct } from './status';
 import { ask } from '@/components/feedback';
 
@@ -160,8 +161,8 @@ function ReviewModal({ data, row, base, onSaved, onClose, readOnly }: {
   );
 }
 
-function RetakeModal({ examId, row, onDone, onClose }: { examId: string; row: ExamStudentRow; onDone: () => void; onClose: () => void }) {
-  const [at, setAt] = useState(isoToTashkentLocal(new Date(Date.now() + 10 * 60_000).toISOString()));
+function RetakeModal({ url, row, onDone, onClose }: { url: string; row: ExamStudentRow; onDone: () => void; onClose: () => void }) {
+  const [at, setAt] = useState(isoToTashkentLocal(new Date().toISOString()));
   const [error, setError] = useState<string>();
   return (
     <Modal title={`${t.grantRetake}: ${fullName(row.student)}`} onClose={onClose}>
@@ -178,7 +179,7 @@ function RetakeModal({ examId, row, onDone, onClose }: { examId: string; row: Ex
           <Button
             onClick={() =>
               api
-                .post(`/admin/exams/${examId}/retakes`, { studentId: row.student.id, startsAt: tashkentLocalToIso(at) })
+                .post(url, { studentId: row.student.id, startsAt: tashkentLocalToIso(at) })
                 .then(onDone)
                 .catch((e) => setError(e.message))
             }
@@ -273,7 +274,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
               {(hasTest || offline) && <th className="px-4 py-3 font-medium">{offline ? `${t.points} / ${exam.offlineScale ?? ''}` : t.testPart}</th>}
               {hasProject && <th className="px-4 py-3 font-medium">{t.projectPart}</th>}
               <th className="px-4 py-3 font-medium">{t.final}</th>
-              {admin && <th className="px-4 py-3 text-right font-medium">{t.retakes}</th>}
+              {(admin || hasTest) && <th className="px-4 py-3 text-right font-medium">{t.retakes}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-sand-100">
@@ -299,7 +300,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
                       {r.attempt?.finished ? (
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold">{pct(r.attempt.score)}</span>
-                          {r.attempt.finishReason && r.attempt.finishReason !== 'SUBMITTED' && (
+                          {r.attempt.finishReason && !r.retake.openRetakeId && r.attempt.finishReason !== 'SUBMITTED' && (
                             <Badge tone={r.attempt.finishReason === 'VIOLATION' ? 'red' : 'slate'}>{t.finishReason[r.attempt.finishReason]}</Badge>
                           )}
                         </span>
@@ -332,9 +333,11 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
                   </td>
                 )}
                 <td className="px-4 py-3 font-semibold">{r.result?.absent ? <span className="font-normal text-sand-500">{t.absent}</span> : pct(r.result?.finalPercent)}</td>
-                {admin && (
+                {(admin || hasTest) && (
                   <td className="px-4 py-3 text-right">
-                    {r.retake.openRetakeId ? (
+                    {r.retake.openRetakeId && !admin ? (
+                      <Badge tone="brand">{t.reopened}</Badge>
+                    ) : r.retake.openRetakeId ? (
                       <Button
                         size="sm"
                         variant="danger"
@@ -353,9 +356,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
                         {t.retakeCancel}
                       </Button>
                     ) : r.retake.eligible ? (
-                      <Button size="sm" variant="secondary" onClick={() => setRetake(r)}>
-                        {t.grantRetake}
-                      </Button>
+                      <ReopenButton used={r.retake.used} adminOnly={r.retake.basis !== 'VIOLATION'} onClick={() => setRetake(r)} />
                     ) : (
                       <span className="text-xs text-sand-500" title={r.retake.reason}>
                         {t.retakeNotEligible}
@@ -374,7 +375,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
       )}
       {retake && (
         <RetakeModal
-          examId={examId}
+          url={`/${admin ? 'admin' : 'teacher'}/exams/${examId}/retakes`}
           row={retake}
           onClose={() => setRetake(null)}
           onDone={() => {

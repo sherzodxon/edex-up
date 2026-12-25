@@ -356,6 +356,20 @@ const STATE_ICON: Record<GroupPlanItem['state'], { icon: IconName; color: string
   upcoming: { icon: 'ellipse-outline', color: c.sand300 },
 };
 
+/** O'quvchi: kelajakdagi dars — faqat tartibi va sanasi, ochilmaydi */
+function LockedRow({ item, n }: { item: GroupPlanItem; n: number }) {
+  return (
+    <View accessible accessibilityState={{ disabled: true }} accessibilityHint={t.lockedHint} style={[s.card, s.row, { gap: 10, backgroundColor: c.sand100, opacity: 0.75 }]}>
+      <Ionicons name="lock-closed" size={20} color={c.sand400} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {item.kind === 'plan' && <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{t.lesson(n)}</Text>}
+        <Text style={s.muted}>{item.title}</Text>
+      </View>
+      {item.date && <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{formatDateOnly(item.date)}</Text>}
+    </View>
+  );
+}
+
 function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo }: {
   gid: string;
   plan: GroupPlan;
@@ -466,7 +480,10 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
           <Text style={s.h2}>{t.month(m)}</Text>
           {d.items
             .filter((x) => x.month === m)
-            .map((x) => (
+            .map((x) =>
+              !staff && x.state === 'upcoming' ? (
+                <LockedRow key={x.id} item={x} n={planNo.get(x.id) ?? 0} />
+              ) : (
               <Row
                 key={x.id}
                 gid={gid}
@@ -479,7 +496,8 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
                 onChanged={onChanged}
                 renderVideo={renderVideo}
               />
-            ))}
+              ),
+            )}
         </View>
       ))}
     </View>

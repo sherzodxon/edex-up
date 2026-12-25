@@ -93,6 +93,9 @@ describe('urinishlar', () => {
     expect(foundationCanStart(exam, [a1(40)], at)).toEqual({ ok: true, number: 2 });
     expect(foundationCanStart(exam, [a1(40), { number: 2, finished: true, finishedAt: at, total: 50 }], new Date('2026-12-20T00:00:00Z'))).toEqual({ ok: false, reason: 'used' });
   });
+  it('qoidabuzarlik bilan yopilgan test 12 soatdan keyin ham o\'zi ochilmaydi', () => {
+    expect(foundationCanStart(exam, [{ ...a1(40), finishReason: 'VIOLATION' }], new Date('2026-12-12T00:00:00Z'))).toEqual({ ok: false, reason: 'violation' });
+  });
   it('natija — oxirgi urinish (pastroq bo\'lsa ham)', () => {
     const a2 = { number: 2, finished: true, finishedAt: fin, total: 30 };
     expect(foundationFinal([a1(65), a2])).toBe(a2);

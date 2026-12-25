@@ -15,13 +15,16 @@ import {
   foundationCanStart,
   foundationFinal,
   foundationVerdict,
+  MAX_REOPENS,
   pickFoundationQuestions,
+  reopenError,
   scoreFoundation,
   uz,
   type FoundationSection,
   type Role,
 } from '@edex/shared';
 import { readQuestion } from '@edex/shared/exam';
+import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { imagePath } from './exams/core';
 import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
@@ -122,6 +125,13 @@ async function assertLessonsDone(groupId: string, date: string) {
   if (p.done < FOUNDATION_LESSONS) throw new HttpError(409, uz.foundation.errLessonsNotDone(p.done, p.at && formatDateOnly(p.at)));
 }
 
+/** Oxirgi urinish qoidabuzarlik bilan yopilgan bo'lsa: necha marta qayta ochilgan va qolgan vaqt */
+function reopenOf(attempts: { number: number; finishReason: string | null; finishedAt: Date | null; deadline: Date; reopens: number }[]) {
+  const last = [...attempts].sort((a, b) => b.number - a.number)[0];
+  if (last?.finishReason !== 'VIOLATION' || !last.finishedAt) return null;
+  return { used: attempts.reduce((n, a) => n + a.reopens, 0), leftMs: Math.max(0, last.deadline.getTime() - last.finishedAt.getTime()) };
+}
+
 /** Ustoz/admin: guruhdagi faol o'quvchilar va har birining oxirgi natijasi */
 export async function staffView(groupId: string) {
   await foundationGroup(groupId);
@@ -142,6 +152,7 @@ export async function staffView(groupId: string) {
         attempts: mine.length,
         inProgress: mine.some((a) => !a.finished),
         result: final ? resultOf(final as typeof mine[number]) : null,
+        reopen: reopenOf(mine),
       };
     }),
   };
@@ -190,6 +201,7 @@ const START_ERR = {
   inProgress: uz.foundation.errInProgress,
   passed: uz.foundation.errPassed,
   used: uz.foundation.errUsed,
+  violation: uz.exam.askReopen,
 } as const;
 const canStartErr = (r: Exclude<ReturnType<typeof foundationCanStart>, { ok: true }>) =>
   r.reason === 'wait' ? uz.foundation.errWait(formatDateTimeTashkent(r.at!)) : START_ERR[r.reason];
@@ -300,18 +312,20 @@ async function finish(tx: Tx, a: Locked, answers: Record<string, string>, reason
 async function announceResult(attemptId: string) {
   const a = await prisma.foundationAttempt.findUnique({
     where: { id: attemptId },
-    select: { studentId: true, total: true, verdict: true, tracks: true, student: { select: { firstName: true, lastName: true } }, exam: { select: { groupId: true } } },
+    select: { studentId: true, reopens: true, total: true, verdict: true, tracks: true, student: { select: { firstName: true, lastName: true } }, exam: { select: { groupId: true } } },
   });
   if (!a?.verdict) return;
   const f = uz.foundation;
+  // qayta ochilgandan keyingi natija ham xabar qilinadi
+  const key = a.reopens ? `${attemptId}:${a.reopens}` : attemptId;
   const tracks = a.verdict === 'FAILED' ? '' : a.tracks.map((x) => f.section[x]).join(', ');
-  later(parentExam(a.studentId, attemptId, uz.parentBot.foundation(f.verdict[a.verdict], tracks), a.total ?? 0));
+  later(parentExam(a.studentId, key, uz.parentBot.foundation(f.verdict[a.verdict], tracks), a.total ?? 0));
   notifyLater(await recipients(a.exam.groupId, 'EXAMS'), {
     kind: 'EXAM',
     title: f.notifyResultTitle(`${a.student.firstName} ${a.student.lastName}`),
     body: f.notifyResultBody(a.total ?? 0, f.verdict[a.verdict], tracks),
     data: { screen: 'foundation', id: a.exam.groupId },
-    dedupeKey: `foundation-result:${attemptId}`,
+    dedupeKey: `foundation-result:${key}`,
   });
 }
 const announceLater = (id: string | null | undefined) => {
@@ -360,6 +374,49 @@ export async function registerLeave(groupId: string, studentId: string, now = ne
   return { leaves: r.leaves, finished: r.finished };
 }
 
+/** Qoidabuzarlik bilan yopilgan urinishni qolgan vaqt bilan davom ettirish (savollar va javoblar saqlanadi). */
+export async function reopenAttempt(groupId: string, studentId: string, actor: Auth, now = new Date()) {
+  const attemptId = await prisma.$transaction(async (tx) => {
+    const exam = await examOf(tx, groupId);
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'foundation_' + exam.id + '_' + studentId}))::text`;
+    if (!(await tx.groupStudent.count({ where: { groupId, studentId, leftAt: null } }))) throw notFound();
+    const attempts = await tx.foundationAttempt.findMany({ where: { examId: exam.id, studentId }, orderBy: { number: 'desc' } });
+    const info = reopenOf(attempts);
+    if (!info) throw new HttpError(409, uz.exam.errNoViolation);
+    const err = reopenError(info.used, actor.role);
+    if (err === 'limit') throw new HttpError(409, uz.exam.reopenLimit(MAX_REOPENS));
+    if (err) throw new HttpError(403, uz.exam.reopenAdminOnly);
+    if (info.leftMs < 1000) throw new HttpError(409, uz.exam.errNoTimeLeft);
+    const { id } = attempts[0]!;
+    await tx.foundationAttempt.update({
+      where: { id },
+      data: {
+        finished: false,
+        finishedAt: null,
+        finishReason: null,
+        leaves: 0,
+        reopens: { increment: 1 },
+        deadline: new Date(now.getTime() + info.leftMs),
+        literacy: null,
+        programming: null,
+        cyber: null,
+        total: null,
+        verdict: null,
+        tracks: [],
+      },
+    });
+    await audit(tx, actor.userId, 'foundation.reopen', 'FoundationAttempt', id, { groupId, studentId, n: info.used + 1 });
+    return id;
+  });
+  notifyLater([studentId], {
+    kind: 'EXAM',
+    title: uz.exam.notifyReopenTitle,
+    body: uz.exam.notifyReopenBody(formatDateTimeTashkent(now)),
+    data: { screen: 'foundation', id: groupId },
+  });
+  return attemptId;
+}
+
 /** Vaqti tugab topshirilmagan urinishlar — saqlangan javoblar bo'yicha AUTO (fon ishi, har daqiqa). */
 export async function finishAbandonedFoundation(now = new Date()) {
   const open = await prisma.foundationAttempt.findMany({
@@ -388,7 +445,7 @@ export async function finishAbandonedFoundation(now = new Date()) {
 export async function sendFoundationRetakeNotices(now = new Date()) {
   const due = new Date(now.getTime() - FOUNDATION_RETAKE_AFTER_MS);
   const rows = await prisma.foundationAttempt.findMany({
-    where: { number: 1, finished: true, total: { lt: FOUNDATION_PASS }, finishedAt: { lte: due, gt: new Date(due.getTime() - 6 * 3600_000) } },
+    where: { number: 1, finished: true, finishReason: { not: 'VIOLATION' }, total: { lt: FOUNDATION_PASS }, finishedAt: { lte: due, gt: new Date(due.getTime() - 6 * 3600_000) } },
     select: { id: true, studentId: true, examId: true, exam: { select: { groupId: true, group: { select: { name: true } } } } },
   });
   for (const a of rows) {

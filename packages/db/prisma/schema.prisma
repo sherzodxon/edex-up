@@ -1582,6 +1582,8 @@ model FoundationAttempt {
   /// { [questionId]: optionId }
   answers      Json                @default("{}")
   leaves       Int                 @default(0)
+  /// qoidabuzarlikdan keyin necha marta qayta ochilgan (utils/reopen.ts)
+  reopens      Int                 @default(0)
   startedAt    DateTime            @default(now())
   deadline     DateTime
   finished     Boolean             @default(false)

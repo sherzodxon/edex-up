@@ -11,6 +11,7 @@ import {
   type PlanLessonRow,
   type PlanReportRow,
   type TodayTopic,
+  uz,
 } from '@edex/shared';
 import { aiEnabled } from '../exams/ai-config';
 import { teacherGroupsWhere } from '../assistants';
@@ -60,7 +61,7 @@ export const toReport = (r: ReportDb): PlanReportRow => ({
  * Kurs rejasi + guruh qo'shimcha darslari → guruh dars kunlari (dam olish kunlarisiz).
  * Ustoz hisobotlari: PARTIAL bo'lsa mavzu keyingi darsga davom etadi (`layoutPlan`).
  */
-export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; today?: string } = {}): Promise<GroupPlan> {
+export async function groupPlan(groupId: string, opts: { /** o'quvchi: kelajakdagi darslar qulflangan (`lockedItem`) */ onlyPassed?: boolean; today?: string } = {}): Promise<GroupPlan> {
   const group = await prisma.group.findUniqueOrThrow({
     where: { id: groupId },
     select: { startDate: true, endDate: true, course: { select: { id: true, name: true } }, slots: { select: { weekday: true, moves: movesSelect } } },
@@ -106,10 +107,13 @@ export async function groupPlan(groupId: string, opts: { onlyPassed?: boolean; t
     return { ...x, date: ds[0] ?? null, dates: ds, state, reports: mine, carry: prev?.status === 'PARTIAL' ? prev.leftover : null };
   });
   const view = opts.onlyPassed
-    ? items.filter((x) => x.state !== 'upcoming').map((x) => ({ ...x, reports: [], carry: null }))
+    ? items.map((x) => (x.state === 'upcoming' ? lockedItem(x) : { ...x, reports: [], carry: null }))
     : items;
   return { ...base, course: group.course, total: items.length, done: items.filter((x) => x.state === 'done').length, items: view };
 }
+
+/** O'quvchi uchun kelajakdagi dars: faqat o'rni va sanasi — mavzu nomi, konspekt, terminlar va video ketmaydi. */
+const lockedItem = (x: GroupPlanItem): GroupPlanItem => ({ ...x, title: uz.plan.lockedLesson, content: '', terms: [], videoFile: null, reports: [], carry: null });
 
 /** Ustoz (o'z guruhlari) yoki o'quvchi (a'zo guruhlari) uchun bugungi mavzular. */
 export async function todayTopics(userId: string, role: string): Promise<TodayTopic[]> {
@@ -127,9 +131,9 @@ export async function todayTopics(userId: string, role: string): Promise<TodayTo
       const plan = await groupPlan(g.id, { today });
       const lesson = plan.items.find((x) => x.state === 'today') ?? null;
       const next = plan.items.find((x) => x.date && x.date > today) ?? null;
-      // o'quvchi keyingi mavzuni faqat nomini ko'radi, hisobotlarni ko'rmaydi
+      // o'quvchi keyingi darsning faqat sanasini ko'radi, hisobotlarni ko'rmaydi
       const student = role === 'STUDENT';
-      const nextView = next && student ? { ...next, content: '', terms: [], videoFile: null, reports: [], carry: null } : next;
+      const nextView = next && student ? lockedItem(next) : next;
       const lessonView = lesson && student ? { ...lesson, reports: [], carry: null } : lesson;
       return { groupId: g.id, groupName: g.name, courseName: g.course?.name ?? null, date: today, lesson: lessonView, next: nextView };
     }),

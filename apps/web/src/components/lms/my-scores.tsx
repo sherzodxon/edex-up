@@ -3,7 +3,8 @@
 import { ClipboardCheck, Star } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, formatDateOnly, uz, weekdayOf, type MyScores as Scores } from '@edex/shared';
-import { Card, cx, EmptyState, ErrorText, Input, Spinner } from '../ui';
+import { shareTone, StatCard } from '../stat-card';
+import { cx, EmptyState, ErrorText, Input, Spinner } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.myScores;
@@ -31,18 +32,15 @@ export function MyScores({ groupId }: { groupId: string }) {
       {days.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            {[
-              { icon: Star, label: t.avgGrade, value: grade ?? '—' },
-              { icon: ClipboardCheck, label: t.avgHomework, value: percent === null ? '—' : `${Math.round(percent)}%` },
-            ].map(({ icon: Icon, label, value }) => (
-              <Card key={label}>
-                <div className="flex items-center gap-2 text-sm text-ink-muted">
-                  <Icon className="size-4 shrink-0 text-brand-600" aria-hidden />
-                  {label}
-                </div>
-                <div className="mt-1 font-mono text-3xl font-semibold">{value}</div>
-              </Card>
-            ))}
+            <StatCard icon={Star} label={t.avgGrade} value={grade ?? '—'} tone={grade === null ? 'brand' : shareTone(grade / 5)} share={grade === null ? null : grade / 5} hint={uz.stat.outOf(5)} />
+            <StatCard
+              icon={ClipboardCheck}
+              label={t.avgHomework}
+              value={percent === null ? '—' : `${Math.round(percent)}%`}
+              tone={percent === null ? 'brand' : shareTone(percent / 100)}
+              share={percent === null ? null : percent / 100}
+              hint={uz.stat.outOf(100)}
+            />
           </div>
           <ul className="divide-y divide-sand-100 rounded-(--radius-card) bg-white ring-1 ring-sand-200">
             {days.map((d) => {

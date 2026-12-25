@@ -540,3 +540,14 @@ packages/
 - E'lon (faqat admin, web «Chat» → «E'lon berish»): matn va/yoki rasm tanlangan guruhlar chatiga. Har guruhga alohida `ChatMessage`, `announcementId` bitta
   (birga o'chiriladi), rasm bitta fayl (`imageId`, kalit `chat/`). `services/announcements.ts`; bildirishnoma odamga bitta (dedupeKey `announcement:<id>`).
 - API: `POST /chats/announcements/image`, `POST /chats/announcements`, `DELETE /chats/announcements/:id`. Chatda havolalar bosiladi (`splitLinks`, `@edex/shared` `utils/links.ts`).
+
+## Test qulfi, qayta ochish, reja qulfi, statistika kartalari (2026-12-25)
+- Test paytida (oylik va Foundation, umumiy `Solver`) web'da qolgan hamma narsa qulf va xira: `components/exam/use-exam-lock.ts` (`inert` + `[data-exam-locked]`),
+  brauzerning «orqaga» tugmasi ushlanadi, bildirishnoma oynasi chiqmaydi. Ilovada `examLock` (`src/solver.tsx`): Android «orqaga» va push bosilishi ishlamaydi.
+  Boshqa tab yoki dasturga o'tishni brauzer taqiqlay olmaydi — u chiqish hisoblanadi, 3-chisida test yakunlanadi (VIOLATION).
+- Qayta ochish: ko'pi bilan 2 marta (`MAX_REOPENS`, `reopenError`, `@edex/shared` `utils/reopen.ts`, testlar shu yerda): 1-qayta ochish — ustoz yoki admin, 2-si — faqat admin.
+  Ustoz faqat qoidabuzarlikdan keyin ochadi; qatnashmaganga — admin. Qolgan vaqt, savollar va javoblar saqlanadi, chiqishlar soni noldan.
+  API: `POST /teacher/exams/:id/retakes`, `POST /groups/:gid/foundation/students/:sid/reopen` (`FoundationAttempt.reopens`).
+- Foundation'ning 12 soatlik qayta topshirishi qoladi, lekin qoidabuzarlik bilan yopilgan urinishga berilmaydi — uni faqat ustoz/admin ochadi.
+- O'quvchiga kelajakdagi dars mavzusi, matni, termini va videosi API'dan ham ketmaydi (`lockedItem`, `services/plan/core.ts`) — faqat raqami va sanasi, qulf bilan.
+- Statistika raqami oddiy kartada yozilmaydi: web `components/stat-card.tsx` (`StatCard`, `shareTone`), ilovalarda `src/stat.tsx` (ikkalasida bir xil, faqat shrift farq qiladi).

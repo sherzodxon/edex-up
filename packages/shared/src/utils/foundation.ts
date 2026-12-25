@@ -86,7 +86,7 @@ export function foundationVerdict(s: Pick<FoundationScores, 'programming' | 'cyb
   return { verdict: 'FAILED', tracks: [] };
 }
 
-type AttemptLite = { number: number; finished: boolean; finishedAt: Date | null; total: number | null };
+type AttemptLite = { number: number; finished: boolean; finishedAt: Date | null; total: number | null; finishReason?: string | null };
 
 /** Natija — oxirgi yakunlangan urinish */
 export function foundationFinal<A extends AttemptLite>(attempts: A[]): A | null {
@@ -95,7 +95,7 @@ export function foundationFinal<A extends AttemptLite>(attempts: A[]): A | null 
 
 export type FoundationStart =
   | { ok: true; number: 1 | 2 }
-  | { ok: false; reason: 'notOpen' | 'closed' | 'inProgress' | 'passed' | 'used' | 'wait'; at?: Date };
+  | { ok: false; reason: 'notOpen' | 'closed' | 'inProgress' | 'passed' | 'used' | 'wait' | 'violation'; at?: Date };
 
 /**
  * Yangi urinish boshlash mumkinmi:
@@ -111,6 +111,8 @@ export function foundationCanStart(exam: { startsAt: Date; endsAt: Date }, attem
   }
   if (attempts.length >= FOUNDATION_MAX_ATTEMPTS) return { ok: false, reason: 'used' };
   if ((first.total ?? 0) >= FOUNDATION_PASS) return { ok: false, reason: 'passed' };
+  // qoidabuzarlik bilan yopilgan test o'zi ochilmaydi — ustoz yoki admin qayta ochadi (utils/reopen.ts)
+  if (first.finishReason === 'VIOLATION') return { ok: false, reason: 'violation' };
   const at = new Date((first.finishedAt ?? now).getTime() + FOUNDATION_RETAKE_AFTER_MS);
   if (now < at) return { ok: false, reason: 'wait', at };
   return { ok: true, number: 2 };

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Image, Platform, Pressable, Text, View } from 'react-native';
 import { uz, type StudentExamView } from '@edex/shared';
 import { api, mediaUrl } from './api';
 import { toast } from './feedback';
@@ -9,6 +9,8 @@ import { c } from './theme';
 import { ask, Badge, Btn, Card, notice, s } from './ui';
 
 const t = uz.exam;
+/** Test ketyapti: bildirishnoma bosilsa ham boshqa ekranga o'tilmaydi (push.ts) */
+export const examLock = { on: false };
 const MAX_LEAVES = 3;
 const fmt = (ms: number) => {
   const x = Math.max(0, Math.floor(ms / 1000));
@@ -80,6 +82,16 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
   useEffect(() => {
     if (left <= 0) finish('TIME_UP');
   }, [left, finish]);
+
+  // Android «orqaga» tugmasi testdan chiqarmaydi
+  useEffect(() => {
+    examLock.on = true;
+    const sub = Platform.OS === 'android' ? BackHandler.addEventListener('hardwareBackPress', () => true) : null;
+    return () => {
+      examLock.on = false;
+      sub?.remove();
+    };
+  }, []);
 
   // Ilovadan chiqish: faqat "background" (bildirishnoma pardasi — "inactive" — sanalmaydi)
   useEffect(() => {

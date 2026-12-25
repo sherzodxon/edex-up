@@ -169,7 +169,7 @@ adminExamsRouter.get('/:id/export', async (req, res) => {
 adminExamsRouter.post('/:id/retakes', async (req, res) => {
   const id = String(req.params.id);
   const d = retakeGrantSchema.parse(req.body);
-  await grantRetake(id, d.studentId, new Date(d.startsAt), uid(req));
+  await grantRetake(id, d.studentId, new Date(d.startsAt), req.auth!);
   res.json(await examResults(id, uid(req)));
 });
 

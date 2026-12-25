@@ -47,8 +47,8 @@ export async function examResults(examId: string, uid: string) {
           : null,
         result: r ? { testPercent: r.testPercent, projectPercent: r.projectPercent, finalPercent: r.finalPercent, absent: r.absent } : null,
         retake: info.eligibility.eligible
-          ? { eligible: true, basis: info.eligibility.basis, openRetakeId: info.openRetakeId }
-          : { eligible: false, reason: info.eligibility.reason, openRetakeId: info.openRetakeId },
+          ? { eligible: true, basis: info.eligibility.basis, openRetakeId: info.openRetakeId, used: info.used }
+          : { eligible: false, reason: info.eligibility.reason, openRetakeId: info.openRetakeId, used: info.used },
       };
     }),
   };

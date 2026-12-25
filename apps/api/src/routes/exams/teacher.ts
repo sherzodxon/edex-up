@@ -12,6 +12,7 @@ import {
   monthQuerySchema,
   offlinePointsSchema,
   reorderSchema,
+  retakeGrantSchema,
   reviewApproveSchema,
   uz,
   type ExamPlanTopic,
@@ -29,6 +30,7 @@ import { allows, permsOf, teacherGroupsWhere } from '../../services/assistants';
 import { assertEditable, assertExamAccess, ensureMonthSlots, examDetail, examRoster, questionLimit, summarySelect } from '../../services/exams/core';
 import { buildWorkbook, previewWorkbook } from '../../services/exams/excel';
 import { finalizeExam } from '../../services/exams/results';
+import { grantRetake } from '../../services/exams/retakes';
 import { countError, projectPercent, timesError } from '../../services/exams/rules';
 import { examResults } from '../../services/exams/views';
 import { notifyLater } from '../../services/notify';
@@ -375,6 +377,14 @@ teacherExamsRouter.delete('/:id/files/:slot', async (req, res) => {
 // ---------- Natijalar va tekshirish ----------
 teacherExamsRouter.get('/:id/results', async (req, res) => {
   await assertExamAccess(pid(req), me(req));
+  res.json(await examResults(pid(req), me(req).userId));
+});
+
+/** Qoidabuzarlik bilan yopilgan testni qayta ochish: ustoz — bir marta, keyingisi admin. */
+teacherExamsRouter.post('/:id/retakes', async (req, res) => {
+  await assertExamAccess(pid(req), me(req));
+  const d = retakeGrantSchema.parse(req.body);
+  await grantRetake(pid(req), d.studentId, new Date(d.startsAt), me(req));
   res.json(await examResults(pid(req), me(req).userId));
 });
 

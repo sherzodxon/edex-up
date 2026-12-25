@@ -27,6 +27,7 @@ import {
   type Person,
 } from '@edex/shared';
 import { api } from '../../api';
+import { Reopen } from '../../reopen';
 import { useAuth } from '../../auth';
 import { GroupPlanView } from '../../plan';
 import { c } from '../../theme';
@@ -463,7 +464,7 @@ function FoundationTab({ gid }: { gid: string }) {
 
       <Text style={s.h2}>{F.results}</Text>
       {v.students.length === 0 && <Empty icon="people-outline" text={uz.common.empty} />}
-      {v.students.map(({ student, attempts, inProgress, result: r }) => (
+      {v.students.map(({ student, attempts, inProgress, result: r, reopen }) => (
         <Card key={student.id} style={{ gap: 6 }}>
           <View style={s.rowBetween}>
             <Text style={s.name}>{`${student.lastName} ${student.firstName}`}</Text>
@@ -477,6 +478,7 @@ function FoundationTab({ gid }: { gid: string }) {
           </View>
           {r && <Text style={s.muted}>{sectionLine(r)}</Text>}
           {r && r.verdict !== 'FAILED' && r.tracks.length > 0 && <Text style={s.muted}>{`${F.track}: ${r.tracks.map((x) => F.section[x]).join(', ')}`}</Text>}
+          {reopen && <Reopen name={`${student.firstName} ${student.lastName}`} used={reopen.used} leftMs={reopen.leftMs} send={() => api.post(`/groups/${gid}/foundation/students/${student.id}/reopen`)} onDone={() => q.refetch()} />}
         </Card>
       ))}
 

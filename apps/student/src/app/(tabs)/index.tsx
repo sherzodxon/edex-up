@@ -18,6 +18,7 @@ import {
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
+import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
 import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 
@@ -55,16 +56,17 @@ export default function Home() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Card style={{ flex: 1, backgroundColor: c.brand600, borderColor: c.brand600 }} onPress={() => router.push('/coins')}>
-            <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 12 }}>{t.coins.toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 28, fontFamily: 'Onest_800ExtraBold' }}>{coins.data?.balance ?? '—'}</Text>
-          </Card>
-          <Card style={{ flex: 1 }} onPress={() => router.push('/finance')}>
-            <Text style={[s.muted, { fontFamily: 'Onest_700Bold', fontSize: 12 }]}>{(balance < 0 ? t.debt : t.balance).toUpperCase()}</Text>
-            <Text style={{ fontSize: 20, fontFamily: 'Onest_800ExtraBold', color: balance < 0 ? c.alert600 : c.brand700 }} numberOfLines={1} adjustsFontSizeToFit>
-              {finance.data ? formatSum(Math.abs(balance)) : '—'}
-            </Text>
-          </Card>
+          <StatCard hero size={28} icon="star" label={t.coins} value={coins.data?.balance ?? '—'} onPress={() => router.push('/coins')} />
+          <StatCard
+            size={20}
+            icon="wallet"
+            tone={balance < 0 ? 'alert' : 'brand'}
+            label={balance < 0 ? t.debt : t.balance}
+            value={finance.data ? formatSum(Math.abs(balance)) : '—'}
+            share={finance.data?.charged ? finance.data.paid / finance.data.charged : null}
+            hint={finance.data && (balance < 0 ? uz.stat.debt : uz.stat.noDebt)}
+            onPress={() => router.push('/finance')}
+          />
         </View>
 
         <CheckInCard />

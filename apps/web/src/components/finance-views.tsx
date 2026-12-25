@@ -1,10 +1,11 @@
 'use client';
 
-import { Banknote, ReceiptText } from 'lucide-react';
+import { Banknote, ReceiptText, Wallet } from 'lucide-react';
 
 import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatPhone, formatSum, uz, type SalaryRow, type StudentFinance } from '@edex/shared';
 import { Balance } from '@/lib/finance';
 import { fullName } from '@/lib/options';
+import { StatCard } from './stat-card';
 import { Badge, Card, cx, EmptyState, InfoRow } from './ui';
 
 const t = uz.finance;
@@ -22,14 +23,25 @@ export function StudentFinanceView({
   excusedActions?: React.ReactNode;
   onVoidExcused?: (id: string) => void;
 }) {
+  const paidShare = data.charged > 0 ? data.paid / data.charged : null;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:grid-cols-3">
+        <StatCard
+          hero
+          className="max-lg:col-span-2"
+          icon={Wallet}
+          label={t.balance}
+          value={formatSum(data.balance)}
+          tone={data.balance < 0 ? 'alert' : 'brand'}
+          hint={data.balance < 0 ? uz.stat.debt : uz.stat.noDebt}
+        />
+        <StatCard icon={ReceiptText} label={t.charged} value={formatSum(data.charged)} tone="indigo" />
+        <StatCard icon={Banknote} label={t.paid} value={formatSum(data.paid)} share={paidShare} hint={paidShare !== null && uz.stat.paidShare(Math.round(paidShare * 100))} />
+      </div>
       <Card>
         <h2 className="mb-2 text-lg font-semibold">{fullName(data.student)}</h2>
         <InfoRow label={uz.fields.phone} value={formatPhone(data.student.phone)} />
-        <InfoRow label={t.charged} value={formatSum(data.charged)} />
-        <InfoRow label={t.paid} value={formatSum(data.paid)} />
-        <InfoRow label={t.balance} value={<Balance value={data.balance} />} />
         {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
       </Card>
 
@@ -110,12 +122,18 @@ export function SalaryCard({
         <h3 className="font-semibold">{fullName(row.teacher)}</h3>
         <Badge tone="brand">{row.percent}%</Badge>
       </div>
+      <StatCard
+        className="mb-3"
+        icon={Wallet}
+        label={t.total}
+        value={formatSum(row.total)}
+        share={row.total > 0 ? row.paid / row.total : null}
+        hint={uz.stat.paidOut(formatSum(row.paid))}
+      />
       <InfoRow label={t.fromPayments} value={formatSum(row.fromPayments)} />
       <InfoRow label={t.accrued} value={formatSum(row.accrued)} />
       <InfoRow label={uz.salary.bonuses} value={<span className="text-brand-700">+{formatSum(row.bonuses)}</span>} />
       <InfoRow label={uz.salary.fines} value={<span className="text-alert-600">−{formatSum(row.fines)}</span>} />
-      <InfoRow label={t.total} value={<b>{formatSum(row.total)}</b>} />
-      <InfoRow label={t.paid} value={formatSum(row.paid)} />
       <InfoRow label={t.remaining} value={<Balance value={row.remaining} />} />
       {row.payouts.length > 0 && (
         <ul className="mt-2 space-y-1 text-xs text-ink-muted">

@@ -241,3 +241,15 @@ html[data-role='ADMIN'] :is(h1, h2) {
     animation: none;
   }
 }
+
+/* Test yechilayotganda testdan boshqa hamma narsa (components/exam/use-exam-lock.ts) */
+[data-exam-locked] {
+  filter: blur(5px) grayscale(0.5);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+/* mobil sarlavha taymer ustini yopmasin */
+header[data-exam-locked] {
+  position: static;
+}

@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { currentMonth, formatDateTimeTashkent, formatSum, uz, type SalaryRow } from '@edex/shared';
 import { api } from '../api';
 import { c } from '../theme';
+import { StatCard } from '../stat';
 import { Card, Empty, ErrorBox, Loading, MonthStepper, monthName, Screen, Segmented, s } from '../ui';
 
 const t = uz.salary;
@@ -25,22 +26,26 @@ export default function Salary() {
       <ErrorBox error={q.error} />
       {row && (
         <>
-          <View style={{ backgroundColor: c.brand600, borderRadius: 24, padding: 20, gap: 10 }}>
-            <Text style={{ color: '#ffffffcc', fontFamily: 'Faustina_700Bold', fontSize: 13 }}>{t.monthTotal(monthName(month)).toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 32, fontFamily: 'Faustina_800ExtraBold' }}>{formatSum(row.total)}</Text>
+          <StatCard
+            hero
+            icon="wallet"
+            label={t.monthTotal(monthName(month))}
+            value={formatSum(row.total)}
+            share={row.total > 0 ? row.paid / row.total : null}
+            hint={uz.stat.paidOut(formatSum(row.paid))}
+          >
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {[
                 `${t.base} ${formatSum(row.accrued)}`,
                 `+${formatSum(row.bonuses)}`,
                 `−${formatSum(row.fines)}`,
-                `${t.payouts} ${formatSum(row.paid)}`,
               ].map((x) => (
                 <View key={x} style={{ backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
                   <Text style={{ color: c.white, fontFamily: 'Faustina_600SemiBold', fontSize: 13 }}>{x}</Text>
                 </View>
               ))}
             </View>
-          </View>
+          </StatCard>
           <Text style={s.muted}>{uz.finance.salaryNote}</Text>
           <Segmented
             items={[

@@ -47,7 +47,12 @@ function ProjectLink({ examId, initial, onUpdate }: { examId: string; initial: s
 export default function ExamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['exam', id], queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`) });
+  const q = useQuery({
+    queryKey: ['exam', id],
+    queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`),
+    // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
+    refetchInterval: (x) => (x.state.data?.attempt?.finished && x.state.data.attempt.finishReason === 'VIOLATION' ? 10_000 : false),
+  });
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: StudentExamView) => qc.setQueryData(['exam', id], v), [qc, id]);
 

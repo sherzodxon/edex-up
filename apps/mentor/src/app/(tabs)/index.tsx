@@ -9,6 +9,7 @@ import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
 import { PendingLessons } from '../../pending';
+import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
 import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from '../../ui';
 
@@ -58,35 +59,28 @@ export default function Home() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Card style={{ flex: 1 }}>
-            <View style={s.row}>
-              <View style={{ backgroundColor: c.amber50, borderRadius: 12, padding: 8 }}>
-                <Ionicons name="trophy-outline" size={20} color={c.amber600} />
-              </View>
-              <Text style={s.muted}>{t.rating}</Text>
-            </View>
-            <Text style={{ fontSize: 30, fontFamily: 'Faustina_800ExtraBold', color: c.ink }}>{d.rating.score ?? '—'}</Text>
-            <Text style={[s.muted, { fontSize: 12 }]}>
-              {d.rating.rank ? t.ratingRank(d.rating.rank, d.rating.total) : t.ratingNone}
-            </Text>
-          </Card>
-          <Card style={{ flex: 1 }} onPress={() => router.push('/salary')}>
-            <View style={s.rowBetween}>
-              <View style={s.row}>
-                <View style={{ backgroundColor: c.brand50, borderRadius: 12, padding: 8 }}>
-                  <Ionicons name="wallet-outline" size={20} color={c.brand700} />
-                </View>
-                <Text style={s.muted}>{t.salary}</Text>
-              </View>
+          <StatCard
+            icon="trophy"
+            tone="amber"
+            label={t.rating}
+            value={d.rating.score ?? '—'}
+            share={d.rating.score === null ? null : d.rating.score / 10}
+            hint={d.rating.rank ? t.ratingRank(d.rating.rank, d.rating.total) : t.ratingNone}
+          />
+          <StatCard
+            hero
+            size={24}
+            icon="wallet"
+            label={t.salary}
+            value={hidden ? '••••••' : formatSum(d.salary.total)}
+            hint={monthName(d.salary.month)}
+            onPress={() => router.push('/salary')}
+            right={
               <Pressable hitSlop={10} onPress={() => setHidden(!hidden)} accessibilityLabel={t.salary}>
-                <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.inkMuted} />
+                <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.white} />
               </Pressable>
-            </View>
-            <Text style={{ fontSize: 22, fontFamily: 'Faustina_800ExtraBold', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit>
-              {hidden ? '••••••' : formatSum(d.salary.total)}
-            </Text>
-            <Text style={[s.muted, { fontSize: 12 }]}>{monthName(d.salary.month)}</Text>
-          </Card>
+            }
+          />
         </View>
 
         <CheckInCard />

@@ -1,8 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { formatPhone, formatSum, uz, type DebtorRow } from '@edex/shared';
+import { StatCard } from '@/components/stat-card';
 import { ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
@@ -18,10 +20,10 @@ export default function DebtorsPage() {
       <PageHeader title={uz.nav.debtors} />
       <ErrorText>{debtors.error?.message}</ErrorText>
       {debtors.data && (
-        <p className="mb-3 text-sm text-ink-muted">
-          {t.debtorsCount}: <b className="text-ink">{debtors.data.length}</b> · {t.totalDebt}:{' '}
-          <b className="text-alert-600">{formatSum(total)}</b>
-        </p>
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:max-w-2xl">
+          <StatCard icon={Users} label={t.debtorsCount} value={debtors.data.length} tone="amber" />
+          <StatCard icon={Wallet} label={t.totalDebt} value={formatSum(total)} tone="alert" />
+        </div>
       )}
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
         <table className="w-full sm:min-w-[560px] text-left text-sm">

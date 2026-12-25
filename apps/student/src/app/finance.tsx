@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatSum, uz, type StudentFinance } from '@edex/shared';
 import { api } from '../api';
 import { c } from '../theme';
+import { StatCard } from '../stat';
 import { Card, Empty, ErrorBox, Loading, Screen, s } from '../ui';
 
 const t = uz.finance;
@@ -31,11 +32,15 @@ export default function Finance() {
       <ErrorBox error={q.error} />
       {d && (
         <>
-          <View style={{ backgroundColor: d.balance < 0 ? c.alert600 : c.brand600, borderRadius: 24, padding: 20, gap: 6 }}>
-            <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
-            <Text style={{ color: c.white, fontSize: 30, fontFamily: 'Onest_800ExtraBold' }}>{formatSum(d.balance)}</Text>
-            <Text style={{ color: '#ffffffdd', fontFamily: 'Onest_600SemiBold' }}>{`${t.charged}: ${formatSum(d.charged)} · ${t.paid}: ${formatSum(d.paid)}`}</Text>
-          </View>
+          <StatCard
+            hero
+            icon="wallet"
+            tone={d.balance < 0 ? 'alert' : 'brand'}
+            label={t.balance}
+            value={formatSum(d.balance)}
+            share={d.charged > 0 ? d.paid / d.charged : null}
+            hint={`${t.charged}: ${formatSum(d.charged)} · ${t.paid}: ${formatSum(d.paid)}`}
+          />
 
           <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.paymentsList.toUpperCase()}</Text>
           <Card>

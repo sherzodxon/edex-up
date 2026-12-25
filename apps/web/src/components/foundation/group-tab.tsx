@@ -17,6 +17,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ask, toast } from '../feedback';
+import { ReopenButton } from '../exam/reopen-button';
 import { Solver } from '../exam/solve';
 import { useLms } from '../lms/use-lms';
 import { DateInput } from '../pickers';
@@ -63,10 +64,24 @@ export function FoundationTab({ groupId, staff }: { groupId: string; staff: bool
 
 function StaffView({ groupId }: { groupId: string }) {
   const { user } = useAuth();
-  const q = useLms<FoundationStaffView>(groupId, '/foundation');
+  // yechayotganlar bo'lsa ro'yxat o'zi yangilanadi
+  const q = useLms<FoundationStaffView>(groupId, '/foundation', true, (d) => !!d?.students.some((x) => x.inProgress));
   if (q.isLoading) return <Spinner />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const v = q.data;
+  const reopen = ({ student, reopen: r }: FoundationStaffView['students'][number]) =>
+    ask(
+      uz.exam.confirmReopen(`${student.firstName} ${student.lastName}`, Math.ceil((r?.leftMs ?? 0) / 60_000)),
+      () =>
+        api
+          .post(`/groups/${groupId}/foundation/students/${student.id}/reopen`)
+          .then(() => {
+            toast.success(uz.exam.reopened);
+            q.refresh();
+          })
+          .catch(toast.error),
+      { title: uz.exam.grantRetake, tone: 'primary', confirmLabel: uz.exam.grantRetake },
+    );
   const bankHref = user?.role === 'ADMIN' ? '/admin/foundation/bank' : '/teacher/foundation';
   return (
     <div className="space-y-4">
@@ -97,7 +112,9 @@ function StaffView({ groupId }: { groupId: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-sand-100">
-              {v.students.map(({ student, attempts, inProgress, result: r }) => (
+              {v.students.map((row) => {
+                const { student, attempts, inProgress, result: r } = row;
+                return (
                 <tr key={student.id} className="hover:bg-sand-50">
                   <td className="px-4 py-3 font-medium">{`${student.firstName} ${student.lastName}`}</td>
                   <td className="px-4 py-3 text-right tabular-nums max-sm:hidden">{r ? pct(r.literacy) : ''}</td>
@@ -106,11 +123,18 @@ function StaffView({ groupId }: { groupId: string }) {
                   <td className="px-4 py-3 text-right font-semibold tabular-nums">{r ? pct(r.total) : ''}</td>
                   <td className="px-4 py-3">
                     {inProgress ? <Badge tone="brand">{t.inProgress}</Badge> : r ? <VerdictBadge r={r} /> : <span className="text-sand-500">{t.notTaken}</span>}
+                    {row.reopen && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <Badge tone="red">{uz.exam.finishReason.VIOLATION}</Badge>
+                        <ReopenButton used={row.reopen.used} onClick={() => reopen(row)} />
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 max-sm:hidden">{r ? tracksText(r) : ''}</td>
                   <td className="px-4 py-3 text-right tabular-nums max-sm:hidden">{attempts}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -191,7 +215,8 @@ function WindowForm({ groupId, view, onSaved }: { groupId: string; view: Foundat
 
 function StudentView({ groupId }: { groupId: string }) {
   const qc = useQueryClient();
-  const q = useLms<FoundationStudentView>(groupId, '/foundation');
+  // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
+  const q = useLms<FoundationStudentView>(groupId, '/foundation', true, (d) => !d?.current && d?.result?.finishReason === 'VIOLATION');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   if (q.isLoading) return <Spinner />;
@@ -269,7 +294,7 @@ function ResultCard({ r, attempts }: { r: FoundationResult; attempts: Foundation
           <span className="text-2xl font-semibold text-brand-700 tabular-nums">{pct(r.total)}</span>
         </div>
       </div>
-      {r.finishReason === 'VIOLATION' && <p className="rounded-xl bg-alert-50 p-3 text-sm text-alert-600">{uz.exam.violationEnded}</p>}
+      {r.finishReason === 'VIOLATION' && <p className="rounded-xl bg-alert-50 p-3 text-sm text-alert-600">{`${uz.exam.violationEnded}. ${uz.exam.askReopen}`}</p>}
       <SectionBars r={r} />
       {r.verdict !== 'FAILED' && (
         <div className="rounded-xl bg-brand-50 p-3">
