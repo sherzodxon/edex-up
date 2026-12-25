@@ -1,7 +1,8 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Columns3, Funnel, Plus } from 'lucide-react';
+import { ChevronRight, Columns3, Funnel, Link2, Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useDeferredValue, useMemo, useState } from 'react';
 import {
   formatDateTashkent,
@@ -20,17 +21,22 @@ import { toast } from '@/components/feedback';
 import { LeadBoard } from '@/components/leads/board';
 import { ConvertModal, LoseModal, StagesModal, type Converted } from '@/components/leads/dialogs';
 import { leadFields, leadName, LEADS_KEY, sourceOptions } from '@/components/leads/fields';
+import { LinksModal } from '@/components/leads/links-modal';
 import { LeadModal, lostBadge } from '@/components/leads/lead-modal';
 import { PasswordModal } from '@/components/password-modal';
 import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
+// grafik kutubxonasi faqat hisobot ochilganda yuklanadi
+const LeadReportView = dynamic(() => import('@/components/leads/report'), { loading: () => <Spinner /> });
+
 const t = uz.leads;
 const TABS = [
   { key: 'OPEN', label: t.board },
   { key: 'WON', label: t.won },
   { key: 'LOST', label: t.lost },
+  { key: 'REPORT', label: t.report },
 ] as const;
 const BOARD = [LEADS_KEY, 'board'];
 const PAGE = 20;
@@ -43,6 +49,7 @@ export default function LeadsPage() {
   const [filter, setFilter] = useState({ course: '', source: '', assignee: '' });
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
+  const [links, setLinks] = useState(false);
   const [editStages, setEditStages] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [converting, setConverting] = useState<string | null>(null);
@@ -53,7 +60,7 @@ export default function LeadsPage() {
   const closed = useQuery({
     queryKey: [LEADS_KEY, 'closed', tab, q, page],
     queryFn: () => api.get<Paginated<LeadRow>>(`${LEADS_KEY}/closed${toQuery({ status: tab, q, page, pageSize: PAGE })}`),
-    enabled: tab !== 'OPEN',
+    enabled: tab === 'WON' || tab === 'LOST',
     placeholderData: keepPreviousData,
   });
   const courses = useAll<Course>('/admin/courses');
@@ -113,13 +120,14 @@ export default function LeadsPage() {
         title={t.title}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setLinks(true)}><Link2 className="size-4" aria-hidden />{t.links}</Button>
             <Button variant="secondary" disabled={!board.data} onClick={() => setEditStages(true)}><Columns3 className="size-4" aria-hidden />{t.stages}</Button>
             <Button onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden />{t.add}</Button>
           </>
         }
       />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex gap-1 rounded-xl bg-sand-100 p-1 max-sm:w-full">
+        <div role="tablist" className="flex gap-1 overflow-x-auto rounded-xl bg-sand-100 p-1 max-sm:w-full">
           {TABS.map((x) => (
             <button
               key={x.key}
@@ -130,13 +138,13 @@ export default function LeadsPage() {
                 setTab(x.key);
                 setPage(1);
               }}
-              className={cx('rounded-lg px-4 py-2 text-sm font-medium transition-colors max-sm:flex-1 max-sm:px-2', tab === x.key ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}
+              className={cx('rounded-lg px-4 py-2 text-sm font-medium transition-colors shrink-0 max-sm:grow max-sm:px-2.5', tab === x.key ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}
             >
               {x.label}
             </button>
           ))}
         </div>
-        <Input
+        {tab !== 'REPORT' && <Input
           className="sm:max-w-56"
           placeholder={uz.common.search}
           aria-label={uz.common.search}
@@ -145,7 +153,7 @@ export default function LeadsPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-        />
+        />}
         {tab === 'OPEN' && (
           <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
             {(
@@ -164,7 +172,9 @@ export default function LeadsPage() {
         )}
       </div>
 
-      {tab === 'OPEN' ? (
+      {tab === 'REPORT' ? (
+        <LeadReportView />
+      ) : tab === 'OPEN' ? (
         board.error ? (
           <ErrorText>{board.error.message}</ErrorText>
         ) : !board.data ? (
@@ -230,6 +240,7 @@ export default function LeadsPage() {
           }}
         />
       )}
+      {links && <LinksModal onClose={() => setLinks(false)} />}
       {editStages && board.data && (
         <StagesModal
           stages={board.data.stages}

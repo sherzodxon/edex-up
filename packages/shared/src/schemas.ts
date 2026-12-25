@@ -156,6 +156,22 @@ export const leadConvertSchema = z.object({
 export const leadStagesSchema = z.object({
   stages: z.array(z.object({ id: id.optional(), name: text.pipe(z.string().max(40)) })).min(1).max(12),
 });
+/** Ochiq ariza sahifasi (tokensiz) */
+export const leadApplySchema = z.object({
+  firstName: text.pipe(z.string().max(60)),
+  lastName: z.string().trim().max(60).nullish().transform((v) => v ?? ''),
+  phone: phoneSchema,
+  courseId: id.nullish(),
+  availability: z.string().trim().max(200).nullish(),
+  comment: z.string().trim().max(500).nullish(),
+  /** havoladagi manba; noma'lum bo'lsa — SITE */
+  source: z.enum(LEAD_SOURCES).catch('SITE'),
+  /** tuzoq maydon: odam ko'rmaydi, bot to'ldiradi */
+  website: z.string().max(200).nullish(),
+});
+export const leadFormSchema = z.object({ enabled: z.boolean() });
+export const LEAD_REPORT_MONTHS = [1, 3, 6, 12] as const;
+export const leadReportQuerySchema = z.object({ months: z.coerce.number().refine((v) => (LEAD_REPORT_MONTHS as readonly number[]).includes(v)).default(3) });
 export const leadClosedQuerySchema = listQuerySchema.extend({ status: z.enum(['WON', 'LOST']) });
 
 // --- Ustoz ---

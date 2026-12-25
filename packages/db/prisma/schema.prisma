@@ -1696,6 +1696,8 @@ model BranchSettings {
   /// Haftalik AI so'rovlari (rol standarti). null — cheklanmagan
   aiTeacherWeekly    Int?     @default(40)
   aiStudentWeekly    Int?     @default(10)
+  /// Ochiq ariza sahifasi (/ariza) — admin yoqadi
+  leadFormEnabled    Boolean  @default(false)
   updatedAt          DateTime @updatedAt
 }
 

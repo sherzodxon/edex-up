@@ -570,3 +570,11 @@ packages/
 - Birinchi dars sanasi faqat guruhning haqiqiy dars kunlaridan (`leadGroups`: ko'chirishlar, dam olish kunlari, bugungi tugagan dars hisobda).
 - Mas'ul — admin yoki ustoz; ustoz lidlar bo'limini ko'rmaydi, unga ism va raqam bildirishnomada boradi.
 - Web: `components/leads/*`, surish — `@dnd-kit` (sichqoncha, barmoq bosib turib, klaviatura). Telefonda bitta ustun ko'rinadi, bosqich lid oynasidan ham almashadi.
+
+## Saytdan ariza va voronka hisoboti (2026-12-26)
+- Ochiq sahifa `/ariza?manba=instagram` (`app/ariza`, `components/leads/apply-form.tsx`): standart o'chiq (`BranchSettings.leadFormEnabled`), admin «Lidlar → Ariza havolasi»da yoqadi
+  va har manba uchun alohida havola oladi. Noma'lum manba — SITE.
+- API `GET|POST /apply` (tokensiz, `route-guard` PUBLIC). Cheklov 15 daqiqada: raqam 3, IP 30 (`FailCounter`); `website` — bot tuzog'i (201 qaytadi, yozilmaydi).
+  Javob raqam bazada borligini bildirmaydi. Shu raqam va ismli ochiq lid bo'lsa yangisi ochilmaydi, ariza tarixiga yoziladi (`applyLead`, hodisa `APPLIED`). Adminlarga TASK bildirishnoma.
+- Hisobot `GET /admin/leads/report?months=1|3|6|12` (`leadReport`): shu davrda QO'SHILGAN lidlar taqdiri; faqat «Oylar kesimida» yopilgan sanasi bo'yicha ham sanaydi.
+  Voronka — `leadFunnel` (`@edex/shared` `utils/leads.ts`, testlar shu yerda): lid eng uzoq borgan bosqichi (`LeadEvent.toStageId`) va undan oldingilarda sanaladi, WON — hammasida.

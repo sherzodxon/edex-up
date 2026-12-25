@@ -2,9 +2,15 @@
 import { prisma, type Prisma } from '@edex/db';
 import {
   addDays,
+  addMonths,
+  currentMonth,
   dayOf,
   formatDateOnly,
+  formatPhone,
+  leadFunnel,
   lessonsOn,
+  monthOf,
+  monthRange,
   placeBefore,
   sessionDates,
   todayTashkent,
@@ -12,12 +18,16 @@ import {
   type LeadDetail,
   type LeadEventKind,
   type LeadGroupOption,
+  type LeadLostReason,
+  type LeadReport,
   type LeadRow,
+  type LeadSource,
 } from '@edex/shared';
 import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { generatePassword, hashPassword } from '../lib/password';
 import { movesSelect, personSelect } from '../lib/selects';
+import { adminIds, notifyLater } from './notify';
 import { createStudent } from './users';
 import { resyncStudentParents } from './telegram/links';
 
@@ -56,7 +66,7 @@ export const lockBoard = (tx: Tx) => tx.$queryRaw`SELECT pg_advisory_xact_lock(h
 
 export const stageList = (db: Tx | typeof prisma = prisma) => db.leadStage.findMany({ orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], select: { id: true, name: true } });
 
-export function logLead(tx: Tx, leadId: string, actorId: string, kind: LeadEventKind, text?: string | null, stages: { fromStageId?: string | null; toStageId?: string | null } = {}) {
+export function logLead(tx: Tx, leadId: string, actorId: string | null, kind: LeadEventKind, text?: string | null, stages: { fromStageId?: string | null; toStageId?: string | null } = {}) {
   return tx.leadEvent.create({ data: { leadId, actorId, kind, text: text ?? null, ...stages } });
 }
 
@@ -234,4 +244,89 @@ export async function convertLead(id: string, actorId: string, d: ConvertInput) 
   });
   await resyncStudentParents(student.id);
   return { studentId: student.id, login: student.phone, password: d.studentId ? undefined : password };
+}
+
+type ApplyInput = { firstName: string; lastName: string; phone: string; courseId?: string | null; availability?: string | null; comment?: string | null; source: LeadSource };
+
+/** Saytdan ariza. Shu raqam va ismli ochiq lid bo'lsa yangisi ochilmaydi — ariza uning tarixiga yoziladi. */
+export async function applyLead({ comment, ...d }: ApplyInput) {
+  const course = d.courseId ? await prisma.course.findFirst({ where: { id: d.courseId, isActive: true }, select: { id: true, name: true } }) : null;
+  const again = await prisma.$transaction(async (tx) => {
+    await lockBoard(tx);
+    // bitta ota-ona raqamidan ikki farzand yozilishi mumkin — ism ham solishtiriladi
+    const old = await tx.lead.findFirst({ where: { phone: d.phone, status: 'OPEN', firstName: { equals: d.firstName, mode: 'insensitive' } }, select: { id: true } });
+    if (old) {
+      await logLead(tx, old.id, null, 'APPLIED', [uz.leads.appliedAgain, course?.name, d.availability, comment].filter(Boolean).join(' · '));
+      return true;
+    }
+    const [stage] = await stageList(tx);
+    const lead = await tx.lead.create({ data: { ...d, courseId: course?.id ?? null, stageId: stage.id, position: await topPosition(tx, stage.id) }, select: { id: true } });
+    await logLead(tx, lead.id, null, 'CREATED', stage.name, { toStageId: stage.id });
+    await logLead(tx, lead.id, null, 'APPLIED', comment || uz.leads.appliedEmpty);
+    return false;
+  });
+  notifyLater(await adminIds(), {
+    kind: 'TASK',
+    title: again ? uz.leads.appliedAgain : uz.leads.appliedTitle,
+    body: [`${d.firstName} ${d.lastName}`.trim(), formatPhone(d.phone), course?.name].filter(Boolean).join(' · '),
+    data: { screen: 'leads' },
+  });
+}
+
+const FLOW_MONTHS = 6;
+
+/** Hisobot: shu davrda (oxirgi `months` oy, joriysi bilan) QO'SHILGAN lidlar taqdiri + oylar kesimi. */
+export async function leadReport(months: number): Promise<LeadReport> {
+  const month = currentMonth();
+  const { start } = monthRange(addMonths(month, 1 - months));
+  const n = Math.max(FLOW_MONTHS, months);
+  const flowMonths = Array.from({ length: n }, (_, i) => addMonths(month, i + 1 - n));
+  const flowStart = monthRange(flowMonths[0]).start;
+  const [stages, leads, dates] = await Promise.all([
+    stageList(),
+    prisma.lead.findMany({
+      where: { createdAt: { gte: start } },
+      select: { status: true, stageId: true, source: true, lostReason: true, createdAt: true, closedAt: true, events: { where: { toStageId: { not: null } }, select: { toStageId: true } } },
+    }),
+    prisma.lead.findMany({ where: { OR: [{ createdAt: { gte: flowStart } }, { closedAt: { gte: flowStart } }] }, select: { status: true, createdAt: true, closedAt: true } }),
+  ]);
+
+  const names = new Map(stages.map((s) => [s.id, s.name]));
+  const won = leads.filter((l) => l.status === 'WON');
+  const lost = leads.filter((l) => l.status === 'LOST');
+  const days = won.map((l) => (l.closedAt!.getTime() - l.createdAt.getTime()) / 86_400_000);
+
+  const sources = new Map<LeadSource | null, { total: number; won: number }>();
+  for (const l of leads) {
+    const key = l.source as LeadSource | null;
+    const row = sources.get(key) ?? { total: 0, won: 0 };
+    row.total++;
+    if (l.status === 'WON') row.won++;
+    sources.set(key, row);
+  }
+  const reasons = new Map<LeadLostReason, number>();
+  for (const l of lost) if (l.lostReason) reasons.set(l.lostReason as LeadLostReason, (reasons.get(l.lostReason as LeadLostReason) ?? 0) + 1);
+
+  const flow = new Map(flowMonths.map((m) => [m, { month: m, created: 0, won: 0, lost: 0 }]));
+  for (const l of dates) {
+    const c = flow.get(monthOf(l.createdAt));
+    if (c) c.created++;
+    const x = l.closedAt && flow.get(monthOf(l.closedAt));
+    if (x && l.status !== 'OPEN') x[l.status === 'WON' ? 'won' : 'lost']++;
+  }
+
+  return {
+    total: leads.length,
+    won: won.length,
+    lost: lost.length,
+    open: leads.length - won.length - lost.length,
+    daysToWon: days.length ? Math.round((days.reduce((a, b) => a + b, 0) / days.length) * 10) / 10 : null,
+    funnel: leadFunnel(
+      stages.map((s) => s.id),
+      leads.map((l) => ({ status: l.status, stageId: l.stageId, visited: l.events.map((x) => x.toStageId) })),
+    ).map((x) => ({ ...x, name: names.get(x.id)! })),
+    sources: [...sources].map(([source, x]) => ({ source, ...x })).sort((a, b) => b.total - a.total),
+    reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    flow: [...flow.values()],
+  };
 }

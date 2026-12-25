@@ -97,6 +97,20 @@ export type LeadDetail = LeadRow & {
   /** shu raqamli boshqa lidlar (aka-uka yoki takror) */
   samePhone: { id: string; firstName: string; lastName: string; status: LeadStatus }[];
 };
+/** Ochiq ariza sahifasi uchun (tokensiz) */
+export type LeadFormInfo = { enabled: boolean; courses: { id: string; name: string }[] };
+export type LeadReport = {
+  total: number;
+  won: number;
+  lost: number;
+  open: number;
+  /** lid qo'shilganidan o'quvchi bo'lguncha o'rtacha kun */
+  daysToWon: number | null;
+  funnel: { id: string; name: string; reached: number; lost: number }[];
+  sources: { source: LeadSource | null; total: number; won: number }[];
+  reasons: { reason: LeadLostReason; count: number }[];
+  flow: { month: string; created: number; won: number; lost: number }[];
+};
 /** Lidni yozish mumkin bo'lgan guruh: yaqin dars kunlari bilan */
 export type LeadGroupOption = {
   id: string;
@@ -638,7 +652,7 @@ export type MyProfile = {
 };
 
 // ---------- Bildirishnomalar ----------
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation' | 'leads'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;
