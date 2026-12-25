@@ -163,6 +163,8 @@ export type MyGroup = {
 };
 
 // ---------- LMS ----------
+/** Video tomosha havolasi: `url` — to'liq manzil (Bunny HLS), `path` — API'dagi /media yo'li */
+export type VideoLink = { path?: string; url?: string; hls?: boolean };
 export type FileMeta = { id: string; originalName: string; size: number };
 
 export type Lesson = {
@@ -670,9 +672,12 @@ export type PlanLessonRow = {
   title: string;
   content: string;
   terms: { term: string; definition: string }[];
+  videoFile: FileMeta | null;
   updatedAt: string;
 };
-export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[] };
+export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[]; aiEnabled: boolean };
+/** AI boyitgan konspekt (hali saqlanmagan) */
+export type EnrichedLesson = Pick<PlanLessonRow, 'content' | 'terms'>;
 export type PlanReportRow = {
   date: string;
   itemId: string;

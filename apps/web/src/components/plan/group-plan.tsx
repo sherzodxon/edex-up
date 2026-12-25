@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Pencil, Plus, Sparkles, Trash2, TimerReset } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Pencil, Plus, Sparkles, Trash2, TimerReset, Video } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Spinner, Textarea } from '../ui';
+import { VideoPanel } from '../lms/lesson-video';
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
@@ -187,6 +188,7 @@ function ExtraModal({ ctx, initial, id, onClose }: { ctx: Ctx; initial: ExtraDra
       <p className="mb-4 text-sm text-ink-muted">{t.extraHint}</p>
       <LessonEditor
         initial={initial}
+        enrichUrl={ctx.plan.aiEnabled ? `/groups/${ctx.groupId}/plan/enrich` : undefined}
         head={(d, set) => (
           <Field label={t.extraAfter}>
             <Select value={d.afterLessonId ?? ''} onChange={(e) => set({ ...d, afterLessonId: e.target.value || null })}>
@@ -230,6 +232,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
         <Icon className={cx('size-5 shrink-0', item.state === 'upcoming' ? 'text-sand-300' : item.state === 'partial' ? 'text-amber-600' : 'text-brand-600')} aria-hidden />
         <span className="w-14 shrink-0 font-mono text-xs text-ink-muted">{item.kind === 'extra' ? <CornerDownRight className="size-4" aria-hidden /> : t.lesson(n)}</span>
         <span className={cx('min-w-0 flex-1 truncate text-sm font-medium', item.state === 'upcoming' && 'text-ink-soft')}>{item.title}</span>
+        {item.videoFile && <Video className="size-4 shrink-0 text-brand-600" role="img" aria-label={t.hasVideo} />}
         {item.kind === 'extra' && <Badge tone="slate">{t.extra}</Badge>}
         {item.state === 'today' && <Badge tone="brand">{t.today}</Badge>}
         {item.state === 'partial' && <Badge tone="amber">{t.partial}</Badge>}
@@ -249,7 +252,10 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
               {item.carry}
             </p>
           )}
-          <LessonView lesson={item} meta={item.kind === 'extra' ? t.extraHint : undefined} />
+          <LessonView lesson={item} videoUrl={`/groups/${ctx.groupId}/plan/${item.id}/video-url`} meta={item.kind === 'extra' ? t.extraHint : undefined} />
+          {staff && item.kind === 'extra' && (
+            <VideoPanel video={item.videoFile} endpoint={`/groups/${ctx.groupId}/plan/extras/${item.id}/video`} hint={t.videoHintExtra} onDone={ctx.refresh} />
+          )}
           {staff && (
             <section className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">

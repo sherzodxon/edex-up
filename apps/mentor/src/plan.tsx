@@ -5,7 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
@@ -356,7 +356,7 @@ const STATE_ICON: Record<GroupPlanItem['state'], { icon: IconName; color: string
   upcoming: { icon: 'ellipse-outline', color: c.sand300 },
 };
 
-function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
+function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo }: {
   gid: string;
   plan: GroupPlan;
   item: GroupPlanItem;
@@ -365,6 +365,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
   onToggle: () => void;
   staff: boolean;
   onChanged: () => void;
+  renderVideo?: (item: GroupPlanItem) => ReactNode;
 }) {
   const [reporting, setReporting] = useState(false);
   const today = todayTashkent();
@@ -379,6 +380,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
         <View style={{ flex: 1, gap: 2 }}>
           <View style={[s.row, { gap: 6 }]}>
             <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{item.kind === 'extra' ? t.extra : t.lesson(n)}</Text>
+            {!!item.videoFile && <Ionicons name="videocam" size={14} color={c.brand600} accessibilityLabel={t.hasVideo} />}
             {item.state === 'today' && <Badge text={t.today} />}
             {item.state === 'partial' && <Badge text={t.partial} tone="amber" />}
           </View>
@@ -401,6 +403,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
             </Text>
           )}
           {item.kind === 'extra' && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
+          {!!item.videoFile && renderVideo?.(item)}
           {!!item.content && <Markdown text={item.content} />}
           <TermList terms={item.terms} />
           {staff && (
@@ -427,8 +430,8 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged }: {
   );
 }
 
-/** staff — ustoz (butun reja, hisobotlar); aks holda o'quvchi (faqat o'tilgan mavzular). */
-export function GroupPlanView({ gid, staff }: { gid: string; staff: boolean }) {
+/** staff — ustoz (butun reja, hisobotlar); aks holda o'quvchi (faqat o'tilgan mavzular). `renderVideo` — dars videosi pleyeri (o'quvchi ilovasida; Mentor'da video faqat belgi). */
+export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff: boolean; renderVideo?: (item: GroupPlanItem) => ReactNode }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['plan', gid], queryFn: () => api.get<GroupPlan>(`/groups/${gid}/plan`) });
   const [open, setOpen] = useState<string | null>(null);
@@ -474,6 +477,7 @@ export function GroupPlanView({ gid, staff }: { gid: string; staff: boolean }) {
                 open={opened === x.id}
                 onToggle={() => setOpen(opened === x.id ? '' : x.id)}
                 onChanged={onChanged}
+                renderVideo={renderVideo}
               />
             ))}
         </View>

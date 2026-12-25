@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, todayTashkent, uz } from '@edex/shared';
+import { dateOf, extraLessonSchema, lessonReportSchema, patchOf, planEnrichSchema, todayTashkent, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { lessonAdvice, nextLessonMinutes } from '../../services/plan/advice';
-import { groupPlan, reportInclude, toReport, toRow } from '../../services/plan/core';
+import { enrichForCourse } from '../../services/plan/enrich';
+import { groupPlan, reportInclude, toReport, toRow, videoInclude } from '../../services/plan/core';
+import { receiveVideo, videoLink } from '../../services/lesson-video';
+import { sweepLater } from '../../services/storage';
 import { staffOnly } from './access';
 
 /**
@@ -16,6 +19,14 @@ export const planRouter = Router({ mergeParams: true });
 
 planRouter.get('/', async (req, res) => {
   res.json(await groupPlan(param(req, 'gid'), { onlyPassed: req.groupAccess !== 'staff' }));
+});
+
+/** Dars videosi: staff — istalgan dars, o'quvchi — faqat o'tilgan va bugungi darslar (`onlyPassed`). */
+planRouter.get('/:itemId/video-url', async (req, res) => {
+  const plan = await groupPlan(param(req, 'gid'), { onlyPassed: req.groupAccess !== 'staff' });
+  const video = plan.items.find((x) => x.id === param(req, 'itemId'))?.videoFile;
+  if (!video) throw notFound();
+  res.json(await videoLink(video.id, req.auth!.userId));
 });
 
 // ---------- Dars hisoboti ----------
@@ -99,11 +110,26 @@ planRouter.post('/extras', staffOnly, async (req, res) => {
   const data = extraLessonSchema.parse(req.body);
   await checkAnchor(groupId, data.afterLessonId);
   const row = await prisma.$transaction(async (tx) => {
-    const e = await tx.groupExtraLesson.create({ data: { ...data, terms: json(data.terms), groupId, authorId: req.auth!.userId } });
+    const e = await tx.groupExtraLesson.create({ data: { ...data, terms: json(data.terms), groupId, authorId: req.auth!.userId }, include: videoInclude });
     await audit(tx, req.auth!.userId, 'plan.extra.create', 'GroupExtraLesson', e.id, { groupId, title: e.title });
     return e;
   });
   res.status(201).json(toRow({ ...row, month: 0, position: 0 }));
+});
+
+/** Qo'shimcha dars konspektini AI bilan boyitish (saqlanmaydi). Kalitsiz 409. */
+planRouter.post('/enrich', staffOnly, async (req, res) => {
+  if (!aiEnabled()) throw new HttpError(409, uz.plan.enrichOff);
+  const groupId = param(req, 'gid');
+  const draft = planEnrichSchema.parse(req.body);
+  const { courseId } = await prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { courseId: true } });
+  if (!courseId) throw new HttpError(400, uz.plan.emptyCourse);
+  res.json(
+    await enrichForCourse(courseId, groupId, draft).catch((e) => {
+      console.error('[plan enrich]', e);
+      throw new HttpError(502, uz.plan.adviceFailed);
+    }),
+  );
 });
 
 async function ownExtra(groupId: string, id: string) {
@@ -118,7 +144,7 @@ planRouter.patch('/extras/:id', staffOnly, async (req, res) => {
   await ownExtra(groupId, id);
   await checkAnchor(groupId, data.afterLessonId);
   const row = await prisma.$transaction(async (tx) => {
-    const e = await tx.groupExtraLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined } });
+    const e = await tx.groupExtraLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined }, include: videoInclude });
     await audit(tx, req.auth!.userId, 'plan.extra.update', 'GroupExtraLesson', id, { groupId, fields: Object.keys(data) });
     return e;
   });
@@ -133,5 +159,34 @@ planRouter.delete('/extras/:id', staffOnly, async (req, res) => {
     const e = await tx.groupExtraLesson.delete({ where: { id } });
     await audit(tx, req.auth!.userId, 'plan.extra.delete', 'GroupExtraLesson', id, { groupId, title: e.title });
   });
+  sweepLater();
+  res.status(204).end();
+});
+
+planRouter.post('/extras/:id/video', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const id = param(req, 'id');
+  await ownExtra(groupId, id);
+  const { title } = await prisma.groupExtraLesson.findUniqueOrThrow({ where: { id }, select: { title: true } });
+  const data = await receiveVideo(req, res, title);
+  const row = await prisma.$transaction(async (tx) => {
+    const file = await tx.storedFile.create({ data });
+    const e = await tx.groupExtraLesson.update({ where: { id }, data: { videoFileId: file.id }, include: videoInclude });
+    await audit(tx, req.auth!.userId, 'plan.extra.video', 'GroupExtraLesson', id, { groupId, size: data.size });
+    return e;
+  });
+  sweepLater(); // eski video
+  res.json(toRow({ ...row, month: 0, position: 0 }));
+});
+
+planRouter.delete('/extras/:id/video', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const id = param(req, 'id');
+  await ownExtra(groupId, id);
+  await prisma.$transaction(async (tx) => {
+    await tx.groupExtraLesson.update({ where: { id }, data: { videoFileId: null } });
+    await audit(tx, req.auth!.userId, 'plan.extra.videoRemove', 'GroupExtraLesson', id, { groupId });
+  });
+  sweepLater();
   res.status(204).end();
 });

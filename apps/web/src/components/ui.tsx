@@ -291,6 +291,7 @@ export function Field({
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     // ichma-ich oynalarda faqat eng ustidagisi yopiladi
     const onKey = (e: KeyboardEvent) => {
@@ -315,7 +316,15 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
           wide ? 'sm:max-w-4xl' : 'sm:max-w-xl',
         )}
         onClick={(e) => e.stopPropagation()}
+        onScroll={(e) => e.target === e.currentTarget && setScrolled(e.currentTarget.scrollTop > 4)}
       >
+        {/* aylantirilganda mazmun tepada xiralashib yo'qoladi (keskin kesilmaydi) */}
+        <div aria-hidden className="pointer-events-none sticky -top-6 z-20 -mx-6 -mt-6 mb-6 h-0 sm:-top-8 sm:-mx-8 sm:-mt-8 sm:mb-8 print:hidden">
+          {/* pog'onali blur: tepada kuchli, pastga qarab kuchsiz — cheti bilinmaydi */}
+          {['h-16 backdrop-blur-[0.5px]', 'h-12 backdrop-blur-[1.5px]', 'h-8 backdrop-blur-[4px]', 'h-16 bg-linear-to-b from-white from-10% to-transparent'].map((layer) => (
+            <div key={layer} className={cx('absolute inset-x-0 top-0 transition-opacity duration-200', layer, scrolled ? 'opacity-100' : 'opacity-0')} />
+          ))}
+        </div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-2xl tracking-tight">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label={uz.common.close} className="size-9 px-0">

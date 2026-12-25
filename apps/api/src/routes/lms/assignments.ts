@@ -8,6 +8,7 @@ import {
   dateOf,
   formatDateTimeTashkent,
   gradeSchema,
+  nextLessonStart,
   MAX_SUBMISSION_IMAGES,
   submissionPartsSchema,
   uz,
@@ -169,6 +170,17 @@ async function saveLinks(assignmentId: string, links: { url: string; title?: str
     prisma.assignmentAttachment.createMany({ data: links.map((l, i) => ({ assignmentId, url: l.url, title: l.title || null, position: i })) }),
   ]);
 }
+
+/** Keyingi dars boshlanishi — formada muddatni «darsdan N soat oldin» qilib qo'yish uchun. */
+assignmentsRouter.get('/next-lesson', staffOnly, async (req, res) => {
+  const now = new Date();
+  const g = await prisma.group.findUniqueOrThrow({
+    where: { id: param(req, 'gid') },
+    select: { endDate: true, slots: { select: { weekday: true, startTime: true } } },
+  });
+  const holidays = await prisma.holiday.findMany({ where: { date: { gte: new Date(now.getTime() - 24 * 3600_000) } }, select: { date: true } });
+  res.json({ startsAt: nextLessonStart(g.slots, now, new Set(holidays.map((h) => dateOf(h.date))), g.endDate ? dateOf(g.endDate) : null) });
+});
 
 /** Vazifa maydonlari: IN_CLASS — formatsiz, sana bo'lmasa keyingi dars; aiHelp eski maydon bilan mos. */
 async function assignmentData(groupId: string, d: { checkMode?: string; formats?: string[]; checkDate?: string | null; dueAt?: string | null }) {

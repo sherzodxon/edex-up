@@ -1,6 +1,7 @@
 'use client';
 
 import { BotMessageSquare, CalendarCheck, ChevronDown, Code2, ListChecks, ShieldAlert, ShieldCheck, ExternalLink, FileArchive, Flag, GitBranch, PenTool, Image as ImageIcon, Link2, Sparkles, Trash2, Type, UserCheck, type LucideIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   ApiError,
@@ -61,6 +62,7 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const inClass = d.checkMode === 'IN_CLASS';
+  const next = useQuery({ queryKey: [`${base}/next-lesson`], queryFn: () => api.get<{ startsAt: string | null }>(`${base}/next-lesson`) }).data?.startsAt;
   const toggle = (f: SubmissionFormat) => setD({ ...d, formats: d.formats.includes(f) ? d.formats.filter((x) => x !== f) : [...d.formats, f] });
 
   async function save() {
@@ -170,10 +172,29 @@ export function AssignmentForm({ base, editing, onClose, onSaved }: { base: stri
                   ))}
                 </span>
               </Field>
-              <div className="grid grid-cols-3 gap-2">
-                <Field label={l.dueAt}>
-                  <Input type="datetime-local" value={d.dueAt} onChange={(e) => setD({ ...d, dueAt: e.target.value })} />
-                </Field>
+              <Field label={l.dueAt}>
+                <Input type="datetime-local" value={d.dueAt} onChange={(e) => setD({ ...d, dueAt: e.target.value })} />
+              </Field>
+              <div className="space-y-1.5 text-xs text-ink-muted">
+                {next && (
+                  <>
+                    <p>{t.nextLesson(formatDateTimeTashkent(next))}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {([0, 1, 3, 24] as const).map((h) => {
+                        const at = new Date(new Date(next).getTime() - h * 3600_000);
+                        const local = isoToTashkentLocal(at.toISOString());
+                        return (
+                          <Button key={h} size="sm" variant={d.dueAt === local ? 'primary' : 'secondary'} aria-pressed={d.dueAt === local} disabled={at <= new Date()} onClick={() => setD({ ...d, dueAt: local })}>
+                            {t.beforeLesson[h]}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                <p>{t.dueHint}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
                 <Field label={t.maxAttempts} error={errors.maxAttempts}>
                   <Input type="number" min={1} max={10} value={d.maxAttempts} onChange={(e) => setD({ ...d, maxAttempts: e.target.value })} />
                 </Field>
