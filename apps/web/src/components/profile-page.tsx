@@ -93,7 +93,7 @@ export function ProfilePage() {
           title={t.password}
           fields={[
             { name: 'currentPassword', label: t.currentPassword, type: 'password' },
-            { name: 'newPassword', label: t.newPassword, type: 'password' },
+            { name: 'newPassword', label: t.newPassword, type: 'password', hint: user?.role === 'ADMIN' ? undefined : t.passwordSeen },
           ]}
           initial={{}}
           schema={passwordChangeSchema}

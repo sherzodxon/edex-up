@@ -12,6 +12,7 @@ import {
   sessionsToRevoke,
   STUDENT_SESSION_LIMIT,
 } from './auth-rules';
+import { rememberPassword } from './passwords';
 
 const loginFails = new FailCounter(MAX_FAILS_PER_LOGIN);
 const ipFails = new FailCounter(MAX_FAILS_PER_IP);
@@ -44,6 +45,7 @@ export async function login(input: LoginInput, meta: ClientMeta): Promise<AuthRe
   const now = new Date();
 
   if (!user.isActive) throw new HttpError(403, uz.errors.inactive);
+  if (user.role !== 'ADMIN') await rememberPassword(user.id, input.password);
 
   return prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });

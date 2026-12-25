@@ -869,6 +869,22 @@ export interface AdminCheckIn extends CheckInRow {
   user: { id: string; firstName: string; lastName: string; role: Role };
 }
 
+/** Admin «Parollar» sahifasi; parolning o'zi alohida so'rovda (`/admin/passwords/reveal`) */
+export interface PasswordList {
+  /** shifrlash kaliti o'rnatilgan */
+  ready: boolean;
+  items: {
+    id: string;
+    role: Role;
+    firstName: string;
+    lastName: string;
+    login: string;
+    isActive: boolean;
+    groups: { id: string; name: string }[];
+    saved: boolean;
+  }[];
+}
+
 export interface GradeLogRow {
   id: string;
   at: string;

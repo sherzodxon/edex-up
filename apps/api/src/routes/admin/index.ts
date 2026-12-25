@@ -6,6 +6,7 @@ import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
 import { lessonsPending } from '../../services/discipline';
 import { teacherRatings } from '../../services/rating';
+import { passwordWrites, savePassword } from '../../services/passwords';
 import { revokeAllSessions } from '../../services/users';
 import { branchRouter } from './branch';
 import { coinsAdminRouter } from './coins';
@@ -13,6 +14,7 @@ import { coursesRouter } from './courses';
 import { faceAdminRouter } from './face';
 import { financeRouter } from './finance';
 import { groupsRouter } from './groups';
+import { passwordsRouter } from './passwords';
 import { planAdminRouter } from './plan';
 import { roomsRouter } from './rooms';
 import { scheduleRouter } from './schedule';
@@ -82,7 +84,7 @@ adminRouter.get('/stats', async (_req, res) => {
 
 adminRouter.post('/users/:id/reset-password', async (req, res) => {
   const id = req.params.id;
-  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, username: true, phone: true } });
+  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, role: true, username: true, phone: true } });
   if (!user) throw notFound();
   if (id === req.auth!.userId) throw new HttpError(400, uz.errors.forbidden);
 
@@ -90,6 +92,7 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
   const passwordHash = await hashPassword(password);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id }, data: { passwordHash, failedLoginCount: 0, lockedUntil: null } });
+    if (user.role !== 'ADMIN') await savePassword(tx, id, password);
     await revokeAllSessions(tx, id);
     await audit(tx, req.auth!.userId, 'user.resetPassword', 'User', id);
   });
@@ -118,6 +121,7 @@ adminRouter.post('/users/reset-passwords', async (req, res) => {
       UPDATE "User" u SET "passwordHash" = v.hash, "failedLoginCount" = 0, "lockedUntil" = NULL, "updatedAt" = now()
       FROM unnest(${ids}::text[], ${issued.map((x) => x.hash)}::text[]) AS v(id, hash)
       WHERE u.id = v.id`,
+    ...passwordWrites(prisma, issued),
     prisma.session.updateMany({ where: { userId: { in: ids }, revokedAt: null }, data: { revokedAt: new Date() } }),
     prisma.auditLog.createMany({
       data: ids.map((id) => ({ actorId: req.auth!.userId, action: 'user.resetPassword', entity: 'User', entityId: id, meta: { sheet: true } })),
@@ -190,6 +194,7 @@ adminRouter.get('/grade-log', async (req, res) => {
 });
 
 adminRouter.use('/students', studentsRouter);
+adminRouter.use('/passwords', passwordsRouter);
 adminRouter.use('/teachers', teachersRouter);
 adminRouter.use('/courses', coursesRouter);
 adminRouter.use('/rooms', roomsRouter);

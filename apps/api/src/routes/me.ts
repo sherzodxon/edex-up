@@ -17,6 +17,7 @@ import { hashPassword, verifyPassword } from '../lib/password';
 import { authUserSelect } from '../lib/selects';
 import { signMedia } from '../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../lib/upload';
+import { savePassword } from '../services/passwords';
 import { todayTopics } from '../services/plan/core';
 import { storage, sweepLater } from '../services/storage';
 
@@ -85,6 +86,7 @@ meRouter.post('/password', async (req, res) => {
   if (!(await verifyPassword(d.currentPassword, user.passwordHash))) throw new HttpError(400, uz.profile.wrongPassword);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: uid }, data: { passwordHash: await hashPassword(d.newPassword) } });
+    if (req.auth!.role !== 'ADMIN') await savePassword(tx, uid, d.newPassword);
     await tx.session.updateMany({ where: { userId: uid, revokedAt: null, id: { not: req.auth!.sessionId } }, data: { revokedAt: new Date() } });
     await audit(tx, uid, 'user.changePassword', 'User', uid);
   });

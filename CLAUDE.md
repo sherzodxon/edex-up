@@ -497,3 +497,10 @@ packages/
   Ko'rilgani qurilmada (`localStorage` `tour:<id>:<userId>`). `GROUP` — ustozning guruh sahifasi tablari. Yangi menyu bo'limi muhim bo'lsa `uz.tour.<rol>`ga qo'shiladi (kalit — href'ning 2-qismi).
 - AI xatosi: `aiErrorText` (`services/openai.ts`) — mablag' tugagan, kalit xato, band, ulgurmadi; `alertError` bilan xabar ketadi.
   Imtihon savollarida bitta mavzuga ko'p savol ham ≤10 talik so'rovlarga bo'linadi (`groupParts`, `slice`).
+
+## Admin joriy parollarni ko'radi (2026-12-25, foydalanuvchi qarori)
+- `UserPassword` (faqat STUDENT/TEACHER): joriy parol AES-256-GCM bilan (`lib/secret-box.ts`, `FACE_SECRET_KEY`). Kirish tekshiruvi bcrypt'da qoladi; ADMIN paroli hech qachon saqlanmaydi.
+- Parol yoziladigan har joyda `savePassword` / `passwordWrites` (`services/passwords.ts`) shu tranzaksiyada chaqirilsin, aks holda admin eskisini ko'radi.
+  Eski foydalanuvchining paroli keyingi kirishida saqlanadi (`rememberPassword`). Kalit yo'q bo'lsa saqlanmaydi, sahifa ogohlantiradi; kirish buzilmaydi.
+- `GET /admin/passwords` (parolsiz ro'yxat), `POST /admin/passwords/reveal {userIds}` (`no-store`, har biri audit `user.viewPassword`). Web `/admin/passwords`.
+- «Login varaqasi» bo'limidagi «mavjud parolni eksport qilib bo'lmaydi» qoidasi eskirdi. Parol almashtirish formasida foydalanuvchiga administrator ko'rishi aytiladi.

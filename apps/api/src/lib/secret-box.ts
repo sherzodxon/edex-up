@@ -1,4 +1,4 @@
-// Qayta o'qiladigan maxfiy qiymatlar (terminal ISAPI paroli) uchun AES-256-GCM.
+// Qayta o'qiladigan maxfiy qiymatlar (terminal ISAPI paroli, admin ko'radigan parollar) uchun AES-256-GCM.
 // Parolni hash qilib bo'lmaydi: Digest autentifikatsiya uchun asl qiymat kerak.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { env } from '../env';
@@ -13,6 +13,16 @@ function key(): Buffer {
   if (env.isProd) throw new Error("FACE_SECRET_KEY env o'zgaruvchisi o'rnatilmagan");
   // Lokal dev: JWT sirdan hosil qilinadi
   return createHash('sha256').update(`${env.JWT_ACCESS_SECRET}:face-secret-box`).digest();
+}
+
+/** Prod'da kalit o'rnatilganmi (lokalda doim bor) */
+export function secretBoxReady(): boolean {
+  try {
+    key();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function seal(plain: string): string {
