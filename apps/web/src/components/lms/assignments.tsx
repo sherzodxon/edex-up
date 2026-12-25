@@ -6,9 +6,11 @@ import { SeenButton, useReportViews, useViews } from './seen';
 import { gradeSchema, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { toast } from '../feedback';
 import { EntityForm } from '../entity-form';
 import { AssignmentForm, AssignmentMeta, Materials, StudentSubmit, SubmissionView } from './assignment-parts';
 import { Badge, Button, Card, EmptyState, ErrorText, Modal, Spinner } from '../ui';
+import { Chips, PERCENTS } from './journal';
 import { confirmDelete, useLms } from './use-lms';
 
 const t = uz.lms;
@@ -42,11 +44,31 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
   const rows = useLms<SubmissionRow[]>(groupId, `/assignments/${a.id}/submissions`, true, (d) => !!d?.some((r) => aiBusy(r.submission)));
   const [grading, setGrading] = useState<MySubmission | null>(null);
   const [similar, setSimilar] = useState(false);
+  // ochilgandagi tartib saqlanadi: baholangan ish shu zahoti pastga sakrab ketmasin
+  const [first, setFirst] = useState<Set<string> | null>(null);
+  if (!first && rows.data) setFirst(new Set(rows.data.filter((r) => r.submission?.grade != null).map((r) => r.student.id)));
+  const list = rows.data ?? [];
+  const order = [
+    list.filter((r) => r.submission && !first?.has(r.student.id)),
+    list.filter((r) => r.submission && first?.has(r.student.id)),
+    list.filter((r) => !r.submission),
+  ];
+  const stats = [list.filter((r) => r.submission && r.submission.grade === null).length, list.filter((r) => r.submission && r.submission.grade !== null).length, order[2].length] as const;
+
+  async function grade(s: MySubmission, value: number | null) {
+    try {
+      await api.patch(`${base}/${s.id}`, { grade: value });
+      rows.refresh();
+    } catch (e) {
+      toast.error(e);
+    }
+  }
 
   return (
     <Modal title={`${t.submissions}: ${a.title}`} onClose={onClose} wide>
-      <div className="flex justify-end">
-        <Button size="sm" variant="secondary" onClick={() => setSimilar(true)}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-ink-muted">{rows.data && t.submissionStats(...stats)}</p>
+        <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setSimilar(true)}>
           <Copy className="size-3.5" aria-hidden />
           {uz.task.similarity}
         </Button>
@@ -54,23 +76,29 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
       <ErrorText>{rows.error?.message}</ErrorText>
       {rows.isLoading && <Spinner />}
       <ul className="divide-y divide-sand-100">
-        {rows.data?.map(({ student, submission: s }) => (
-          <li key={student.id} className="space-y-1 py-3 text-sm">
+        {order.flat().map(({ student, submission: s }) => (
+          <li key={student.id} className="space-y-2 py-4 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{fullName(student)}</span>
-              {s ? (
-                <div className="flex gap-1">
-                  <Button size="sm" onClick={() => setGrading(s)}>
-                    <CheckCheck className="size-4" aria-hidden />
-                    {t.gradeAction}
-                  </Button>
-                </div>
-              ) : (
-                <Badge>{t.notSubmitted}</Badge>
-              )}
+              <span className="text-base font-medium">{fullName(student)}</span>
+              {!s && <Badge>{t.notSubmitted}</Badge>}
             </div>
             {s && <SubmissionView s={s} downloadUrl={`${base}/${s.id}/file-url`} criteria={a.criteria} />}
             {s?.feedback && <p className="text-xs text-ink-muted">{s.feedback}</p>}
+            {s && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {s.grade === null && s.aiResult?.percent !== undefined && (
+                  <Button size="sm" keepLabel onClick={() => void grade(s, s.aiResult!.percent!)}>
+                    <CheckCheck className="size-4" aria-hidden />
+                    {t.gradeAi(s.aiResult.percent)}
+                  </Button>
+                )}
+                <Chips label={`${t.grade}: ${fullName(student)}`} values={PERCENTS} value={s.grade} suffix="%" onPick={(v) => void grade(s, v)} />
+                <Button size="sm" variant="ghost" keepLabel onClick={() => setGrading(s)}>
+                  <Pencil className="size-3.5" aria-hidden />
+                  {t.gradeExact}
+                </Button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -101,6 +129,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
 export function Assignments({ groupId, staff }: { groupId: string; staff: boolean }) {
   const list = useLms<Assignment[]>(groupId, '/assignments', true, (d) => !staff && !!d?.some((a) => aiBusy(a.submissions?.[0])));
   const [editing, setEditing] = useState<Assignment | 'new' | null>(null);
+  const [copying, setCopying] = useState<Assignment | null>(null);
   const [viewing, setViewing] = useState<Assignment | null>(null);
   const base = `/groups/${groupId}/assignments`;
   const views = useViews(groupId, 'ASSIGNMENT', staff);
@@ -139,6 +168,10 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                       <Pencil className="size-3.5" aria-hidden />
                       {uz.common.edit}
                     </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setCopying(a)}>
+                      <Copy className="size-3.5" aria-hidden />
+                      {t.copyAssignment}
+                    </Button>
                     <Button size="sm" variant="danger" onClick={() => confirmDelete(`${base}/${a.id}`, list.refresh)}>
                       <Trash2 className="size-3.5" aria-hidden />
                       {uz.common.delete}
@@ -148,20 +181,25 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
               </div>
             </div>
             {a.description && <p className="mt-2 text-sm whitespace-pre-line text-ink-soft">{a.description}</p>}
-            <Materials a={a} base={base} staff={staff} onChange={list.refresh} />
+            <Materials a={a} base={base} staff={staff && (a.checkMode !== 'IN_CLASS' || a.attachments.length > 0)} onChange={list.refresh} />
             {staff && a.checkMode === 'IN_CLASS' && <p className="mt-2 text-xs text-ink-muted">{uz.task.inClassGrade}</p>}
             {!staff && <StudentSubmit a={a} mine={mine} base={base} onChange={list.refresh} />}
           </Card>
         );
       })}
 
-      {editing && (
+      {(editing || copying) && (
         <AssignmentForm
           base={base}
           editing={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
+          copyOf={copying}
+          onClose={() => {
+            setEditing(null);
+            setCopying(null);
+          }}
           onSaved={() => {
             setEditing(null);
+            setCopying(null);
             list.refresh();
           }}
         />

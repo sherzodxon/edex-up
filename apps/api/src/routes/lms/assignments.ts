@@ -86,9 +86,9 @@ const allow = (a: { formats: string[] }, f: SubmissionFormat) => {
   if (!a.formats.includes(f)) throw new HttpError(400, uz.task.formatNotAllowed);
 };
 
-/** Hali boshlanmagan oldingi ish almashtiriladi — ikkinchi so'rov yechilmaydi. */
+/** Javob kelmagan (navbatdagi yoki qayta uriniladigan) oldingi ish almashtiriladi — ikkinchi so'rov yechilmaydi. */
 async function queueReview(submissionId: string, studentId: string) {
-  const waiting = await prisma.aiReviewJob.count({ where: { targetId: submissionId, kind: 'HOMEWORK', status: 'PENDING', attempts: 0 } });
+  const waiting = await prisma.aiReviewJob.count({ where: { targetId: submissionId, kind: 'HOMEWORK', status: 'PENDING' } });
   if (!waiting && !(await reserveAi(studentId, 'HOMEWORK', submissionId))) return;
   await enqueueHomeworkReview(submissionId, AI_MODELS.task).catch(async (e) => {
     if (!waiting) await refundAi('HOMEWORK', submissionId);
@@ -157,7 +157,7 @@ assignmentsRouter.get('/', async (req, res) => {
       attachments: { select: { id: true, url: true, title: true, fileId: true }, orderBy: { position: 'asc' } },
       criteria: { select: { id: true, name: true, description: true, maxPoints: true }, orderBy: { position: 'asc' } },
     },
-    orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
+    orderBy: { createdAt: 'desc' },
   }).then((list) => list.map(({ attachments, ...a }) => ({ ...pub(a), attachments: attachments.map((x) => toAttachment(x, uid)) })));
   if (!member) return void res.json(rows);
   // o'quvchi — o'z topshirig'i (AI izohi ham: unda ball yo'q, darhol tuzatib qayta yuborishi uchun)

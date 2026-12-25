@@ -24,7 +24,7 @@ export function PendingLessons({ hrefBase }: { hrefBase: string }) {
       <ul className="divide-y divide-sand-100">
         {items.map((i) => (
           <li key={`${i.groupId}|${i.date}`}>
-            <Link href={`${hrefBase}/${i.groupId}`} className="flex flex-wrap items-center gap-2 py-2 text-sm hover:text-brand-700">
+            <Link href={`${hrefBase}/${i.groupId}?tab=journal&date=${i.date}`} className="flex flex-wrap items-center gap-2 py-2 text-sm hover:text-brand-700">
               <span className="font-mono text-ink-soft">
                 {formatDateOnly(i.date)} {i.startTime}
               </span>

@@ -4,7 +4,7 @@
  * FAILED bo'lsa ustoz qo'lda baholaydi.
  */
 import { toFile } from 'openai';
-import { prisma, type Prisma } from '@edex/db';
+import { prisma, type AiJobKind, type Prisma } from '@edex/db';
 import { uz } from '@edex/shared';
 import { notifyLater } from '../notify';
 import { AI_MODELS, aiEnabled, costMicroUsd } from './ai-config';
@@ -72,15 +72,14 @@ async function finishJob(jobId: string, data: Prisma.AiReviewJobUpdateInput) {
 }
 
 /** Xato yoki noto'g'ri javob: keyingi urinish yoki FAILED. */
-async function failOrRetry(job: { id: string; attempts: number; kind: string; targetId: string }, error: string) {
+async function failOrRetry(job: { id: string; attempts: number; kind: AiJobKind; targetId: string }, error: string) {
   const attempts = job.attempts + 1;
   if (attempts >= MAX_AI_ATTEMPTS) {
     await finishJob(job.id, { status: 'FAILED', attempts, error: error.slice(0, 500) });
     if (job.kind === 'EXAM_PROJECT') await prisma.projectSubmission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
-    else {
-      await prisma.submission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
-      await refundAi('HOMEWORK', job.targetId);
-    }
+    else await prisma.submission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
+    // haftalik limitdan yechilgan so'rov (vazifa — o'quvchi, loyihani qayta tekshirish — ustoz)
+    await refundAi(job.kind, job.targetId);
   } else {
     await finishJob(job.id, { status: 'PENDING', attempts, error: error.slice(0, 500), nextRunAt: new Date(Date.now() + backoffMs(attempts)), batchId: null });
   }
@@ -124,7 +123,7 @@ async function notifyIfAllReady(examId: string) {
 }
 
 /** Bitta ishni to'g'ridan-to'g'ri chaqiriq bilan (qayta urinish va uyga vazifa). Javob noto'g'ri bo'lsa 1 marta qayta so'raladi. */
-async function runDirect(job: { id: string; attempts: number; kind: string; targetId: string; model: string }) {
+async function runDirect(job: { id: string; attempts: number; kind: AiJobKind; targetId: string; model: string }) {
   await finishJob(job.id, { status: 'RUNNING' });
   try {
     let usage = { input: 0, output: 0 };

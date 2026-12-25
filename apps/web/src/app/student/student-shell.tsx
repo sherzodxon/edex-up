@@ -4,7 +4,7 @@ import { uz } from '@edex/shared';
 import { RoleShell } from '@/components/shell';
 
 const nav = [
-  { href: '/student', label: uz.nav.profile },
+  { href: '/student', label: uz.nav.dashboard },
   { href: '/student/exams', label: uz.exam.titles },
   { href: '/student/finance', label: uz.nav.myFinance },
   { href: '/student/coins', label: uz.nav.myCoins },

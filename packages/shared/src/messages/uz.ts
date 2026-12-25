@@ -147,12 +147,13 @@ export const uz = {
       profile: { title: 'Profil', text: "Rasm, parol, ilovani o'rnatish va shu tanishuvni qayta ko'rish — shu yerda." },
     },
     group: {
+      journal: { title: 'Dars jurnali', text: "Davomat, baho, uy vazifasi va coin bitta joyda. Har bosish darhol saqlanadi. Faqat oxirgi 2 kunni o'zgartira olasiz." },
       plan: { title: 'Kurs rejasi', text: "Bugungi mavzu va konspekt. Dars tugagach, hisobotini shu yerda belgilang." },
       lessons: { title: 'Video darslar', text: "Guruhga qo'shimcha video yoki matnli dars qo'shing." },
       units: { title: "Unitlar", text: "Unit, mavzu, lug'at va testlarni shu yerda tuzing." },
       assignments: { title: 'Vazifalar', text: "Uyga vazifa bering, muddatini belgilang va ishlarni tekshiring." },
-      attendance: { title: 'Davomat', text: "Har darsda kim kelganini belgilang. Faqat oxirgi 2 kunni o'zgartira olasiz." },
-      coins: { title: 'Coin', text: "Faol o'quvchini coin bilan rag'batlantiring." },
+      attendance: { title: 'Davomat', text: "Oy bo'yicha kim necha marta kelgani shu jadvalda." },
+      coins: { title: 'Coin', text: "Bir nechta o'quvchiga birdaniga coin bering." },
     },
   },
   nav: {
@@ -325,6 +326,35 @@ export const uz = {
     excelHeaders: ['Oy', 'Mavzu', 'Konspekt (Markdown)', 'Terminlar (har qatorda: atama — izoh)'],
   },
   task: {
+    moreSettings: "Qo'shimcha sozlamalar",
+    moreSettingsHint: 'Havolalar, urinishlar, hajm, majburiy fayllar',
+    criteriaPreset: 'Tayyor mezonlar',
+    criteriaPresets: [
+      {
+        name: 'Web sahifa',
+        items: [
+          ['Topshiriqqa mosligi', "So'ralgan barcha bo'limlar bor va ishlaydi", 40],
+          ['HTML va CSS sifati', "Semantik teglar, toza va takrorsiz kod", 30],
+          ['Moslashuvchanlik', "Telefon va kompyuterda to'g'ri ko'rinadi", 30],
+        ],
+      },
+      {
+        name: 'Dastur',
+        items: [
+          ["To'g'ri ishlashi", "Kod topshiriq shartlarini bajaradi, chekka holatlar hisobga olingan", 50],
+          ['Kod sifati', "Tushunarli nomlar, funksiyalarga bo'lingan", 30],
+          ['Mustaqil fikr', "Yechim izohlangan, ortiqcha kod yo'q", 20],
+        ],
+      },
+      {
+        name: 'Insho',
+        items: [
+          ['Mazmun', 'Mavzu ochib berilgan, fikrlar asoslangan', 40],
+          ['Grammatika', "Gap tuzilishi va imlo to'g'ri", 30],
+          ["Lug'at", "O'rganilgan so'zlar o'rinli ishlatilgan", 30],
+        ],
+      },
+    ] as { name: string; items: [string, string, number][] }[],
     check: { IN_CLASS: 'Keyingi darsda tekshiriladi', MANUAL: 'Platformada — ustoz tekshiradi', AI: 'Platformada — AI taklifi + ustoz' },
     checkHint: {
       IN_CLASS: "O'quvchi hech narsa yuklamaydi; keyingi darsda tekshirib, uyga vazifa sifatida baho qo'yasiz",
@@ -342,7 +372,7 @@ export const uz = {
     checkDate: 'Tekshiriladigan dars',
     checkDateHint: "Bo'sh — guruh jadvalidagi keyingi dars",
     inClassNote: (date: string) => `${date} darsida tekshiriladi`,
-    inClassGrade: "Natija keyingi darsda Mentor ilovasining «Uy vazifasi» bo'limida qo'yiladi",
+    inClassGrade: "Natija keyingi darsda «Dars jurnali»da qo'yiladi",
     attemptN: (n: number) => `${n}-yuborish`,
     attemptsLeft: (n: number) => `Yana ${n} marta yuborish mumkin`,
     noAttempts: 'Yuborishlar soni tugadi',
@@ -796,6 +826,21 @@ export const uz = {
     invalidPhoto: 'Faqat JPG yoki PNG rasm qabul qilinadi',
     faceBadge: 'Face ID',
     ruleNote: "Face ID qayd qilsa — \"Keldi\" (dars boshlanishidan 60 daqiqa oldindan dars tugaguncha). Ustoz qo'lda o'zgartira oladi.",
+  },
+  journal: {
+    tab: 'Dars jurnali',
+    today: 'Bugun',
+    weekdays: ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Yak'],
+    restPresent: (n: number) => `Qolgan ${n} kishi keldi`,
+    restDone: (title: string, n: number) => `«${title.length > 24 ? `${title.slice(0, 24)}…` : title}» — ${n} kishiga 100%`,
+    awarded: (name: string, amount: number, rule: string) => `${name}: ${amount > 0 ? '+' : ''}${amount} · ${rule}`,
+    undo: 'Bekor qilish',
+    homework: 'Uyga vazifa',
+    homeworkHint: "Keyingi darsda tekshiriladi va shu jurnalda chiqadi. Fayl yoki havola qabul qilinadigan vazifa — «Vazifalar» bo'limida.",
+    homeworkPlaceholder: '12-mashq, 45-bet',
+    give: 'Berish',
+    given: "Vazifa berildi, o'quvchilarga xabar ketdi",
+    call: "Qo'ng'iroq qilish",
   },
   grades: {
     tab: 'Baho',
@@ -1384,6 +1429,10 @@ export const uz = {
     grade: 'Baho (0–100)',
     feedback: 'Izoh',
     gradeAction: 'Baholash',
+    gradeExact: 'Aniq ball va izoh',
+    gradeAi: (p: number) => `AI taklifi: ${p}% — tasdiqlash`,
+    submissionStats: (waiting: number, graded: number, missing: number) => `Baholash kerak: ${waiting} · Baholangan: ${graded} · Topshirmagan: ${missing}`,
+    copyAssignment: 'Nusxa olish',
     graded: 'Baholangan',
     yourGrade: 'Bahoingiz',
     submittedAt: 'Topshirilgan vaqt',

@@ -1,6 +1,6 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { Phone, Users } from 'lucide-react';
 
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
@@ -19,36 +19,42 @@ export default function TeacherGroupDetail() {
   if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
   const g = group.data;
 
+  const students = (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <Card className="lg:col-span-2">
+        <h2 className="mb-2 font-semibold">
+          {uz.nav.students} ({g.students.length})
+        </h2>
+        {g.students.length === 0 && <EmptyState bare small icon={Users} text={uz.common.empty} />}
+        <ol className="divide-y divide-sand-100">
+          {g.students.map((m, i) => (
+            <li key={m.studentId} className="flex justify-between gap-2 py-2 text-sm">
+              <span>
+                <span className="mr-2 text-sand-400">{i + 1}.</span>
+                <span className="font-medium">{fullName(m.student)}</span>
+              </span>
+              {m.student.phone && (
+                <a href={`tel:${m.student.phone}`} aria-label={`${uz.journal.call}: ${fullName(m.student)}`} className="inline-flex items-center gap-1.5 text-brand-700 hover:underline">
+                  <Phone className="size-3.5" aria-hidden />
+                  {formatPhone(m.student.phone)}
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <Card>
+        <h2 className="mb-2 font-semibold">{uz.fields.schedule}</h2>
+        <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
+      </Card>
+    </div>
+  );
+
   return (
     <>
       <BackLink href="/teacher" label={uz.common.back} />
       <PageHeader title={`${g.name} · ${(g.course?.name ?? uz.lms.noCourse)}`} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <h2 className="mb-2 font-semibold">
-            {uz.nav.students} ({g.students.length})
-          </h2>
-          {g.students.length === 0 && <EmptyState bare small icon={Users} text={uz.common.empty} />}
-          <ol className="divide-y divide-sand-100">
-            {g.students.map((m, i) => (
-              <li key={m.studentId} className="flex justify-between gap-2 py-2 text-sm">
-                <span>
-                  <span className="mr-2 text-sand-400">{i + 1}.</span>
-                  <span className="font-medium">{fullName(m.student)}</span>
-                </span>
-                <span className="text-sand-500">{formatPhone(m.student.phone)}</span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-        <Card>
-          <h2 className="mb-2 font-semibold">{uz.fields.schedule}</h2>
-          <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
-        </Card>
-      </div>
-      <div className="mt-6">
-        <GroupContent groupId={g.id} courseType={g.course?.type} staff />
-      </div>
+      <GroupContent groupId={g.id} courseType={g.course?.type} staff studentsTab={students} />
     </>
   );
 }

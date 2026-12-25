@@ -3,10 +3,11 @@
  * Zip — guruh ekranidagi tugma. Kod ilovada ham faqat serverda o'qib tekshiriladi.
  */
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
-import { MAX_SUBMISSION_IMAGES, uz, type Assignment, type MySubmission } from '@edex/shared';
+import { formatDateTimeTashkent, MAX_SUBMISSION_IMAGES, uz, type AiQuota, type Assignment, type MySubmission } from '@edex/shared';
 import { api, mediaUrl, uploadImage } from './api';
 import { toast } from './feedback';
 import { AiLoader, Rise, useTyped } from './ai-motion';
@@ -48,6 +49,14 @@ function SendRow({ label, placeholder, initial, multiline, disabled, onSend }: {
       </View>
     </View>
   );
+}
+
+/** Haftalik AI qoldig'i; limit tugasa ish baribir qabul qilinadi (ustoz tekshiradi) */
+function QuotaNote({ watch }: { watch?: string }) {
+  const { data } = useQuery({ queryKey: ['/me/ai-quota', watch], queryFn: () => api.get<AiQuota>('/me/ai-quota') });
+  if (!data || data.limit === null) return null;
+  const left = Math.max(0, data.limit - data.used);
+  return <Text style={[s.muted, { fontSize: 12 }]}>{left ? uz.aiLimit.left(left, data.limit) : `${uz.aiLimit.none(formatDateTimeTashkent(data.resetsAt))}. ${uz.aiLimit.teacherChecks}`}</Text>;
 }
 
 /** AI izohi: xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar. O'quvchiga ball kelmaydi. */
@@ -103,6 +112,7 @@ export function SubmitParts({ groupId, a, mine, onChange }: { groupId: string; a
   return (
     <View style={{ gap: 10 }}>
       <Text style={[s.muted, { fontSize: 12 }]}>{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</Text>
+      {a.checkMode === 'AI' && !noMore && <QuotaNote watch={mine?.submittedAt} />}
       {a.formats.includes('GITHUB') && <SendRow label={t.format.GITHUB} placeholder={t.githubPlaceholder} initial={mine?.githubUrl ?? ''} disabled={noMore} onSend={(v) => put({ githubUrl: v })} />}
       {a.formats.includes('LINK') && <SendRow label={t.format.LINK} placeholder={t.linkPlaceholder} initial={mine?.url ?? ''} disabled={noMore} onSend={(v) => put({ url: v })} />}
       {a.formats.includes('TEXT') && <SendRow label={t.format.TEXT} placeholder={t.textPlaceholder} initial={mine?.text ?? ''} multiline disabled={noMore} onSend={(v) => put({ text: v })} />}
