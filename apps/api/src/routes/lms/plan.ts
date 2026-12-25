@@ -10,6 +10,8 @@ import { groupPlan, reportInclude, toReport, toRow, videoInclude } from '../../s
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { sweepLater } from '../../services/storage';
 import { staffOnly } from './access';
+import { alertError } from '../../lib/alert';
+import { aiErrorText } from '../../services/openai';
 
 /**
  * /groups/:gid/plan — staff: butun reja sanalari va hisobotlar bilan; o'quvchi: faqat o'tilgan va bugungi darslar.
@@ -88,8 +90,8 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
     next: next?.title ?? null,
     minutes: nextLessonMinutes(slots, dateOf(date)),
   }).catch((e) => {
-    console.error('[plan advice]', e);
-    throw new HttpError(502, uz.plan.adviceFailed);
+    alertError('plan advice', e);
+    throw new HttpError(502, aiErrorText(e));
   });
   const row = await prisma.groupLessonReport.update({ where: { id: report.id }, data: { advice }, include: reportInclude });
   res.json(toReport(row));
@@ -126,8 +128,8 @@ planRouter.post('/enrich', staffOnly, async (req, res) => {
   if (!courseId) throw new HttpError(400, uz.plan.emptyCourse);
   res.json(
     await enrichForCourse(courseId, groupId, draft).catch((e) => {
-      console.error('[plan enrich]', e);
-      throw new HttpError(502, uz.plan.adviceFailed);
+      alertError('plan enrich', e);
+      throw new HttpError(502, aiErrorText(e));
     }),
   );
 });

@@ -853,6 +853,11 @@ export interface MyCheckIns {
   last: { kind: import('./utils/geo').CheckKind; at: string; via: 'GEO' | 'FACE'; lateMinutes: number | null } | null;
 }
 
+/** Ochiq: kirish sahifasidagi yordam havolasi */
+export interface SupportInfo {
+  telegram: string | null;
+}
+
 export interface BranchSettingsDto {
   latitude: number | null;
   longitude: number | null;

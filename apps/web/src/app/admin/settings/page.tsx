@@ -1,0 +1,68 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { supportSchema, uz, type SupportInfo } from '@edex/shared';
+import { toast } from '@/components/feedback';
+import { InstallCard } from '@/components/install-card';
+import { TourCard } from '@/components/tour';
+import { Button, Card, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
+import { api } from '@/lib/api';
+
+const t = uz.settings;
+const KEY = ['/auth/support'];
+
+function SupportForm({ initial }: { initial: SupportInfo }) {
+  const qc = useQueryClient();
+  const [telegram, setTelegram] = useState(initial.telegram ? `@${initial.telegram}` : '');
+  const [error, setError] = useState<string>();
+  const save = useMutation({
+    mutationFn: () => api.put<SupportInfo>('/admin/support', { telegram }),
+    onSuccess: (s) => {
+      qc.setQueryData(KEY, s);
+      setTelegram(s.telegram ? `@${s.telegram}` : '');
+      toast.success(uz.common.saved);
+    },
+    onError: toast.error,
+  });
+  return (
+    <Card className="md:col-span-2">
+      <h2 className="font-semibold">{t.support}</h2>
+      <p className="mb-3 text-sm text-ink-muted">{t.supportHint}</p>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const p = supportSchema.safeParse({ telegram });
+          setError(p.error?.issues[0].message);
+          if (p.success) save.mutate();
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <Field label={t.supportLabel} error={error}>
+            <Input value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@username" autoCapitalize="none" spellCheck={false} />
+          </Field>
+        </div>
+        <Button type="submit" disabled={save.isPending}>
+          {uz.common.save}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+export default function SettingsPage() {
+  const q = useQuery({ queryKey: KEY, queryFn: () => api.get<SupportInfo>('/auth/support') });
+  return (
+    <>
+      <PageHeader title={t.title} />
+      <ErrorText>{q.error?.message}</ErrorText>
+      {q.isLoading && <Spinner />}
+      <div className="grid max-w-3xl gap-4 md:grid-cols-2">
+        {q.data && <SupportForm initial={q.data} />}
+        <InstallCard />
+        <TourCard id="ADMIN" />
+      </div>
+    </>
+  );
+}

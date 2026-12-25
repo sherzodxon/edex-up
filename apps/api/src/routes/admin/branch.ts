@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { branchSettingsSchema, dateQuerySchema, type AdminCheckIn, type BranchSettingsDto } from '@edex/shared';
+import { branchSettingsSchema, dateQuerySchema, supportSchema, type AdminCheckIn, type BranchSettingsDto, type SupportInfo } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { branchSettings } from '../../services/checkin';
 
@@ -23,6 +23,14 @@ branchRouter.put('/branch', async (req, res) => {
   const b = await prisma.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, ...d }, update: d });
   await audit(prisma, req.auth!.userId, 'branch.update', 'BranchSettings', '1', d);
   res.json(dto(b));
+});
+
+/** Kirish sahifasidagi «Parolni unutdingizmi?» havolasi */
+branchRouter.put('/support', async (req, res) => {
+  const { telegram } = supportSchema.parse(req.body);
+  await prisma.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, supportTelegram: telegram }, update: { supportTelegram: telegram } });
+  await audit(prisma, req.auth!.userId, 'support.update', 'BranchSettings', '1', { telegram });
+  res.json({ telegram } satisfies SupportInfo);
 });
 
 branchRouter.get('/checkins', async (req, res) => {

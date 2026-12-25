@@ -487,3 +487,13 @@ packages/
 - Vazifa muddati: `GET /groups/:gid/assignments/next-lesson` (`nextLessonStart`, `utils/plan.ts`) — formada «Dars boshida / 1 soat / 3 soat / 1 kun oldin» tugmalari aniq `dueAt` qo'yadi
   (jadval keyin o'zgarsa surilmaydi). Kechikkan ish «Kechikdi» belgisi bilan qabul qilinadi.
 - `DateInput` (`pickers.tsx`): yashirin input qiymatini faqat flatpickr yozadi (`defaultValue` o'zgarmaydi) — aks holda tashqaridan berilgan qiymat ko'rinmay qoladi.
+
+## Yordam havolasi, PWA o'rnatish, tanishuv, AI xatolari (2026-12-25)
+- «Parolni unutdingizmi?» (`/login`) → `t.me/<username>`. Username'ni admin «Sozlamalar» (`/admin/settings`) da kiritadi: `BranchSettings.supportTelegram`,
+  `GET /auth/support` (ochiq), `PUT /admin/support`. Bo'sh bo'lsa faqat «Administratorga murojaat qiling» matni.
+- PWA o'rnatish: `lib/install.ts` (`beforeinstallprompt` modul yuklanganda ushlanadi), `components/install-card.tsx` — bosh sahifada yopiladigan banner (admin, ustoz),
+  profil/sozlamada doimiy karta. Brauzer o'zi o'rnata olmasa (iOS, Firefox) — bosqichma-bosqich qo'llanma.
+- Tanishuv: `components/tour.tsx` (kutubxonasiz) — yoritilgan tugma, strelka, karta. Nishon — `data-tour` atributi, matn va qadamlar `uz.tour`. Mobilda menyu paneli o'zi ochiladi.
+  Ko'rilgani qurilmada (`localStorage` `tour:<id>:<userId>`). `GROUP` — ustozning guruh sahifasi tablari. Yangi menyu bo'limi muhim bo'lsa `uz.tour.<rol>`ga qo'shiladi (kalit — href'ning 2-qismi).
+- AI xatosi: `aiErrorText` (`services/openai.ts`) — mablag' tugagan, kalit xato, band, ulgurmadi; `alertError` bilan xabar ketadi.
+  Imtihon savollarida bitta mavzuga ko'p savol ham ≤10 talik so'rovlarga bo'linadi (`groupParts`, `slice`).

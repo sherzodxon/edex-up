@@ -384,6 +384,15 @@ const handle = z
   .transform((v) => v.replace(/^@/, ''))
   .nullish();
 export const profileUpdateSchema = z.object({ telegram: handle, instagram: handle });
+/** Yordam uchun Telegram username: @ yoki t.me/ bilan ham qabul qilinadi; bo'sh — o'chiq. */
+export const supportSchema = z.object({
+  telegram: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^(https?:\/\/)?(t\.me\/)?@?/i, ''))
+    .refine((v) => v === '' || /^[a-z]\w{3,31}$/i.test(v), e.invalidTelegram)
+    .transform((v) => v || null),
+});
 
 // --- Bildirishnomalar ---
 export const pushDeviceSchema = z.object({

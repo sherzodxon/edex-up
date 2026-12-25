@@ -3,6 +3,7 @@
  * `store: false` — o'quvchi ishlari OpenAI tomonda javob sifatida saqlanmaydi.
  */
 import OpenAI from 'openai';
+import { uz } from '@edex/shared';
 
 export type AiParams = OpenAI.Responses.ResponseCreateParamsNonStreaming;
 /** SDK javobi ham, batch faylidagi xom javob ham shu ko'rinishga mos */
@@ -26,6 +27,18 @@ export function outputText(res: AiResponse): string | null {
   const parts = res.output.flatMap((o) => (o.type === 'message' ? o.content : []));
   if (parts.some((p) => p.type === 'refusal')) return null;
   return parts.map((p) => (p.type === 'output_text' ? p.text : '')).join('').trim() || null;
+}
+
+/** AI xatosining foydalanuvchiga tushunarli sababi: hisobda mablag' yo'q, kalit xato, ulgurmadi yoki umumiy. */
+export function aiErrorText(e: unknown): string {
+  const { status, code, name, message } = (e ?? {}) as { status?: number; code?: string; name?: string; message?: string };
+  if (code === 'insufficient_quota') return uz.ai.noQuota;
+  if (status === 401 || status === 403) return uz.ai.badKey;
+  if (status === 429) return uz.ai.busy;
+  // SDK xatolarida name har doim "Error" — sinfi bo'yicha tekshiriladi
+  if (e instanceof OpenAI.APIUserAbortError || e instanceof OpenAI.APIConnectionTimeoutError || name === 'TimeoutError' || name === 'AbortError' || message?.includes('max_output_tokens'))
+    return uz.ai.tooLong;
+  return uz.plan.adviceFailed;
 }
 
 export function outputJson(res: AiResponse): unknown {

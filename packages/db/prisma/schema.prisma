@@ -1623,6 +1623,8 @@ model BranchSettings {
   radiusM            Int      @default(150)
   /// Dars boshlanganidan shuncha daqiqa o'tib ustoz «keldim» bosmagan bo'lsa — ogohlantirish. null — o'chiq.
   teacherLateMinutes Int?     @default(10)
+  /// Kirish sahifasidagi «Parolni unutdingizmi?» havolasi (@siz). null — faqat matn ko'rinadi.
+  supportTelegram    String?
   updatedAt          DateTime @updatedAt
 }
 

@@ -1,12 +1,13 @@
 import { Router, type CookieOptions } from 'express';
 import { prisma } from '@edex/db';
-import { loginSchema } from '@edex/shared';
+import { loginSchema, type SupportInfo } from '@edex/shared';
 import { env } from '../env';
 import { notFound } from '../lib/http';
 import { authUserSelect } from '../lib/selects';
 import { REFRESH_TTL_MS } from '../lib/tokens';
 import { requireAuth } from '../middleware/auth';
 import { login, logout, refresh } from '../services/auth';
+import { branchSettings } from '../services/checkin';
 
 const COOKIE = 'edex_rt';
 const cookieOptions: CookieOptions = {
@@ -33,6 +34,11 @@ authRouter.post('/login', async (req, res) => {
   });
   res.cookie(COOKIE, result.refreshToken, cookieOptions);
   res.json(result);
+});
+
+/** Kirmagan foydalanuvchi uchun: parolni unutganda kimga yozish (faqat admin kiritgan username) */
+authRouter.get('/support', async (_req, res) => {
+  res.json({ telegram: (await branchSettings()).supportTelegram } satisfies SupportInfo);
 });
 
 authRouter.post('/refresh', async (req, res) => {

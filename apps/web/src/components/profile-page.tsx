@@ -7,7 +7,9 @@ import { formatDateOnly, formatPhone, passwordChangeSchema, profileUpdateSchema,
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { EntityForm } from './entity-form';
+import { InstallCard } from './install-card';
 import { FileButton } from './lms/file-button';
+import { TourCard } from './tour';
 import { Button, Card, ErrorText, InfoRow, PageHeader, Spinner } from './ui';
 import { toast } from '@/components/feedback';
 
@@ -64,6 +66,8 @@ export function ProfilePage() {
             {t.password}
           </Button>
         </Card>
+        <InstallCard />
+        <TourCard id={user.role} />
       </div>
 
       {form === 'social' && (

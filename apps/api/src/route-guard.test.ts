@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const PUBLIC: Record<string, string> = {
   'GET /health': 'holat tekshiruvi',
   'POST /auth/login': 'kirish',
+  'GET /auth/support': "kirish sahifasidagi yordam havolasi (admin kiritgan Telegram username)",
   'POST /auth/refresh': 'refresh cookie bilan',
   'POST /auth/logout': 'refresh cookie bilan',
   'GET /media/:token': 'qisqa muddatli imzolangan token',

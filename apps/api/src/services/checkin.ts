@@ -19,7 +19,7 @@ const t = uz.checkin;
 const REPEAT_MS = 2 * 60_000;
 
 export const branchSettings = async () =>
-  (await prisma.branchSettings.findUnique({ where: { id: 1 } })) ?? { id: 1, latitude: null, longitude: null, radiusM: 150, teacherLateMinutes: 10 };
+  (await prisma.branchSettings.findUnique({ where: { id: 1 } })) ?? { id: 1, latitude: null, longitude: null, radiusM: 150, teacherLateMinutes: 10, supportTelegram: null };
 
 /** Tashkent kuni: [00:00, 24:00) UTC'da */
 function dayRange(now: Date) {
