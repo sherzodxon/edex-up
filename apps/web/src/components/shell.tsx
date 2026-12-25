@@ -62,7 +62,7 @@ export type NavItem = { href: string; label: string; section?: string };
 const ICONS: Record<string, LucideIcon> = {
   admin: LayoutDashboard,
   teacher: LayoutDashboard,
-  student: UserRound,
+  student: LayoutDashboard,
   students: Users,
   teachers: GraduationCap,
   assistants: HandHelping,
