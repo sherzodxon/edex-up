@@ -9,6 +9,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
   // yordamchi ustoz — ruxsati yo'q bo'limlar menyuda ko'rinmaydi
   const nav = [
     { href: '/teacher', label: uz.nav.myGroups },
+    { href: '/teacher/schedule', label: uz.nav.schedule },
     ...(canDo(user, 'EXAMS')
       ? [
           { href: '/teacher/exams', label: uz.exam.titles },

@@ -1,3 +1,4 @@
+import type { DatedLesson } from './utils/schedule';
 import type {
   AssignmentCheck,
   AssistantPermission,
@@ -225,7 +226,46 @@ export type GroupMember = {
 export type GroupDetail = GroupRow & { slots: SlotRow[]; students: GroupMember[] };
 
 export type ScheduleItem = SlotRow & {
-  group: { id: string; name: string; teacher: Person | null; course: { name: string } | null; room: Room | null };
+  group: {
+    id: string;
+    name: string;
+    teacher: Person | null;
+    course: { id: string; name: string } | null;
+    room: Room | null;
+    /** faol o'quvchilar */
+    students: number;
+    /** jadval bo'yicha shu kungacha o'tgan darslar */
+    held: number;
+  };
+};
+
+/** Hafta jadvalidagi dars: aniq sanada, ko'chirilgani — yangi kunida */
+export type WeekLesson = DatedLesson & {
+  slotId: string;
+  /** jadvaldagi asl vaqti va xonasi */
+  oldStart: string;
+  oldEnd: string;
+  usualRoomId: string | null;
+  /** ko'chirilgan bo'lsa */
+  moveId: string | null;
+  room: Room | null;
+  /** darsni o'tadigan odam (yordamchi bo'lsa — u) */
+  teacher: Person | null;
+  /** guruhning asosiy ustozi */
+  groupTeacherId: string | null;
+  course: { id: string; name: string } | null;
+  students: number;
+  /** ko'chirib bo'lmasa — sababi */
+  locked: 'marked' | 'started' | 'old' | 'notOwner' | null;
+};
+export type WeekView = {
+  /** dushanba */
+  from: string;
+  lessons: WeekLesson[];
+  /** markazning shu haftadagi hamma darslari — band xona va ustozni ko'rsatish uchun */
+  all: DatedLesson[];
+  holidays: { date: string; title: string }[];
+  rooms: Room[];
 };
 
 export type AdminStats = {

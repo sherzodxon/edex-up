@@ -63,7 +63,7 @@ describe("ko'chirilgan dars", () => {
   const slots = [{ ...slot, moves: [move] }];
   it("eski kunda yo'q, yangi kunda yangi vaqt bilan, keyingi hafta odatdagidek", () => {
     expect(lessonsOn(slots, '2026-12-10')).toEqual([]);
-    expect(lessonsOn(slots, '2026-12-11')).toMatchObject([{ id: 's', weekday: 5, startTime: '09:00', endTime: '11:00', roomId: 'r1' }]);
+    expect(lessonsOn(slots, '2026-12-11')).toMatchObject([{ id: 's', weekday: 5, movedFrom: '2026-12-10', startTime: '09:00', endTime: '11:00', roomId: 'r1' }]);
     expect(lessonsOn(slots, '2026-12-17')).toMatchObject([{ weekday: 4, startTime: '14:00' }]);
   });
   it("faqat vaqti o'zgarsa kun o'sha, xona berilsa almashadi; sana Date ham bo'lishi mumkin", () => {

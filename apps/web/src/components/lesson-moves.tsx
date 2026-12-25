@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CalendarClock, CalendarX2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
-import { formatDateOnly, lessonMoveSchema, todayTashkent, uz, weekdayOf, type LessonMoveOptions, type LessonMoveRow } from '@edex/shared';
+import { formatDateOnly, lessonMoveSchema, todayTashkent, uz, weekdayOf, type LessonMoveOptions, type LessonMoveRow, type MoveTo, type Room, type WeekLesson } from '@edex/shared';
 import { api } from '@/lib/api';
 import { ask, toast } from './feedback';
 import { DateInput } from './pickers';
@@ -11,6 +11,9 @@ import { Button, Card, EmptyState, ErrorText, Field, Input, Modal, Select, Spinn
 
 const t = uz.lessonMove;
 const day = (d: string) => `${uz.weekdaysShort[weekdayOf(d)]}, ${formatDateOnly(d)}`;
+
+/** `ask` uchun: bu o'chirish emas */
+export const restoreDialog = { title: uz.weekMoves.restore, confirmLabel: uz.weekMoves.restoreYes, tone: undefined };
 
 /** Jadvalga bog'liq hamma ko'rinish yangilanadi: guruhlar, jadval, kurs rejasi, davomat */
 function useRefresh() {
@@ -63,7 +66,7 @@ export function LessonMoves({ groupId, canManage }: { groupId?: string; canManag
                 variant="ghost"
                 size="sm"
                 disabled={cancel.isPending}
-                onClick={() => ask(t.cancelAsk(`${day(m.fromDate)} ${m.oldStart}`), () => cancel.mutate(m))}
+                onClick={() => ask(t.cancelAsk(`${day(m.fromDate)} ${m.oldStart}`), () => cancel.mutate(m), restoreDialog)}
               >
                 <Undo2 className="size-4" aria-hidden />
                 {t.cancel}
@@ -89,8 +92,10 @@ export function MoveLessonButton({ groupId }: { groupId: string }) {
   );
 }
 
-/** `slotId` — jadvaldan bosilgan dars: shu slotning eng yaqin darsi tanlab qo'yiladi. */
-export function MoveLessonModal({ groupId, slotId, onClose }: { groupId: string; slotId?: string; onClose: () => void }) {
+type Preset = { toDate?: string; startTime: string; endTime: string; roomId: string | null };
+
+/** `slotId` — jadvaldan bosilgan dars: shu slotning eng yaqin darsi tanlab qo'yiladi; `preset` — surib tanlangan vaqt va xona. */
+export function MoveLessonModal({ groupId, slotId, preset, onClose }: { groupId: string; slotId?: string; preset?: Preset; onClose: () => void }) {
   const q = useQuery({
     queryKey: ['move-options', groupId],
     queryFn: () => api.get<LessonMoveOptions>(`/groups/${groupId}/moves/options`),
@@ -100,7 +105,26 @@ export function MoveLessonModal({ groupId, slotId, onClose }: { groupId: string;
     <Modal title={t.title} onClose={onClose}>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isFetching && <Spinner />}
-      {q.data && !q.isFetching && (q.data.lessons.length ? <MoveForm groupId={groupId} slotId={slotId} options={q.data} onClose={onClose} /> : <EmptyState bare small icon={CalendarX2} text={t.noLessons} />)}
+      {q.data && !q.isFetching && (q.data.lessons.length ? <MoveForm groupId={groupId} slotId={slotId} preset={preset} options={q.data} onClose={onClose} /> : <EmptyState bare small icon={CalendarX2} text={t.noLessons} />)}
+    </Modal>
+  );
+}
+
+/** Hafta jadvalidan: dars aniq, `to` — surib tanlangan kun va vaqt. */
+export function MoveWeekLesson({ lesson: l, to, rooms, onRestore, onClose }: { lesson: WeekLesson; to?: MoveTo; rooms: Room[]; onRestore?: () => void; onClose: () => void }) {
+  const { date: toDate, startTime, endTime } = to ?? l;
+  const today = todayTashkent();
+  return (
+    <Modal title={l.groupName} onClose={onClose}>
+      <MoveForm
+        groupId={l.groupId}
+        options={{ lessons: [{ slotId: l.slotId, date: l.fromDate, startTime: l.oldStart, endTime: l.oldEnd }], rooms }}
+        // odatdagi xona yozilmaydi: guruh xonasi almashsa dars ham u bilan ketadi
+        preset={{ toDate: toDate < today ? today : toDate, startTime, endTime, roomId: l.roomId === l.usualRoomId ? null : l.roomId }}
+        now={`${day(l.date)} · ${l.startTime}–${l.endTime}${l.room ? ` · ${l.room.name}` : ''}`}
+        onRestore={onRestore}
+        onClose={onClose}
+      />
     </Modal>
   );
 }
@@ -110,14 +134,15 @@ const initial = (l: LessonMoveOptions['lessons'][number], today: string) =>
   l.moved ?? { toDate: l.date < today ? today : l.date, startTime: l.startTime, endTime: l.endTime };
 const keyOf = (l: { slotId: string; date: string }) => `${l.slotId}|${l.date}`;
 
-function MoveForm({ groupId, slotId, options, onClose }: { groupId: string; slotId?: string; options: LessonMoveOptions; onClose: () => void }) {
+/** `now` — dars tanlangan (hafta jadvalidan), hozirgi vaqti matn bilan */
+function MoveForm({ groupId, slotId, preset, options, now, onRestore, onClose }: { groupId: string; slotId?: string; preset?: Preset; options: LessonMoveOptions; now?: string; onRestore?: () => void; onClose: () => void }) {
   const refresh = useRefresh();
   const today = todayTashkent();
   const { lessons, rooms } = options;
   const mine = lessons.filter((l) => !slotId || l.slotId === slotId);
   const first = mine.find((l) => l.date >= today && !l.moved) ?? mine[0] ?? lessons[0]!;
   const [key, setKey] = useState(keyOf(first));
-  const [form, setForm] = useState({ ...initial(first, today), roomId: '', reason: '' });
+  const [form, setForm] = useState({ ...initial(first, today), ...preset, roomId: preset?.roomId ?? '', reason: '' });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -149,15 +174,21 @@ function MoveForm({ groupId, slotId, options, onClose }: { groupId: string; slot
   return (
     <form onSubmit={save} className="space-y-4">
       <p className="text-sm text-ink-muted">{t.hint}</p>
-      <Field label={t.lesson}>
-        <Select value={key} onChange={(e) => pick(e.target.value)}>
-          {lessons.map((l) => (
-            <option key={keyOf(l)} value={keyOf(l)}>
-              {`${uz.weekdays[weekdayOf(l.date)]}, ${formatDateOnly(l.date)} · ${l.startTime}–${l.endTime}${l.moved ? ` (${t.moved}: ${day(l.moved.toDate)})` : ''}`}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {now ? (
+        <p className="rounded-xl bg-sand-50 px-4 py-3 text-sm ring-1 ring-sand-200">
+          {uz.weekMoves.was}: <span className="font-medium">{now}</span>
+        </p>
+      ) : (
+        <Field label={t.lesson}>
+          <Select value={key} onChange={(e) => pick(e.target.value)}>
+            {lessons.map((l) => (
+              <option key={keyOf(l)} value={keyOf(l)}>
+                {`${uz.weekdays[weekdayOf(l.date)]}, ${formatDateOnly(l.date)} · ${l.startTime}–${l.endTime}${l.moved ? ` (${t.moved}: ${day(l.moved.toDate)})` : ''}`}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       <Field label={t.toDate}>
         <DateInput type="date" min={today} value={form.toDate} onChange={set('toDate')} />
       </Field>
@@ -183,7 +214,13 @@ function MoveForm({ groupId, slotId, options, onClose }: { groupId: string; slot
         <Input value={form.reason} maxLength={200} onChange={set('reason')} />
       </Field>
       <ErrorText>{error}</ErrorText>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {onRestore && (
+          <Button type="button" keepLabel variant="ghost" className="mr-auto" onClick={onRestore}>
+            <Undo2 className="size-4" aria-hidden />
+            {uz.weekMoves.restore}
+          </Button>
+        )}
         <Button type="button" variant="secondary" onClick={onClose}>
           {uz.common.cancel}
         </Button>

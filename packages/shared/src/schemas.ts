@@ -248,6 +248,11 @@ export const scheduleSlotCreateSchema = z
   })
   .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
 
+/** Doimiy darslar vaqti va xonasini o'zgartirish (bitta guruhning bir nechta kuni birga). Kuni o'zgarmaydi: o'tgan darslar va to'lov hisobi shunga bog'liq. */
+export const scheduleSlotsUpdateSchema = z
+  .object({ ids: z.array(id).min(1).max(14), startTime: timeString, endTime: timeString, roomId: z.string().min(1).nullish() })
+  .refine((v) => v.startTime < v.endTime, { message: e.timeOrder, path: ['endTime'] });
+
 /** Bitta darsni vaqtincha boshqa kun yoki vaqtga ko'chirish (haftalik jadval o'zgarmaydi). */
 export const lessonMoveSchema = z
   .object({
@@ -356,6 +361,9 @@ export const attemptSchema = z.object({ answers: z.record(z.string(), int.min(0)
 // --- Moliya ---
 const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, e.invalidMonth);
 const amount = int.min(1, e.minOne).max(1_000_000_000);
+
+/** Hafta jadvali: shu sana kirgan hafta (bo'sh — joriy hafta) */
+export const weekQuerySchema = z.object({ date: dateString.optional() });
 
 export const monthQuerySchema = z.object({ month: monthString.optional() });
 

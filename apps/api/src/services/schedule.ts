@@ -1,8 +1,7 @@
 import { prisma, type Prisma } from '@edex/db';
-import { lessonsOn, uz } from '@edex/shared';
+import { findConflicts, lessonsOn, uz, type Conflict, type SlotLike } from '@edex/shared';
 import { HttpError } from '../lib/http';
 import { movesSelect, slotsOnDay } from '../lib/selects';
-import { findConflicts, type Conflict, type SlotLike } from './schedule-conflict';
 
 /** Faol guruhlardagi slotlar, amaldagi xona va ustoz bilan. */
 async function loadSlots(where: Prisma.ScheduleSlotWhereInput, date?: string): Promise<SlotLike[]> {
@@ -49,6 +48,15 @@ export async function assertGroupSlotsFree(groupId: string, teacherId: string | 
   const others = await loadSlots({ groupId: { not: groupId }, weekday: { in: [...new Set(own.map((s) => s.weekday))] } });
   for (const s of own) {
     const hit = findConflicts({ ...s, groupName: '', roomId: s.roomId ?? roomId, teacherId: s.assistantId ?? teacherId }, others)[0];
+    if (hit) throw conflictError(hit);
+  }
+}
+
+/** Bitta guruhning tanlangan kunlardagi darslari yangi vaqt/xonada bo'shmi (o'zlari bilan solishtirilmaydi). */
+export async function assertSlotsFree(slots: SlotLike[]) {
+  const others = await loadSlots({ id: { notIn: slots.map((s) => s.id!) }, weekday: { in: slots.map((s) => s.weekday) } });
+  for (const [i, s] of slots.entries()) {
+    const hit = findConflicts(s, [...others, ...slots.slice(i + 1)])[0];
     if (hit) throw conflictError(hit);
   }
 }

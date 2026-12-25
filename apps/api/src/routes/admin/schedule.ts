@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { scheduleQuerySchema, scheduleSlotCreateSchema, uz } from '@edex/shared';
+import { dayOf, scheduleQuerySchema, scheduleSlotCreateSchema, scheduleSlotsUpdateSchema, sessionDates, todayTashkent, uz, weekQuerySchema, type ScheduleItem } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { notFound } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { HttpError, notFound } from '../../lib/http';
+import { movesSelect, personSelect } from '../../lib/selects';
 import { assertGroupAssistant } from '../../services/assistants';
-import { assertSlotFree } from '../../services/schedule';
-import { upcomingMoves } from '../../services/lesson-moves';
+import { assertSlotFree, assertSlotsFree } from '../../services/schedule';
+import { upcomingMoves, weekView } from '../../services/lesson-moves';
 import { notifyLater } from '../../services/notify';
 
 /** Jadval o'zgarsa — guruh ustozi va o'quvchilariga. */
@@ -35,21 +35,44 @@ scheduleRouter.get('/', async (req, res) => {
     ...(q.teacherId && { OR: [{ group: { teacherId: q.teacherId } }, { assistantId: q.teacherId }] }),
     ...(q.roomId && { OR: [{ roomId: q.roomId }, { roomId: null, group: { roomId: q.roomId } }] }),
   };
-  const slots = await prisma.scheduleSlot.findMany({
+  const today = todayTashkent();
+  const [slots, holidays] = await Promise.all([prisma.scheduleSlot.findMany({
     where,
     include: {
       room: true,
       assistant: { select: personSelect },
-      group: { select: { id: true, name: true, teacher: { select: personSelect }, course: { select: { name: true } }, room: true } },
+      group: {
+        select: {
+          id: true, name: true, startDate: true, endDate: true, room: true,
+          teacher: { select: personSelect },
+          course: { select: { id: true, name: true } },
+          slots: { select: { weekday: true, moves: movesSelect } },
+          _count: { select: { students: { where: { leftAt: null } } } },
+        },
+      },
     },
     orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
-  });
-  res.json(slots);
+  }), prisma.holiday.findMany({ where: { date: { lte: new Date(today) } }, select: { date: true } })]);
+  const off = new Set(holidays.map((h) => dayOf(h.date)));
+  const held = new Map<string, number>();
+  for (const { group: g } of slots) {
+    if (held.has(g.id)) continue;
+    const end = g.endDate && dayOf(g.endDate) < today ? dayOf(g.endDate) : today;
+    held.set(g.id, sessionDates(g.slots, dayOf(g.startDate), Infinity, off, end).length);
+  }
+  res.json(
+    slots.map(({ group: { _count, slots: _s, startDate: _a, endDate: _b, ...group }, ...s }) => ({ ...s, group: { ...group, students: _count.students, held: held.get(group.id)! } })) satisfies ScheduleItem[],
+  );
 });
 
 /** Barcha guruhlardagi vaqtincha o'zgarishlar (o'tib ketmaganlari) */
 scheduleRouter.get('/moves', async (_req, res) => {
   res.json(await upcomingMoves({}));
+});
+
+/** Hafta jadvali: aniq sanalar, ko'chirilgan darslar o'z joyida */
+scheduleRouter.get('/week', async (req, res) => {
+  res.json(await weekView({ id: req.auth!.userId, isAdmin: true }, weekQuerySchema.parse(req.query).date));
 });
 
 scheduleRouter.post('/', async (req, res) => {
@@ -75,6 +98,43 @@ scheduleRouter.post('/', async (req, res) => {
   });
   notifySchedule(group.id, d.weekday, d.startTime, d.endTime, false);
   res.status(201).json(slot);
+});
+
+/** Vaqt/xona doimiy o'zgaradi: surish, chetidan tortish yoki tahrirlash oynasi. Hammasi birga yoki hech biri. */
+scheduleRouter.patch('/', async (req, res) => {
+  const { ids: raw, startTime, endTime, roomId } = scheduleSlotsUpdateSchema.parse(req.body);
+  const ids = [...new Set(raw)];
+  const slots = await prisma.scheduleSlot.findMany({
+    where: { id: { in: ids } },
+    include: { group: { select: { id: true, name: true, teacherId: true, roomId: true, students: { where: { leftAt: null }, select: { studentId: true } } } } },
+    orderBy: { weekday: 'asc' },
+  });
+  const group = slots[0]?.group;
+  if (!group || slots.length !== ids.length) throw notFound();
+  if (slots.some((s) => s.groupId !== group.id)) throw new HttpError(400, uz.errors.validation);
+  const room = roomId ? await prisma.room.findUnique({ where: { id: roomId } }) : null;
+  if (roomId && !room) throw notFound();
+
+  await assertSlotsFree(
+    slots.map((s) => ({ id: s.id, groupId: group.id, groupName: group.name, weekday: s.weekday, startTime, endTime, roomId: roomId ?? group.roomId, teacherId: s.assistantId ?? group.teacherId })),
+  );
+  // guruhning o'z xonasi bo'lsa yozilmaydi: guruh xonasi almashsa dars ham u bilan ko'chadi
+  const data = { startTime, endTime, roomId: roomId && roomId !== group.roomId ? roomId : null };
+  await prisma.$transaction(async (tx) => {
+    await tx.scheduleSlot.updateMany({ where: { id: { in: ids } }, data });
+    await audit(tx, req.auth!.userId, 'schedule.update', 'Group', group.id, {
+      to: data,
+      from: slots.map((s) => ({ id: s.id, weekday: s.weekday, startTime: s.startTime, endTime: s.endTime, roomId: s.roomId })),
+    });
+  });
+  const people = [group.teacherId, ...slots.map((s) => s.assistantId), ...group.students.map((s) => s.studentId)];
+  notifyLater([...new Set(people.filter((x): x is string => !!x))], {
+    kind: 'SCHEDULE',
+    title: uz.notify.scheduleTitle(group.name),
+    body: uz.notify.scheduleChanged(slots.map((s) => uz.weekdays[s.weekday]).join(', '), startTime, endTime, room?.name ?? null),
+    data: { screen: 'group', id: group.id },
+  });
+  res.status(204).end();
 });
 
 scheduleRouter.delete('/:id', async (req, res) => {
