@@ -51,6 +51,8 @@ model User {
   /// STUDENT uchun majburiy, doim +998XXXXXXXXX
   phone            String?   @unique
   passwordHash     String
+  /// AI haftalik limiti istisnosi; null — rol standarti, 0 — AI o'chiq
+  aiWeeklyLimit    Int?
   firstName        String
   lastName         String
   isActive         Boolean   @default(true)
@@ -90,6 +92,7 @@ model User {
   contentViews       ContentView[]
   assistingGroups    GroupAssistant[]
   password           UserPassword?
+  aiUsage            AiUsage[]
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   extraLessons       GroupExtraLesson[]
   parentLinks        ParentLink[]        @relation("ParentLinkStudent")
@@ -1260,6 +1263,19 @@ enum AiJobKind {
   PLAN_ENRICH
 }
 
+/// Foydalanuvchining AI so'rovi (haftalik limit hisobi). Javob kelmasa yozuv o'chiriladi.
+model AiUsage {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      AiJobKind
+  targetId  String
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
 enum AiJobStatus {
   PENDING
   BATCHED
@@ -1634,6 +1650,9 @@ model BranchSettings {
   teacherLateMinutes Int?     @default(10)
   /// Kirish sahifasidagi «Parolni unutdingizmi?» havolasi (@siz). null — faqat matn ko'rinadi.
   supportTelegram    String?
+  /// Haftalik AI so'rovlari (rol standarti). null — cheklanmagan
+  aiTeacherWeekly    Int?     @default(40)
+  aiStudentWeekly    Int?     @default(10)
   updatedAt          DateTime @updatedAt
 }
 

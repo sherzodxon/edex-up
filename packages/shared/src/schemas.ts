@@ -385,6 +385,11 @@ const handle = z
   .nullish();
 export const profileUpdateSchema = z.object({ telegram: handle, instagram: handle });
 /** Yordam uchun Telegram username: @ yoki t.me/ bilan ham qabul qilinadi; bo'sh — o'chiq. */
+/** AI haftalik limiti: null — cheklanmagan (istisnoda — rol standarti) */
+const aiLimit = int.min(0).max(1000).nullable();
+export const aiLimitsSchema = z.object({ teacher: aiLimit, student: aiLimit });
+export const aiUserLimitSchema = z.object({ limit: aiLimit });
+
 export const supportSchema = z.object({
   telegram: z
     .string()

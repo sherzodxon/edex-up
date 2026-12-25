@@ -5,6 +5,7 @@ import { LoaderCircle, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateOnly, uz, type ExamDetail, type ExamGenerateResult, type ExamPlanTopic } from '@edex/shared';
 import { api } from '@/lib/api';
+import { AiQuotaNote } from '../ai-quota';
 import { AiLoader } from '../ai-motion';
 import { Badge, Button, cx, EmptyState, ErrorText, Field, Input, Modal, SelectRow, Spinner } from '../ui';
 
@@ -94,6 +95,7 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
           <Input type="number" min={1} max={mode === 'AI' ? 30 : 200} value={max} onChange={(e) => setMax(e.target.value)} className="w-32" />
         </Field>
         <ErrorText>{error}</ErrorText>
+        {mode === 'AI' && !busy && <AiQuotaNote watch={error} />}
         {busy && mode === 'AI' && <AiLoader label={t.genAiThinking} />}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>

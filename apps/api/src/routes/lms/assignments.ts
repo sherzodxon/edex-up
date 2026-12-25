@@ -29,6 +29,7 @@ import { readZip, ZipError, type ZipContents } from '../../services/exams/zip';
 import { validateFiles } from '../../services/tasks/validate';
 import { nextLessonDate, reencodeImage, storeBuffer } from '../../services/tasks/files';
 import { parseGithubUrl, snapshotRepo } from '../../services/tasks/github';
+import { aiQuota, quotaError, refundAi, reserveAi } from '../../services/ai-quota';
 import { applyScoreCoin } from '../../services/score-coins';
 import { hideScores } from '../../services/tasks/ai-task';
 import { fingerprint, similarity } from '../../services/tasks/similarity';
@@ -85,6 +86,16 @@ const allow = (a: { formats: string[] }, f: SubmissionFormat) => {
   if (!a.formats.includes(f)) throw new HttpError(400, uz.task.formatNotAllowed);
 };
 
+/** Hali boshlanmagan oldingi ish almashtiriladi — ikkinchi so'rov yechilmaydi. */
+async function queueReview(submissionId: string, studentId: string) {
+  const waiting = await prisma.aiReviewJob.count({ where: { targetId: submissionId, kind: 'HOMEWORK', status: 'PENDING', attempts: 0 } });
+  if (!waiting && !(await reserveAi(studentId, 'HOMEWORK', submissionId))) return;
+  await enqueueHomeworkReview(submissionId, AI_MODELS.task).catch(async (e) => {
+    if (!waiting) await refundAi('HOMEWORK', submissionId);
+    throw e;
+  });
+}
+
 /** Topshiriq yozildi: urinish, kechikish; AI rejimida zip bo'lsa — AI navbati. */
 async function saveSubmission(
   a: { id: string; dueAt: Date | null; checkMode: string },
@@ -107,7 +118,9 @@ async function saveSubmission(
       });
   sweepLater(); // almashtirilgan fayl/rasm
   // AI usuli: har yuborishda (zip, GitHub, havola, matn) yoki «AI tekshiruviga yuborish» bilan
-  if (counts && a.checkMode === 'AI' && aiEnabled()) await enqueueHomeworkReview(s.id, AI_MODELS.task).catch((e) => console.error('[task ai]', e));
+  // haftalik limit tugagan bo'lsa ish qabul qilinadi, AI'siz (ustoz tekshiradi)
+  if (counts && a.checkMode === 'AI' && aiEnabled())
+    await queueReview(s.id, studentId).catch((e) => console.error('[task ai]', e));
   return toSubmission(s, studentId);
 }
 
@@ -432,6 +445,9 @@ assignmentsRouter.post('/:id/submission/check', memberOnly, async (req, res) => 
   const studentId = req.auth!.userId;
   const existing = await openSubmission(a, studentId, true);
   if (!existing) throw new HttpError(400, uz.task.noSubmissionYet);
+  // urinish behuda ketmasin
+  const quota = await aiQuota(studentId);
+  if (quota.limit !== null && quota.used >= quota.limit) throw quotaError();
   res.json(await saveSubmission(a, studentId, existing, {}, true));
 });
 

@@ -27,6 +27,7 @@ import { api, openDownload } from '@/lib/api';
 import { ask, toast } from '../feedback';
 import { Badge, Button, cx, ErrorText, Field, Input, Modal, SelectRow, Textarea } from '../ui';
 import { FileButton } from './file-button';
+import { AiQuotaNote } from '../ai-quota';
 import { AiLoader, Rise, useTyped } from '../ai-motion';
 
 const t = uz.task;
@@ -583,6 +584,7 @@ export function StudentSubmit({ a, mine, base, onChange }: { a: Assignment; mine
       ) : (
         <>
           <p className="text-xs font-medium text-ink-muted">{noMore ? t.noAttempts : t.attemptsLeft(mine ? left : a.maxAttempts)}</p>
+          {a.checkMode === 'AI' && !noMore && <AiQuotaNote watch={mine?.submittedAt} note={uz.aiLimit.teacherChecks} />}
           <div className="flex flex-wrap items-start gap-2 empty:hidden">
             {a.checkMode === 'AI' && mine && !noMore && mine.aiStatus !== 'PENDING' && mine.aiStatus !== 'RUNNING' && (
               <Button size="sm" variant="secondary" onClick={() => api.post(`${url}/check`, {}).then(onChange).catch(toast.error)}>

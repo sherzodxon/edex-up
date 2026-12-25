@@ -4,6 +4,7 @@ import { Plus, Sparkles, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, uz, type EnrichedLesson, type PlanLessonRow } from '@edex/shared';
 import { api } from '@/lib/api';
+import { AiQuotaNote } from '../ai-quota';
 import { AiLoader } from '../ai-motion';
 import { Button, cx, ErrorText, Field, Input, Textarea } from '../ui';
 import { Markdown } from './markdown';
@@ -95,6 +96,7 @@ export function LessonEditor<D extends Draft>({
               <span className="min-w-0 flex-1 basis-60 text-xs text-ink-soft" role="status">
                 {before ? t.enriched : t.enrichHint}
               </span>
+              <AiQuotaNote watch={before} />
             </>
           )}
         </div>

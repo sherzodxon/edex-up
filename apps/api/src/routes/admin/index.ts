@@ -8,6 +8,7 @@ import { lessonsPending } from '../../services/discipline';
 import { teacherRatings } from '../../services/rating';
 import { passwordWrites, savePassword } from '../../services/passwords';
 import { revokeAllSessions } from '../../services/users';
+import { aiLimitsRouter } from './ai-limits';
 import { branchRouter } from './branch';
 import { coinsAdminRouter } from './coins';
 import { coursesRouter } from './courses';
@@ -195,6 +196,7 @@ adminRouter.get('/grade-log', async (req, res) => {
 
 adminRouter.use('/students', studentsRouter);
 adminRouter.use('/passwords', passwordsRouter);
+adminRouter.use('/ai-limits', aiLimitsRouter);
 adminRouter.use('/teachers', teachersRouter);
 adminRouter.use('/courses', coursesRouter);
 adminRouter.use('/rooms', roomsRouter);

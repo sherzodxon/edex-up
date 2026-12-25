@@ -9,6 +9,7 @@ import { uz } from '@edex/shared';
 import { notifyLater } from '../notify';
 import { AI_MODELS, aiEnabled, costMicroUsd } from './ai-config';
 import { buildHomeworkParams, buildReviewParams, parseHomework, parseReview, type CriterionInput } from './ai';
+import { refundAi } from '../ai-quota';
 import { storage } from '../storage';
 import { readZip } from './zip';
 import { openai, type AiParams, type AiResponse } from '../openai';
@@ -76,7 +77,10 @@ async function failOrRetry(job: { id: string; attempts: number; kind: string; ta
   if (attempts >= MAX_AI_ATTEMPTS) {
     await finishJob(job.id, { status: 'FAILED', attempts, error: error.slice(0, 500) });
     if (job.kind === 'EXAM_PROJECT') await prisma.projectSubmission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
-    else await prisma.submission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
+    else {
+      await prisma.submission.update({ where: { id: job.targetId }, data: { aiStatus: 'FAILED' } });
+      await refundAi('HOMEWORK', job.targetId);
+    }
   } else {
     await finishJob(job.id, { status: 'PENDING', attempts, error: error.slice(0, 500), nextRunAt: new Date(Date.now() + backoffMs(attempts)), batchId: null });
   }

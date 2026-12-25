@@ -11,6 +11,7 @@ import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
 import { ask } from '@/components/feedback';
+import { AiQuotaNote } from '../ai-quota';
 import { AiLoader, TypeText } from '../ai-motion';
 
 const t = uz.plan;
@@ -155,6 +156,7 @@ function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanRe
         ) : thinking ? (
           <AiLoader label={t.adviceThinking} />
         ) : ctx.plan.aiEnabled ? (
+          <>
           <Button
             size="sm"
             variant="secondary"
@@ -167,6 +169,8 @@ function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanRe
             <Sparkles className="size-3.5" aria-hidden />
             {t.askAdvice}
           </Button>
+          <AiQuotaNote className="ml-3" />
+          </>
         ) : (
           <p className="text-xs text-ink-muted">{t.aiOff}</p>
         )}
