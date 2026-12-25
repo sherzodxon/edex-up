@@ -827,6 +827,13 @@ export const uz = {
     faceBadge: 'Face ID',
     ruleNote: "Face ID qayd qilsa — \"Keldi\" (dars boshlanishidan 60 daqiqa oldindan dars tugaguncha). Ustoz qo'lda o'zgartira oladi.",
   },
+  myScores: {
+    tab: 'Baholar',
+    avgGrade: "O'rtacha baho",
+    avgHomework: 'Uy vazifasi',
+    notChecked: 'Tekshirilmagan',
+    empty: "Bu oyda hali baho yo'q",
+  },
   journal: {
     tab: 'Dars jurnali',
     today: 'Bugun',

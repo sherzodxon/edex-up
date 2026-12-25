@@ -3,18 +3,21 @@ import { prisma } from '@edex/db';
 import {
   addMonths,
   attendanceMonthQuerySchema,
+  dateOf,
   dateQuerySchema,
   formatDateOnly,
   gradeSaveSchema,
   homeworkCreateSchema,
   homeworkResultSchema,
   monthRange,
+  todayTashkent,
   uz,
+  type MyScores,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, param } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { assertEditableDate, staffOnly } from './access';
+import { assertEditableDate, memberOnly, staffOnly } from './access';
 import { notifyLater } from '../../services/notify';
 import { applyScoreCoin } from '../../services/score-coins';
 
@@ -89,10 +92,33 @@ gradesRouter.put('/grades', staffOnly, async (req, res) => {
       kind: 'GRADE',
       title: uz.notify.gradeTitle(g?.name ?? ''),
       body: uz.notify.gradeBody(d.score, formatDateOnly(d.date)),
-      data: { screen: 'group', id: groupId },
+      data: { screen: 'group', id: groupId, tab: 'grades' },
     });
   }
   res.status(204).end();
+});
+
+/** O'quvchi: shu oydagi o'z baholari va uy vazifalari (bugungacha, guruhga qo'shilgan kundan). */
+gradesRouter.get('/my-scores', memberOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const studentId = req.auth!.userId;
+  const { month } = attendanceMonthQuerySchema.parse(req.query);
+  const member = await prisma.groupStudent.findUniqueOrThrow({ where: { groupId_studentId: { groupId, studentId } }, select: { joinedAt: true } });
+  const date = { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) };
+  const [grades, homeworks] = await Promise.all([
+    prisma.lessonGrade.findMany({ where: { groupId, studentId, date }, select: { date: true, score: true } }),
+    prisma.homework.findMany({
+      where: { groupId, AND: [{ date }, { date: { gte: new Date(dateOf(member.joinedAt)), lte: new Date(todayTashkent()) } }] },
+      select: { id: true, date: true, title: true, results: { where: { studentId }, select: { percent: true } } },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const body: MyScores = {
+    grades: grades.map((g) => ({ date: day(g.date), score: g.score })),
+    homeworks: homeworks.map((h) => ({ id: h.id, date: day(h.date), title: h.title, percent: h.results[0]?.percent ?? null })),
+  };
+  res.json(body);
 });
 
 // ----- Uy vazifasi -----
@@ -195,7 +221,7 @@ gradesRouter.put('/homework/:hid/results', staffOnly, async (req, res) => {
       kind: 'HOMEWORK',
       title: uz.notify.homeworkResult(hw.title, d.percent),
       body: formatDateOnly(hw.date),
-      data: { screen: 'group', id: hw.groupId },
+      data: { screen: 'group', id: hw.groupId, tab: 'grades' },
     });
   res.status(204).end();
 });

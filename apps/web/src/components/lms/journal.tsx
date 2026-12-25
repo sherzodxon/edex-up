@@ -65,8 +65,8 @@ export function Chips({ label, values, value, suffix = '', disabled, onPick }: {
   );
 }
 
-/** Tanlangan kun qatorda ko'rinib tursin (sahifani siljitmaydi) */
-const showInRow = (el: HTMLElement | null) => {
+/** `ref`: tanlangan tugma (kun, tab) gorizontal qatorda ko'rinib tursin (sahifani siljitmaydi) */
+export const showInRow = (el: HTMLElement | null) => {
   if (el?.parentElement) el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - el.parentElement.clientWidth + el.offsetWidth + 8;
 };
 

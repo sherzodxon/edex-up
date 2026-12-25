@@ -465,6 +465,12 @@ export type StudentFace = {
 // ---------- Ustoz ilovasi ----------
 export type GradeDay = { date: string; students: { student: Person; score: number | null }[] };
 
+/** O'quvchining o'z baholari (oy bo'yicha); percent null — hali tekshirilmagan */
+export type MyScores = {
+  grades: { date: string; score: number }[];
+  homeworks: { id: string; date: string; title: string; percent: number | null }[];
+};
+
 export type HomeworkDay = {
   date: string;
   students: Person[];
@@ -535,7 +541,7 @@ export type MyProfile = {
 };
 
 // ---------- Bildirishnomalar ----------
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation'; id?: string };
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;

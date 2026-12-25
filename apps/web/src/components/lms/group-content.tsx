@@ -12,8 +12,9 @@ import { cx, EmptyState } from '../ui';
 import { Assignments } from './assignments';
 import { Attendance } from './attendance';
 import { Coins } from './coins';
-import { Journal } from './journal';
+import { Journal, showInRow } from './journal';
 import { Lessons } from './lessons';
+import { MyScores } from './my-scores';
 import { Units } from './units';
 import { GroupPlanTab } from '../plan/group-plan';
 import { FoundationTab } from '../foundation/group-tab';
@@ -42,6 +43,7 @@ export function GroupContent({
     ...(courseType !== 'LANGUAGE' && can('LESSONS') ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
     ...(courseType !== 'COMPUTER' && can('LESSONS') ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
     ...(can('LESSONS') ? [{ key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> }] : []),
+    ...(staff ? [] : [{ key: 'grades', label: uz.myScores.tab, node: <MyScores groupId={groupId} /> }]),
     ...(can('ATTENDANCE') ? [{ key: 'attendance', label: uz.attendance.tab, node: <Attendance groupId={groupId} /> }] : []),
     ...(staff && can('COINS') ? [{ key: 'coins', label: uz.coins.tab, node: <Coins groupId={groupId} /> }] : []),
     ...(foundation && can('EXAMS') ? [{ key: 'foundation', label: uz.foundation.title, node: <FoundationTab groupId={groupId} staff={staff} /> }] : []),
@@ -58,6 +60,7 @@ export function GroupContent({
         {tabs.map((tab) => (
           <button
             key={tab.key}
+            ref={active === tab.key ? showInRow : undefined}
             type="button"
             role="tab"
             data-tour={`tab-${tab.key}`}

@@ -515,3 +515,4 @@ packages/
   «Davomat» tabi — faqat oylik jadval. Havola: `?tab=journal&date=YYYY-MM-DD` («Belgilanmagan darslar» shunga olib boradi). Ruxsat — yordamchi `canDo` bo'yicha.
 - Vazifa bahosi ro'yxatning o'zida (`Chips`, «AI taklifini tasdiqlash»); vazifadan nusxa olish, standart muddat — keyingi dars boshi, tayyor mezonlar (`uz.task.criteriaPresets`).
 - Telefonda keng jadvalli `grid` doim `grid-cols-1` bilan yozilsin (aks holda sahifa yoyilib ketadi).
+- O'quvchi baholari: guruhdagi «Baholar» tabi (web), `GET /groups/:gid/my-scores?month=` (faqat o'zi: baho va uy vazifasi foizi). Baho bildirishnomasi shu tabni ochadi (`NotificationData.tab`).
