@@ -559,3 +559,14 @@ packages/
   Sof funksiyalar `@edex/shared` `utils/arabic.ts` (testlar shu yerda). Arabchada kursiv, harf oralig'i va bir xil kenglikdagi shrift yo'q.
 - Lug'at importi: arabcha raqam (١.), `؛`, ko'rinmas belgilar va "kitob - كتاب" (teskari) qator tushuniladi. `vocabKey`: harakati boshqa so'z — alohida so'z.
 - Talaffuz va arabcha import namunasi uchun kurs formasida til «Arab» tanlangan bo'lishi kerak (`Course.language = 'ar'`).
+
+## Lidlar doskasi (2026-12-25)
+- Rejadagi bosqichlar: 1) doska (shu bo'lim); 2) saytdan ariza va voronka hisoboti; 3) xavfli o'quvchilar, ketish sabablari, qarzdor bilan aloqa; 4) xodimlar vazifalari va lavozimlar.
+- Model: `LeadStage` (ustun, admin o'zgartiradi), `Lead` (OPEN — doskada, WON, LOST), `LeadEvent` (izoh va har o'zgarish — hisobot manbasi, shuning uchun lid o'zgarsa `logLead` chaqirilsin).
+- API `/admin/leads` (faqat admin), `services/leads.ts`. Tartib o'zgartiradigan amallar `lockBoard` bilan, lidni o'zgartiradiganlari `openLead` (FOR UPDATE, yopilgan — 409) bilan.
+  Joylash qoidasi `placeBefore` (`@edex/shared` `utils/leads.ts`, testlar shu yerda) — doska va serverda bir xil.
+- Yo'qotishda sabab majburiy («Boshqa» — izoh ham). Ustun o'chirilsa lidlari birinchi ustunga o'tadi.
+- Aylantirish (`convertLead`) bitta tranzaksiyada: o'quvchi (`createStudent`, `services/users.ts` — admin formasi bilan umumiy) + guruh. Shu raqamli o'quvchi bo'lsa yangi akkaunt ochilmaydi, o'sha qo'shiladi.
+- Birinchi dars sanasi faqat guruhning haqiqiy dars kunlaridan (`leadGroups`: ko'chirishlar, dam olish kunlari, bugungi tugagan dars hisobda).
+- Mas'ul — admin yoki ustoz; ustoz lidlar bo'limini ko'rmaydi, unga ism va raqam bildirishnomada boradi.
+- Web: `components/leads/*`, surish — `@dnd-kit` (sichqoncha, barmoq bosib turib, klaviatura). Telefonda bitta ustun ko'rinadi, bosqich lid oynasidan ham almashadi.

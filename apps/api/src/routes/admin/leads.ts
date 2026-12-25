@@ -1,0 +1,174 @@
+import { Router } from 'express';
+import { prisma, type Prisma } from '@edex/db';
+import {
+  leadClosedQuerySchema,
+  leadConvertSchema,
+  leadCreateSchema,
+  leadLoseSchema,
+  leadMoveSchema,
+  leadNoteSchema,
+  leadStagesSchema,
+  leadTrialSchema,
+  leadUpdateSchema,
+  formatPhone,
+  uz,
+  type LeadBoard,
+} from '@edex/shared';
+import { audit } from '../../lib/audit';
+import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
+import { personSelect } from '../../lib/selects';
+import { convertLead, leadDetail, leadGroups, leadSelect, lockBoard, logLead, moveLead, openLead, saveStages, setTrial, stageList, topPosition, toRows } from '../../services/leads';
+import { notifyLater } from '../../services/notify';
+
+export const leadsRouter = Router();
+const e = uz.leads.errors;
+
+/** Doska: barcha ochiq lidlar (qidiruv va filtr brauzerda). shortcut: bir necha ming ochiq lidda ustun bo'yicha sahifalash kerak bo'ladi. */
+leadsRouter.get('/', async (_req, res) => {
+  const [stages, leads] = await Promise.all([
+    stageList(),
+    prisma.lead.findMany({ where: { status: 'OPEN' }, select: leadSelect, orderBy: [{ position: 'asc' }, { createdAt: 'desc' }] }),
+  ]);
+  res.json({ stages, leads: toRows(leads) } satisfies LeadBoard);
+});
+
+leadsRouter.get('/closed', async (req, res) => {
+  const q = leadClosedQuerySchema.parse(req.query);
+  const words = q.q?.split(/\s+/).filter(Boolean) ?? [];
+  const where: Prisma.LeadWhereInput = {
+    status: q.status,
+    AND: words.map((w) => {
+      const digits = w.replace(/\D/g, '');
+      return {
+        OR: [
+          { firstName: { contains: w, mode: 'insensitive' as const } },
+          { lastName: { contains: w, mode: 'insensitive' as const } },
+          ...(digits ? [{ phone: { contains: digits } }] : []),
+        ],
+      };
+    }),
+  };
+  res.json(
+    await paged(
+      q,
+      (p) => prisma.lead.findMany({ where, select: leadSelect, orderBy: { closedAt: 'desc' }, ...p }),
+      () => prisma.lead.count({ where }),
+    ),
+  );
+});
+
+leadsRouter.get('/groups', async (_req, res) => {
+  res.json(await leadGroups());
+});
+
+/** Mas'ul bo'lishi mumkin bo'lganlar: adminlar va ustozlar */
+leadsRouter.get('/staff', async (_req, res) => {
+  res.json(await prisma.user.findMany({ where: { role: { in: ['ADMIN', 'TEACHER'] }, isActive: true }, select: { ...personSelect, role: true }, orderBy: [{ role: 'asc' }, { firstName: 'asc' }] }));
+});
+
+leadsRouter.put('/stages', async (req, res) => {
+  const { stages } = leadStagesSchema.parse(req.body);
+  res.json(await saveStages(req.auth!.userId, stages));
+});
+
+leadsRouter.post('/', async (req, res) => {
+  const { stageId, note, birthDate, ...d } = leadCreateSchema.parse(req.body);
+  const actorId = req.auth!.userId;
+  const lead = await prisma.$transaction(async (tx) => {
+    await lockBoard(tx);
+    const stages = await stageList(tx);
+    const stage = stageId ? stages.find((s) => s.id === stageId) : stages[0];
+    if (!stage) throw notFound();
+    const l = await tx.lead.create({ data: { ...d, birthDate: dateOrNull(birthDate), stageId: stage.id, position: await topPosition(tx, stage.id) }, select: { id: true } });
+    await logLead(tx, l.id, actorId, 'CREATED', stage.name, { toStageId: stage.id });
+    if (note) await logLead(tx, l.id, actorId, 'NOTE', note);
+    return l;
+  });
+  res.status(201).json(lead);
+});
+
+leadsRouter.get('/:id', async (req, res) => {
+  res.json(await leadDetail(req.params.id));
+});
+
+leadsRouter.patch('/:id', async (req, res) => {
+  const id = req.params.id;
+  const actorId = req.auth!.userId;
+  const { birthDate, assigneeId, ...d } = leadUpdateSchema.parse(req.body);
+  const assignee = assigneeId ? await prisma.user.findFirst({ where: { id: assigneeId, role: { in: ['ADMIN', 'TEACHER'] }, isActive: true }, select: personSelect }) : null;
+  if (assigneeId && !assignee) throw notFound();
+
+  const { lead, assigned } = await prisma.$transaction(async (tx) => {
+    const old = await openLead(tx, id);
+    const lead = await tx.lead.update({ where: { id }, data: { ...d, birthDate: dateOrNull(birthDate), assigneeId } });
+    const assigned = assigneeId !== undefined && assigneeId !== old.assigneeId;
+    if (assigned) await logLead(tx, id, actorId, 'ASSIGNED', assignee ? `${assignee.firstName} ${assignee.lastName}` : uz.leads.noAssignee);
+    return { lead, assigned };
+  });
+  if (assigned && assignee && assignee.id !== actorId) {
+    notifyLater([assignee.id], { kind: 'TASK', title: uz.leads.assignedTitle, body: `${lead.firstName} ${lead.lastName}`.trim() + ` · ${formatPhone(lead.phone)}` });
+  }
+  res.json(await leadDetail(id));
+});
+
+leadsRouter.post('/:id/move', async (req, res) => {
+  const { stageId, beforeId } = leadMoveSchema.parse(req.body);
+  await moveLead(req.params.id, req.auth!.userId, stageId, beforeId);
+  res.status(204).end();
+});
+
+leadsRouter.post('/:id/notes', async (req, res) => {
+  const { text } = leadNoteSchema.parse(req.body);
+  const lead = await prisma.lead.findUnique({ where: { id: req.params.id }, select: { id: true } });
+  if (!lead) throw notFound();
+  await prisma.$transaction((tx) => logLead(tx, lead.id, req.auth!.userId, 'NOTE', text));
+  res.status(201).json(await leadDetail(lead.id));
+});
+
+leadsRouter.put('/:id/trial', async (req, res) => {
+  await setTrial(req.params.id, req.auth!.userId, leadTrialSchema.parse(req.body).trial);
+  res.json(await leadDetail(req.params.id));
+});
+
+leadsRouter.post('/:id/convert', async (req, res) => {
+  const d = leadConvertSchema.parse(req.body);
+  // Generatsiya qilingan parol faqat shu javobda, bir marta.
+  res.set('Cache-Control', 'no-store').status(201).json(await convertLead(req.params.id, req.auth!.userId, d));
+});
+
+leadsRouter.post('/:id/lose', async (req, res) => {
+  const { reason, note } = leadLoseSchema.parse(req.body);
+  const id = req.params.id;
+  await prisma.$transaction(async (tx) => {
+    const lead = await openLead(tx, id);
+    await tx.lead.update({ where: { id }, data: { status: 'LOST', lostReason: reason, lostNote: note ?? null, closedAt: new Date() } });
+    await logLead(tx, id, req.auth!.userId, 'LOST', [uz.leads.reasons[reason], note].filter(Boolean).join(' — '), { fromStageId: lead.stageId });
+  });
+  res.status(204).end();
+});
+
+leadsRouter.post('/:id/reopen', async (req, res) => {
+  const id = req.params.id;
+  await prisma.$transaction(async (tx) => {
+    await lockBoard(tx);
+    const stages = await stageList(tx);
+    const lead = await tx.lead.findUnique({ where: { id }, select: { status: true, stageId: true } });
+    if (!lead) throw notFound();
+    if (lead.status !== 'LOST') throw new HttpError(409, e.notLost);
+    const stage = stages.find((s) => s.id === lead.stageId) ?? stages[0];
+    await tx.lead.update({
+      where: { id },
+      data: { status: 'OPEN', lostReason: null, lostNote: null, closedAt: null, stageId: stage.id, stageAt: new Date(), position: await topPosition(tx, stage.id) },
+    });
+    await logLead(tx, id, req.auth!.userId, 'REOPENED', stage.name, { toStageId: stage.id });
+  });
+  res.status(204).end();
+});
+
+leadsRouter.delete('/:id', async (req, res) => {
+  await prisma.$transaction(async (tx) => {
+    const l = await tx.lead.delete({ where: { id: req.params.id } });
+    await audit(tx, req.auth!.userId, 'lead.delete', 'Lead', l.id, { name: `${l.firstName} ${l.lastName}`.trim(), status: l.status });
+  });
+  res.status(204).end();
+});
