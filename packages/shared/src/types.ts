@@ -544,6 +544,8 @@ export type ChatListItem = {
   id: string;
   /** COURSE — kurs chati (shu kursdagi barcha guruhlar) */
   kind: 'DIRECT' | 'GROUP' | 'COURSE';
+  /** GROUP — guruh id */
+  groupId: string | null;
   title: string;
   subtitle: string | null;
   /** read — DIRECT'da ikkinchi tomon o'qigan (mening xabarim) */
@@ -555,7 +557,18 @@ export type ChatListItem = {
 
 /** receipt — faqat mening xabarlarimda: nechta qabul qiluvchi o'qidi (DIRECT'da total 1) */
 export type ChatReceipt = { readCount: number; total: number; readers: string[] };
-export type ChatMessageRow = { id: string; text: string; createdAt: string; sender: Person | null; mine: boolean; receipt?: ChatReceipt };
+export type ChatMessageRow = {
+  id: string;
+  text: string;
+  createdAt: string;
+  sender: Person | null;
+  mine: boolean;
+  receipt?: ChatReceipt;
+  /** admin e'loni (bir nechta guruhga bitta id) */
+  announcementId: string | null;
+  /** media havola — har so'rovda yangi token, birinchisini saqlab turing */
+  imagePath: string | null;
+};
 
 export type ChatContacts = {
   staff: (Person & { role: Role })[];
@@ -656,7 +669,8 @@ export type ExamStudentRow = {
     score: number | null;
   } | null;
   result: { testPercent: number | null; projectPercent: number | null; finalPercent: number | null; absent: boolean } | null;
-  retake: { eligible: boolean; reason?: string; basis?: 'VIOLATION' | 'ABSENT'; openRetakeId: string | null };
+  /** `used` — necha marta qayta ochilgan */
+  retake: { eligible: boolean; reason?: string; basis?: 'VIOLATION' | 'ABSENT'; openRetakeId: string | null; used: number };
 };
 
 export type ExamResults = { exam: ExamDetail; students: ExamStudentRow[] };
@@ -804,7 +818,7 @@ export type FoundationQuestionView = {
 export type FoundationStudentView = {
   serverNow: string;
   exam: FoundationWindow | null;
-  canStart?: { ok: true; number: 1 | 2 } | { ok: false; reason: 'notOpen' | 'closed' | 'inProgress' | 'passed' | 'used' | 'wait'; at: string | null };
+  canStart?: { ok: true; number: 1 | 2 } | { ok: false; reason: 'notOpen' | 'closed' | 'inProgress' | 'passed' | 'used' | 'wait' | 'violation'; at: string | null };
   attempts?: FoundationResult[];
   result?: FoundationResult | null;
   current?: { number: number; deadline: string; leaves: number; maxLeaves: number; answers: Record<string, string>; questions: FoundationQuestionView[] } | null;
@@ -813,7 +827,7 @@ export type FoundationStaffView = {
   exam: (FoundationWindow & { id: string }) | null;
   /** kurs rejasi bo'yicha: o'tilgan darslar (12 tagacha), 12-dars kuni (jadval bo'yicha) */
   lessons: { have: number; done: number; at: string | null };
-  students: { student: { id: string; firstName: string; lastName: string }; attempts: number; inProgress: boolean; result: FoundationResult | null }[];
+  students: { student: { id: string; firstName: string; lastName: string }; attempts: number; inProgress: boolean; result: FoundationResult | null; /** qoidabuzarlik bilan yopilgan: necha marta qayta ochilgan, qolgan vaqt */ reopen: { used: number; leftMs: number } | null }[];
 };
 export type FoundationBankQuestion = {
   id: string;

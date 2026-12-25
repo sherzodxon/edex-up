@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Banknote, GraduationCap, Receipt, TrendingDown, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import {
   currentMonth,
@@ -11,7 +12,8 @@ import {
   uz,
   type FinanceSummary,
 } from '@edex/shared';
-import { Card, ErrorText, InfoRow, Input, PageHeader, Spinner, cx } from '@/components/ui';
+import { Card, ErrorText, InfoRow, Input, PageHeader, Spinner } from '@/components/ui';
+import { StatCard } from '@/components/stat-card';
 import { api } from '@/lib/api';
 
 const t = uz.finance;
@@ -21,14 +23,7 @@ const SERIES = [
   { key: 'outflow', label: t.outflow, color: '#5b6fd6' },
 ] as const;
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: 'bad' | 'good' }) {
-  return (
-    <Card>
-      <div className="text-sm text-ink-muted">{label}</div>
-      <div className={cx('mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums', tone === 'bad' && 'text-alert-600')}>{formatSum(value)}</div>
-    </Card>
-  );
-}
+const ofIncome = (part: number, income: number) => (income > 0 ? uz.stat.ofIncome(Math.round((part / income) * 100)) : uz.stat.noIncome);
 
 /** 6 oylik tushum va chiqim: guruhlangan ustunlar, bitta o'q, hover'da qiymat. */
 function Trend({ data }: { data: FinanceSummary['trend'] }) {
@@ -126,10 +121,18 @@ export default function FinancePage() {
       {d && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label={t.income} value={d.income} />
-            <Stat label={t.expensesTotal} value={d.expenses} />
-            <Stat label={t.payoutsTotal} value={d.payouts} />
-            <Stat label={t.profit} value={d.profit} tone={d.profit < 0 ? 'bad' : undefined} />
+            <StatCard icon={Banknote} label={t.income} value={formatSum(d.income)} bars={d.trend.map((x) => x.income)} hint={<span className="max-sm:hidden">{uz.stat.lastMonths}</span>} />
+            <StatCard icon={Receipt} label={t.expensesTotal} value={formatSum(d.expenses)} tone="amber" share={d.income ? d.expenses / d.income : 0} hint={ofIncome(d.expenses, d.income)} />
+            <StatCard icon={GraduationCap} label={t.payoutsTotal} value={formatSum(d.payouts)} tone="indigo" share={d.income ? d.payouts / d.income : 0} hint={ofIncome(d.payouts, d.income)} />
+            <StatCard
+              hero
+              icon={d.profit < 0 ? TrendingDown : TrendingUp}
+              label={t.profit}
+              value={formatSum(d.profit)}
+              tone={d.profit < 0 ? 'alert' : 'brand'}
+              bars={d.trend.map((x) => x.income - x.outflow)}
+              hint={ofIncome(d.profit, d.income)}
+            />
           </div>
           <div className="grid gap-3 lg:grid-cols-3">
             <Trend data={d.trend} />

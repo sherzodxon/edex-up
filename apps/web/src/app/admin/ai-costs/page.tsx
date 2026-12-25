@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, BookOpen, ClipboardCheck, FileCheck, Lightbulb, ListChecks, Sparkles, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, toQuery, uz } from '@edex/shared';
 import { api } from '@/lib/api';
-import { Card, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { StatCard } from '@/components/stat-card';
+import { ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 
 const t = uz.exam;
 type Sum = { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
@@ -14,13 +15,22 @@ type Costs = { month: string; total: Sum; exams: Sum; homework: Sum; advice: Sum
 const num = (n: number) => n.toLocaleString('uz-UZ');
 const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`);
 
-function Tile({ label, s }: { label: string; s: Sum }) {
+function Tile({ icon, label, s, total }: { icon: LucideIcon; label: string; s: Sum; total?: number }) {
+  const share = total === undefined ? undefined : total ? s.costUsd / total : 0;
   return (
-    <Card className="space-y-1">
-      <div className="text-sm text-ink-muted">{label}</div>
-      <div className="font-mono text-2xl font-semibold tabular-nums">{usd(s.costUsd)}</div>
-      <div className="text-xs text-sand-500">{`${t.aiCalls}: ${s.calls} · ${t.tokensIn}: ${num(s.inputTokens)} · ${t.tokensOut}: ${num(s.outputTokens)}`}</div>
-    </Card>
+    <StatCard
+      hero={total === undefined}
+      icon={icon}
+      label={label}
+      value={usd(s.costUsd)}
+      share={share}
+      hint={
+        <>
+          {share !== undefined && <span className="block font-medium">{uz.stat.ofTotal(Math.round(share * 100))}</span>}
+          {`${t.aiCalls}: ${s.calls} · ${t.tokensIn}: ${num(s.inputTokens)} · ${t.tokensOut}: ${num(s.outputTokens)}`}
+        </>
+      }
+    />
   );
 }
 
@@ -43,12 +53,12 @@ export default function AiCostsPage() {
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Tile label={t.total} s={q.data.total} />
-            <Tile label={t.byExam} s={q.data.exams} />
-            <Tile label={t.byHomework} s={q.data.homework} />
-            <Tile label={t.byAdvice} s={q.data.advice} />
-            {q.data.questions && <Tile label={t.byQuestions} s={q.data.questions} />}
-            {q.data.enrich && <Tile label={t.byEnrich} s={q.data.enrich} />}
+            <Tile icon={Sparkles} label={t.total} s={q.data.total} />
+            <Tile icon={ClipboardCheck} label={t.byExam} s={q.data.exams} total={q.data.total.costUsd} />
+            <Tile icon={FileCheck} label={t.byHomework} s={q.data.homework} total={q.data.total.costUsd} />
+            <Tile icon={Lightbulb} label={t.byAdvice} s={q.data.advice} total={q.data.total.costUsd} />
+            {q.data.questions && <Tile icon={ListChecks} label={t.byQuestions} s={q.data.questions} total={q.data.total.costUsd} />}
+            {q.data.enrich && <Tile icon={BookOpen} label={t.byEnrich} s={q.data.enrich} total={q.data.total.costUsd} />}
           </div>
           {q.data.byExam.length > 0 && (
             <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">

@@ -341,6 +341,7 @@ model StoredFile {
   assignmentAttachment    AssignmentAttachment?
   shopItemImage           ShopItem?             @relation("ShopItemImage")
   foundationQuestionImage FoundationQuestion[]  @relation("FoundationQuestionImage")
+  chatImage               ChatMessage[]
 }
 
 /// Video dars (asosan kompyuter kurslari)
@@ -983,15 +984,23 @@ model ChatMember {
 }
 
 model ChatMessage {
-  id        String   @id @default(cuid())
-  chatId    String
-  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  senderId  String?
-  sender    User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
-  text      String
-  createdAt DateTime @default(now())
+  id             String      @id @default(cuid())
+  chatId         String
+  chat           Chat        @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId       String?
+  sender         User?       @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  /// rasmli e'londa bo'sh bo'lishi mumkin
+  text           String
+  createdAt      DateTime    @default(now())
+  /// admin e'loni: bir nechta guruhga ketgan bitta e'lonning xabarlarida bir xil
+  announcementId String?
+  /// e'lon rasmi — bitta fayl barcha guruhlardagi xabarlarda
+  imageId        String?
+  image          StoredFile? @relation(fields: [imageId], references: [id], onDelete: SetNull)
 
   @@index([chatId, createdAt])
+  @@index([announcementId])
+  @@index([imageId])
 }
 
 // ---------- Push bildirishnomalar ----------
@@ -1573,6 +1582,8 @@ model FoundationAttempt {
   /// { [questionId]: optionId }
   answers      Json                @default("{}")
   leaves       Int                 @default(0)
+  /// qoidabuzarlikdan keyin necha marta qayta ochilgan (utils/reopen.ts)
+  reopens      Int                 @default(0)
   startedAt    DateTime            @default(now())
   deadline     DateTime
   finished     Boolean             @default(false)

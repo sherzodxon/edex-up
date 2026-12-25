@@ -2,6 +2,7 @@
 
 import { BookOpenText } from 'lucide-react';
 import { uz, type PlanLessonRow } from '@edex/shared';
+import { textAttrs } from '@/lib/bidi';
 import { LessonVideo } from '../lms/lesson-video';
 import { Markdown } from './markdown';
 
@@ -19,8 +20,8 @@ export function TermList({ terms }: { terms: PlanLessonRow['terms'] }) {
       <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
         {terms.map((x) => (
           <div key={x.term} className="min-w-0">
-            <dt className="font-mono text-sm font-semibold text-brand-800">{x.term}</dt>
-            {x.definition && <dd className="text-sm text-ink-muted">{x.definition}</dd>}
+            <dt className="text-left font-mono text-sm font-semibold text-brand-800" {...textAttrs(x.term)}>{x.term}</dt>
+            {x.definition && <dd className="text-left text-sm text-ink-muted" {...textAttrs(x.definition)}>{x.definition}</dd>}
           </div>
         ))}
       </dl>
@@ -34,7 +35,7 @@ export function LessonView({ lesson, videoUrl, meta }: { lesson: Pick<PlanLesson
     <article className="space-y-4">
       <header>
         {meta && <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">{meta}</div>}
-        <h2 className="text-3xl leading-tight">{lesson.title}</h2>
+        <h2 className="text-3xl leading-tight" {...textAttrs(lesson.title)}>{lesson.title}</h2>
       </header>
       {lesson.videoFile && <LessonVideo key={lesson.videoFile.id} endpoint={videoUrl} />}
       {lesson.content ? <Markdown text={lesson.content} /> : null}

@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Arabcha — Noto Naskh: harakatlar aniq o'qiladi. Faqat arab harflariga ishlaydi (unicode-range), shuning uchun har shrift
+   to'plamida birinchi turadi; fayl faqat sahifada arabcha matn bo'lsa yuklanadi. Naskh lotindan mayda ko'rinadi — kattalashtirilgan. */
+@font-face {
+  font-family: "EdEx Arabic";
+  src: url("./fonts/noto-naskh-arabic-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* EdEx dizayn tokenlari (Kirish-test bilan bir xil). Brand yashil #53BC00 = brand-500. */
 @theme {
   --color-brand-50: #f2fbe8;
@@ -34,10 +45,10 @@
   --color-alert-500: #c8412c;
   --color-alert-600: #a83422;
 
-  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-display: var(--font-marcellus), ui-serif, Georgia, serif;
-  --font-test: var(--font-delius), var(--font-onest), ui-sans-serif, sans-serif;
+  --font-sans: "EdEx Arabic", var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "EdEx Arabic", var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: "EdEx Arabic", var(--font-marcellus), ui-serif, Georgia, serif;
+  --font-test: "EdEx Arabic", var(--font-delius), var(--font-onest), ui-sans-serif, sans-serif;
 
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-card: 1.25rem;
@@ -61,6 +72,25 @@ h2 {
   letter-spacing: 0.005em;
 }
 
+/* Arab yozuvida qiya va harf oralig'i yo'q: harflar bir-biriga ulanadi. Harakatlar uchun qator balandroq. */
+:lang(ar) {
+  font-style: normal;
+  letter-spacing: 0;
+  line-height: 1.9;
+}
+/* Yozayotganda yo'nalish birinchi harfga qarab */
+input[type="text"],
+input:not([type]),
+textarea,
+.ProseMirror p {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+/* "so'z - tarjima" ro'yxati: qator arabcha boshlansa ham tartib saqlansin */
+textarea.bidi-ltr {
+  unicode-bidi: isolate;
+}
+
 /* Login varaqasi (components/login-sheet.tsx): chop etishda sahifadan faqat varaqa chiqadi */
 #print-sheet {
   display: none;
@@ -82,8 +112,8 @@ h2 {
 
 /* Admin panel: hamma joyda Barlow (sidebar, sarlavha, oynalar ham — html darajasida, portal'lar uchun) */
 html[data-role='ADMIN'] {
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "EdEx Arabic", var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "EdEx Arabic", var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 html[data-role='ADMIN'] body {
   font-family: var(--font-sans);
@@ -240,4 +270,16 @@ html[data-role='ADMIN'] :is(h1, h2) {
   .tour-text {
     animation: none;
   }
+}
+
+/* Test yechilayotganda testdan boshqa hamma narsa (components/exam/use-exam-lock.ts) */
+[data-exam-locked] {
+  filter: blur(5px) grayscale(0.5);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+/* mobil sarlavha taymer ustini yopmasin */
+header[data-exam-locked] {
+  position: static;
 }

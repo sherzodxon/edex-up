@@ -4,6 +4,7 @@ import { Check, PartyPopper, RotateCcw, Volume2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SPEECH_LOCALE, uz, type CourseLanguage, type VocabItem } from '@edex/shared';
 import { api } from '@/lib/api';
+import { textAttrs } from '@/lib/bidi';
 import { toast } from '../feedback';
 import { Button, EmptyState, Modal } from '../ui';
 
@@ -75,7 +76,7 @@ export function VocabPractice({
           </p>
           <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl bg-sand-50 p-6 text-center ring-1 ring-sand-200">
             <div className="flex items-center gap-2">
-              <p className="text-3xl font-semibold break-words" dir="auto" lang={language ?? undefined}>
+              <p className="text-3xl font-semibold break-words" lang={language ?? undefined} {...textAttrs(card.word)}>
                 {card.word}
               </p>
               <SpeakButton text={card.word} language={language} />
@@ -84,7 +85,7 @@ export function VocabPractice({
               <div aria-live="polite">
                 <p className="text-xl text-brand-700">{card.translation}</p>
                 {card.example && (
-                  <p className="mt-2 text-sm text-ink-muted italic" dir="auto" lang={language ?? undefined}>
+                  <p className="mt-2 text-sm text-ink-muted italic" lang={language ?? undefined} {...textAttrs(card.example)}>
                     {card.example}
                   </p>
                 )}

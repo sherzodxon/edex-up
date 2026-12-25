@@ -1,0 +1,1 @@
+ALTER TABLE "FoundationAttempt" ADD COLUMN "reopens" INTEGER NOT NULL DEFAULT 0;

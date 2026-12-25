@@ -70,7 +70,7 @@ export async function assertChatAccess(me: Me, chatId: string) {
 }
 
 /** Guruh chatlari kerak bo'lganda yaratiladi. */
-async function ensureGroupChats(groupIds: string[]) {
+export async function ensureGroupChats(groupIds: string[]) {
   const existing = await prisma.chat.findMany({ where: { groupId: { in: groupIds } }, select: { groupId: true } });
   const have = new Set(existing.map((c) => c.groupId));
   const missing = groupIds.filter((g) => !have.has(g));
@@ -83,6 +83,11 @@ async function ensureCourseChats(courseIds: string[]) {
   const missing = courseIds.filter((c) => !have.has(c));
   if (missing.length) await prisma.chat.createMany({ data: missing.map((courseId) => ({ kind: 'COURSE' as const, courseId })), skipDuplicates: true });
 }
+
+/** Ro'yxatdagi qisqa matn (rasmli e'londa matn bo'lmasligi mumkin) */
+const previewText = (m: { text: string; announcementId: string | null }) => (m.announcementId ? uz.chat.announcePreview(m.text || uz.chat.photo) : m.text);
+
+export const clip = (text: string) => (text.length > 140 ? `${text.slice(0, 137)}…` : text);
 
 export async function listChats(me: Me) {
   const groupIds = await myGroupIds(me);
@@ -100,7 +105,7 @@ export async function listChats(me: Me) {
       group: { select: { name: true, course: { select: { name: true } } } },
       course: { select: { name: true } },
       members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true, phone: true } } } },
-      messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true } },
+      messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true, announcementId: true } },
     },
     orderBy: { lastMessageAt: 'desc' },
   });
@@ -118,10 +123,11 @@ export async function listChats(me: Me) {
       return {
         id: c.id,
         kind: c.kind,
+        groupId: c.groupId,
         title: c.kind === 'GROUP' ? (c.group?.name ?? '') : c.kind === 'COURSE' ? (c.course?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
         subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : c.kind === 'COURSE' ? uz.chat.courseChatHint : other ? uz.roles[other.role] : null,
         lastMessage: last
-          ? { text: last.text, createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
+          ? { text: previewText(last), createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
           : null,
         unread,
         // ustoz/admin o'quvchiga qo'ng'iroq qilishi uchun
@@ -217,7 +223,7 @@ export function notifyChatMessage(
     }
     notifyLater(
       to.filter((id) => id !== senderId),
-      { kind: 'CHAT', title, body: text.length > 140 ? `${text.slice(0, 137)}…` : text, data: { screen: 'chat', id: chat.id } },
+      { kind: 'CHAT', title, body: clip(text), data: { screen: 'chat', id: chat.id } },
     );
   })().catch((e) => console.error('[notify chat]', e));
 }

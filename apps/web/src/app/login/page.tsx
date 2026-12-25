@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { ApiError, loginSchema, uz, type SupportInfo } from '@edex/shared';
@@ -18,10 +18,6 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState(false);
   const telegram = useQuery({ queryKey: ['/auth/support'], queryFn: () => api.get<SupportInfo>('/auth/support') }).data?.telegram;
-
-  useEffect(() => {
-    if (!loading && user) router.replace(homeFor(user.role));
-  }, [user, loading, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -50,6 +46,12 @@ export default function LoginPage() {
             <p className="text-sm text-ink-muted">{uz.auth.title}</p>
           </div>
         </div>
+        {/* boshqa rol bilan ham kirish mumkin, shuning uchun o'zi o'tkazib yubormaydi */}
+        {!loading && !busy && user && (
+          <Button variant="secondary" className="w-full" onClick={() => router.replace(homeFor(user.role))}>
+            {uz.auth.continueAs(`${user.firstName} ${user.lastName}`, uz.roles[user.role])}
+          </Button>
+        )}
         <Field label={uz.auth.login} invalid={!!error}>
           <Input
             autoFocus

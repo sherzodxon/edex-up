@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
+import { StatCard } from '../../stat';
 import { ask, Badge, Btn, Card, Empty, ErrorBox, Screen, Segmented, s, Title } from '../../ui';
 import { toast } from '../../feedback';
 
@@ -37,10 +38,14 @@ export default function Coins() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Screen>
         <Title>{uz.nav.myCoins}</Title>
-        <View style={{ backgroundColor: c.brand600, borderRadius: 24, padding: 20 }}>
-          <Text style={{ color: '#ffffffcc', fontFamily: 'Onest_700Bold', fontSize: 13 }}>{t.balance.toUpperCase()}</Text>
-          <Text style={{ color: c.white, fontSize: 40, fontFamily: 'Onest_800ExtraBold' }}>{coins.isLoading ? '—' : balance}</Text>
-        </View>
+        <StatCard
+          hero
+          size={40}
+          icon="star"
+          label={t.balance}
+          value={coins.isLoading ? '—' : balance}
+          hint={items.data && uz.stat.canBuy(items.data.filter((i) => i.stock !== 0 && i.price <= balance).length)}
+        />
         <Segmented<Tab>
           items={[
             { key: 'shop', label: uz.studentApp.shop, icon: 'storefront' },

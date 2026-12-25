@@ -9,6 +9,7 @@ import { Bold, Italic, Sigma, Underline } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { uz } from '@edex/shared';
 import { contentToTiptap, emptyContent, parseContent, renderLatex, tiptapToContent, type RichContent } from '@edex/shared/exam';
+import { textAttrs } from '@/lib/bidi';
 import { Button, cx, Input, Modal } from '../ui';
 
 const t = uz.exam;
@@ -25,7 +26,7 @@ export function RichView({ content, className }: { content: unknown; className?:
   return (
     <div className={cx('space-y-1 leading-relaxed', className)}>
       {c.blocks.map((b, i) => (
-        <p key={i} className="whitespace-pre-wrap">
+        <p key={i} className="whitespace-pre-wrap" {...textAttrs(b.map((s) => (s.type === 'math' ? '' : s.text)).join(''))}>
           {b.map((s, j) =>
             s.type === 'math' ? (
               <MathSpan key={j} latex={s.latex} />

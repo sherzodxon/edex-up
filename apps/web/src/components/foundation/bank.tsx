@@ -1,6 +1,6 @@
 'use client';
 
-import { Library, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Code2, Library, Monitor, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FOUNDATION_SECTIONS, uz, type FoundationBank, type FoundationBankQuestion, type FoundationSection } from '@edex/shared';
@@ -8,9 +8,11 @@ import { api } from '@/lib/api';
 import { ask, toast } from '../feedback';
 import { QuestionEditor } from '../exam/question-form';
 import { RichView } from '../exam/rich';
+import { StatCard } from '../stat-card';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, PageHeader, Select, Spinner } from '../ui';
 
 const t = uz.foundation;
+const SECTION_ICON = { LITERACY: Monitor, PROGRAMMING: Code2, CYBER: ShieldCheck } as const;
 
 /** Foundation savollar banki: admin va kurs guruhlari ustozlari uchun bitta umumiy bank. */
 export function FoundationBankPage() {
@@ -75,12 +77,15 @@ function Bank({ courseId }: { courseId: string }) {
           const ok = b.counts[s] >= b.recommended[s];
           const enough = b.counts[s] >= b.need[s];
           return (
-            <Card key={s} className="space-y-1">
-              <div className="text-sm text-ink-muted">{t.section[s]}</div>
-              <div className={cx('text-2xl font-semibold tabular-nums', ok ? 'text-brand-700' : enough ? 'text-amber-600' : 'text-alert-600')}>
-                {t.countOf(b.counts[s], b.recommended[s])}
-              </div>
-            </Card>
+            <StatCard
+              key={s}
+              icon={SECTION_ICON[s]}
+              label={t.section[s]}
+              value={t.countOf(b.counts[s], b.recommended[s])}
+              tone={ok ? 'brand' : enough ? 'amber' : 'alert'}
+              share={b.counts[s] / b.recommended[s]}
+              hint={ok ? uz.stat.enough : uz.stat.needMore(b.recommended[s] - b.counts[s])}
+            />
           );
         })}
       </div>

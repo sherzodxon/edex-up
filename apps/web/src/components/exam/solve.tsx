@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink, Link2 } from 'lucide-react';
+import { AlertTriangle, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink, Link2, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -8,6 +8,7 @@ import { FileButton } from '../lms/file-button';
 import { Badge, Button, Card, cx, ErrorText, Input, Modal } from '../ui';
 import { RichView } from './rich';
 import { pct } from './status';
+import { useExamLock } from './use-exam-lock';
 
 const t = uz.exam;
 const MAX_LEAVES = 3;
@@ -43,6 +44,8 @@ type SolverView = Pick<StudentExamView, 'serverNow' | 'deadline' | 'questions' |
 
 /** `base` — answers/submit/leave yo'llari va GET ko'rinish (oylik imtihon va Foundation testi bir xil) */
 export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView; base: string; storeKey: string; onUpdate: (v: V) => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  useExamLock(root);
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     try {
       return { ...view.answers, ...(JSON.parse(localStorage.getItem(storeKey) ?? '{}') as Record<string, string>) };
@@ -144,7 +147,11 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
   const answered = view.questions.filter((q) => answers[q.id]).length;
 
   return (
-    <div className="space-y-4">
+    <div ref={root} className="space-y-4">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink-muted">
+        <Lock className="size-4 shrink-0" aria-hidden />
+        {t.lockedPage}
+      </p>
       <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/90 px-4 py-3 ring-1 ring-sand-200 backdrop-blur">
         <span className={cx('inline-flex items-center gap-1.5 text-lg font-semibold tabular-nums', left < 5 * 60_000 && 'text-alert-600')}>
           <Clock className="size-5" aria-hidden />
@@ -242,7 +249,7 @@ export function TestOutcome({ view }: { view: StudentExamView }) {
           {a.score !== null && <span className="text-xl font-semibold">{pct(a.score)}</span>}
         </div>
       </div>
-      {a.finishReason === 'VIOLATION' && <p className="rounded-xl bg-alert-50 p-3 text-sm text-alert-600">{t.violationEnded}</p>}
+      {a.finishReason === 'VIOLATION' && <p className="rounded-xl bg-alert-50 p-3 text-sm text-alert-600">{`${t.violationEnded}. ${t.askReopen}`}</p>}
       {!view.review.open ? (
         <p className="text-sm text-sand-500">{t.reviewClosed}</p>
       ) : (

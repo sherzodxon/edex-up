@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVocab, reviewVocab, vocabDue, vocabQuestions } from './vocab';
+import { parseVocab, reviewVocab, vocabDue, vocabKey, vocabQuestions } from './vocab';
 
 describe('parseVocab', () => {
   it('ajratgichlar, raqamlash, misol va defisli so\'z', () => {
@@ -17,6 +17,23 @@ describe('parseVocab', () => {
     const { items, bad } = parseVocab('book - kitob\nfaqat matn\nBook - daftar\n- kitob');
     expect(items).toHaveLength(1);
     expect(bad).toEqual([2, 4]);
+  });
+});
+
+describe('arabcha', () => {
+  it("arabcha raqam va nuqtali vergul, ko'rinmas belgilar, teskari yozilgan qator", () => {
+    const { items, bad } = parseVocab('١. كِتَابٌ - kitob - هذا كتابٌ\n\u200fقلم\u200f؛ qalam\nuy - بيت\nكـتـاب - daftar\nكتاب - boshqa');
+    expect(items).toEqual([
+      { word: 'كِتَابٌ', translation: 'kitob', example: 'هذا كتابٌ' },
+      { word: 'قلم', translation: 'qalam' },
+      { word: 'بيت', translation: 'uy' },
+      { word: 'كـتـاب', translation: 'daftar' },
+    ]);
+    expect(bad).toEqual([]);
+  });
+  it("harakati boshqa so'z — alohida, harakat tartibi farq qilmaydi", () => {
+    expect(vocabKey('عِلْم')).not.toBe(vocabKey('عَلَم'));
+    expect(vocabKey('\u0631\u0651\u0650')).toBe(vocabKey('\u0631\u0650\u0651'));
   });
 });
 

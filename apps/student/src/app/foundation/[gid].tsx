@@ -46,7 +46,7 @@ function Result({ r, attempts }: { r: FoundationResult; attempts: FoundationResu
         <Text style={{ fontSize: 28, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{pct(r.total)}</Text>
       </View>
       {r.verdict && <Badge text={t.verdict[r.verdict]} tone={TONE[r.verdict]} />}
-      {r.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600, fontFamily: 'Onest_400Regular' }}>{uz.exam.violationEnded}</Text>}
+      {r.finishReason === 'VIOLATION' && <Text style={{ color: c.alert600, fontFamily: 'Onest_400Regular' }}>{`${uz.exam.violationEnded}. ${uz.exam.askReopen}`}</Text>}
       <Bars r={r} />
       {r.verdict && r.verdict !== 'FAILED' ? (
         <View style={{ backgroundColor: c.brand50, borderRadius: 14, padding: 12, gap: 2 }}>
@@ -67,7 +67,12 @@ export default function FoundationScreen() {
   const { gid } = useLocalSearchParams<{ gid: string }>();
   const qc = useQueryClient();
   const key = ['lms', gid, '/foundation'];
-  const q = useQuery({ queryKey: key, queryFn: () => api.get<FoundationStudentView>(`/groups/${gid}/foundation`) });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<FoundationStudentView>(`/groups/${gid}/foundation`),
+    // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
+    refetchInterval: (x) => (!x.state.data?.current && x.state.data?.result?.finishReason === 'VIOLATION' ? 10_000 : false),
+  });
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: FoundationStudentView) => qc.setQueryData(['lms', gid, '/foundation'], v), [qc, gid]);
 

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatPhone, formatSum, uz, type TeacherStudentRow } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
+import { StatCard } from '../../stat';
 import { Avatar, Badge, Card, Empty, ErrorBox, Loading, s, Title } from '../../ui';
 
 const t = uz.teacherHome;
@@ -21,20 +22,15 @@ export default function Students() {
       <View style={[s.screenInner, { paddingBottom: 0 }]}>
         <Title>{uz.nav.students}</Title>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="people-outline" size={24} color={c.brand700} />
-            <View>
-              <Text style={{ fontSize: 22, fontFamily: 'Faustina_800ExtraBold', color: c.ink }}>{list.data?.length ?? '…'}</Text>
-              <Text style={[s.muted, { fontSize: 12 }]}>{t.totalStudents}</Text>
-            </View>
-          </Card>
-          <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="alert-circle-outline" size={24} color={c.alert600} />
-            <View>
-              <Text style={{ fontSize: 22, fontFamily: 'Faustina_800ExtraBold', color: c.alert600 }}>{list.data ? debtors : '…'}</Text>
-              <Text style={[s.muted, { fontSize: 12 }]}>{t.debtors}</Text>
-            </View>
-          </Card>
+          <StatCard icon="people" label={t.totalStudents} value={list.data?.length ?? '…'} />
+          <StatCard
+            icon="alert-circle"
+            tone={debtors ? 'alert' : 'brand'}
+            label={t.debtors}
+            value={list.data ? debtors : '…'}
+            share={list.data?.length ? debtors / list.data.length : null}
+            hint={list.data?.length ? uz.stat.ofStudents(Math.round((debtors / list.data.length) * 100)) : undefined}
+          />
         </View>
         <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
           <Ionicons name="search" size={18} color={c.inkMuted} />

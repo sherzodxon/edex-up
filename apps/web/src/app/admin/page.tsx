@@ -1,29 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound } from 'lucide-react';
 import { uz, type AdminStats } from '@edex/shared';
 import { InstallCard } from '@/components/install-card';
 import { AttendanceGauge, CourseBars, PaymentsChart, StatusDonut } from '@/components/charts';
+import { shareTone, StatCard } from '@/components/stat-card';
 import { api } from '@/lib/api';
 import { Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 
 const t = uz.admin;
 const pct = (x: number) => Math.round(x * 100);
-
-function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: React.ReactNode }) {
-  return (
-    <Card className="flex items-center gap-4">
-      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">
-        <Icon className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <div className="text-sm text-sand-500">{label}</div>
-        <div className="font-mono text-2xl font-semibold tabular-nums">{value}</div>
-      </div>
-    </Card>
-  );
-}
 
 function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -62,12 +49,31 @@ export default function AdminDashboard() {
       {stats.isLoading && <Spinner />}
       {d && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Tile icon={Users} label={t.statsStudents} value={d.students} />
-            <Tile icon={UserCheck} label={t.statsActiveStudents} value={d.activeStudents} />
-            <Tile icon={UsersRound} label={t.statsGroups} value={d.activeGroups} />
-            <Tile icon={GraduationCap} label={t.statsTeachers} value={d.teachers} />
-            <Tile icon={CalendarCheck} label={t.statsAttendance} value={d.attendanceRate === null ? uz.common.none : `${pct(d.attendanceRate)}%`} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+            <StatCard icon={Users} label={t.statsStudents} value={d.students} tone="indigo" hint={uz.stat.inactive(d.byStatus.FROZEN, d.byStatus.LEFT)} />
+            <StatCard
+              icon={UserCheck}
+              label={t.statsActiveStudents}
+              value={d.activeStudents}
+              share={d.students ? d.activeStudents / d.students : 0}
+              hint={uz.stat.share(d.students ? pct(d.activeStudents / d.students) : 0)}
+            />
+            <StatCard
+              icon={UsersRound}
+              label={t.statsGroups}
+              value={d.activeGroups}
+              tone="indigo"
+              hint={d.activeGroups > 0 && uz.stat.perGroup(Math.round(d.byCourse.reduce((n, x) => n + x.students, 0) / d.activeGroups))}
+            />
+            <StatCard icon={GraduationCap} label={t.statsTeachers} value={d.teachers} tone="amber" hint={d.teacherTop[0] && uz.stat.bestRating(d.teacherTop[0].score)} />
+            <StatCard
+              className="max-xl:col-span-2"
+              icon={CalendarCheck}
+              label={t.statsAttendance}
+              value={d.attendanceRate === null ? uz.common.none : `${pct(d.attendanceRate)}%`}
+              tone={d.attendanceRate === null ? 'brand' : shareTone(d.attendanceRate)}
+              share={d.attendanceRate}
+            />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-3">

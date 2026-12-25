@@ -128,6 +128,7 @@ export async function sweepOrphanFiles() {
       examQuestionImage: { none: {} },
       bankQuestionImage: { none: {} },
       foundationQuestionImage: { none: {} },
+      chatImage: { none: {} },
       examMockup: { none: {} },
       examReference: { none: {} },
       examStarter: { none: {} },

@@ -2,8 +2,9 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
-import { History, ShoppingBag, Store } from 'lucide-react';
+import { Coins, History, ShoppingBag, Store } from 'lucide-react';
 import { ShopCard } from '@/components/shop-card';
+import { StatCard } from '@/components/stat-card';
 import { Badge, Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { confirmDialog, toast } from '@/components/feedback';
@@ -34,10 +35,14 @@ export default function MyCoinsPage() {
     <>
       <PageHeader title={uz.nav.myCoins} />
       <ErrorText>{coins.error?.message}</ErrorText>
-      <Card className="mb-4 flex items-center justify-between bg-brand-50 ring-brand-200">
-        <span className="text-sm text-ink-muted">{t.balance}</span>
-        <span className="text-3xl font-semibold tracking-tight text-brand-800">{coins.isLoading ? '…' : balance}</span>
-      </Card>
+      <StatCard
+        hero
+        className="mb-4"
+        icon={Coins}
+        label={t.balance}
+        value={<span className="text-4xl">{coins.isLoading ? '…' : balance}</span>}
+        hint={items.data && uz.stat.canBuy(items.data.filter((i) => i.stock !== 0 && i.price <= balance).length)}
+      />
 
       <h2 className="mb-2 font-semibold">{uz.nav.shop}</h2>
       {items.isLoading && <Spinner />}

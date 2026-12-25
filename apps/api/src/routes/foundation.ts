@@ -16,6 +16,7 @@ import {
   editableCourses,
   registerLeave,
   removeExam,
+  reopenAttempt,
   saveAnswers,
   setWindow,
   staffView,
@@ -104,6 +105,12 @@ groupFoundationRouter.delete('/', staffOnly, need('EXAMS'), async (req, res) => 
   await removeExam(gid(req));
   await audit(prisma, me(req).userId, 'foundation.remove', 'Group', gid(req), {});
   res.status(204).end();
+});
+
+/** Qoidabuzarlik bilan yopilgan testni qayta ochish: ustoz — bir marta, keyingisi admin (`reopenError`). */
+groupFoundationRouter.post('/students/:sid/reopen', staffOnly, need('EXAMS'), async (req, res) => {
+  await reopenAttempt(gid(req), param(req, 'sid'), me(req));
+  res.json(await staffView(gid(req)));
 });
 
 groupFoundationRouter.post('/start', memberOnly, async (req, res) => {

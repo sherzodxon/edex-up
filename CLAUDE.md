@@ -531,3 +531,31 @@ packages/
 - `Assignment.acceptLate` (standart true — kechikkan ish «Kechikdi» bilan qabul qilinadi). false — muddatdan keyin (muddatsizda darhol) topshirish, rasm o'chirish va AI tekshiruvi 409.
   Qoida bitta joyda: `submissionsClosed` (`@edex/shared` `utils/assignment.ts`, testlar shu yerda); serverda `openSubmission` tekshiradi. Ustoz baholashi yopilmaydi.
 - Web: formada toggle, muddati o'tgan yoki muddatsiz vazifa kartasida «Qabulni yopish / ochish».
+
+## Rollar birga, o'quvchi bildirishnomalari, e'lonlar (2026-12-25)
+- Web sessiya har rolga alohida cookie: `edex_rt_{admin|teacher|student}` (`routes/auth.ts`). Bitta brauzerda uchta rol birga ochiladi; bitta rolda bitta akkaunt.
+  Web `refresh`ga rolni manzildan yuboradi (`pathRole`, `lib/api.ts`), rol aytilmasa — birinchi yaroqli sessiya. Tablar orasida refresh Web Locks bilan navbatda.
+  Eski `edex_rt` birinchi yangilashda rol cookie'siga o'tadi. `/login` kirgan odamni o'zi o'tkazmaydi — «Davom etish» tugmasi.
+- O'quvchi bildirishnomani o'chira olmaydi: sozlama yo'q (web, ilova), API 403, `notify` o'quvchida `mutedNotifications`ga qaramaydi.
+- E'lon (faqat admin, web «Chat» → «E'lon berish»): matn va/yoki rasm tanlangan guruhlar chatiga. Har guruhga alohida `ChatMessage`, `announcementId` bitta
+  (birga o'chiriladi), rasm bitta fayl (`imageId`, kalit `chat/`). `services/announcements.ts`; bildirishnoma odamga bitta (dedupeKey `announcement:<id>`).
+- API: `POST /chats/announcements/image`, `POST /chats/announcements`, `DELETE /chats/announcements/:id`. Chatda havolalar bosiladi (`splitLinks`, `@edex/shared` `utils/links.ts`).
+
+## Test qulfi, qayta ochish, reja qulfi, statistika kartalari (2026-12-25)
+- Test paytida (oylik va Foundation, umumiy `Solver`) web'da qolgan hamma narsa qulf va xira: `components/exam/use-exam-lock.ts` (`inert` + `[data-exam-locked]`),
+  brauzerning «orqaga» tugmasi ushlanadi, bildirishnoma oynasi chiqmaydi. Ilovada `examLock` (`src/solver.tsx`): Android «orqaga» va push bosilishi ishlamaydi.
+  Boshqa tab yoki dasturga o'tishni brauzer taqiqlay olmaydi — u chiqish hisoblanadi, 3-chisida test yakunlanadi (VIOLATION).
+- Qayta ochish: ko'pi bilan 2 marta (`MAX_REOPENS`, `reopenError`, `@edex/shared` `utils/reopen.ts`, testlar shu yerda): 1-qayta ochish — ustoz yoki admin, 2-si — faqat admin.
+  Ustoz faqat qoidabuzarlikdan keyin ochadi; qatnashmaganga — admin. Qolgan vaqt, savollar va javoblar saqlanadi, chiqishlar soni noldan.
+  API: `POST /teacher/exams/:id/retakes`, `POST /groups/:gid/foundation/students/:sid/reopen` (`FoundationAttempt.reopens`).
+- Foundation'ning 12 soatlik qayta topshirishi qoladi, lekin qoidabuzarlik bilan yopilgan urinishga berilmaydi — uni faqat ustoz/admin ochadi.
+- O'quvchiga kelajakdagi dars mavzusi, matni, termini va videosi API'dan ham ketmaydi (`lockedItem`, `services/plan/core.ts`) — faqat raqami va sanasi, qulf bilan.
+- Statistika raqami oddiy kartada yozilmaydi: web `components/stat-card.tsx` (`StatCard`, `shareTone`), ilovalarda `src/stat.tsx` (ikkalasida bir xil, faqat shrift farq qiladi).
+
+## Arab tili (2026-12-25)
+- Shrift: web — Noto Naskh Arabic (`src/app/fonts`, `EdEx Arabic`, `unicode-range` — faqat arab harflariga, sahifada arabcha matn bo'lsa yuklanadi). Yangi shrift to'plami qo'shilsa
+  `"EdEx Arabic"` birinchi yozilsin. O'quvchi ilovasida — `src/arabic.tsx` (`arabicStyle`, `mixed`); Mentor'da va konspektda telefonning o'z shrifti.
+- Yo'nalish: `dir="auto"` ishlatilmaydi («كتاب» tarjimasi qaysi? teskari chiqadi). Web'da foydalanuvchi matniga `textAttrs(matn)` (`lib/bidi.ts`), ilovada matn `bidi()` bilan.
+  Sof funksiyalar `@edex/shared` `utils/arabic.ts` (testlar shu yerda). Arabchada kursiv, harf oralig'i va bir xil kenglikdagi shrift yo'q.
+- Lug'at importi: arabcha raqam (١.), `؛`, ko'rinmas belgilar va "kitob - كتاب" (teskari) qator tushuniladi. `vocabKey`: harakati boshqa so'z — alohida so'z.
+- Talaffuz va arabcha import namunasi uchun kurs formasida til «Arab» tanlangan bo'lishi kerak (`Course.language = 'ar'`).

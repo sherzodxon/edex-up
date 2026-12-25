@@ -49,7 +49,12 @@ export default function StudentExamPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const key = ['/student/exams', id];
-  const q = useQuery({ queryKey: key, queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`) });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`),
+    // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, sahifa o'zi davom etadi
+    refetchInterval: (x) => (x.state.data?.attempt?.finished && x.state.data.attempt.finishReason === 'VIOLATION' ? 10_000 : false),
+  });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 

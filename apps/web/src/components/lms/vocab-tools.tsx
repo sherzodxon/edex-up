@@ -10,7 +10,7 @@ import { useLms } from './use-lms';
 const t = uz.lms;
 
 /** Lug'atni ro'yxat qilib qo'yish (matn yoki Excel'dan nusxa); yuborishdan oldin nechta so'z tushunilgani ko'rinadi. */
-export function ImportWords({ groupId, topicId, onDone, onClose }: { groupId: string; topicId: string; onDone: () => void; onClose: () => void }) {
+export function ImportWords({ groupId, topicId, arabic, onDone, onClose }: { groupId: string; topicId: string; arabic: boolean; onDone: () => void; onClose: () => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const { items, bad } = useMemo(() => parseVocab(text), [text]);
@@ -32,7 +32,7 @@ export function ImportWords({ groupId, topicId, onDone, onClose }: { groupId: st
   return (
     <Modal title={t.importWords} onClose={onClose}>
       <Field label={t.vocab} hint={t.importHint}>
-        <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.importPlaceholder} className="font-mono" />
+        <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={arabic ? t.importPlaceholderAr : t.importPlaceholder} className="bidi-ltr font-mono" />
       </Field>
       <div className="mt-3 space-y-1 text-sm" aria-live="polite">
         {items.length > 0 && <p className="font-medium text-brand-700">{t.importReady(items.length)}</p>}

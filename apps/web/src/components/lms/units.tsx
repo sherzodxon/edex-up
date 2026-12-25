@@ -20,6 +20,7 @@ import {
 } from '@edex/shared';
 import { formatDateTimeTashkent } from '@edex/shared';
 import { api } from '@/lib/api';
+import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { EntityForm, type FieldDef, type FormValues } from '../entity-form';
 import { Badge, Button, Card, cx, ErrorText, Spinner } from '../ui';
@@ -227,7 +228,15 @@ function TopicView({
         <ChevronLeft className="inline size-4" aria-hidden /> {uz.common.back}
       </button>
       <h2 className="text-xl font-semibold tracking-tight">{tp.title}</h2>
-      {tp.body && <p className="text-sm whitespace-pre-line text-ink-soft">{tp.body}</p>}
+      {tp.body && (
+        <div className="text-sm text-ink-soft">
+          {tp.body.split('\n').map((line, i) => (
+            <p key={i} className="min-h-5" {...textAttrs(line)}>
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
 
       <Card>
         <div className="mb-2 flex items-center justify-between">
@@ -278,8 +287,15 @@ function TopicView({
                 <div className="flex min-w-0 items-start gap-1.5">
                   <SpeakButton text={v.word} language={tp.language} />
                   <div className="min-w-0 self-center">
-                    <span className="font-semibold">{v.word}</span> — {v.translation}
-                    {v.example && <span className="block text-xs text-ink-muted italic">{v.example}</span>}
+                    <bdi className="font-semibold" {...textAttrs(v.word)}>
+                      {v.word}
+                    </bdi>{' '}
+                    — {v.translation}
+                    {v.example && (
+                      <span className="block w-fit text-sm text-ink-muted italic" {...textAttrs(v.example)}>
+                        {v.example}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {(v.box ?? 0) >= VOCAB_LEARNED_BOX && <Badge tone="green">{t.learned}</Badge>}
@@ -395,12 +411,12 @@ function TopicView({
               <li key={q.id} className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">
-                    {i + 1}. {q.text}
+                    {i + 1}. <bdi {...textAttrs(q.text)}>{q.text}</bdi>
                   </p>
                   <ul className="mt-1 space-y-0.5">
                     {q.options.map((o, oi) => (
                       <li key={oi} className={cx(oi === q.correctIndex && 'font-semibold text-brand-700')}>
-                        {String.fromCharCode(65 + oi)}) {o}
+                        {String.fromCharCode(65 + oi)}) <bdi {...textAttrs(o)}>{o}</bdi>
                       </li>
                     ))}
                   </ul>
@@ -448,7 +464,7 @@ function TopicView({
           }}
         />
       )}
-      {importing && <ImportWords groupId={groupId} topicId={topicId} onDone={topic.refresh} onClose={() => setImporting(false)} />}
+      {importing && <ImportWords groupId={groupId} topicId={topicId} arabic={tp.language === 'ar'} onDone={topic.refresh} onClose={() => setImporting(false)} />}
     </div>
   );
 }
@@ -481,7 +497,7 @@ function TestRunner({ groupId, topic, onDone }: { groupId: string; topic: TopicD
         return (
           <fieldset key={q.id} className="space-y-1.5" disabled={!!result}>
             <legend className="mb-1 text-sm font-medium">
-              {i + 1}. {q.text}{' '}
+              {i + 1}. <bdi {...textAttrs(q.text)}>{q.text}</bdi>{' '}
               {r && <Badge tone={r.chosen === r.correctIndex ? 'green' : 'red'}>{r.chosen === r.correctIndex ? t.correct : t.wrong}</Badge>}
             </legend>
             {q.options.map((o, oi) => {
@@ -504,7 +520,7 @@ function TestRunner({ groupId, topic, onDone }: { groupId: string; topic: TopicD
                   <span className={cx('grid size-5 shrink-0 place-items-center rounded-full ring-2', on ? 'ring-brand-600' : 'ring-sand-300')}>
                     {on && <span className="size-2.5 rounded-full bg-brand-600" />}
                   </span>
-                  {o}
+                  <span {...textAttrs(o)}>{o}</span>
                 </button>
               );
             })}

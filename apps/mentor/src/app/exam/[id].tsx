@@ -3,13 +3,14 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { formatDateTimeTashkent, uz, type ExamResults } from '@edex/shared';
 import { api } from '../../api';
+import { Reopen } from '../../reopen';
 import { Avatar, Badge, Card, ErrorBox, Loading, Screen, s } from '../../ui';
 import { STATUS_TONE } from '../../exam-status';
 
 const t = uz.exam;
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? uz.common.none : `${v}%`);
 
-/** Imtihon natijalari (faqat ko'rish). AI tekshiruvini tasdiqlash — web panelda. */
+/** Imtihon natijalari va qoidabuzarlik bilan yopilgan testni qayta ochish. AI tekshiruvini tasdiqlash — web panelda. */
 export default function ExamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ['exam', id], queryFn: () => api.get<ExamResults>(`/teacher/exams/${id}/results`), refetchInterval: 20_000 });
@@ -33,7 +34,8 @@ export default function ExamScreen() {
         </Card>
       )}
       {q.data?.students.map((r) => (
-        <Card key={r.student.id} style={s.rowBetween}>
+        <Card key={r.student.id} style={{ gap: 10 }}>
+          <View style={s.rowBetween}>
           <View style={[s.row, { flexShrink: 1 }]}>
             <Avatar name={`${r.student.lastName} ${r.student.firstName}`} size={40} />
             <View style={{ flexShrink: 1 }}>
@@ -41,7 +43,7 @@ export default function ExamScreen() {
               <Text style={[s.muted, { fontSize: 12 }]}>
                 {[
                   r.attempt?.finished ? `${t.testPart}: ${pct(r.attempt.score)}` : null,
-                  r.attempt?.finishReason === 'VIOLATION' ? t.finishReason.VIOLATION : null,
+                  r.attempt?.finishReason === 'VIOLATION' && !r.retake.openRetakeId ? t.finishReason.VIOLATION : null,
                   r.submission ? (r.submission.approvedAt ? `${t.projectPart}: ${pct(r.submission.score)}` : t.aiStatus[r.submission.aiStatus]) : null,
                 ]
                   .filter(Boolean)
@@ -50,6 +52,20 @@ export default function ExamScreen() {
             </View>
           </View>
           <Badge text={r.result?.absent ? t.absent : pct(r.result?.finalPercent)} tone={r.result?.absent ? 'muted' : 'brand'} />
+          </View>
+          {r.retake.openRetakeId && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Badge text={t.reopened} tone="brand" />
+            </View>
+          )}
+          {r.retake.eligible && r.retake.basis === 'VIOLATION' && (
+            <Reopen
+              name={`${r.student.firstName} ${r.student.lastName}`}
+              used={r.retake.used}
+              send={() => api.post(`/teacher/exams/${id}/retakes`, { studentId: r.student.id, startsAt: new Date().toISOString() })}
+              onDone={() => q.refetch()}
+            />
+          )}
         </Card>
       ))}
     </Screen>

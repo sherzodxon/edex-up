@@ -34,11 +34,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await api.post('/auth/logout').catch(() => undefined);
+    await api.post('/auth/logout', { role: user?.role }).catch(() => undefined);
     setAccessToken(null);
     setUser(null);
     window.location.href = '/login';
-  }, []);
+  }, [user?.role]);
 
   return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
 }

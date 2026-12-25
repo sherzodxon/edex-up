@@ -13,13 +13,13 @@ export type NotifyInput = {
 
 /**
  * Bildirishnoma: ilova ichidagi ro'yxatga yoziladi va qurilmalarga push yuboriladi.
- * Foydalanuvchi o'chirgan turlar yuborilmaydi. Yuboruvchining o'ziga yuborilmaydi (chaqiruvchi filtrlaydi).
+ * Foydalanuvchi o'chirgan turlar yuborilmaydi (o'quvchi o'chira olmaydi — hammasi yuboriladi). Yuboruvchining o'ziga yuborilmaydi (chaqiruvchi filtrlaydi).
  */
 export async function notify(userIds: string[], n: NotifyInput) {
   const ids = [...new Set(userIds)];
   if (!ids.length) return 0;
   const users = await prisma.user.findMany({
-    where: { id: { in: ids }, isActive: true, NOT: { mutedNotifications: { has: n.kind } } },
+    where: { id: { in: ids }, isActive: true, OR: [{ role: 'STUDENT' }, { NOT: { mutedNotifications: { has: n.kind } } }] },
     select: { id: true },
   });
   if (!users.length) return 0;

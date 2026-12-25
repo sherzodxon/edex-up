@@ -1,15 +1,18 @@
 import { Router, type CookieOptions } from 'express';
 import { prisma } from '@edex/db';
-import { loginSchema, type SupportInfo } from '@edex/shared';
+import { loginSchema, ROLES, uz, type Role, type SupportInfo } from '@edex/shared';
 import { env } from '../env';
-import { notFound } from '../lib/http';
+import { HttpError, notFound } from '../lib/http';
 import { authUserSelect } from '../lib/selects';
 import { REFRESH_TTL_MS } from '../lib/tokens';
 import { requireAuth } from '../middleware/auth';
 import { login, logout, refresh } from '../services/auth';
 import { branchSettings } from '../services/checkin';
 
-const COOKIE = 'edex_rt';
+/** Har rolga alohida cookie: bitta brauzerda admin, ustoz va o'quvchi birga ochiq turadi. */
+const cookieName = (role: Role) => `edex_rt_${role.toLowerCase()}`;
+/** Eski umumiy cookie: birinchi yangilashda rol cookie'siga o'tadi (hech kim tizimdan chiqib ketmaydi) */
+const LEGACY = 'edex_rt';
 const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: env.isProd,
@@ -18,10 +21,15 @@ const cookieOptions: CookieOptions = {
   maxAge: REFRESH_TTL_MS,
 };
 
-/** Web: httpOnly cookie. Mobil: body'dagi refreshToken. */
-// Body ustun: mobil ilovaning tizim cookie'si eski bo'lib qolishi mumkin.
-const readRefresh = (req: { cookies?: Record<string, string>; body?: { refreshToken?: unknown } }) =>
-  (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined) ?? req.cookies?.[COOKIE];
+type RefreshReq = { cookies?: Record<string, string>; body?: { refreshToken?: unknown; role?: unknown } };
+/** Mobil: body'dagi refreshToken (ustun: tizim cookie'si eski bo'lib qolishi mumkin). */
+const bodyToken = (req: RefreshReq) => (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined);
+const roleOf = (req: RefreshReq) => ROLES.find((r) => r === req.body?.role);
+/** Web: so'ralgan rol cookie'si; rol aytilmasa (bosh sahifa, /login) — hammasi navbat bilan. */
+const webCookies = (req: RefreshReq) => {
+  const role = roleOf(req);
+  return [...(role ? [role] : ROLES).map(cookieName), LEGACY].filter((name) => req.cookies?.[name]);
+};
 
 export const authRouter = Router();
 
@@ -32,7 +40,7 @@ authRouter.post('/login', async (req, res) => {
     ip: req.ip ?? null,
     deviceName: input.deviceName ?? null,
   });
-  res.cookie(COOKIE, result.refreshToken, cookieOptions);
+  res.cookie(cookieName(result.user.role), result.refreshToken, cookieOptions);
   res.json(result);
 });
 
@@ -42,19 +50,30 @@ authRouter.get('/support', async (_req, res) => {
 });
 
 authRouter.post('/refresh', async (req, res) => {
-  try {
-    const result = await refresh(readRefresh(req));
-    res.cookie(COOKIE, result.refreshToken, cookieOptions);
-    res.json(result);
-  } catch (e) {
-    res.clearCookie(COOKIE, { path: '/' });
-    throw e;
+  const token = bodyToken(req);
+  if (token) return void res.json(await refresh(token));
+  for (const name of webCookies(req)) {
+    try {
+      const result = await refresh(req.cookies[name], roleOf(req));
+      if (name === LEGACY) res.clearCookie(LEGACY, { path: '/' });
+      res.cookie(cookieName(result.user.role), result.refreshToken, cookieOptions);
+      return void res.json(result);
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e; // baza uzilsa cookie o'chmasin
+      if (name !== LEGACY) res.clearCookie(name, { path: '/' }); // eski cookie boshqa rolniki bo'lishi mumkin
+    }
   }
+  throw new HttpError(401, uz.errors.sessionExpired);
 });
 
 authRouter.post('/logout', async (req, res) => {
-  await logout(readRefresh(req));
-  res.clearCookie(COOKIE, { path: '/' });
+  const token = bodyToken(req);
+  if (token) await logout(token);
+  else
+    for (const name of webCookies(req)) {
+      await logout(req.cookies[name]);
+      res.clearCookie(name, { path: '/' });
+    }
   res.status(204).end();
 });
 

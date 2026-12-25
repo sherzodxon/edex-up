@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayTashkent, uz, type GroupRow, type HomeworkDay } from '@edex/shared';
 import { api } from '../../api';
-import { c } from '../../theme';
+import { shareTone, StatCard } from '../../stat';
 import { Avatar, Badge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, Title } from '../../ui';
 
 const t = uz.homework;
@@ -43,20 +43,13 @@ export default function Results() {
           <Segmented items={active.map((g) => ({ key: g.id, label: g.name }))} value={groupId ?? ''} onChange={setGroupId} />
         )}
         <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[
-            [String(day.data?.students.length ?? 0), t.students, c.ink],
-            [String(passed), t.passed, c.brand700],
-            [String(scored.length - passed), t.failed, c.alert600],
-            [`${avg}%`, t.avg, c.brand700],
-          ].map(([v, l, color]) => (
-            <Card key={l} style={{ flex: 1, alignItems: 'center', padding: 10 }}>
-              <Text style={{ fontSize: 20, fontFamily: 'Faustina_800ExtraBold', color }}>{v}</Text>
-              <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>
-                {l}
-              </Text>
-            </Card>
-          ))}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <StatCard icon="people" label={t.students} value={day.data?.students.length ?? 0} />
+          <StatCard icon="stats-chart" label={t.avg} value={scored.length ? `${avg}%` : '—'} tone={scored.length ? shareTone(avg / 100) : 'brand'} share={scored.length ? avg / 100 : null} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <StatCard icon="checkmark-circle" label={t.passed} value={passed} share={scored.length ? passed / scored.length : null} />
+          <StatCard icon="close-circle" label={t.failed} value={scored.length - passed} tone="alert" share={scored.length ? (scored.length - passed) / scored.length : null} />
         </View>
         <Text style={[s.muted, { fontSize: 12 }]}>{t.passHint}</Text>
         <ErrorBox error={day.error} />

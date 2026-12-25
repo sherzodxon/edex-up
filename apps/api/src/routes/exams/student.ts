@@ -66,7 +66,9 @@ studentExamsRouter.post('/:id/submit', async (req, res) => {
 
 studentExamsRouter.post('/:id/leave', async (req, res) => {
   await assertParticipant(eid(req), sid(req));
-  res.json(await registerLeave(eid(req), sid(req)));
+  const r = await registerLeave(eid(req), sid(req));
+  if (r.finished) await refreshResult(eid(req), sid(req));
+  res.json(r);
 });
 
 /** Loyiha zip: muddatgacha, qayta yuklash mumkin. Zip xavfsizligi darhol tekshiriladi. */

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import type { NotificationData } from '@edex/shared';
 import { api, API_URL, getAccessToken } from './api';
+import { examLock } from './solver';
 
 // Ilova ochiq bo'lganda ham ko'rsatiladi
 Notifications.setNotificationHandler({
@@ -53,6 +54,7 @@ export async function unregisterPush() {
 
 /** Bildirishnomaga bosilganda tegishli ekranga o'tish. */
 export function openFromData(data: NotificationData | null | undefined) {
+  if (examLock.on) return;
   if (!data) return router.push('/notifications');
   if (data.screen === 'chat' && data.id) return router.push(`/chat/${data.id}`);
   if (data.screen === 'group' && data.id) return router.push(`/group/${data.id}`);

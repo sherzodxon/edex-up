@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Pencil, Plus, Sparkles, Trash2, TimerReset, Video } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Lock, Pencil, Plus, Sparkles, Trash2, TimerReset, Video } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -217,6 +217,18 @@ function ExtraModal({ ctx, initial, id, onClose }: { ctx: Ctx; initial: ExtraDra
 }
 
 // ---------- Qator ----------
+/** O'quvchi: kelajakdagi dars — faqat tartibi va sanasi, ochilmaydi */
+function LockedRow({ item, n }: { item: GroupPlanItem; n: number }) {
+  return (
+    <li aria-disabled className="flex cursor-not-allowed items-center gap-3 rounded-xl bg-sand-100/60 px-4 py-3 text-ink-muted ring-1 ring-sand-200" title={t.lockedHint}>
+      <Lock className="size-5 shrink-0 text-sand-400" aria-hidden />
+      <span className="w-14 shrink-0 font-mono text-xs">{item.kind === 'plan' && t.lesson(n)}</span>
+      <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
+      {item.date && <span className="shrink-0 font-mono text-xs">{formatDateOnly(item.date)}</span>}
+    </li>
+  );
+}
+
 function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPlanItem; n: number; open: boolean; onToggle: () => void; staff: boolean }) {
   const Icon = ICON[item.state];
   const [reporting, setReporting] = useState(false);
@@ -301,7 +313,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
   );
 }
 
-/** Guruh rejasi: staff — butun reja sanalari, hisobotlar va qo'shimcha darslar bilan; o'quvchi — faqat o'tilgan mavzular. */
+/** Guruh rejasi: staff — butun reja sanalari, hisobotlar va qo'shimcha darslar bilan; o'quvchi — o'tilgan mavzular, qolganlari qulflangan. */
 export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boolean }) {
   const key = `/groups/${groupId}/plan`;
   const qc = useQueryClient();
@@ -354,17 +366,21 @@ export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boole
           <ol className="space-y-2">
             {d.items
               .filter((x) => x.month === m)
-              .map((x) => (
-                <Row
-                  key={x.id}
-                  ctx={ctx}
-                  item={x}
-                  n={planNo.get(x.id) ?? 0}
-                  staff={staff}
-                  open={opened === x.id}
-                  onToggle={() => setOpen(opened === x.id ? '' : x.id)}
-                />
-              ))}
+              .map((x) =>
+                !staff && x.state === 'upcoming' ? (
+                  <LockedRow key={x.id} item={x} n={planNo.get(x.id) ?? 0} />
+                ) : (
+                  <Row
+                    key={x.id}
+                    ctx={ctx}
+                    item={x}
+                    n={planNo.get(x.id) ?? 0}
+                    staff={staff}
+                    open={opened === x.id}
+                    onToggle={() => setOpen(opened === x.id ? '' : x.id)}
+                  />
+                ),
+              )}
           </ol>
         </section>
       ))}

@@ -131,7 +131,8 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   useEffect(() => {
     const items = notif.data?.items;
     if (!items || !user) return;
-    if (seen.current) {
+    // test paytida (menyu qulflangan, use-exam-lock.ts) chiqmaydi: bosilsa testdan chiqarib yuborardi
+    if (seen.current && !document.getElementById('side-nav')?.inert) {
       for (const n of items.filter((x) => !x.readAt && !seen.current!.has(x.id)).slice(0, 3))
         toast.notice(n.title, n.body, () => router.push(hrefFor(user.role, n.data)));
     }
