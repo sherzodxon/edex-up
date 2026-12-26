@@ -1642,6 +1642,7 @@ export const uz = {
     hint: "Faqat shu bitta dars o'zgaradi, haftalik jadval o'z holicha qoladi. O'quvchilarga bildirishnoma boradi.",
     lesson: 'Qaysi dars',
     toDate: 'Yangi sana',
+    takenHint: "Bu kunlarda guruhning boshqa darsi bor",
     room: 'Xona',
     sameRoom: 'Odatdagi xona',
     reason: 'Sabab',

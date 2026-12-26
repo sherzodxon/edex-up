@@ -527,7 +527,7 @@ packages/
 - API: `/groups/:gid/moves` (GET — a'zolar ham, `/options`, POST — qayta ko'chirish ham, DELETE), `GET /admin/schedule/moves`. Qoidalar `services/lesson-moves.ts`:
   davomat/baho qo'yilgan dars ko'chmaydi; guruhning boshqa darsi bor kun, dam olish kuni, band xona/ustoz — rad; ko'pi bilan 60 kun; asl vaqti o'tgach bekor qilinmaydi (qayta ko'chirsa bo'ladi).
 - Bildirishnoma `SCHEDULE`: o'quvchilar, ustoz, darsni o'tadigan yordamchi; ustoz ko'chirsa — adminlarga ham.
-- Web: `components/lesson-moves.tsx`; o'quvchi bosh sahifasida `WeekStrip` (shu hafta, soat chizig'isiz). Ilovalarda faqat ko'rinadi, ko'chirish — web.
+- Web: `components/lesson-moves.tsx`; o'quvchi bosh sahifasida `WeekStrip` (shu hafta, soat chizig'isiz). Mentor'da ham ko'chiriladi va bekor qilinadi (`src/moves.tsx`, guruh ekrani; yordamchi faqat ko'radi). O'quvchi ilovasida faqat ko'rinadi.
 
 ## Vazifa qabulini yopish (2026-12-25)
 - `Assignment.acceptLate` (standart true — kechikkan ish «Kechikdi» bilan qabul qilinadi). false — muddatdan keyin (muddatsizda darhol) topshirish, rasm o'chirish va AI tekshiruvi 409.
