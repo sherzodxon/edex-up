@@ -64,6 +64,7 @@ model User {
   sessions           Session[]
   teacherProfile     TeacherProfile?
   studentProfile     StudentProfile?
+  adminProfile       AdminProfile?
   teachingGroups     Group[]             @relation("GroupTeacher")
   studentGroups      GroupStudent[]
   auditLogs          AuditLog[]
@@ -155,6 +156,16 @@ model TeacherProfile {
   note          String?
   telegram      String?
   instagram     String?
+}
+
+/// Admin panel xodimining lavozimi. Yozuv yo'q bo'lsa — hech narsaga ruxsat yo'q
+model AdminProfile {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// DIRECTOR (cheklovsiz) | ADMINISTRATOR | ACCOUNTANT | OTHER (@edex/shared ADMIN_POSITIONS)
+  position    String
+  /// @edex/shared ADMIN_PERMISSIONS (direktorda e'tiborsiz)
+  permissions String[] @default([])
 }
 
 model StudentProfile {

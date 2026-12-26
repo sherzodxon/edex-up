@@ -119,7 +119,7 @@ export async function runLateTeacherAlerts(now = new Date()) {
   const late = lateTeachers(rows, minute, b.teacherLateMinutes, arrived);
   if (!late.length) return;
   const [admins, users] = await Promise.all([
-    adminIds(),
+    adminIds('STUDY'),
     prisma.user.findMany({ where: { id: { in: late.map((s) => s.teacherId!) }, isActive: true }, select: { id: true, firstName: true, lastName: true } }),
   ]);
   for (const s of late) {

@@ -32,6 +32,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import {
+  adminCan,
   formatDateOnly,
   formatMonth,
   formatSum,
@@ -49,9 +50,13 @@ import { CashFlowChart, CourseBars, StatusDonut } from '@/components/charts';
 import { PeopleModal } from '@/components/dashboard/people-modal';
 import { InstallCard } from '@/components/install-card';
 import { PlanCards } from '@/components/reports/plan';
+import { iconFor } from '@/components/shell';
+import { MyTasks } from '@/components/staff-tasks';
 import { shareTone, StatCard } from '@/components/stat-card';
 import { Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { canOpen, pagesOf } from '@/lib/admin-pages';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 const t = uz.dash;
 const pct = (x: number) => Math.round(x * 100);
@@ -83,17 +88,19 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
 
 /** Hozir qilinishi kerak ishlar; hech narsa bo'lmasa ko'rinmaydi. */
 function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
+  const { user } = useAuth();
   const a = d.attention;
-  const items: { icon: LucideIcon; text: string; href?: string; onClick?: () => void }[] = [];
-  if (a.trialsToday) items.push({ icon: CalendarClock, text: t.trialsToday(a.trialsToday), href: '/admin/leads' });
-  if (a.chargesMissing) items.push({ icon: Receipt, text: t.chargesMissing, href: '/admin/charges' });
-  if (a.pendingLessons) items.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
-  if (a.atRisk) items.push({ icon: HeartPulse, text: t.atRisk(a.atRisk), href: '/admin/retention' });
-  if (a.promisesDue) items.push({ icon: Wallet, text: t.promisesDue(a.promisesDue), href: '/admin/debtors?filter=due' });
-  if (a.overdueTasks) items.push({ icon: SquareCheckBig, text: t.overdueTasks(a.overdueTasks), href: '/admin/tasks' });
-  if (a.staleLeads) items.push({ icon: Funnel, text: t.staleLeads(a.staleLeads), href: '/admin/leads' });
-  if (d.students.noGroup) items.push({ icon: UserX, text: t.noGroup(d.students.noGroup), onClick: onNoGroup });
-  if (a.pendingOrders) items.push({ icon: ShoppingBag, text: t.pendingOrders(a.pendingOrders), href: '/admin/shop-orders' });
+  const all: { icon: LucideIcon; text: string; href?: string; onClick?: () => void }[] = [];
+  if (a.trialsToday) all.push({ icon: CalendarClock, text: t.trialsToday(a.trialsToday), href: '/admin/leads' });
+  if (a.chargesMissing) all.push({ icon: Receipt, text: t.chargesMissing, href: '/admin/charges' });
+  if (a.pendingLessons) all.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
+  if (a.atRisk) all.push({ icon: HeartPulse, text: t.atRisk(a.atRisk), href: '/admin/retention' });
+  if (a.promisesDue) all.push({ icon: Wallet, text: t.promisesDue(a.promisesDue), href: '/admin/debtors?filter=due' });
+  if (a.overdueTasks) all.push({ icon: SquareCheckBig, text: t.overdueTasks(a.overdueTasks), href: '/admin/tasks' });
+  if (a.staleLeads) all.push({ icon: Funnel, text: t.staleLeads(a.staleLeads), href: '/admin/leads' });
+  if (d.students.noGroup) all.push({ icon: UserX, text: t.noGroup(d.students.noGroup), onClick: onNoGroup });
+  if (a.pendingOrders) all.push({ icon: ShoppingBag, text: t.pendingOrders(a.pendingOrders), href: '/admin/shop-orders' });
+  const items = all.filter((x) => !x.href || canOpen(user, x.href));
   if (!items.length) return null;
   const cls = 'flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-medium ring-1 ring-amber-200 transition hover:ring-amber-500';
   return (
@@ -129,7 +136,42 @@ function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
   );
 }
 
-export default function AdminDashboard() {
+/** Hisobotlarga ruxsati yo'q xodim: raqamlar o'rniga o'z vazifalari va bo'limlari. */
+function StaffHome() {
+  const { user } = useAuth();
+  const pages = pagesOf(user).filter((p) => p.href !== '/admin');
+  return (
+    <>
+      <InstallCard banner />
+      <PageHeader title={uz.staff.hello(user?.firstName ?? '')} />
+      <MyTasks />
+      <h2 className="mb-2 text-lg">{uz.staff.sections}</h2>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {pages.map((p) => {
+          const Icon = iconFor(p.href);
+          return (
+            <li key={p.href}>
+              <Link href={p.href} className="flex h-full min-h-14 items-center gap-3 rounded-(--radius-card) bg-white p-3 text-sm font-medium ring-1 ring-sand-200 transition hover:ring-brand-500 sm:p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 max-sm:size-8">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 break-words">{p.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+export default function AdminHome() {
+  const { user } = useAuth();
+  return adminCan(user, 'REPORTS') ? <AdminDashboard /> : <StaffHome />;
+}
+
+function AdminDashboard() {
+  const { user } = useAuth();
   const [preset, setPreset] = useState<PeriodPreset>('MONTH');
   const [range, setRange] = useState<Period>(() => presetPeriod('MONTH', todayTashkent()));
   const [people, setPeople] = useState<StatPeopleKind | null>(null);
@@ -175,6 +217,7 @@ export default function AdminDashboard() {
           <Input type="date" aria-label={t.to} value={range.to} max={todayTashkent()} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} />
         </div>
       )}
+      {!adminCan(user, 'TASKS') && <MyTasks />}
       <ErrorText>{valid ? stats.error?.message : t.badRange}</ErrorText>
       {stats.isLoading && <Spinner />}
       {d && valid && (
@@ -196,6 +239,9 @@ export default function AdminDashboard() {
 }
 
 function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKind) => void }) {
+  const { user } = useAuth();
+  /** ochilmaydigan bo'limga havola qo'yilmaydi */
+  const to = (href: string) => (canOpen(user, href) ? href : undefined);
   const month = d.period.to.slice(0, 7);
   const profit = { value: d.income.value - d.expenses.value - d.payouts.value, prev: d.income.prev - d.expenses.prev - d.payouts.prev };
   const closed = d.won.value + d.lost.value;
@@ -216,12 +262,12 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
             tone={profit.value < 0 ? 'alert' : 'brand'}
             delta={{ ...profit, format: formatSum }}
             bars={d.months.slice(-6).map((m) => m.income - m.outflow)}
-            href="/admin/finance"
+            href={to('/admin/finance')}
           />
-          <StatCard icon={Banknote} label={t.income} value={money(d.income.value)} delta={{ ...d.income, format: formatSum }} href={`/admin/payments?month=${month}`} />
-          <StatCard icon={Receipt} label={t.expenses} value={money(d.expenses.value)} tone="amber" delta={{ ...d.expenses, down: true, format: formatSum }} href={`/admin/expenses?month=${month}`} />
-          <StatCard icon={HandCoins} label={t.payouts} value={money(d.payouts.value)} tone="indigo" delta={{ ...d.payouts, down: true, format: formatSum }} href="/admin/salaries" />
-          <StatCard icon={Wallet} label={t.debt} value={money(d.debt.total)} tone={d.debt.total ? 'alert' : 'brand'} hint={t.debtors(d.debt.count)} href="/admin/debtors" />
+          <StatCard icon={Banknote} label={t.income} value={money(d.income.value)} delta={{ ...d.income, format: formatSum }} href={to(`/admin/payments?month=${month}`)} />
+          <StatCard icon={Receipt} label={t.expenses} value={money(d.expenses.value)} tone="amber" delta={{ ...d.expenses, down: true, format: formatSum }} href={to(`/admin/expenses?month=${month}`)} />
+          <StatCard icon={HandCoins} label={t.payouts} value={money(d.payouts.value)} tone="indigo" delta={{ ...d.payouts, down: true, format: formatSum }} href={to('/admin/salaries')} />
+          <StatCard icon={Wallet} label={t.debt} value={money(d.debt.total)} tone={d.debt.total ? 'alert' : 'brand'} hint={t.debtors(d.debt.count)} href={to('/admin/debtors')} />
         </div>
         <Panel title={t.flow}>
           <CashFlowChart data={d.months} />
@@ -235,7 +281,7 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
           value={d.students.active}
           share={d.students.total ? d.students.active / d.students.total : 0}
           hint={t.activeHint(d.students.frozen, d.students.left)}
-          href="/admin/students?status=ACTIVE"
+          href={to('/admin/students?status=ACTIVE')}
         />
         <StatCard icon={UserPlus} label={t.newStudents} value={d.newStudents.value} tone="indigo" delta={d.newStudents} onClick={() => onPeople('NEW')} />
         <StatCard icon={Banknote} label={t.firstPayments} value={d.firstPayments.value} delta={d.firstPayments} onClick={() => onPeople('FIRST_PAID')} />
@@ -243,10 +289,10 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
       </Row>
 
       <Row title={t.sales}>
-        <StatCard icon={Funnel} label={t.leads} value={d.leads.value} tone="indigo" delta={d.leads} href="/admin/leads" />
-        <StatCard icon={CalendarClock} label={t.trials} value={d.trials.value} tone="amber" delta={d.trials} href="/admin/leads" />
-        <StatCard icon={Handshake} label={t.won} value={d.won.value} delta={d.won} share={closed ? d.won.value / closed : null} hint={closed > 0 && t.wonHint(pct(d.won.value / closed))} href="/admin/leads?tab=WON" />
-        <StatCard icon={UserX} label={t.lost} value={d.lost.value} tone="alert" delta={{ ...d.lost, down: true }} hint={d.lostStage && t.lostHint(d.lostStage.name, d.lostStage.count)} href="/admin/leads?tab=LOST" />
+        <StatCard icon={Funnel} label={t.leads} value={d.leads.value} tone="indigo" delta={d.leads} href={to('/admin/leads')} />
+        <StatCard icon={CalendarClock} label={t.trials} value={d.trials.value} tone="amber" delta={d.trials} href={to('/admin/leads')} />
+        <StatCard icon={Handshake} label={t.won} value={d.won.value} delta={d.won} share={closed ? d.won.value / closed : null} hint={closed > 0 && t.wonHint(pct(d.won.value / closed))} href={to('/admin/leads?tab=WON')} />
+        <StatCard icon={UserX} label={t.lost} value={d.lost.value} tone="alert" delta={{ ...d.lost, down: true }} hint={d.lostStage && t.lostHint(d.lostStage.name, d.lostStage.count)} href={to('/admin/leads?tab=LOST')} />
       </Row>
 
       <Row title={t.study}>
@@ -259,7 +305,7 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
           delta={rate === null || prevRate === null ? undefined : { value: pct(rate), prev: pct(prevRate), points: true, format: (n) => `${n}%` }}
           onClick={() => onPeople('ABSENT')}
         />
-        <StatCard icon={UsersRound} label={t.groups} value={d.groups.count} tone="indigo" hint={d.groups.count > 0 && t.groupsHint(Math.round(d.groups.students / d.groups.count))} href="/admin/groups?status=ACTIVE" />
+        <StatCard icon={UsersRound} label={t.groups} value={d.groups.count} tone="indigo" hint={d.groups.count > 0 && t.groupsHint(Math.round(d.groups.students / d.groups.count))} href={to('/admin/groups?status=ACTIVE')} />
         <StatCard
           icon={DoorOpen}
           label={t.fill}
@@ -267,9 +313,9 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
           tone={fill === null ? 'brand' : shareTone(fill)}
           share={fill}
           hint={fill === null ? t.fillNone : seated > capacity ? t.fillOver(seated - capacity) : t.fillHint(capacity - seated)}
-          href="/admin/groups?status=ACTIVE"
+          href={to('/admin/groups?status=ACTIVE')}
         />
-        <StatCard icon={GraduationCap} label={t.teachers} value={d.teachers} tone="amber" hint={d.teacherTop[0] && uz.stat.bestRating(d.teacherTop[0].score)} href="/admin/teachers" />
+        <StatCard icon={GraduationCap} label={t.teachers} value={d.teachers} tone="amber" hint={d.teacherTop[0] && uz.stat.bestRating(d.teacherTop[0].score)} href={to('/admin/teachers')} />
       </Row>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">

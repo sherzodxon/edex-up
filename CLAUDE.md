@@ -12,6 +12,7 @@ buxgalteriya, coin tizimi va coin shop bitta platformada.
 
 ## Rollar
 - ADMIN — hamma narsani boshqaradi (o'quvchi/ustoz yaratish, guruh, jadval, moliya, coin shop).
+  Lavozimi bor: direktor — cheklovsiz, administrator / buxgalter — faqat berilgan bo'limlar.
 - TEACHER — faqat o'z guruhlari. Login: username + parol (parolni admin beradi).
 - STUDENT — faqat o'z ma'lumotlari. Login: telefon raqam + parol (parolni admin beradi).
 
@@ -661,3 +662,13 @@ packages/
 - API: `GET /admin/reports/plan?month=` (shu oy va oldingi 5 oy), `PUT /admin/reports/plan/:month` (to'liq almashtiradi, audit `monthPlan.set`).
 - Holat — `planProgress` (`@edex/shared` `utils/period.ts`, testlar shu yerda): bajarilgan ulush oyning o'tgan kunlari ulushidan kam bo'lsa — orqada (sariq), oy tugab yetmasa — qizil.
 - Web: `/admin/reports?tab=plan`; bosh sahifadagi «Shu oy rejasi» faqat reja qo'yilganda ko'rinadi va tanlangan davrga bog'liq emas (`components/reports/plan.tsx`).
+
+## Lavozimlar va ruxsatlar (2026-12-26)
+- Rol ADMIN bo'lib qoladi, cheklov — `AdminProfile` (lavozim + `permissions`). DIRECTOR — cheklovsiz; profili yo'q admin — hech narsa. Migratsiya mavjud adminlarni direktor qiladi.
+  Yangi admin faqat `AdminProfile` bilan yaratilsin. Tekshiruv — `adminCan(user, ...ruxsat)`, `isDirector` (`@edex/shared` `enums.ts`, testlar shu yerda); lavozim faqat boshlang'ich ruxsatlarni beradi (`POSITION_PRESETS`).
+- `/admin/*` yopiq (`adminGate`): yangi route `services/admin-access.ts` jadvaliga yozilmasa hech kimga ochilmaydi, `route-guard.test.ts` ham yiqiladi.
+  `/admin` dan tashqarida — `adminNeeds` (`app.ts`): guruh ichi STUDY, imtihon EXAMS, chat CHAT; guruh ichidagi imtihon va coin — `need()` / `canDo`.
+- Faqat direktor: xodimlar, parollar, sozlama va filial, AI limiti va xarajati, savol chegaralari, oy rejasi, admin parolini tiklash.
+  To'lovni bekor qilish, chegirma va sababli kun — FINANCE (PAYMENTS yetmaydi). Foyda ko'rinadigan bosh sahifa — REPORTS; ruxsatsiz xodimga o'z vazifalari va bo'limlari chiqadi.
+- Adminlarga bildirishnoma `adminIds(ruxsat)` bilan. Ruxsat har so'rovda bazadan o'qiladi — o'zgarishi darhol ishlaydi (menyu sahifa yangilanganda).
+- Web: `/admin/staff`; sahifalar va ularning ruxsati bitta joyda — `lib/admin-pages.ts` (menyu, qidiruv, `canOpen`). Server jadvali o'zgarsa u ham o'zgartirilsin.

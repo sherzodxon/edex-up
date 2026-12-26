@@ -90,7 +90,7 @@ studentRouter.post('/shop/orders', async (req, res) => {
     return o;
   });
   const me = await prisma.user.findUnique({ where: { id: studentId }, select: { firstName: true, lastName: true } });
-  notifyLater(await adminIds(), {
+  notifyLater(await adminIds('COINS'), {
     kind: 'ORDER',
     title: uz.notify.orderNewTitle,
     body: uz.notify.orderNewBody(me ? `${me.firstName} ${me.lastName}` : '', order.itemName),

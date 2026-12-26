@@ -2,6 +2,7 @@ import { prisma, type Role } from '@edex/db';
 import { uz } from '@edex/shared';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect } from '../lib/selects';
+import { adminsWith } from './admin-access';
 import { allows, permsOf, teacherGroupsWhere } from './assistants';
 import { notifyLater } from './notify';
 
@@ -43,7 +44,7 @@ async function courseMembers(courseId: string) {
 
 export async function canDirect(me: Me, otherId: string) {
   if (otherId === me.userId) return false;
-  const other = await prisma.user.findFirst({ where: { id: otherId, isActive: true }, select: { role: true } });
+  const other = await prisma.user.findFirst({ where: { id: otherId, isActive: true, OR: [{ role: { not: 'ADMIN' } }, adminsWith('CHAT')] }, select: { role: true } });
   if (!other) return false;
   if (me.role === 'ADMIN' || other.role === 'ADMIN') return true;
   if (me.role === 'TEACHER' && other.role === 'TEACHER') return true;
@@ -156,7 +157,7 @@ export async function contacts(me: Me) {
       where: {
         isActive: true,
         id: { not: me.userId },
-        role: me.role === 'STUDENT' ? 'ADMIN' : { in: ['ADMIN', 'TEACHER'] },
+        OR: [adminsWith('CHAT'), ...(me.role === 'STUDENT' ? [] : [{ role: 'TEACHER' as const }])],
       },
       select: { ...personSelect, role: true },
       orderBy: [{ role: 'asc' }, { lastName: 'asc' }],

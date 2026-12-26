@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import {
+  adminCan,
   formatDateOnly,
   formatDateTashkent,
   formatPhone,
@@ -25,6 +26,7 @@ import { LeaveModal } from '@/components/retention/leave-modal';
 import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullName, useAll } from '@/lib/options';
 import { toast } from '@/components/feedback';
 
@@ -110,6 +112,8 @@ function TermsModal({ member, onClose, onSave }: { member: GroupMember; onClose:
 }
 
 export default function GroupDetailPage() {
+  const { user } = useAuth();
+  const money = adminCan(user, 'FINANCE');
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -139,7 +143,7 @@ export default function GroupDetailPage() {
         title={g.name}
         actions={
           <>
-            {g.students.length > 0 && <LoginSheetButton title={g.name} people={async () => g.students.map((m) => ({ id: m.studentId, name: fullName(m.student), login: formatPhone(m.student.phone) }))} />}
+            {g.students.length > 0 && adminCan(user, 'STUDENTS') && <LoginSheetButton title={g.name} people={async () => g.students.map((m) => ({ id: m.studentId, name: fullName(m.student), login: formatPhone(m.student.phone) }))} />}
             {g.status === 'ACTIVE' && g.slots.length > 0 && <MoveLessonButton groupId={g.id} />}
             <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />{uz.admin.addStudent}</Button>
           </>
@@ -198,10 +202,12 @@ export default function GroupDetailPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setTerms(m)}>
-                      <BadgePercent className="size-3.5" aria-hidden />
-                      {tt.button}
-                    </Button>
+                    {money && (
+                      <Button size="sm" variant="secondary" onClick={() => setTerms(m)}>
+                        <BadgePercent className="size-3.5" aria-hidden />
+                        {tt.button}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="danger"
@@ -249,7 +255,7 @@ export default function GroupDetailPage() {
           title={uz.admin.addStudent}
           fields={[
             { name: 'studentId', label: f.student, type: 'select', options: candidates },
-            { name: 'discountPercent', label: f.discountPercent, type: 'number' },
+            { name: 'discountPercent', label: f.discountPercent, type: 'number', when: () => money },
             { name: 'joinedAt', label: f.joinedAt, type: 'date', hint: uz.admin.joinedAtHint },
           ]}
           initial={{ discountPercent: '0', joinedAt: todayTashkent() }}

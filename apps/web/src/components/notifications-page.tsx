@@ -3,7 +3,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellOff, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKind, type NotificationList, type Role } from '@edex/shared';
+import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKind, type NotificationList, type Role, type AuthUser } from '@edex/shared';
+import { canOpen } from '@/lib/admin-pages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Spinner, Toggle } from './ui';
@@ -17,7 +18,8 @@ const KINDS_BY_ROLE: Record<Exclude<Role, 'STUDENT'>, NotificationKind[]> = {
   TEACHER: ['CHAT', 'TASK', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'],
 };
 
-export function hrefFor(role: Role, d: NotificationData | null): string {
+export function hrefFor(user: AuthUser, d: NotificationData | null): string {
+  const { role } = user;
   const base = role.toLowerCase();
   if (!d) return `/${base}/notifications`;
   switch (d.screen) {
@@ -35,7 +37,7 @@ export function hrefFor(role: Role, d: NotificationData | null): string {
     case 'finance':
       return '/student/finance';
     case 'tasks':
-      return role === 'ADMIN' ? '/admin/tasks' : '/teacher';
+      return role === 'ADMIN' && canOpen(user, '/admin/tasks') ? '/admin/tasks' : `/${base}`;
     case 'leads':
       return '/admin/leads';
     case 'exam':
@@ -93,7 +95,7 @@ export function NotificationsPage() {
               onClick={async () => {
                 if (!n.readAt) await api.post('/me/notifications/read', { ids: [n.id] }).catch(() => undefined);
                 refresh();
-                router.push(hrefFor(user.role, n.data));
+                router.push(hrefFor(user, n.data));
               }}
               className={cx(
                 'block w-full rounded-xl p-4 text-left ring-1 transition-colors',

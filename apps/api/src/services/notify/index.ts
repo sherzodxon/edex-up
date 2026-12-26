@@ -1,5 +1,6 @@
 import { prisma, type Prisma } from '@edex/db';
-import type { NotificationData, NotificationKind } from '@edex/shared';
+import type { AdminPermission, NotificationData, NotificationKind } from '@edex/shared';
+import { adminsWith } from '../admin-access';
 import { isExpoToken, sendExpoPush } from './expo';
 
 export type NotifyInput = {
@@ -60,8 +61,9 @@ export function notifyLater(userIds: string[], n: NotifyInput) {
   notify(userIds, n).catch((e) => console.error('[notify]', n.kind, e));
 }
 
-export const adminIds = async () =>
-  (await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { id: true } })).map((u) => u.id);
+/** Shu bo'limga ruxsati bor adminlar */
+export const adminIds = async (p: AdminPermission) =>
+  (await prisma.user.findMany({ where: adminsWith(p), select: { id: true } })).map((u) => u.id);
 
 /** Guruhning faol o'quvchilariga (fon rejimida). */
 export function notifyGroupStudents(groupId: string, n: NotifyInput) {

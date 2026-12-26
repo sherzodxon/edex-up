@@ -199,7 +199,7 @@ const inGroup = (g: { startDate: Date; endDate: Date | null }, date: string) => 
 async function notifyMove(group: { id: string; name: string; teacherId: string | null }, actor: Actor, slotAssistantId: string | null, title: string, body: string) {
   const [students, admins] = await Promise.all([
     prisma.groupStudent.findMany({ where: { groupId: group.id, leftAt: null }, select: { studentId: true } }),
-    actor.isAdmin ? [] : adminIds(),
+    actor.isAdmin ? [] : adminIds('STUDY'),
   ]);
   const ids = [...students.map((s) => s.studentId), ...admins, group.teacherId, slotAssistantId].filter((id): id is string => !!id && id !== actor.id);
   notifyLater(ids, { kind: 'SCHEDULE', title, body, data: { screen: 'group', id: group.id } });

@@ -3,8 +3,9 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Pencil, Target, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { formatMonth, formatSum, monthPlanSchema, planProgress, todayTashkent, uz, type MonthPlanRow, type MonthPlanState } from '@edex/shared';
+import { isDirector, formatMonth, formatSum, monthPlanSchema, planProgress, todayTashkent, uz, type MonthPlanRow, type MonthPlanState } from '@edex/shared';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { EntityForm } from '../entity-form';
 import { toast } from '../feedback';
 import { Section } from '../report-parts';
@@ -56,6 +57,7 @@ export function PlanCards({ row, href }: { row: MonthPlanRow; href?: string }) {
 }
 
 export function PlanReport({ month }: { month: string }) {
+  const director = isDirector(useAuth().user);
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const q = useQuery({ queryKey: ['/admin/reports/plan', month], queryFn: () => api.get<MonthPlanRow[]>(`/admin/reports/plan?month=${month}`), placeholderData: keepPreviousData });
@@ -71,12 +73,14 @@ export function PlanReport({ month }: { month: string }) {
         <div className={cx('space-y-4 transition-opacity', q.isPlaceholderData && 'opacity-50')}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg">{t.title(formatMonth(row.month))}</h2>
-            <Button keepLabel disabled={q.isPlaceholderData} onClick={() => setEditing(true)}>
-              {set ? <Pencil className="size-4" aria-hidden /> : <Target className="size-4" aria-hidden />}
-              {set ? t.edit : t.set}
-            </Button>
+            {director && (
+              <Button keepLabel disabled={q.isPlaceholderData} onClick={() => setEditing(true)}>
+                {set ? <Pencil className="size-4" aria-hidden /> : <Target className="size-4" aria-hidden />}
+                {set ? t.edit : t.set}
+              </Button>
+            )}
           </div>
-          {set ? <PlanCards row={row} /> : <EmptyState icon={Target} text={t.none} hint={t.noneHint} />}
+          {set ? <PlanCards row={row} /> : <EmptyState icon={Target} text={t.none} hint={director ? t.noneHint : undefined} />}
           <Section title={t.history} hint={t.historyHint}>
             <ul className="divide-y divide-sand-100">
               {q.data!.map((r) => (

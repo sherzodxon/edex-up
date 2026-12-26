@@ -93,7 +93,27 @@ export type AssistantPermission = (typeof ASSISTANT_PERMISSIONS)[number];
 export function assistantPerms(user: { role: string; teacherProfile?: { isAssistant: boolean; permissions: string[] } | null } | null | undefined) {
   return user?.role === 'TEACHER' && user.teacherProfile?.isAssistant ? (user.teacherProfile.permissions as AssistantPermission[]) : null;
 }
-export const canDo = (user: Parameters<typeof assistantPerms>[0], p: AssistantPermission) => {
+/** Guruh ichidagi bo'lim. Cheklangan adminga imtihon, coin va chat — o'z ruxsati bilan, qolgani STUDY bilan ochiladi. */
+export const canDo = (user: (Parameters<typeof assistantPerms>[0] & AdminLike) | null | undefined, p: AssistantPermission) => {
+  if (user?.role === 'ADMIN' && (p === 'EXAMS' || p === 'COINS' || p === 'CHAT')) return adminCan(user, p);
   const perms = assistantPerms(user);
   return !perms || perms.includes(p);
 };
+
+/** Admin panel lavozimlari. DIRECTOR — cheklovsiz; qolganlari faqat `permissions` dagi bo'limlar. */
+export const ADMIN_POSITIONS = ['DIRECTOR', 'ADMINISTRATOR', 'ACCOUNTANT', 'OTHER'] as const;
+export type AdminPosition = (typeof ADMIN_POSITIONS)[number];
+export const ADMIN_PERMISSIONS = ['STUDENTS', 'LEADS', 'STUDY', 'TEACHERS', 'EXAMS', 'PAYMENTS', 'FINANCE', 'REPORTS', 'COINS', 'FACE', 'CHAT', 'TASKS'] as const;
+export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
+/** Lavozim tanlanganda belgilanadigan ruxsatlar (direktor o'zgartira oladi) */
+export const POSITION_PRESETS: Record<AdminPosition, readonly AdminPermission[]> = {
+  DIRECTOR: [],
+  ADMINISTRATOR: ['STUDENTS', 'LEADS', 'STUDY', 'EXAMS', 'PAYMENTS', 'COINS', 'FACE', 'CHAT'],
+  ACCOUNTANT: ['PAYMENTS', 'FINANCE', 'REPORTS'],
+  OTHER: [],
+};
+
+type AdminLike = { role: string; adminProfile?: { position: string; permissions: string[] } | null } | null | undefined;
+export const isDirector = (u: AdminLike) => u?.role === 'ADMIN' && u.adminProfile?.position === 'DIRECTOR';
+/** Admin shu ruxsatlardan kamida bittasiga egami. Direktor — doim; profili yo'q admin — hech qachon. */
+export const adminCan = (u: AdminLike, ...any: AdminPermission[]) => isDirector(u) || (u?.role === 'ADMIN' && any.some((p) => u.adminProfile?.permissions.includes(p)));

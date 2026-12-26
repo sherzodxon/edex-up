@@ -1,6 +1,6 @@
-import { Router } from 'express';
-import { prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, searchQuerySchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { Router, type Request } from 'express';
+import { prisma, type Role } from '@edex/db';
+import { adminCan, isDirector, addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, searchQuerySchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
@@ -24,6 +24,7 @@ import { reportsRouter } from './reports';
 import { roomsRouter } from './rooms';
 import { scheduleRouter } from './schedule';
 import { staffTasksAdminRouter } from '../staff-tasks';
+import { staffRouter } from './staff';
 import { studentsRouter } from './students';
 import { teachersRouter } from './teachers';
 
@@ -39,10 +40,17 @@ adminRouter.get('/stats/people', async (req, res) => {
   res.json(await statPeople(kind, period, req.auth!.userId));
 });
 
+/** Yangi parol — o'sha odam nomidan kirish demak: direktor parolini boshqa xodim almashtira olmasin */
+function assertCanReset(req: Request, role: Role) {
+  const ok = role === 'ADMIN' ? isDirector(req.auth) : adminCan(req.auth, role === 'TEACHER' ? 'TEACHERS' : 'STUDENTS');
+  if (!ok) throw new HttpError(403, uz.staff.noAccess);
+}
+
 adminRouter.post('/users/:id/reset-password', async (req, res) => {
   const id = req.params.id;
   const user = await prisma.user.findUnique({ where: { id }, select: { id: true, role: true, username: true, phone: true } });
   if (!user) throw notFound();
+  assertCanReset(req, user.role);
   if (id === req.auth!.userId) throw new HttpError(400, uz.errors.forbidden);
 
   const password = generatePassword();
@@ -61,8 +69,9 @@ adminRouter.post('/users/reset-passwords', async (req, res) => {
   const { userIds } = passwordSheetSchema.parse(req.body);
   const users = await prisma.user.findMany({
     where: { id: { in: userIds }, role: { in: ['STUDENT', 'TEACHER'] } },
-    select: { id: true, username: true, phone: true },
+    select: { id: true, role: true, username: true, phone: true },
   });
+  for (const role of new Set(users.map((u) => u.role))) assertCanReset(req, role);
   if (users.length !== userIds.length) throw notFound();
 
   const issued = await Promise.all(
@@ -152,7 +161,7 @@ adminRouter.get('/grade-log', async (req, res) => {
 
 /** Umumiy qidiruv: o'quvchi, guruh, ustoz, ochiq lid */
 adminRouter.get('/search', async (req, res) => {
-  res.json(await searchAll(searchQuerySchema.parse(req.query).q, req.auth!.userId));
+  res.json(await searchAll(searchQuerySchema.parse(req.query).q, req.auth!));
 });
 
 adminRouter.use('/students', studentsRouter);
@@ -160,6 +169,7 @@ adminRouter.use('/leads', leadsRouter);
 adminRouter.use('/retention', retentionRouter);
 adminRouter.use('/tasks', staffTasksAdminRouter);
 adminRouter.use('/reports', reportsRouter);
+adminRouter.use('/staff', staffRouter);
 adminRouter.use('/passwords', passwordsRouter);
 adminRouter.use('/ai-limits', aiLimitsRouter);
 adminRouter.use('/teachers', teachersRouter);
