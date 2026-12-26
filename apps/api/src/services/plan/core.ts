@@ -9,6 +9,7 @@ import {
   type GroupPlan,
   type GroupPlanItem,
   type PlanLessonRow,
+  type PlanLessonText,
   type PlanReportRow,
   type TodayTopic,
   uz,
@@ -24,16 +25,26 @@ export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const 
 
 export const videoInclude = { videoFile: { select: { id: true, originalName: true, size: true } } } as const;
 
-export const toRow = (l: { id: string; month: number; position: number; title: string; content: string; terms: unknown; videoFile: FileMeta | null; updatedAt: Date }): PlanLessonRow => ({
+type HeadDb = { id: string; month: number; position: number; title: string; videoFile: FileMeta | null; updatedAt: Date };
+type TextDb = { content: string; terms: unknown };
+
+const toHead = (l: HeadDb): Omit<PlanLessonRow, keyof PlanLessonText> => ({
   id: l.id,
   month: l.month,
   position: l.position,
   title: l.title,
-  content: l.content,
-  terms: Array.isArray(l.terms) ? (l.terms as PlanLessonRow['terms']) : [],
   videoFile: l.videoFile,
   updatedAt: l.updatedAt.toISOString(),
 });
+const toText = (l: TextDb): PlanLessonText => ({ content: l.content, terms: Array.isArray(l.terms) ? (l.terms as PlanLessonRow['terms']) : [] });
+export const toRow = (l: HeadDb & TextDb): PlanLessonRow => ({ ...toHead(l), ...toText(l) });
+
+/** Darslar konspekti va terminlari (reja va qo'shimcha darslar id'si bo'yicha). `groupPlans` ularni yuklamaydi. */
+export async function lessonTexts(ids: string[]): Promise<Map<string, PlanLessonText>> {
+  const query = { where: { id: { in: ids } }, select: { id: true, content: true, terms: true } };
+  const rows = await Promise.all([prisma.planLesson.findMany(query), prisma.groupExtraLesson.findMany(query)]);
+  return new Map(rows.flat().map((l) => [l.id, toText(l)]));
+}
 
 type ReportDb = {
   date: Date;
@@ -75,15 +86,15 @@ export const groupPlan = async (groupId: string, opts: PlanOpts = {}): Promise<G
  * Kurs rejasi + guruh qo'shimcha darslari → guruh dars kunlari (dam olish kunlarisiz).
  * Ustoz hisobotlari: PARTIAL bo'lsa mavzu keyingi darsga davom etadi (`layoutPlan`).
  * Guruhlar soni qancha bo'lsa ham so'rovlar soni bir xil: ko'p guruhga `groupPlan`ni siklda chaqirmang.
- * `titlesOnly` — konspekt va terminlar yuklanmaydi (nazorat jadvali uchun).
+ * Konspekt va terminlar yuklanmaydi — kerak darslar uchun `lessonTexts`.
  */
-export async function groupPlans(groupIds: string[], opts: PlanOpts & { titlesOnly?: boolean } = {}): Promise<Map<string, GroupPlan>> {
+export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promise<Map<string, GroupPlan>> {
   const groups = await prisma.group.findMany({
     where: { id: { in: groupIds } },
     select: { id: true, startDate: true, endDate: true, course: { select: { id: true, name: true } }, slots: { select: { weekday: true, moves: movesSelect } } },
   });
   const courseIds = [...new Set(groups.flatMap((g) => (g.course ? [g.course.id] : [])))];
-  const omit = opts.titlesOnly ? { content: true, terms: true } : {};
+  const omit = { content: true, terms: true } as const;
   const [lessons, extras, reports, holidays] = await Promise.all([
     prisma.planLesson.findMany({ where: { courseId: { in: courseIds } }, orderBy: planOrder, include: videoInclude, omit }),
     prisma.groupExtraLesson.findMany({ where: { groupId: { in: groupIds } }, orderBy: { createdAt: 'asc' }, include: videoInclude, omit }),
@@ -99,7 +110,7 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts & { titlesOn
   );
 }
 
-type LessonDb = Omit<Parameters<typeof toRow>[0], 'content' | 'terms' | 'month' | 'position'> & { content?: string; terms?: unknown };
+type LessonDb = Omit<HeadDb, 'month' | 'position'>;
 
 function buildPlan(
   group: { startDate: Date; endDate: Date | null; course: { id: string; name: string } | null; slots: Parameters<typeof sessionDates>[0] },
@@ -113,13 +124,12 @@ function buildPlan(
   if (!group.course) return { ...base, course: null, total: 0, done: 0, items: [] };
 
   const start = dateOf(group.startDate);
-  const text = (l: LessonDb) => ({ ...l, content: l.content ?? '', terms: l.terms ?? [] });
   const monthOf = new Map(lessons.map((l) => [l.id, l.month]));
   const lastMonth = lessons.at(-1)?.month ?? 1;
   const seq = mergeExtras(
-    lessons.map((l) => ({ ...toRow({ ...text(l), month: l.month, position: l.position }), kind: 'plan' as const, afterLessonId: null })),
+    lessons.map((l) => ({ ...toHead(l), kind: 'plan' as const, afterLessonId: null })),
     extras.map((e) => ({
-      ...toRow({ ...text(e), month: (e.afterLessonId && monthOf.get(e.afterLessonId)) || lastMonth, position: 0 }),
+      ...toHead({ ...e, month: (e.afterLessonId && monthOf.get(e.afterLessonId)) || lastMonth, position: 0 }),
       kind: 'extra' as const,
       afterLessonId: e.afterLessonId,
     })),
@@ -151,7 +161,7 @@ function buildPlan(
 }
 
 /** O'quvchi uchun kelajakdagi dars: faqat o'rni va sanasi — mavzu nomi, konspekt, terminlar va video ketmaydi. */
-const lockedItem = (x: GroupPlanItem): GroupPlanItem => ({ ...x, title: uz.plan.lockedLesson, content: '', terms: [], videoFile: null, reports: [], carry: null });
+const lockedItem = (x: GroupPlanItem): GroupPlanItem => ({ ...x, title: uz.plan.lockedLesson, videoFile: null, reports: [], carry: null });
 
 /** Ustoz (o'z guruhlari) yoki o'quvchi (a'zo guruhlari) uchun bugungi mavzular. */
 export async function todayTopics(userId: string, role: string): Promise<TodayTopic[]> {
@@ -165,9 +175,12 @@ export async function todayTopics(userId: string, role: string): Promise<TodayTo
   const groups = await prisma.group.findMany({ where, select: { id: true, name: true, course: { select: { name: true } } }, orderBy: { name: 'asc' } });
   const today = todayTashkent();
   const plans = await groupPlans(groups.map((g) => g.id), { today });
+  const todayOf = (groupId: string) => plans.get(groupId)?.items.find((x) => x.state === 'today') ?? null;
+  const texts = await lessonTexts(groups.flatMap((g) => todayOf(g.id)?.id ?? []));
   return groups.map((g) => {
     const items = plans.get(g.id)?.items ?? [];
-    const lesson = items.find((x) => x.state === 'today') ?? null;
+    const item = todayOf(g.id);
+    const lesson = item && { ...item, terms: texts.get(item.id)?.terms ?? [] };
     const next = items.find((x) => x.date && x.date > today) ?? null;
     // o'quvchi keyingi darsning faqat sanasini ko'radi, hisobotlarni ko'rmaydi
     const student = role === 'STUDENT';

@@ -34,7 +34,7 @@ import { grantRetake } from '../../services/exams/retakes';
 import { countError, projectPercent, timesError } from '../../services/exams/rules';
 import { examResults } from '../../services/exams/views';
 import { notifyLater } from '../../services/notify';
-import { groupPlan } from '../../services/plan/core';
+import { groupPlan, lessonTexts } from '../../services/plan/core';
 import { storage, sweepLater } from '../../services/storage';
 import { alertError } from '../../lib/alert';
 import { withAiQuota } from '../../services/ai-quota';
@@ -213,7 +213,9 @@ teacherExamsRouter.post('/:id/questions/from-bank', async (req, res) => {
 // ---------- Kurs rejasidan (o'tilgan mavzular) ----------
 async function coveredTopics(groupId: string) {
   const plan = await groupPlan(groupId);
-  return { plan, covered: plan.items.filter((x) => x.state !== 'upcoming') };
+  const texts = await lessonTexts(plan.items.map((x) => x.id));
+  const items = plan.items.map((x) => ({ ...x, content: '', terms: [], ...texts.get(x.id) }));
+  return { course: plan.course, items, covered: items.filter((x) => x.state !== 'upcoming') };
 }
 
 /** Guruhda haqiqatda o'tilgan mavzular (bugungigacha). inMonth — imtihon oyida o'tilganlari (standart tanlov). */
@@ -240,7 +242,7 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   const id = pid(req);
   const e = await assertEditable(id, me(req));
   const d = examGenerateSchema.parse(req.body);
-  const { plan, covered } = await coveredTopics(e.groupId);
+  const { course, items, covered } = await coveredTopics(e.groupId);
   const byId = new Map(covered.map((x) => [x.id, x]));
   const chosen = d.topicIds.map((t) => byId.get(t));
   if (chosen.some((x) => !x)) throw new HttpError(400, uz.plan.itemNotInPlan);
@@ -261,12 +263,12 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   if (room <= 0) throw new HttpError(400, uz.exam.tooMany(limit.max ?? 0, existing.length));
   const made =
     d.mode === 'AI'
-      ? await withAiQuota(me(req).userId, 'EXAM_QUESTIONS', id, () => aiQuestions({ examId: id, course: plan.course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) })).catch((err) => {
+      ? await withAiQuota(me(req).userId, 'EXAM_QUESTIONS', id, () => aiQuestions({ examId: id, course: course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) })).catch((err) => {
           if (err instanceof HttpError) throw err;
           alertError('exam questions', err);
           throw new HttpError(502, aiErrorText(err));
         })
-      : termQuestions(topics, plan.items.flatMap((x) => x.terms), room);
+      : termQuestions(topics, items.flatMap((x) => x.terms), room);
   if (!made.length) throw new HttpError(400, d.mode === 'AI' ? uz.exam.genAiEmpty : uz.exam.genEmpty);
   // AI javobini kutguncha imtihon rejalashtirilgan yoki savol qo'shilgan bo'lishi mumkin
   if (d.mode === 'AI') await assertEditable(id, me(req));

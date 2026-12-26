@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, Lightbulb, Lock, Pencil, Plus, Sparkles, Trash2, TimerReset, Video } from 'lucide-react';
 import { useState } from 'react';
-import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow } from '@edex/shared';
+import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Spinner, Textarea } from '../ui';
 import { VideoPanel } from '../lms/lesson-video';
@@ -182,7 +182,7 @@ function ReportCard({ ctx, item, r }: { ctx: Ctx; item: GroupPlanItem; r: PlanRe
 }
 
 // ---------- Qo'shimcha dars ----------
-type ExtraDraft = Pick<GroupPlanItem, 'title' | 'content' | 'terms' | 'afterLessonId'>;
+type ExtraDraft = Pick<GroupPlanItem, 'title' | 'afterLessonId'> & PlanLessonText;
 
 function ExtraModal({ ctx, initial, id, onClose }: { ctx: Ctx; initial: ExtraDraft; id?: string; onClose: () => void }) {
   const anchors = ctx.plan.items.filter((x) => x.kind === 'plan');
@@ -233,6 +233,9 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
   const Icon = ICON[item.state];
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
+  // konspekt va terminlar ro'yxatda kelmaydi — dars ochilganda yuklanadi
+  const key = `/groups/${ctx.groupId}/plan`;
+  const text = useQuery({ queryKey: [key, item.id], queryFn: () => api.get<PlanLessonText>(`${key}/${item.id}`), enabled: open });
   const today = todayTashkent();
   const reported = new Set(item.reports.map((r) => r.date));
   const reportable = item.dates.filter((d) => d <= today && !reported.has(d));
@@ -268,7 +271,13 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
               {item.carry}
             </p>
           )}
-          <LessonView lesson={item} videoUrl={`/groups/${ctx.groupId}/plan/${item.id}/video-url`} meta={item.kind === 'extra' ? t.extraHint : undefined} />
+          <LessonView
+            lesson={{ ...item, content: text.data?.content ?? '', terms: text.data?.terms ?? [] }}
+            videoUrl={`${key}/${item.id}/video-url`}
+            meta={item.kind === 'extra' ? t.extraHint : undefined}
+          />
+          {text.isLoading && <Spinner />}
+          {!text.data && <ErrorText>{text.error?.message}</ErrorText>}
           {staff && item.kind === 'extra' && (
             <VideoPanel video={item.videoFile} endpoint={`/groups/${ctx.groupId}/plan/extras/${item.id}/video`} hint={t.videoHintExtra} onDone={ctx.refresh} />
           )}
@@ -278,7 +287,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
                 <h3 className="mr-auto text-lg">{t.report}</h3>
                 {item.kind === 'extra' && (
                   <>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                    <Button size="sm" variant="ghost" disabled={!text.data} onClick={() => setEditing(true)}>
                       <Pencil className="size-3.5" aria-hidden />
                       {t.edit}
                     </Button>
@@ -306,7 +315,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
             </section>
           )}
           {reporting && <ReportModal ctx={ctx} item={item} dates={reportable} onClose={() => setReporting(false)} />}
-          {editing && <ExtraModal ctx={ctx} id={item.id} initial={item} onClose={() => setEditing(false)} />}
+          {editing && text.data && <ExtraModal ctx={ctx} id={item.id} initial={{ ...item, ...text.data }} onClose={() => setEditing(false)} />}
         </div>
       )}
     </li>

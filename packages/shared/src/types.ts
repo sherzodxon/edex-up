@@ -982,9 +982,11 @@ export type PlanLessonRow = {
   videoFile: FileMeta | null;
   updatedAt: string;
 };
+/** Darsning og'ir qismi: guruh rejasida faqat dars ochilganda yuklanadi */
+export type PlanLessonText = Pick<PlanLessonRow, 'content' | 'terms'>;
 export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[]; aiEnabled: boolean };
 /** AI boyitgan konspekt (hali saqlanmagan) */
-export type EnrichedLesson = Pick<PlanLessonRow, 'content' | 'terms'>;
+export type EnrichedLesson = PlanLessonText;
 export type PlanReportRow = {
   date: string;
   itemId: string;
@@ -996,7 +998,8 @@ export type PlanReportRow = {
   authorName: string | null;
   updatedAt: string;
 };
-export type GroupPlanItem = PlanLessonRow & {
+/** Konspekt va terminlarsiz: `GET /groups/:gid/plan/:itemId` (PlanLessonText) */
+export type GroupPlanItem = Omit<PlanLessonRow, keyof PlanLessonText> & {
   /** extra — ustozning shu guruh uchun qo'shimcha darsi */
   kind: 'plan' | 'extra';
   afterLessonId: string | null;
@@ -1019,7 +1022,7 @@ export type GroupPlan = {
   /** o'quvchiga faqat o'tilgan va bugungi darslar keladi */
   items: GroupPlanItem[];
 };
-export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: GroupPlanItem | null; next: GroupPlanItem | null };
+export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: (GroupPlanItem & Pick<PlanLessonText, 'terms'>) | null; next: GroupPlanItem | null };
 export type HolidayRow = { date: string; title: string };
 export type PlanMonitorRow = {
   groupId: string;

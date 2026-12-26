@@ -223,7 +223,7 @@ planAdminRouter.get('/plan/monitor', async (_req, res) => {
     orderBy: { name: 'asc' },
   });
   const person = (p: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}` : null);
-  const plans = await groupPlans(groups.map((g) => g.id), { titlesOnly: true });
+  const plans = await groupPlans(groups.map((g) => g.id));
   const rows = groups.map((g) => {
     const plan = plans.get(g.id)!;
     const reports = plan.items.flatMap((x) => x.reports);

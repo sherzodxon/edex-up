@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
-import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanReportRow, type TodayTopic } from '@edex/shared';
+import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
@@ -123,7 +123,7 @@ export function Markdown({ text }: { text: string }) {
   );
 }
 
-export function TermList({ terms }: { terms: GroupPlanItem['terms'] }) {
+export function TermList({ terms }: { terms: PlanLessonText['terms'] }) {
   if (!terms.length) return null;
   return (
     <View style={st.terms}>
@@ -383,6 +383,8 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
   renderVideo?: (item: GroupPlanItem) => ReactNode;
 }) {
   const [reporting, setReporting] = useState(false);
+  // konspekt va terminlar ro'yxatda kelmaydi — dars ochilganda yuklanadi
+  const text = useQuery({ queryKey: ['plan', gid, item.id], queryFn: () => api.get<PlanLessonText>(`/groups/${gid}/plan/${item.id}`), enabled: open });
   const today = todayTashkent();
   const reported = new Set(item.reports.map((r) => r.date));
   const reportable = item.dates.filter((d) => d <= today && !reported.has(d));
@@ -419,8 +421,10 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
           )}
           {item.kind === 'extra' && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
           {!!item.videoFile && renderVideo?.(item)}
-          {!!item.content && <Markdown text={item.content} />}
-          <TermList terms={item.terms} />
+          {text.isLoading && <Loading />}
+          {!text.data && <ErrorBox error={text.error} />}
+          {!!text.data?.content && <Markdown text={text.data.content} />}
+          {text.data && <TermList terms={text.data.terms} />}
           {staff && (
             <View style={{ gap: 10 }}>
               <View style={s.rowBetween}>
