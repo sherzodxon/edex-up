@@ -21,6 +21,7 @@ import { HttpError, notFound } from '../lib/http';
 import { movesSelect, personSelect } from '../lib/selects';
 import { adminIds, notifyLater } from './notify';
 import { assertFreeOn } from './schedule';
+import { later, parentMove } from './telegram/parents';
 
 const e = uz.lessonMove.errors;
 const MAX_DAYS = 60;
@@ -196,13 +197,16 @@ export async function weekView(actor: Actor, date = todayTashkent(), now = new D
 
 const inGroup = (g: { startDate: Date; endDate: Date | null }, date: string) => date >= dayOf(g.startDate) && (!g.endDate || date <= dayOf(g.endDate));
 
-async function notifyMove(group: { id: string; name: string; teacherId: string | null }, actor: Actor, slotAssistantId: string | null, title: string, body: string) {
+type MoveNotice = { slot: { id: string; assistantId: string | null }; fromDate: string; title: string; body: string; cancelled: boolean };
+
+async function notifyMove(group: { id: string; name: string; teacherId: string | null }, actor: Actor, { slot, fromDate, title, body, cancelled }: MoveNotice) {
   const [students, admins] = await Promise.all([
     prisma.groupStudent.findMany({ where: { groupId: group.id, leftAt: null }, select: { studentId: true } }),
     actor.isAdmin ? [] : adminIds('STUDY'),
   ]);
-  const ids = [...students.map((s) => s.studentId), ...admins, group.teacherId, slotAssistantId].filter((id): id is string => !!id && id !== actor.id);
+  const ids = [...students.map((s) => s.studentId), ...admins, group.teacherId, slot.assistantId].filter((id): id is string => !!id && id !== actor.id);
   notifyLater(ids, { kind: 'SCHEDULE', title, body, data: { screen: 'group', id: group.id } });
+  later(parentMove({ slotId: slot.id, fromDate, studentIds: students.map((s) => s.studentId), title, body, cancelled }));
 }
 
 export async function moveLesson(groupId: string, actor: Actor, d: LessonMoveInput, now = new Date()): Promise<LessonMoveRow> {
@@ -254,7 +258,13 @@ export async function moveLesson(groupId: string, actor: Actor, d: LessonMoveInp
     return m;
   });
   const from = when(d.fromDate, slot.startTime, slot.endTime);
-  await notifyMove(group, actor, slot.assistantId, uz.notify.moveTitle(group.name, d.toDate !== d.fromDate), uz.notify.moveBody(from, when(d.toDate, d.startTime, d.endTime), row.room?.name ?? null, d.reason));
+  await notifyMove(group, actor, {
+    slot,
+    fromDate: d.fromDate,
+    title: uz.notify.moveTitle(group.name, d.toDate !== d.fromDate),
+    body: uz.notify.moveBody(from, when(d.toDate, d.startTime, d.endTime), row.room?.name ?? null, d.reason),
+    cancelled: false,
+  });
   return toRow(row, now);
 }
 
@@ -283,5 +293,11 @@ export async function cancelMove(groupId: string, actor: Actor, id: string, now 
     await tx.lessonMove.delete({ where: { id } });
     await audit(tx, actor.id, 'lesson.moveCancel', 'Group', groupId, { fromDate: from, toDate: to });
   });
-  await notifyMove(slot.group, actor, slot.assistantId, uz.notify.moveCancelTitle(slot.group.name), uz.notify.moveCancelBody(when(to, m.startTime, m.endTime), when(from, slot.startTime, slot.endTime)));
+  await notifyMove(slot.group, actor, {
+    slot,
+    fromDate: from,
+    title: uz.notify.moveCancelTitle(slot.group.name),
+    body: uz.notify.moveCancelBody(when(to, m.startTime, m.endTime), when(from, slot.startTime, slot.endTime)),
+    cancelled: true,
+  });
 }

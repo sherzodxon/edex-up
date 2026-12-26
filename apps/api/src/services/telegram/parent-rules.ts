@@ -31,6 +31,9 @@ export function wantsAttendance(status: AttendanceStatus, auto: boolean, text: s
   return status !== 'PRESENT' || auto || last !== undefined;
 }
 
+/** Dars ko'chirilgani haqida xabar kerakmi. Bekor qilingani — faqat ko'chirilgani haqida xabar olgan chatga. last — shu dars bo'yicha oxirgi yuborilgan matn. */
+export const wantsMove = (cancelled: boolean, text: string, last: string | undefined) => last !== text && (!cancelled || last !== undefined);
+
 /** Qarz eslatmasi kunlari (Tashkent): 5, 15, 25 — soat 10:00–20:00. Qaytaradi: sana yoki null. */
 export function debtReminderDate(now: Date): string | null {
   const t = tashkentMoment(now);
