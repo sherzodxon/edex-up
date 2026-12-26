@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthRange } from '@edex/shared';
-import { accrueSalary, activeInMonth, excusedCredit, lessonDates, mergeBalances, monthlyCharge } from './finance-rules';
+import { accrueSalary, activeInMonth, excusedCredit, lessonDates, mergeBalances, monthlyCharge, discountLoss } from './finance-rules';
 
 const dec = monthRange('2026-12');
 const at = (iso: string) => new Date(iso);
@@ -85,5 +85,15 @@ describe('darslar bo‘yicha hisoblash', () => {
   it('sababli kun ayirmasi', () => {
     expect(excusedCredit(800_000, 0, lessons, '2026-12-02')).toBe(Math.round(800_000 / 13));
     expect(excusedCredit(800_000, 0, lessons, '2026-12-03')).toBe(0);
+  });
+});
+
+describe('discountLoss', () => {
+  it('chegirmali summadan olinmagan qismini tiklaydi', () => {
+    expect(discountLoss(400_000, 20)).toBe(100_000);
+    // sababli kun ayirmasi (manfiy) chegirmani ham kamaytiradi
+    expect(discountLoss(400_000 - 40_000, 20)).toBe(90_000);
+    expect(discountLoss(500_000, 0)).toBe(0);
+    expect(discountLoss(0, 100)).toBe(0);
   });
 });
