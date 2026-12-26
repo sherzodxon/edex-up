@@ -15,6 +15,7 @@ import {
   Handshake,
   Receipt,
   ShoppingBag,
+  SquareCheckBig,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -88,6 +89,7 @@ function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
   if (a.pendingLessons) items.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
   if (a.atRisk) items.push({ icon: HeartPulse, text: t.atRisk(a.atRisk), href: '/admin/retention' });
   if (a.promisesDue) items.push({ icon: Wallet, text: t.promisesDue(a.promisesDue), href: '/admin/debtors?filter=due' });
+  if (a.overdueTasks) items.push({ icon: SquareCheckBig, text: t.overdueTasks(a.overdueTasks), href: '/admin/tasks' });
   if (a.staleLeads) items.push({ icon: Funnel, text: t.staleLeads(a.staleLeads), href: '/admin/leads' });
   if (d.students.noGroup) items.push({ icon: UserX, text: t.noGroup(d.students.noGroup), onClick: onNoGroup });
   if (a.pendingOrders) items.push({ icon: ShoppingBag, text: t.pendingOrders(a.pendingOrders), href: '/admin/shop-orders' });

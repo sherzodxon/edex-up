@@ -300,7 +300,7 @@ export type AdminStats = {
   groups: { count: number; students: number; seated: number; capacity: number };
   teachers: number;
   /** hozir e'tibor talab qiladigan ishlar */
-  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean; atRisk: number; promisesDue: number };
+  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean; atRisk: number; promisesDue: number; overdueTasks: number };
   /** faol guruhlardagi o'quvchilar — kurs bo'yicha */
   byCourse: { name: string; type: string; students: number; groups: number }[];
   /** oxirgi 12 oy (eski → yangi): tushum va chiqim (xarajat + ustozlarga to'langan) */
@@ -815,7 +815,17 @@ export type MyProfile = {
 };
 
 // ---------- Bildirishnomalar ----------
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation' | 'leads'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
+/** Xodimga berilgan vazifa. dueDate — "YYYY-MM-DD" */
+export type StaffTaskRow = {
+  id: string;
+  title: string;
+  note: string | null;
+  dueDate: string;
+  doneAt: string | null;
+  assignee: Person;
+  createdBy: Person | null;
+};
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation' | 'leads' | 'tasks'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;

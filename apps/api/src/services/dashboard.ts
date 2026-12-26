@@ -87,7 +87,7 @@ async function periodCounts(p: Period) {
 }
 
 type NowCounts = Record<
-  'total' | 'active' | 'frozen' | 'left' | 'noGroup' | 'debtTotal' | 'debtCount' | 'staleLeads' | 'trialsToday' | 'pendingOrders' | 'charged' | 'members',
+  'total' | 'active' | 'frozen' | 'left' | 'noGroup' | 'debtTotal' | 'debtCount' | 'staleLeads' | 'overdueTasks' | 'trialsToday' | 'pendingOrders' | 'charged' | 'members',
   number
 >;
 
@@ -117,6 +117,7 @@ async function nowCounts() {
       (SELECT count(*)::int FROM debt) AS "debtCount",
       (SELECT count(*)::int FROM "Lead" WHERE status = 'OPEN' AND "stageAt" < ${ts(new Date(Date.now() - STALE_LEAD_DAYS * 86_400_000))}
         AND ("trialDate" IS NULL OR "trialDate" < ${today}::date)) AS "staleLeads",
+      (SELECT count(*)::int FROM "StaffTask" WHERE "doneAt" IS NULL AND "dueDate" < ${today}::date) AS "overdueTasks",
       (SELECT count(*)::int FROM "Lead" WHERE status = 'OPEN' AND "trialDate" = ${today}::date) AS "trialsToday",
       (SELECT count(*)::int FROM "ShopOrder" WHERE status = 'PENDING') AS "pendingOrders",
       (SELECT count(*)::int FROM "Charge" WHERE "voidedAt" IS NULL AND kind = 'MONTHLY' AND month = ${currentMonth()}) AS charged,
@@ -217,6 +218,7 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
     attention: {
       pendingLessons: pending.length,
       staleLeads: now.staleLeads,
+      overdueTasks: now.overdueTasks,
       trialsToday: now.trialsToday,
       pendingOrders: now.pendingOrders,
       chargesMissing: now.members > 0 && now.charged === 0,

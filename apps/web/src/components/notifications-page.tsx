@@ -34,6 +34,8 @@ export function hrefFor(role: Role, d: NotificationData | null): string {
       return role === 'ADMIN' ? '/admin/shop-orders' : '/student/coins';
     case 'finance':
       return '/student/finance';
+    case 'tasks':
+      return role === 'ADMIN' ? '/admin/tasks' : '/teacher';
     case 'leads':
       return '/admin/leads';
     case 'exam':

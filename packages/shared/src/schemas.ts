@@ -134,6 +134,15 @@ export const studentContactSchema = z
   .refine((v) => !v.promiseDate || v.promiseDate >= todayTashkent(), { message: uz.retention.promisePast, path: ['promiseDate'] });
 export const leftReportQuerySchema = z.object({ months: z.coerce.number().int().min(1).max(12).default(3) });
 
+// --- Xodimlar vazifalari ---
+const staffTaskBase = z.object({ title: text.pipe(z.string().max(200)), note: longNote.nullish(), dueDate: dateString });
+export const staffTaskCreateSchema = staffTaskBase
+  .extend({ assigneeIds: z.array(id).min(1, uz.staffTasks.pickSomeone).max(100) })
+  .refine((v) => v.dueDate >= todayTashkent(), { message: uz.staffTasks.pastDue, path: ['dueDate'] });
+export const staffTaskUpdateSchema = patchOf(staffTaskBase);
+export const staffTaskDoneSchema = z.object({ done: z.boolean() });
+export const staffTaskListSchema = z.object({ done: z.stringbool().default(false) });
+
 // --- Lidlar ---
 const leadBase = z.object({
   firstName: text.pipe(z.string().max(60)),

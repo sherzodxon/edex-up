@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinRuleCreateSchema, coinRuleUpdateSchema, passwordSheetSchema, phoneSchema, submissionPartsSchema } from './schemas';
+import { coinRuleCreateSchema, coinRuleUpdateSchema, passwordSheetSchema, phoneSchema, staffTaskCreateSchema, staffTaskUpdateSchema, submissionPartsSchema } from './schemas';
 import { uz } from './messages/uz';
 
 describe('zod 4 sxemalar', () => {
@@ -36,5 +36,17 @@ describe('passwordSheetSchema', () => {
     expect(passwordSheetSchema.parse({ userIds: ['a', 'a', 'b'] }).userIds).toEqual(['a', 'b']);
     expect(passwordSheetSchema.safeParse({ userIds: [] }).success).toBe(false);
     expect(passwordSheetSchema.safeParse({ userIds: Array.from({ length: 101 }, (_, i) => `u${i}`) }).success).toBe(false);
+  });
+});
+
+describe('xodim vazifasi', () => {
+  const task = { title: 'x', dueDate: '2099-01-01', assigneeIds: ['a'] };
+  it("berishda muddat o'tgan kun bo'lmaydi va kamida bitta xodim kerak", () => {
+    expect(staffTaskCreateSchema.safeParse(task).success).toBe(true);
+    expect(staffTaskCreateSchema.safeParse({ ...task, dueDate: '2020-01-01' }).success).toBe(false);
+    expect(staffTaskCreateSchema.safeParse({ ...task, assigneeIds: [] }).success).toBe(false);
+  });
+  it("tahrirlashda muddati o'tgan vazifaning nomini ham saqlash mumkin", () => {
+    expect(staffTaskUpdateSchema.parse({ title: 'y', dueDate: '2020-01-01' })).toEqual({ title: 'y', dueDate: '2020-01-01' });
   });
 });
