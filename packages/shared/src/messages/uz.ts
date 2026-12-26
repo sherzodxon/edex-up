@@ -1616,6 +1616,9 @@ export const uz = {
     once: 'Faqat bir marta',
     onceHint: "Bitta dars ko'chadi, haftalik jadval o'zgarmaydi",
     groupPage: 'Guruh sahifasi',
+    excelHint: "Butun haftalik jadval, filtrsiz. Vaqtincha ko'chirilgan darslar asl vaqtida chiqadi.",
+    excelTitle: (date: string) => `Dars jadvali (${date} holatiga)`,
+    excelList: "Ro'yxat",
     removeAsk: (group: string, days: string, time: string) => `${group}: ${days} ${time} jadvaldan o'chirilsinmi? Bu dars endi bo'lmaydi.`,
   },
   weekMoves: {
