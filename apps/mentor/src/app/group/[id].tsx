@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import {
+  assistantPerms,
   canDo,
   currentMonth,
   formatDateOnly,
@@ -30,6 +31,7 @@ import { api } from '../../api';
 import { Reopen } from '../../reopen';
 import { useAuth } from '../../auth';
 import { GroupPlanView } from '../../plan';
+import { LessonMoves, MoveLessonButton } from '../../moves';
 import { c } from '../../theme';
 import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
 import { ask, toast } from '../../feedback';
@@ -513,6 +515,7 @@ export default function GroupScreen() {
   const [picked, setTab] = useState<Tab | null>(null);
   const tab = picked && items.some((x) => x.key === picked) ? picked : items[0].key;
   const canCoins = canDo(user, 'COINS');
+  const canMove = !assistantPerms(user);
 
   return (
     <Screen>
@@ -532,7 +535,11 @@ export default function GroupScreen() {
             ),
         }}
       />
-      {group?.course && <Text style={[s.muted, { marginTop: -6 }]}>{group.course.name}</Text>}
+      <View style={s.rowBetween}>
+        <Text style={[s.muted, { flexShrink: 1 }]}>{group?.course?.name}</Text>
+        {canMove && <MoveLessonButton gid={id} />}
+      </View>
+      <LessonMoves gid={id} canManage={canMove} />
       <Segmented
         items={items}
         value={tab}

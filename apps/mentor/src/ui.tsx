@@ -122,12 +122,12 @@ export function DateStepper({ value, onChange, max }: { value: string; onChange:
 const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 export const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-export function MonthStepper({ value, onChange, max }: { value: string; onChange: (m: string) => void; max?: string }) {
+export function MonthStepper({ value, onChange, min, max }: { value: string; onChange: (m: string) => void; min?: string; max?: string }) {
   const next = addMonths(value, 1);
   return (
     <View style={s.stepper}>
-      <Pressable hitSlop={10} onPress={() => onChange(addMonths(value, -1))}>
-        <Ionicons name="chevron-back" size={22} color={c.brand700} />
+      <Pressable hitSlop={10} disabled={!!min && value <= min} onPress={() => onChange(addMonths(value, -1))}>
+        <Ionicons name="chevron-back" size={22} color={min && value <= min ? c.sand300 : c.brand700} />
       </Pressable>
       <Text style={s.stepperText}>{monthName(value)}</Text>
       <Pressable hitSlop={10} disabled={!!max && next > max} onPress={() => onChange(next)}>
