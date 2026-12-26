@@ -274,6 +274,10 @@ export type WeekView = {
 
 /** Davr ko'rsatkichi: shu davr va solishtiriladigan oldingi davr */
 export type PeriodValue = { value: number; prev: number };
+/** Oylik reja va fakt; plan null — reja qo'yilmagan */
+export type PlanValue = { plan: number | null; fact: number };
+export type MonthPlanRow = { month: string; income: PlanValue; newStudents: PlanValue };
+
 export type AdminStats = {
   period: Period;
   previous: Period;
@@ -294,6 +298,8 @@ export type AdminStats = {
   expenses: PeriodValue;
   payouts: PeriodValue;
   debt: { total: number; count: number };
+  /** joriy oy rejasi (tanlangan davrga bog'liq emas) */
+  plan: MonthPlanRow;
   /** kelgan / belgilangan (null — belgi yo'q) */
   attendance: { value: number | null; prev: number | null };
   /** faol guruhlar; seated/capacity — faqat xonasi belgilangan guruhlar bo'yicha */

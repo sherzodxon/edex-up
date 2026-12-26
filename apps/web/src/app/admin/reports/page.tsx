@@ -8,14 +8,15 @@ import { toast } from '@/components/feedback';
 import { CoursesReport } from '@/components/reports/courses';
 import { DiscountsReport } from '@/components/reports/discounts';
 import { FillReport } from '@/components/reports/fill';
+import { PlanReport } from '@/components/reports/plan';
 import { TeachersReport } from '@/components/reports/teachers';
 import { Button, cx, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 import { api, downloadFile } from '@/lib/api';
 
 const t = uz.reports;
 const VIEWS = { courses: CoursesReport, discounts: DiscountsReport, fill: FillReport, teachers: TeachersReport };
-type Tab = keyof typeof VIEWS;
-const TABS = Object.keys(VIEWS) as Tab[];
+type Tab = keyof typeof VIEWS | 'plan';
+const TABS = [...Object.keys(VIEWS), 'plan'] as Tab[];
 
 export default function ReportsPage() {
   const [tab, setTab] = useState<Tab>('courses');
@@ -24,18 +25,18 @@ export default function ReportsPage() {
     const asked = TABS.find((x) => x === new URLSearchParams(window.location.search).get('tab'));
     if (asked) setTab(asked);
   }, []);
-  const q = useQuery({ queryKey: ['/admin/reports', month], queryFn: () => api.get<MonthReport>(`/admin/reports?month=${month}`), placeholderData: keepPreviousData });
-  const View = VIEWS[tab];
+  const q = useQuery({ queryKey: ['/admin/reports', month], queryFn: () => api.get<MonthReport>(`/admin/reports?month=${month}`), placeholderData: keepPreviousData, enabled: tab !== 'plan' });
+  const View = tab === 'plan' ? null : VIEWS[tab];
   return (
     <>
       <PageHeader
         title={uz.nav.reports}
-        actions={
+        actions={View && (
           <Button variant="secondary" onClick={() => downloadFile(`/admin/reports/export?month=${month}`, `hisobot-${month}.xlsx`).catch(toast.error)}>
             <Download className="size-4" aria-hidden />
             {t.excel}
           </Button>
-        }
+        )}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label={uz.nav.reports} className="grid w-full grid-cols-2 gap-1 rounded-xl bg-sand-100 p-1 sm:flex sm:w-fit">
@@ -49,7 +50,7 @@ export default function ReportsPage() {
                 setTab(k);
                 window.history.replaceState(null, '', `?tab=${k}`);
               }}
-              className={cx('rounded-lg px-4 py-2 text-sm font-medium transition-colors', tab === k ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}
+              className={cx('rounded-lg px-4 py-2 text-sm font-medium transition-colors max-sm:last:odd:col-span-2', tab === k ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}
             >
               {t.tabs[k]}
             </button>
@@ -63,7 +64,8 @@ export default function ReportsPage() {
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Spinner />}
-      {q.data && (
+      {tab === 'plan' && <PlanReport month={month} />}
+      {View && q.data && (
         <div className={cx('transition-opacity', q.isPlaceholderData && 'opacity-50')}>
           <View data={q.data} />
         </div>

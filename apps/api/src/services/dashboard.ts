@@ -20,6 +20,7 @@ import {
 import { studentSelect } from '../lib/selects';
 import { lessonsPending } from './discipline';
 import { teacherRatings } from './rating';
+import { planRows } from './reports';
 import { duePromises, riskScores } from './retention';
 import { withPhoto } from './users';
 
@@ -162,7 +163,7 @@ async function monthlyFlow(): Promise<AdminStats['months']> {
 export async function dashboardStats(period: Period): Promise<AdminStats> {
   const previous = previousPeriod(period);
   const today = todayTashkent();
-  const [cur, prev, now, lostStage, groups, teachers, ratings, months, pending, risks, promisesDue] = await Promise.all([
+  const [cur, prev, now, lostStage, groups, teachers, ratings, months, pending, risks, promisesDue, [plan]] = await Promise.all([
     periodCounts(period),
     periodCounts(previous),
     nowCounts(),
@@ -174,6 +175,7 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
     lessonsPending({}, addDays(today, 1 - PENDING_DAYS), today),
     riskScores(),
     duePromises(),
+    planRows(currentMonth(), 1),
   ]);
   const both = (k: Exclude<keyof PeriodCounts, 'attendance'>): PeriodValue => ({ value: cur[k], prev: prev[k] });
 
@@ -212,6 +214,7 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
     expenses: both('expenses'),
     payouts: both('payouts'),
     debt: { total: now.debtTotal, count: now.debtCount },
+    plan,
     attendance: { value: cur.attendance, prev: prev.attendance },
     groups: g,
     teachers: teachers.length,

@@ -1752,6 +1752,15 @@ model TelegramUpdate {
 }
 
 /// Filial (hozircha bitta): «keldim/ketdim» hududi va ustoz kechikish mezoni. Koordinata bo'lmasa — o'chiq.
+/// Oylik reja (markaz bo'yicha bitta). null — shu ko'rsatkichga reja qo'yilmagan. Fakt saqlanmaydi, hisoblanadi
+model MonthPlan {
+  /// "YYYY-MM"
+  month       String   @id
+  income      Int?
+  newStudents Int?
+  updatedAt   DateTime @updatedAt
+}
+
 model BranchSettings {
   id                 Int      @id @default(1)
   latitude           Float?
