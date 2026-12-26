@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarX2, Plus, Undo2 } from 'lucide-react';
+import { CalendarX2, Download, Plus, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   busyShare,
@@ -26,7 +26,7 @@ import { SlotModal } from '@/components/schedule/slot-modal';
 import { CLOSE, OPEN } from '@/components/schedule/time-grid';
 import { WeekCalendar } from '@/components/schedule/week-calendar';
 import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, downloadFile } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
@@ -111,6 +111,10 @@ export default function SchedulePage() {
                 {t.undo}
               </Button>
             )}
+            <Button variant="secondary" title={t.excelHint} onClick={() => downloadFile('/admin/schedule/export', `dars-jadvali-${todayTashkent()}.xlsx`).catch(toast.error)}>
+              <Download className="size-4" aria-hidden />
+              {uz.reports.excel}
+            </Button>
             <Button onClick={() => setAdding(true)}>
               <Plus className="size-4" aria-hidden />
               {uz.admin.newSlot}

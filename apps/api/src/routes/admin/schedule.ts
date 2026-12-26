@@ -6,6 +6,7 @@ import { HttpError, notFound } from '../../lib/http';
 import { movesSelect, personSelect } from '../../lib/selects';
 import { assertGroupAssistant } from '../../services/assistants';
 import { assertSlotFree, assertSlotsFree } from '../../services/schedule';
+import { scheduleWorkbook } from '../../services/schedule-excel';
 import { upcomingMoves, weekView } from '../../services/lesson-moves';
 import { notifyLater } from '../../services/notify';
 
@@ -27,8 +28,7 @@ const notifySchedule = (...a: Parameters<typeof notifyScheduleNow>) => void noti
 
 export const scheduleRouter = Router();
 
-scheduleRouter.get('/', async (req, res) => {
-  const q = scheduleQuerySchema.parse(req.query);
+async function scheduleItems(q: ReturnType<typeof scheduleQuerySchema.parse>): Promise<ScheduleItem[]> {
   const where: Prisma.ScheduleSlotWhereInput = {
     group: { status: 'ACTIVE', ...(q.groupId && { id: q.groupId }) },
     // ustoz bo'yicha filtr: o'z guruhlari va yordamchi sifatida o'tadigan darslari
@@ -60,9 +60,21 @@ scheduleRouter.get('/', async (req, res) => {
     const end = g.endDate && dayOf(g.endDate) < today ? dayOf(g.endDate) : today;
     held.set(g.id, sessionDates(g.slots, dayOf(g.startDate), Infinity, off, end).length);
   }
-  res.json(
-    slots.map(({ group: { _count, slots: _s, startDate: _a, endDate: _b, ...group }, ...s }) => ({ ...s, group: { ...group, students: _count.students, held: held.get(group.id)! } })) satisfies ScheduleItem[],
-  );
+  return slots.map(({ group: { _count, slots: _s, startDate: _a, endDate: _b, ...group }, ...s }) => ({ ...s, group: { ...group, students: _count.students, held: held.get(group.id)! } })) satisfies ScheduleItem[];
+}
+
+scheduleRouter.get('/', async (req, res) => {
+  res.json(await scheduleItems(scheduleQuerySchema.parse(req.query)));
+});
+
+/** Doimiy haftalik jadval Excel'da (vaqtincha ko'chirishlarsiz) */
+scheduleRouter.get('/export', async (_req, res) => {
+  const today = todayTashkent();
+  const [items, rooms] = await Promise.all([scheduleItems({}), prisma.room.findMany({ orderBy: { name: 'asc' } })]);
+  const file = await scheduleWorkbook(items, rooms, today);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="dars-jadvali-${today}.xlsx"`);
+  res.send(file);
 });
 
 /** Barcha guruhlardagi vaqtincha o'zgarishlar (o'tib ketmaganlari) */

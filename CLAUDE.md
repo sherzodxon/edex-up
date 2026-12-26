@@ -587,6 +587,7 @@ packages/
 - `PATCH /admin/schedule {ids, startTime, endTime, roomId}` — bitta guruhning bir nechta kuni birga yoki hech biri; audit `schedule.update`; ustoz, yordamchi va o'quvchilarga SCHEDULE.
   Hafta kuni o'zgartirilmaydi: o'tgan darslar, kurs rejasi va to'lov jadval kunlaridan hisoblanadi. Guruhning o'z xonasi tanlansa slotda `roomId = null`.
 - Sof funksiyalar `@edex/shared` `utils/schedule.ts` (testlar shu yerda): `findConflicts` (server va web bir xil), `mergeSlots`, `lanesOf`, `dragTimes`, `busyShare` (bandlik 08:00–20:00 oralig'ida).
+- Excel: `GET /admin/schedule/export` (`services/schedule-excel.ts`) — butun doimiy jadval, filtr va vaqtincha ko'chirishlarsiz: xona × kun (A4 yotiq) va ro'yxat varaqlari.
 - Rang — kurs bo'yicha (`courseTones`). `ScheduleItem.group`da `students` (faol) va `held` (jadval bo'yicha o'tgan darslar).
 
 ## Hafta jadvali: darsni boshqa kunga surish (2026-12-26)
