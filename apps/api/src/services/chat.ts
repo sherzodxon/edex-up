@@ -12,22 +12,20 @@ import { notifyLater } from './notify';
  */
 type Me = { userId: string; role: Role };
 
-/** Shu foydalanuvchi ko'ra oladigan guruhlar */
-async function myGroupIds(me: Me) {
-  if (me.role === 'ADMIN') return (await prisma.group.findMany({ where: { status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+/** Shu foydalanuvchi ko'ra oladigan guruhlar (kursi bilan — kurs chatlari shundan) */
+async function myGroups(me: Me) {
+  const select = { id: true, courseId: true } as const;
+  if (me.role === 'ADMIN') return prisma.group.findMany({ where: { status: 'ACTIVE' }, select });
   if (me.role === 'TEACHER') {
     // yordamchi ustoz — faqat CHAT ruxsati bo'lsa (o'z guruhlari)
     if (!allows(await permsOf(me.userId), 'CHAT')) return [];
-    return (await prisma.group.findMany({ where: { ...teacherGroupsWhere(me.userId), status: 'ACTIVE' }, select: { id: true } })).map((g) => g.id);
+    return prisma.group.findMany({ where: { ...teacherGroupsWhere(me.userId), status: 'ACTIVE' }, select });
   }
-  return (await prisma.groupStudent.findMany({ where: { studentId: me.userId, leftAt: null }, select: { groupId: true } })).map((g) => g.groupId);
+  return prisma.group.findMany({ where: { students: { some: { studentId: me.userId, leftAt: null } } }, select });
 }
 
 /** Kurs chatlari: ko'rinadigan guruhlarning kurslari. */
-async function myCourseIds(me: Me) {
-  const groups = await prisma.group.findMany({ where: { id: { in: await myGroupIds(me) }, courseId: { not: null } }, select: { courseId: true } });
-  return [...new Set(groups.map((g) => g.courseId!))];
-}
+const coursesOf = (groups: { courseId: string | null }[]) => [...new Set(groups.flatMap((g) => (g.courseId ? [g.courseId] : [])))];
 
 /** Kurs chati a'zolari: kursning faol guruhlari ustozlari, yordamchilari va o'quvchilari. */
 async function courseMembers(courseId: string) {
@@ -63,8 +61,8 @@ export async function assertChatAccess(me: Me, chatId: string) {
     chat.kind === 'DIRECT'
       ? chat.members.some((m) => m.userId === me.userId)
       : chat.kind === 'COURSE'
-        ? !!chat.courseId && (await myCourseIds(me)).includes(chat.courseId)
-        : !!chat.groupId && (await myGroupIds(me)).includes(chat.groupId);
+        ? !!chat.courseId && coursesOf(await myGroups(me)).includes(chat.courseId)
+        : !!chat.groupId && (await myGroups(me)).some((g) => g.id === chat.groupId);
   if (!ok) throw new HttpError(403, uz.errors.forbidden);
   return chat;
 }
@@ -89,9 +87,24 @@ const previewText = (m: { text: string; announcementId: string | null }) => (m.a
 
 export const clip = (text: string) => (text.length > 140 ? `${text.slice(0, 137)}…` : text);
 
+/** Chatlarning oxirgi xabari va o'qilmaganlari soni. Prisma'ning ichki `take: 1`i har chatning hamma xabarini yuklaydi, shuning uchun SQL. */
+async function chatTails(chatIds: string[], userId: string) {
+  type Tail = { chatId: string; unread: number; text: string | null; createdAt: Date | null; senderId: string | null; announcementId: string | null };
+  const rows = await prisma.$queryRaw<Tail[]>`
+    SELECT c.id AS "chatId", l.text, l."createdAt", l."senderId", l."announcementId",
+      (SELECT count(*)::int FROM "ChatMessage" m
+        WHERE m."chatId" = c.id AND m."senderId" <> ${userId} AND (r."lastReadAt" IS NULL OR m."createdAt" > r."lastReadAt")) AS unread
+    FROM "Chat" c
+    LEFT JOIN "ChatMember" r ON r."chatId" = c.id AND r."userId" = ${userId}
+    LEFT JOIN LATERAL (SELECT * FROM "ChatMessage" m WHERE m."chatId" = c.id ORDER BY m."createdAt" DESC LIMIT 1) l ON true
+    WHERE c.id = ANY(${chatIds})`;
+  return new Map(rows.map((r) => [r.chatId, r]));
+}
+
 export async function listChats(me: Me) {
-  const groupIds = await myGroupIds(me);
-  const courseIds = await myCourseIds(me);
+  const groups = await myGroups(me);
+  const groupIds = groups.map((g) => g.id);
+  const courseIds = coursesOf(groups);
   await Promise.all([ensureGroupChats(groupIds), ensureCourseChats(courseIds)]);
   const chats = await prisma.chat.findMany({
     where: {
@@ -104,38 +117,32 @@ export async function listChats(me: Me) {
     include: {
       group: { select: { name: true, course: { select: { name: true } } } },
       course: { select: { name: true } },
-      members: { select: { userId: true, lastReadAt: true, user: { select: { ...personSelect, role: true, phone: true } } } },
-      messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { text: true, createdAt: true, senderId: true, announcementId: true } },
+      // guruh va kurs chatida a'zolar ko'p, ro'yxatga kerak emas
+      members: { where: { chat: { kind: 'DIRECT' }, userId: { not: me.userId } }, select: { lastReadAt: true, user: { select: { ...personSelect, role: true, phone: true } } } },
     },
     orderBy: { lastMessageAt: 'desc' },
   });
 
-  const items = await Promise.all(
-    chats.map(async (c) => {
-      const mine = c.members.find((m) => m.userId === me.userId);
-      const other = c.members.find((m) => m.userId !== me.userId)?.user;
-      const unread = await prisma.chatMessage.count({
-        where: { chatId: c.id, senderId: { not: me.userId }, ...(mine?.lastReadAt && { createdAt: { gt: mine.lastReadAt } }) },
-      });
-      const last = c.messages[0];
-      // o'qildi belgisi (DIRECT): ikkinchi tomon oxirgi xabarimni o'qiganmi
-      const otherRead = c.members.find((m) => m.userId !== me.userId)?.lastReadAt;
-      return {
-        id: c.id,
-        kind: c.kind,
-        groupId: c.groupId,
-        title: c.kind === 'GROUP' ? (c.group?.name ?? '') : c.kind === 'COURSE' ? (c.course?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
-        subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : c.kind === 'COURSE' ? uz.chat.courseChatHint : other ? uz.roles[other.role] : null,
-        lastMessage: last
-          ? { text: previewText(last), createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
-          : null,
-        unread,
-        // ustoz/admin o'quvchiga qo'ng'iroq qilishi uchun
-        phone: c.kind === 'DIRECT' && me.role !== 'STUDENT' && other?.role === 'STUDENT' ? other.phone : null,
-      };
-    }),
-  );
-  return items;
+  const tails = await chatTails(chats.map((c) => c.id), me.userId);
+  return chats.map((c) => {
+    const other = c.members[0]?.user;
+    const last = tails.get(c.id);
+    // o'qildi belgisi (DIRECT): ikkinchi tomon oxirgi xabarimni o'qiganmi
+    const otherRead = c.members[0]?.lastReadAt;
+    return {
+      id: c.id,
+      kind: c.kind,
+      groupId: c.groupId,
+      title: c.kind === 'GROUP' ? (c.group?.name ?? '') : c.kind === 'COURSE' ? (c.course?.name ?? '') : other ? `${other.firstName} ${other.lastName}` : '',
+      subtitle: c.kind === 'GROUP' ? (c.group?.course?.name ?? null) : c.kind === 'COURSE' ? uz.chat.courseChatHint : other ? uz.roles[other.role] : null,
+      lastMessage: last?.createdAt
+        ? { text: previewText({ text: last.text ?? '', announcementId: last.announcementId }), createdAt: last.createdAt, mine: last.senderId === me.userId, read: c.kind === 'DIRECT' && !!otherRead && otherRead >= last.createdAt }
+        : null,
+      unread: last?.unread ?? 0,
+      // ustoz/admin o'quvchiga qo'ng'iroq qilishi uchun
+      phone: c.kind === 'DIRECT' && me.role !== 'STUDENT' && other?.role === 'STUDENT' ? other.phone : null,
+    };
+  });
 }
 
 export async function unreadTotal(me: Me) {
@@ -143,7 +150,7 @@ export async function unreadTotal(me: Me) {
 }
 
 export async function contacts(me: Me) {
-  const groupIds = await myGroupIds(me);
+  const groupIds = (await myGroups(me)).map((g) => g.id);
   const [staff, students, groups, groupChats] = await Promise.all([
     prisma.user.findMany({
       where: {

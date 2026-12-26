@@ -33,10 +33,12 @@ export async function teacherRatings(month: string) {
     prisma.group.findMany({ where: { teacherId: { not: null } }, select: { id: true, teacherId: true } }),
     prisma.attendance.groupBy({ by: ['groupId', 'status'], where: { date: dateRange }, _count: { _all: true } }),
     prisma.lessonGrade.groupBy({ by: ['groupId'], where: { date: dateRange }, _avg: { score: true }, _count: { _all: true } }),
-    prisma.homeworkResult.findMany({
-      where: { homework: { date: dateRange } },
-      select: { percent: true, homework: { select: { groupId: true } } },
-    }),
+    // Prisma bog'langan jadval ustuni bo'yicha guruhlay olmaydi, hamma natijani yuklash esa sekin
+    prisma.$queryRaw<{ groupId: string; sum: number; n: number }[]>`
+      SELECT h."groupId", sum(r.percent)::int AS sum, count(*)::int AS n
+      FROM "HomeworkResult" r JOIN "Homework" h ON h.id = r."homeworkId"
+      WHERE h.date >= ${`${month}-01`}::date AND h.date < ${`${addMonths(month, 1)}-01`}::date
+      GROUP BY h."groupId"`,
   ]);
   const teacherOf = new Map(groups.map((g) => [g.id, g.teacherId!]));
   const acc = new Map<string, { present: number; marked: number; gradeSum: number; gradeN: number; hwSum: number; hwN: number }>();
@@ -59,11 +61,11 @@ export async function teacherRatings(month: string) {
     m.gradeN += g._count._all;
   }
   for (const h of homework) {
-    const t = teacherOf.get(h.homework.groupId);
+    const t = teacherOf.get(h.groupId);
     if (!t) continue;
     const m = get(t);
-    m.hwSum += h.percent;
-    m.hwN += 1;
+    m.hwSum += h.sum;
+    m.hwN += h.n;
   }
   const rows = teachers.map(({ id }) => {
     const m = acc.get(id);

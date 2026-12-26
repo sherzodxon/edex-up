@@ -1,25 +1,46 @@
 // Yakuniy natija, coin va xabarlar. Coin faqat FINISHED bo'lganda, ledger orqali, har o'quvchiga bir marta.
 import { prisma } from '@edex/db';
 import { formatMonth, uz } from '@edex/shared';
-import { HttpError } from '../../lib/http';
+import { HttpError, notFound } from '../../lib/http';
 import { notifyLater } from '../notify';
 import { later, parentExam } from '../telegram/parents';
-import { examRoster } from './core';
+import { examRosters } from './core';
 import { coinToAward, studentResult, type ExamKindValue } from './rules';
 
-/** Hisoblangan natijalar (yozmaydi). Faqat tasdiqlangan loyiha bahosi hisobga olinadi. */
-export async function computeResults(examId: string) {
-  const exam = await prisma.monthlyExam.findUniqueOrThrow({
-    where: { id: examId },
-    include: { attempts: true, submissions: true },
+/** Hisoblangan natijalar (yozmaydi): imtihon id → o'quvchilar. Faqat tasdiqlangan loyiha bahosi hisobga olinadi. */
+export async function computeResultsOf(examIds: string[]) {
+  const exams = await prisma.monthlyExam.findMany({
+    where: { id: { in: examIds } },
+    select: {
+      id: true,
+      groupId: true,
+      month: true,
+      startsAt: true,
+      kind: true,
+      testWeight: true,
+      offlineScale: true,
+      attempts: { select: { studentId: true, finished: true, score: true, points: true } },
+      submissions: { select: { studentId: true, approvedAt: true, score: true } },
+    },
   });
-  const roster = await examRoster(exam);
-  const attemptOf = new Map(exam.attempts.map((a) => [a.studentId, a]));
-  const subOf = new Map(exam.submissions.map((s) => [s.studentId, s]));
-  return roster.map((st) => ({
-    student: st,
-    ...studentResult({ kind: exam.kind as ExamKindValue, testWeight: exam.testWeight, offlineScale: exam.offlineScale }, attemptOf.get(st.id), subOf.get(st.id)),
-  }));
+  const rosters = await examRosters(exams);
+  return new Map(
+    exams.map((exam, i) => {
+      const attemptOf = new Map(exam.attempts.map((a) => [a.studentId, a]));
+      const subOf = new Map(exam.submissions.map((s) => [s.studentId, s]));
+      const rows = rosters[i].map((st) => ({
+        student: st,
+        ...studentResult({ kind: exam.kind as ExamKindValue, testWeight: exam.testWeight, offlineScale: exam.offlineScale }, attemptOf.get(st.id), subOf.get(st.id)),
+      }));
+      return [exam.id, rows] as const;
+    }),
+  );
+}
+
+export async function computeResults(examId: string) {
+  const rows = (await computeResultsOf([examId])).get(examId);
+  if (!rows) throw notFound();
+  return rows;
 }
 
 /** Yakunlash mumkinmi: tasdiqlanmagan loyiha ishi va tugamagan qayta topshirish yo'q. */

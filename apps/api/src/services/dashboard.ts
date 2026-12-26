@@ -234,7 +234,7 @@ export async function statPeople(kind: StatPeopleKind, period: Period, viewerId:
     const rows = await prisma.user.findMany({ where, select: { id: true, createdAt: true }, orderBy: { createdAt: 'desc' } });
     extra = new Map(rows.map((x) => [x.id, { date: x.createdAt }]));
   } else if (kind === 'ABSENT') {
-    const rows = await prisma.attendance.groupBy({ by: ['studentId'], where: { status: 'ABSENT', date: days(period) }, _count: { _all: true }, orderBy: { _count: { studentId: 'desc' } } });
+    const rows = await prisma.attendance.groupBy({ by: ['studentId'], where: { status: 'ABSENT', date: days(period) }, _count: { _all: true }, orderBy: [{ _count: { studentId: 'desc' } }, { studentId: 'asc' }] });
     extra = new Map(rows.map((x) => [x.studentId, { count: x._count._all }]));
   } else {
     const rows = await prisma.$queryRaw<{ id: string; at: Date }[]>`${kind === 'LEFT' ? leftSql(r) : firstPaidSql(r)} ORDER BY at DESC`;

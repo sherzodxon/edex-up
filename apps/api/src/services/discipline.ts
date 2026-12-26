@@ -27,13 +27,15 @@ export async function lessonsPending(where: Prisma.GroupWhereInput, from: string
   const dateRange = { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) };
   const timeRange = { gte: dayStart(from), lt: dayStart(addDays(to, 1)) };
 
-  const [holidays, att, grades, hwMade, tasksMade, hwCheck] = await Promise.all([
+  const [holidays, att, grades, hwMade, tasksMade, hwCheck, hwChecked] = await Promise.all([
     prisma.holiday.findMany({ where: { date: dateRange }, select: { date: true } }),
     prisma.attendance.groupBy({ by: ['groupId', 'date', 'status'], where: { groupId: { in: ids }, date: dateRange }, _count: true }),
     prisma.lessonGrade.groupBy({ by: ['groupId', 'date'], where: { groupId: { in: ids }, date: dateRange }, _count: true }),
     prisma.homework.findMany({ where: { groupId: { in: ids }, createdAt: timeRange }, select: { groupId: true, createdAt: true } }),
     prisma.assignment.findMany({ where: { groupId: { in: ids }, createdAt: timeRange }, select: { groupId: true, createdAt: true } }),
-    prisma.homework.findMany({ where: { groupId: { in: ids }, date: dateRange }, select: { groupId: true, date: true, _count: { select: { results: true } } } }),
+    prisma.homework.findMany({ where: { groupId: { in: ids }, date: dateRange }, select: { id: true, groupId: true, date: true } }),
+    // `_count` butun natijalar jadvalini sanab chiqadi, bu yerda faqat bor-yo'qligi kerak
+    prisma.homework.findMany({ where: { groupId: { in: ids }, date: dateRange, results: { some: {} } }, select: { id: true } }),
   ]);
 
   const facts = new Map<string, DayFacts>();
@@ -49,10 +51,11 @@ export async function lessonsPending(where: Prisma.GroupWhereInput, from: string
   }
   for (const g of grades) get(`${g.groupId}|${iso(g.date)}`).grades += g._count;
   for (const h of [...hwMade, ...tasksMade]) get(`${h.groupId}|${dateOf(h.createdAt)}`).homeworkGiven = true;
+  const checked = new Set(hwChecked.map((h) => h.id));
   for (const h of hwCheck) {
     const f = get(`${h.groupId}|${iso(h.date)}`);
     f.homeworkCheck.total += 1;
-    if (h._count.results) f.homeworkCheck.withResults += 1;
+    if (checked.has(h.id)) f.homeworkCheck.withResults += 1;
   }
 
   const t = tashkentMoment(now);
