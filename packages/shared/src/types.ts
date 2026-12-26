@@ -1,3 +1,4 @@
+import type { Period } from './utils/period';
 import type { DatedLesson } from './utils/schedule';
 import type {
   AssignmentCheck,
@@ -268,21 +269,46 @@ export type WeekView = {
   rooms: Room[];
 };
 
+/** Davr ko'rsatkichi: shu davr va solishtiriladigan oldingi davr */
+export type PeriodValue = { value: number; prev: number };
 export type AdminStats = {
-  students: number;
-  activeStudents: number;
-  activeGroups: number;
+  period: Period;
+  previous: Period;
+  /** hozirgi holat (davrga bog'liq emas); noGroup — faol, lekin faol guruhda yo'q */
+  students: { total: number; active: number; frozen: number; left: number; noGroup: number };
+  newStudents: PeriodValue;
+  /** guruhdan chiqib, boshqa faol guruhda qolmagan o'quvchilar */
+  leftStudents: PeriodValue;
+  /** birinchi to'lovi shu davrda bo'lgan o'quvchilar */
+  firstPayments: PeriodValue;
+  leads: PeriodValue;
+  trials: PeriodValue;
+  won: PeriodValue;
+  lost: PeriodValue;
+  /** shu davrda eng ko'p lid yo'qotilgan bosqich */
+  lostStage: { name: string; count: number } | null;
+  income: PeriodValue;
+  expenses: PeriodValue;
+  payouts: PeriodValue;
+  debt: { total: number; count: number };
+  /** kelgan / belgilangan (null — belgi yo'q) */
+  attendance: { value: number | null; prev: number | null };
+  /** faol guruhlar; seated/capacity — faqat xonasi belgilangan guruhlar bo'yicha */
+  groups: { count: number; students: number; seated: number; capacity: number };
   teachers: number;
-  /** o'quvchilar holati bo'yicha */
-  byStatus: { ACTIVE: number; FROZEN: number; LEFT: number };
+  /** hozir e'tibor talab qiladigan ishlar */
+  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean };
   /** faol guruhlardagi o'quvchilar — kurs bo'yicha */
   byCourse: { name: string; type: string; students: number; groups: number }[];
-  /** oxirgi 6 oy to'lovlari (so'm), eski → yangi */
-  payments: { month: string; sum: number }[];
-  /** joriy oy davomati: kelgan / belgilangan (null — belgi yo'q) */
-  attendanceRate: number | null;
-  /** joriy oy ustoz reytingi (0–10), yuqoridan */
+  /** oxirgi 12 oy (eski → yangi): tushum va chiqim (xarajat + ustozlarga to'langan) */
+  months: { month: string; income: number; outflow: number }[];
+  /** davr oxiridagi oy ustoz reytingi (0–10), yuqoridan */
   teacherTop: { id: string; name: string; score: number; rank: number }[];
+};
+/** Dashboard kartasi ortidagi o'quvchilar ro'yxati */
+export type StatPeople = {
+  total: number;
+  rows: { id: string; firstName: string; lastName: string; phone: string | null; photoPath: string | null; groups: string[]; date: string | null; amount: number | null; count: number | null }[];
 };
 
 export type StudentMe = StudentRow;

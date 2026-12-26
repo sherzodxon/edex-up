@@ -1,141 +1,301 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, GraduationCap, Lightbulb, Trophy, UserCheck, Users, UsersRound } from 'lucide-react';
-import { uz, type AdminStats } from '@edex/shared';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  Banknote,
+  BookOpen,
+  CalendarCheck,
+  CalendarClock,
+  ClipboardList,
+  DoorOpen,
+  Funnel,
+  GraduationCap,
+  HandCoins,
+  Handshake,
+  Receipt,
+  ShoppingBag,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  TriangleAlert,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  Users,
+  UsersRound,
+  UserX,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import {
+  formatDateOnly,
+  formatMonth,
+  formatSum,
+  PERIOD_PRESETS,
+  periodDays,
+  presetPeriod,
+  todayTashkent,
+  uz,
+  type AdminStats,
+  type Period,
+  type PeriodPreset,
+  type StatPeopleKind,
+} from '@edex/shared';
+import { CashFlowChart, CourseBars, StatusDonut } from '@/components/charts';
+import { PeopleModal } from '@/components/dashboard/people-modal';
 import { InstallCard } from '@/components/install-card';
-import { AttendanceGauge, CourseBars, PaymentsChart, StatusDonut } from '@/components/charts';
 import { shareTone, StatCard } from '@/components/stat-card';
+import { Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
-import { Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 
-const t = uz.admin;
+const t = uz.dash;
 const pct = (x: number) => Math.round(x * 100);
+const show = (p: Period) => (p.from === p.to ? formatDateOnly(p.from) : `${formatDateOnly(p.from)} – ${formatDateOnly(p.to)}`);
 
-function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
+/** Moliya kartalari yarim ustunda: uzun summa ikki qatorga bo'linmasin */
+const money = (n: number) => <span className="text-base whitespace-nowrap sm:text-xl xl:text-lg 2xl:text-2xl">{formatSum(n)}</span>;
+
+function Panel({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
-    <Card className={cx('space-y-4', className)}>
+    <Card className={cx('flex min-w-0 flex-col gap-4', className)}>
       <div>
         <h2 className="text-lg">{title}</h2>
         {hint && <p className="text-xs text-ink-muted">{hint}</p>}
       </div>
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </Card>
   );
 }
 
-function insights(d: AdminStats): string[] {
-  const out: string[] = [];
-  const [prev, cur] = d.payments.slice(-2).map((p) => p.sum);
-  if (prev > 0 && cur !== prev) {
-    const change = Math.round((Math.abs(cur - prev) / prev) * 100);
-    out.push(cur > prev ? t.insPaymentsUp(change) : t.insPaymentsDown(change));
-  }
-  if (d.attendanceRate !== null) out.push(d.attendanceRate < 0.8 ? t.insAttendanceLow(pct(d.attendanceRate)) : t.insAttendanceOk(pct(d.attendanceRate)));
-  if (d.byStatus.FROZEN > 0) out.push(t.insFrozen(d.byStatus.FROZEN));
-  if (d.byCourse[0]?.students) out.push(t.insTopCourse(d.byCourse[0].name, d.byCourse[0].students));
-  if (d.teacherTop[0]) out.push(t.insBestTeacher(d.teacherTop[0].name, d.teacherTop[0].score));
-  return out;
+function Row({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-lg">{title}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+    </section>
+  );
+}
+
+/** Hozir qilinishi kerak ishlar; hech narsa bo'lmasa ko'rinmaydi. */
+function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
+  const a = d.attention;
+  const items: { icon: LucideIcon; text: string; href?: string; onClick?: () => void }[] = [];
+  if (a.trialsToday) items.push({ icon: CalendarClock, text: t.trialsToday(a.trialsToday), href: '/admin/leads' });
+  if (a.chargesMissing) items.push({ icon: Receipt, text: t.chargesMissing, href: '/admin/charges' });
+  if (a.pendingLessons) items.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
+  if (a.staleLeads) items.push({ icon: Funnel, text: t.staleLeads(a.staleLeads), href: '/admin/leads' });
+  if (d.students.noGroup) items.push({ icon: UserX, text: t.noGroup(d.students.noGroup), onClick: onNoGroup });
+  if (a.pendingOrders) items.push({ icon: ShoppingBag, text: t.pendingOrders(a.pendingOrders), href: '/admin/shop-orders' });
+  if (!items.length) return null;
+  const cls = 'flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-medium ring-1 ring-amber-200 transition hover:ring-amber-500';
+  return (
+    <section className="rounded-(--radius-card) bg-amber-50 p-4 ring-1 ring-amber-200">
+      <h2 className="mb-3 flex items-center gap-2 text-base">
+        <TriangleAlert className="size-4.5 text-amber-600" aria-hidden />
+        {t.attention}
+      </h2>
+      <ul className="flex flex-wrap gap-2">
+        {items.map(({ icon: Icon, text, href, onClick }) => {
+          const body = (
+            <>
+              <Icon className="size-4 shrink-0 text-amber-700" aria-hidden />
+              {text}
+            </>
+          );
+          return (
+            <li key={text} className="max-sm:w-full">
+              {href ? (
+                <Link href={href} className={cls}>
+                  {body}
+                </Link>
+              ) : (
+                <button type="button" onClick={onClick} className={cx(cls, 'max-sm:w-full')}>
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export default function AdminDashboard() {
-  const stats = useQuery({ queryKey: ['/admin/stats'], queryFn: () => api.get<AdminStats>('/admin/stats') });
+  const [preset, setPreset] = useState<PeriodPreset>('MONTH');
+  const [range, setRange] = useState<Period>(() => presetPeriod('MONTH', todayTashkent()));
+  const [people, setPeople] = useState<StatPeopleKind | null>(null);
+  const period = preset === 'RANGE' ? range : presetPeriod(preset, todayTashkent());
+  const days = periodDays(period);
+  const valid = days >= 1 && days <= 366;
+  const stats = useQuery({
+    queryKey: ['/admin/stats', period],
+    queryFn: () => api.get<AdminStats>(`/admin/stats?from=${period.from}&to=${period.to}`),
+    enabled: valid,
+    placeholderData: keepPreviousData,
+  });
   const d = stats.data;
+
   return (
     <>
       <InstallCard banner />
-      <PageHeader title={uz.nav.dashboard} />
-      <ErrorText>{stats.error?.message}</ErrorText>
-      {stats.isLoading && <Spinner />}
-      {d && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
-            <StatCard icon={Users} label={t.statsStudents} value={d.students} tone="indigo" hint={uz.stat.inactive(d.byStatus.FROZEN, d.byStatus.LEFT)} />
-            <StatCard
-              icon={UserCheck}
-              label={t.statsActiveStudents}
-              value={d.activeStudents}
-              share={d.students ? d.activeStudents / d.students : 0}
-              hint={uz.stat.share(d.students ? pct(d.activeStudents / d.students) : 0)}
-            />
-            <StatCard
-              icon={UsersRound}
-              label={t.statsGroups}
-              value={d.activeGroups}
-              tone="indigo"
-              hint={d.activeGroups > 0 && uz.stat.perGroup(Math.round(d.byCourse.reduce((n, x) => n + x.students, 0) / d.activeGroups))}
-            />
-            <StatCard icon={GraduationCap} label={t.statsTeachers} value={d.teachers} tone="amber" hint={d.teacherTop[0] && uz.stat.bestRating(d.teacherTop[0].score)} />
-            <StatCard
-              className="max-xl:col-span-2"
-              icon={CalendarCheck}
-              label={t.statsAttendance}
-              value={d.attendanceRate === null ? uz.common.none : `${pct(d.attendanceRate)}%`}
-              tone={d.attendanceRate === null ? 'brand' : shareTone(d.attendanceRate)}
-              share={d.attendanceRate}
-            />
+      <PageHeader
+        title={uz.nav.dashboard}
+        actions={
+          <div role="tablist" aria-label={t.period} className="flex gap-1 rounded-xl bg-sand-100 p-1">
+            {PERIOD_PRESETS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={preset === k}
+                onClick={() => {
+                  if (k === 'RANGE') setRange(period);
+                  setPreset(k);
+                }}
+                className={cx('rounded-lg px-3 py-1.5 text-sm font-medium transition', preset === k ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink')}
+              >
+                {t.presets[k]}
+              </button>
+            ))}
           </div>
-
-          <div className="grid gap-4 xl:grid-cols-3">
-            <Section title={t.dashPayments} className="xl:col-span-2">
-              <PaymentsChart data={d.payments} />
-            </Section>
-            <Section title={t.dashInsights}>
-              <ul className="space-y-2.5">
-                {insights(d).map((s) => (
-                  <li key={s} className="flex gap-2.5 text-sm">
-                    <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Section title={t.dashByCourse}>
-              {d.byCourse.length ? (
-                <CourseBars data={d.byCourse} />
-              ) : (
-                <EmptyState bare small icon={BookOpen} text={t.dashNoData} />
-              )}
-            </Section>
-            <Section title={t.dashTeacherTop} hint={t.dashTeacherTopHint}>
-              {d.teacherTop.length ? (
-                <ol className="space-y-3">
-                  {d.teacherTop.map((r) => (
-                    <li key={r.id} className="flex items-center gap-3">
-                      <span className={cx('grid size-8 shrink-0 place-items-center rounded-xl font-mono text-sm font-semibold', r.rank === 1 ? 'bg-amber-100 text-amber-700' : 'bg-sand-100 text-ink-muted')}>
-                        {r.rank === 1 ? <Trophy className="size-4" aria-label="1" /> : r.rank}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex justify-between gap-2 text-sm">
-                          <span className="truncate font-medium">{r.name}</span>
-                          <span className="font-mono tabular-nums">{r.score}</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-sand-100">
-                          <div className="h-2 rounded-full bg-brand-600" style={{ width: `${r.score * 10}%` }} />
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <EmptyState bare small icon={Trophy} text={t.dashNoData} />
-              )}
-            </Section>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <Section title={t.dashByStatus}>
-              {d.byStatus.ACTIVE + d.byStatus.FROZEN + d.byStatus.LEFT ? <StatusDonut s={d.byStatus} /> : <EmptyState bare small icon={Users} text={t.dashNoData} />}
-            </Section>
-            <Section title={t.statsAttendance}>
-              <AttendanceGauge rate={d.attendanceRate} />
-            </Section>
-          </div>
+        }
+      />
+      {preset === 'RANGE' && (
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-md">
+          <Input type="date" aria-label={t.from} value={range.from} max={todayTashkent()} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} />
+          <Input type="date" aria-label={t.to} value={range.to} max={todayTashkent()} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} />
         </div>
       )}
+      <ErrorText>{valid ? stats.error?.message : t.badRange}</ErrorText>
+      {stats.isLoading && <Spinner />}
+      {d && valid && (
+        <div className={cx('space-y-6 transition-opacity', stats.isPlaceholderData && 'opacity-60')} aria-busy={stats.isPlaceholderData}>
+          <p className="-mt-2 text-sm text-ink-muted">{t.compared(show(d.period), show(d.previous))}</p>
+          <Attention d={d} onNoGroup={() => setPeople('NO_GROUP')} />
+          <Dashboard d={d} onPeople={setPeople} />
+        </div>
+      )}
+      {people && <PeopleModal kind={people} period={period} onClose={() => setPeople(null)} />}
     </>
+  );
+}
+
+function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKind) => void }) {
+  const month = d.period.to.slice(0, 7);
+  const profit = { value: d.income.value - d.expenses.value - d.payouts.value, prev: d.income.prev - d.expenses.prev - d.payouts.prev };
+  const closed = d.won.value + d.lost.value;
+  const { value: rate, prev: prevRate } = d.attendance;
+  const { capacity, seated } = d.groups;
+  const fill = capacity ? seated / capacity : null;
+  return (
+    <>
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <h2 className="-mb-1 text-lg xl:col-span-2">{t.finance}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard
+            hero
+            className="col-span-2"
+            icon={profit.value < 0 ? TrendingDown : TrendingUp}
+            label={t.profit}
+            value={<span className="text-2xl sm:text-4xl">{formatSum(profit.value)}</span>}
+            tone={profit.value < 0 ? 'alert' : 'brand'}
+            delta={{ ...profit, format: formatSum }}
+            bars={d.months.slice(-6).map((m) => m.income - m.outflow)}
+            href="/admin/finance"
+          />
+          <StatCard icon={Banknote} label={t.income} value={money(d.income.value)} delta={{ ...d.income, format: formatSum }} href={`/admin/payments?month=${month}`} />
+          <StatCard icon={Receipt} label={t.expenses} value={money(d.expenses.value)} tone="amber" delta={{ ...d.expenses, down: true, format: formatSum }} href={`/admin/expenses?month=${month}`} />
+          <StatCard icon={HandCoins} label={t.payouts} value={money(d.payouts.value)} tone="indigo" delta={{ ...d.payouts, down: true, format: formatSum }} href="/admin/salaries" />
+          <StatCard icon={Wallet} label={t.debt} value={money(d.debt.total)} tone={d.debt.total ? 'alert' : 'brand'} hint={t.debtors(d.debt.count)} href="/admin/debtors" />
+        </div>
+        <Panel title={t.flow}>
+          <CashFlowChart data={d.months} />
+        </Panel>
+      </section>
+
+      <Row title={t.students}>
+        <StatCard
+          icon={UserCheck}
+          label={t.activeStudents}
+          value={d.students.active}
+          share={d.students.total ? d.students.active / d.students.total : 0}
+          hint={t.activeHint(d.students.frozen, d.students.left)}
+          href="/admin/students?status=ACTIVE"
+        />
+        <StatCard icon={UserPlus} label={t.newStudents} value={d.newStudents.value} tone="indigo" delta={d.newStudents} onClick={() => onPeople('NEW')} />
+        <StatCard icon={Banknote} label={t.firstPayments} value={d.firstPayments.value} delta={d.firstPayments} onClick={() => onPeople('FIRST_PAID')} />
+        <StatCard icon={UserMinus} label={t.leftStudents} value={d.leftStudents.value} tone="alert" delta={{ ...d.leftStudents, down: true }} onClick={() => onPeople('LEFT')} />
+      </Row>
+
+      <Row title={t.sales}>
+        <StatCard icon={Funnel} label={t.leads} value={d.leads.value} tone="indigo" delta={d.leads} href="/admin/leads" />
+        <StatCard icon={CalendarClock} label={t.trials} value={d.trials.value} tone="amber" delta={d.trials} href="/admin/leads" />
+        <StatCard icon={Handshake} label={t.won} value={d.won.value} delta={d.won} share={closed ? d.won.value / closed : null} hint={closed > 0 && t.wonHint(pct(d.won.value / closed))} href="/admin/leads?tab=WON" />
+        <StatCard icon={UserX} label={t.lost} value={d.lost.value} tone="alert" delta={{ ...d.lost, down: true }} hint={d.lostStage && t.lostHint(d.lostStage.name, d.lostStage.count)} href="/admin/leads?tab=LOST" />
+      </Row>
+
+      <Row title={t.study}>
+        <StatCard
+          icon={CalendarCheck}
+          label={t.attendance}
+          value={rate === null ? uz.common.none : `${pct(rate)}%`}
+          tone={rate === null ? 'brand' : shareTone(rate)}
+          share={rate}
+          delta={rate === null || prevRate === null ? undefined : { value: pct(rate), prev: pct(prevRate), points: true, format: (n) => `${n}%` }}
+          onClick={() => onPeople('ABSENT')}
+        />
+        <StatCard icon={UsersRound} label={t.groups} value={d.groups.count} tone="indigo" hint={d.groups.count > 0 && t.groupsHint(Math.round(d.groups.students / d.groups.count))} href="/admin/groups?status=ACTIVE" />
+        <StatCard
+          icon={DoorOpen}
+          label={t.fill}
+          value={fill === null ? uz.common.none : `${pct(fill)}%`}
+          tone={fill === null ? 'brand' : shareTone(fill)}
+          share={fill}
+          hint={fill === null ? t.fillNone : seated > capacity ? t.fillOver(seated - capacity) : t.fillHint(capacity - seated)}
+          href="/admin/groups?status=ACTIVE"
+        />
+        <StatCard icon={GraduationCap} label={t.teachers} value={d.teachers} tone="amber" hint={d.teacherTop[0] && uz.stat.bestRating(d.teacherTop[0].score)} href="/admin/teachers" />
+      </Row>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <Panel title={uz.admin.dashByCourse}>{d.byCourse.length ? <CourseBars data={d.byCourse} /> : <EmptyState bare small icon={BookOpen} text={uz.admin.dashNoData} />}</Panel>
+        <Panel title={uz.admin.dashTeacherTop(formatMonth(month))} hint={uz.admin.dashTeacherTopHint}>
+          {d.teacherTop.length ? <TeacherTop rows={d.teacherTop} /> : <EmptyState bare small icon={Trophy} text={uz.admin.dashNoData} />}
+        </Panel>
+        <Panel title={uz.admin.dashByStatus} className="lg:max-xl:col-span-2">
+          {d.students.total ? (
+            <StatusDonut s={{ ACTIVE: d.students.total - d.students.frozen - d.students.left, FROZEN: d.students.frozen, LEFT: d.students.left }} />
+          ) : (
+            <EmptyState bare small icon={Users} text={uz.admin.dashNoData} />
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+function TeacherTop({ rows }: { rows: AdminStats['teacherTop'] }) {
+  return (
+    <ol className="space-y-3">
+      {rows.map((r) => (
+        <li key={r.id} className="flex items-center gap-3">
+          <span className={cx('grid size-8 shrink-0 place-items-center rounded-xl font-mono text-sm font-semibold', r.rank === 1 ? 'bg-amber-100 text-amber-700' : 'bg-sand-100 text-ink-muted')}>
+            {r.rank === 1 ? <Trophy className="size-4" aria-label="1" /> : r.rank}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex justify-between gap-2 text-sm">
+              <span className="truncate font-medium">{r.name}</span>
+              <span className="font-mono tabular-nums">{r.score}</span>
+            </div>
+            <div className="h-2 rounded-full bg-sand-100">
+              <div className="h-2 rounded-full bg-brand-600" style={{ width: `${r.score * 10}%` }} />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

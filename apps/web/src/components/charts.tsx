@@ -4,13 +4,11 @@
  * Dashboard grafiklari (Recharts). Ranglar — brend tokenlari (CSS o'zgaruvchilar), matn — ink ranglarida,
  * to'r chiziqlari yengil, har birida hover tooltip.
  */
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, PolarAngleAxis, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatMonth, formatSum, uz, type AdminStats, type LeadReport } from '@edex/shared';
-import { cx } from './ui';
 
 const C = {
   brand: 'var(--color-brand-600)',
-  brandSoft: 'var(--color-brand-300)',
   amber: '#d99a06',
   sand: 'var(--color-sand-400)',
   grid: 'var(--color-sand-200)',
@@ -20,6 +18,12 @@ const tick = { fill: C.ink, fontSize: 12, fontFamily: 'var(--font-sans)' };
 // o'q raqamlari — oddiy shrift (mono'dagi nuqtali 0 kichikda 8 ga o'xshaydi)
 const monoTick = { ...tick, fontVariantNumeric: 'tabular-nums' };
 const short = (n: number) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10} mln` : n >= 1e3 ? `${Math.round(n / 1e3)} ming` : String(n));
+
+/** "yan", "fev"; iyun va iyul to'liq — uch harfi bir xil */
+const monthShort = (m: string) => {
+  const name = formatMonth(m).split(' ')[0];
+  return name.startsWith('iyu') ? name : name.slice(0, 3);
+};
 
 /** Tooltip kartasi (brend uslubida) */
 function Tip({ title, rows }: { title: string; rows: { label: string; value: string; color?: string }[] }) {
@@ -37,29 +41,42 @@ function Tip({ title, rows }: { title: string; rows: { label: string; value: str
   );
 }
 
-/** Oxirgi 6 oy to'lovlari: ustunlar, joriy oy to'q rangda. */
-export function PaymentsChart({ data }: { data: AdminStats['payments'] }) {
-  const rows = data.map((d) => ({ ...d, label: formatMonth(d.month).split(' ')[0] }));
+const CASH = [
+  { key: 'income', label: uz.dash.income, color: '#429800' },
+  { key: 'outflow', label: uz.dash.outflow, color: '#5b6fd6' },
+] as const;
+
+/** Oylar kesimida tushum va chiqim (ranglar moliya hisobotidagi bilan bir xil). */
+export function CashFlowChart({ data }: { data: AdminStats['months'] }) {
+  const rows = data.map((d) => ({ ...d, label: monthShort(d.month) }));
   return (
-    <div className="h-64" role="img" aria-label={rows.map((r) => `${r.label}: ${formatSum(r.sum)}`).join(', ')}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 4" />
-          <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} />
-          <YAxis tickFormatter={short} tick={monoTick} tickLine={false} axisLine={false} width={56} />
-          <Tooltip
-            cursor={{ fill: 'var(--color-sand-100)' }}
-            content={({ active, payload }) =>
-              active && payload?.[0] ? <Tip title={formatMonth(payload[0].payload.month)} rows={[{ label: uz.admin.dashPayments, value: formatSum(payload[0].payload.sum), color: C.brand }]} /> : null
-            }
-          />
-          <Bar dataKey="sum" radius={[6, 6, 0, 0]} maxBarSize={48}>
-            {rows.map((r, i) => (
-              <Cell key={r.month} fill={i === rows.length - 1 ? C.brand : C.brandSoft} />
+    <div className="flex h-full flex-col">
+      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+        {CASH.map((x) => (
+          <li key={x.key} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: x.color }} aria-hidden />
+            {x.label}
+          </li>
+        ))}
+      </ul>
+      <div className="min-h-64 flex-1" role="img" aria-label={data.map((d) => `${formatMonth(d.month)}: ${CASH.map((x) => `${x.label} ${formatSum(d[x.key])}`).join(', ')}`).join('; ')}>
+        <ResponsiveContainer width="100%" height="100%" minHeight={256}>
+          <BarChart data={rows} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barGap={2}>
+            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 4" />
+            <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} />
+            <YAxis tickFormatter={short} tick={monoTick} tickLine={false} axisLine={false} width={56} />
+            <Tooltip
+              cursor={{ fill: 'var(--color-sand-100)' }}
+              content={({ active, payload }) =>
+                active && payload?.[0] ? <Tip title={formatMonth(payload[0].payload.month)} rows={CASH.map((x) => ({ label: x.label, value: formatSum(payload[0].payload[x.key]), color: x.color }))} /> : null
+              }
+            />
+            {CASH.map((x) => (
+              <Bar key={x.key} dataKey={x.key} fill={x.color} radius={[4, 4, 0, 0]} maxBarSize={18} />
             ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
@@ -71,11 +88,11 @@ const STATUS = [
 ] as const;
 
 /** O'quvchilar holati: halqa diagramma, markazda jami; yonida yozuvlar (rang yolg'iz o'zi ma'no bermaydi). */
-export function StatusDonut({ s }: { s: AdminStats['byStatus'] }) {
+export function StatusDonut({ s }: { s: { ACTIVE: number; FROZEN: number; LEFT: number } }) {
   const total = s.ACTIVE + s.FROZEN + s.LEFT;
   const rows = STATUS.map((x) => ({ name: uz.studentStatus[x.key], value: s[x.key], color: x.color }));
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
+    <div className="flex flex-col items-center gap-4 sm:flex-row xl:flex-col">
       <div className="relative size-44 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -105,7 +122,7 @@ export function StatusDonut({ s }: { s: AdminStats['byStatus'] }) {
           <li key={r.name} className="flex items-center gap-2">
             <span className="size-2.5 rounded-full" style={{ background: r.color }} aria-hidden />
             {r.name}
-            <span className="ml-auto font-mono text-ink-muted tabular-nums">
+            <span className="ml-auto font-mono whitespace-nowrap text-ink-muted tabular-nums">
               {r.value} · {total ? Math.round((r.value / total) * 100) : 0}%
             </span>
           </li>
@@ -145,26 +162,6 @@ export function CourseBars({ data }: { data: AdminStats['byCourse'] }) {
   );
 }
 
-/** Davomat (joriy oy, %): yarim doira ko'rsatkich. */
-export function AttendanceGauge({ rate }: { rate: number | null }) {
-  const v = rate === null ? 0 : Math.round(rate * 100);
-  const color = rate === null ? C.sand : v >= 80 ? C.brand : C.amber;
-  return (
-    <div className="relative mx-auto h-40 w-full max-w-64">
-      <ResponsiveContainer width="100%" height="100%">
-        <RadialBarChart data={[{ v }]} startAngle={180} endAngle={0} innerRadius="78%" outerRadius="100%" cy="80%">
-          <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-          <RadialBar dataKey="v" cornerRadius={8} fill={color} background={{ fill: 'var(--color-sand-100)' }} />
-        </RadialBarChart>
-      </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 text-center">
-        <div className={cx('font-mono text-3xl font-semibold tabular-nums', rate === null && 'text-ink-muted')}>{rate === null ? uz.common.none : `${v}%`}</div>
-        <div className="text-xs text-ink-muted">{uz.admin.statsAttendance}</div>
-      </div>
-    </div>
-  );
-}
-
 const FLOW = [
   { key: 'created', label: uz.leadReport.created, color: '#4f46e5' },
   { key: 'won', label: uz.leadReport.won, color: 'var(--color-brand-500)' },
@@ -173,7 +170,7 @@ const FLOW = [
 
 /** Lidlar oylar kesimida: qo'shildi / o'quvchi bo'ldi / yo'qotildi. Yozuvlar — oddiy matnda, rang faqat belgi. */
 export function LeadFlowChart({ data }: { data: LeadReport['flow'] }) {
-  const rows = data.map((d) => ({ ...d, label: formatMonth(d.month).split(' ')[0].slice(0, 3) }));
+  const rows = data.map((d) => ({ ...d, label: monthShort(d.month) }));
   return (
     <div>
       <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
