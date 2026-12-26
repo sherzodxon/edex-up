@@ -39,6 +39,8 @@ type Props<T extends { id: string }> = {
   headerActions?: React.ReactNode;
   /** Qator uchun qo'shimcha tugmalar */
   rowActions?: (row: T) => React.ReactNode;
+  /** amallar ko'p: jadvalda faqat ikonkalar (matni title'da), aks holda oxirgilari ekrandan chiqib ketadi */
+  iconActions?: boolean;
   /** Yaratilgandan keyin bir marta ko'rsatiladigan qiymat oynasi sarlavhasi/izohi (standart: parol) */
   issuedTitle?: string;
   issuedNotice?: string;
@@ -272,7 +274,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                   </td>
                 ))}
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">{actions(row)}</div>
+                  <div className={`flex justify-end gap-1 ${p.iconActions ? 'icon-only' : ''}`}>{actions(row)}</div>
                 </td>
               </tr>
             ))}

@@ -8,6 +8,7 @@ const nav = [
   { href: '/admin', label: uz.nav.dashboard },
   { href: '/admin/leads', label: uz.nav.leads, section: S.main },
   { href: '/admin/students', label: uz.nav.students, section: S.main },
+  { href: '/admin/retention', label: uz.nav.retention, section: S.main },
   { href: '/admin/teachers', label: uz.nav.teachers, section: S.main },
   { href: '/admin/assistants', label: uz.nav.assistants, section: S.main },
   { href: '/admin/courses', label: uz.nav.courses, section: S.main },

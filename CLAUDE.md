@@ -613,3 +613,13 @@ packages/
   Ko'p guruh yoki imtihonga — `groupPlans`, `examRosters`, `computeResultsOf` (bittalik `groupPlan`, `examRoster`, `computeResults` shularni chaqiradi).
 - Prisma ichki `take: 1` va `_count` butun bog'langan jadvalni o'qiydi: oxirgi yozuv — SQL `LATERAL` (`chatTails`), bor-yo'qligi — `some: {}`.
 - Yig'indi va o'rtacha bazada hisoblanadi, yozuvlar xotiraga yuklanmaydi. Yangi filtr yoki tartib ustuni katta jadvalda bo'lsa — `@@index`.
+
+## Ketish xavfi, ketish sabablari, qarzdor bilan aloqa (2026-12-26)
+- Guruhdan chiqarish va «Ketgan» holati faqat `leaveStudent` (`services/retention.ts`, `POST /admin/students/:id/leave`) orqali, sabab majburiy (`LEAVE_REASONS`, «Boshqa» — izoh ham).
+  `StudentLeave` — har guruhga bitta yozuv. `PATCH` bilan LEFT qilinmaydi (400); ketgan o'quvchi guruhga qo'shilsa holati o'zi ACTIVE bo'ladi.
+- Xavf: `riskOf` (`@edex/shared` `utils/retention.ts`, testlar shu yerda), belgilari bitta SQL'da — `riskScores` (30 kun: ketma-ket ≥3 yoki 40% qoldirish, baho, uy vazifasi, oxirgi imtihon,
+  o'tgan oylardan qarz). Sababli kunlar hisobga olinmaydi. Ball ≥2 — ro'yxatda, ≥4 — yuqori xavf.
+- Suhbatlar jurnali `StudentContact` (`GET|POST /admin/students/:id/contacts`), tahrirlanmaydi. Va'da holati (`promiseState`) — oxirgi PROMISED yozuvi bo'yicha: «ko'tarmadi» uni bekor qilmaydi,
+  undan keyingi istalgan to'lov yopadi.
+- Ketganlar hisoboti (`leftReport`): hozir faol guruhda o'qiyotganlar va TRANSFER kirmaydi, FINISHED alohida; bitta o'quvchi bir marta (oxirgi sababi).
+- Web: `/admin/retention`, `components/retention/*`. Hisobot qismlari umumiy — `components/report-parts.tsx` (`Pills`, `Section`, `BarRow`). `CrudPage` `iconActions` — qatorda amal ko'p bo'lsa faqat ikonkalar.

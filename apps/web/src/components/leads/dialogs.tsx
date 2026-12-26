@@ -21,26 +21,12 @@ import {
 import { toast } from '../feedback';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
-import { Button, cx, EmptyState, ErrorText, Field, Input, Modal, Spinner, Textarea, Toggle } from '../ui';
+import { Button, Choice, cx, EmptyState, ErrorText, Field, Input, Modal, Spinner, Textarea, Toggle } from '../ui';
 import { leadName, LEADS_KEY } from './fields';
 
 const t = uz.leads;
 
 /** Bitta variant tanlash kartasi */
-function Choice({ selected, onPick, children, className }: { selected: boolean; onPick: () => void; children: React.ReactNode; className?: string }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onPick}
-      className={cx('min-h-11 rounded-xl px-3 py-2 text-left text-sm ring-1 transition-colors', selected ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-sand-200 hover:bg-sand-50', className)}
-    >
-      {children}
-    </button>
-  );
-}
-
 const useGroups = () => useQuery({ queryKey: [LEADS_KEY, 'groups'], queryFn: () => api.get<LeadGroupOption[]>(`${LEADS_KEY}/groups`) });
 
 /** Guruh tanlash: lidning kursi bo'yicha guruhlar tepada, ustoz, kunlar va joy soni bilan. */

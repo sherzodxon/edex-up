@@ -8,6 +8,7 @@ import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { groupInclude, personSelect, slotsInclude } from '../../lib/selects';
 import { ensureGroupSlot } from '../../services/exams/core';
 import { assertGroupSlotsFree } from '../../services/schedule';
+import { resyncStudentParents } from '../../services/telegram/links';
 import { assertUserRole } from '../../services/users';
 
 export const groupsRouter = Router();
@@ -127,8 +128,11 @@ groupsRouter.post('/:id/students', async (req, res) => {
       create: { groupId, studentId: d.studentId, discountPercent: d.discountPercent, joinedAt },
       update: { leftAt: null, joinedAt, discountPercent: d.discountPercent },
     });
+    // ketgan o'quvchi qaytdi: holati «Ketgan» qolsa oylik hisoblanmaydi
+    await tx.studentProfile.updateMany({ where: { userId: d.studentId, status: 'LEFT' }, data: { status: 'ACTIVE' } });
     await audit(tx, req.auth!.userId, 'group.addStudent', 'Group', groupId, d);
   });
+  await resyncStudentParents(d.studentId);
   res.status(201).json({ ok: true });
 });
 
@@ -144,13 +148,4 @@ groupsRouter.patch('/:id/students/:studentId', async (req, res) => {
   res.status(204).end();
 });
 
-groupsRouter.delete('/:id/students/:studentId', async (req, res) => {
-  const { id: groupId, studentId } = req.params;
-  await prisma.$transaction(async (tx) => {
-    // Tarix saqlanadi: o'chirilmaydi, leftAt belgilanadi.
-    const r = await tx.groupStudent.updateMany({ where: { groupId, studentId, leftAt: null }, data: { leftAt: new Date() } });
-    if (!r.count) throw notFound();
-    await audit(tx, req.auth!.userId, 'group.removeStudent', 'Group', groupId, { studentId });
-  });
-  res.status(204).end();
-});
+// Guruhdan chiqarish — faqat sabab bilan: POST /admin/students/:id/leave

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ScanFace, Send } from 'lucide-react';
+import { LogOut, PhoneCall, ScanFace, Send } from 'lucide-react';
 import {
   formatDateOnly,
   formatDateTashkent,
@@ -18,12 +18,16 @@ import { useState } from 'react';
 import { CrudPage } from '@/components/crud-page';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import { ParentTelegramModal } from '@/components/parent-telegram-modal';
+import { ContactModal } from '@/components/retention/contact-modal';
+import { LeaveModal } from '@/components/retention/leave-modal';
 import type { FieldDef } from '@/components/entity-form';
 import { Badge, Button, PersonAvatar } from '@/components/ui';
 import { enumOptions, fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
 const statusOptions = enumOptions(STUDENT_STATUSES, uz.studentStatus);
+/** «Ketgan»ga faqat «Ketdi» tugmasi bilan (sabab majburiy); ketgan o'quvchini shu yerdan qaytarish mumkin */
+const stayOptions = statusOptions.filter((o) => o.value !== 'LEFT');
 const statusTone = { ACTIVE: 'green', FROZEN: 'amber', LEFT: 'slate' } as const;
 
 const fields: FieldDef[] = [
@@ -34,7 +38,8 @@ const fields: FieldDef[] = [
   { name: 'birthDate', label: f.birthDate, type: 'date' },
   { name: 'parentName', label: f.parentName },
   { name: 'parentPhone', label: f.parentPhone, type: 'tel' },
-  { name: 'status', label: f.status, type: 'select', options: statusOptions },
+  { name: 'status', label: f.status, type: 'select', options: stayOptions, when: (v) => !v.wasLeft },
+  { name: 'status', label: f.status, type: 'select', options: statusOptions, when: (v) => !!v.wasLeft },
   { name: 'note', label: f.note, type: 'textarea' },
   { name: 'isActive', label: f.isActive, type: 'checkbox', editOnly: true },
 ];
@@ -42,12 +47,15 @@ const fields: FieldDef[] = [
 export default function StudentsPage() {
   const groups = useAll<GroupRow>('/admin/groups');
   const [face, setFace] = useState<StudentRow | null>(null);
+  const [contact, setContact] = useState<StudentRow | null>(null);
+  const [leaving, setLeaving] = useState<StudentRow | null>(null);
   const [parents, setParents] = useState<StudentRow | null>(null);
   const qc = useQueryClient();
 
   return (
     <>
     <CrudPage<StudentRow>
+      iconActions
       rowActions={(s) => (
         <>
           <Button size="sm" variant="ghost" onClick={() => setFace(s)}>
@@ -58,6 +66,16 @@ export default function StudentsPage() {
             <Send className="size-4" aria-hidden />
             {uz.parents.button}
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setContact(s)}>
+            <PhoneCall className="size-4" aria-hidden />
+            {uz.retention.contact}
+          </Button>
+          {s.studentProfile?.status !== 'LEFT' && (
+            <Button size="sm" variant="ghost" onClick={() => setLeaving(s)}>
+              <LogOut className="size-4" aria-hidden />
+              {uz.retention.leave}
+            </Button>
+          )}
         </>
       )}
       title={uz.nav.students}
@@ -80,6 +98,7 @@ export default function StudentsPage() {
         parentName: s.studentProfile?.parentName ?? '',
         parentPhone: s.studentProfile?.parentPhone ?? '',
         status: s.studentProfile?.status ?? 'ACTIVE',
+        wasLeft: s.studentProfile?.status === 'LEFT',
         note: s.studentProfile?.note ?? '',
         isActive: s.isActive,
       })}
@@ -123,6 +142,17 @@ export default function StudentsPage() {
         onClose={() => {
           setFace(null);
           // yangi rasm ro'yxatda ham ko'rinsin
+          void qc.invalidateQueries({ queryKey: ['/admin/students'] });
+        }}
+      />
+    )}
+    {contact && <ContactModal studentId={contact.id} name={fullName(contact)} onClose={() => setContact(null)} />}
+    {leaving && (
+      <LeaveModal
+        student={leaving}
+        onClose={() => setLeaving(null)}
+        onDone={() => {
+          setLeaving(null);
           void qc.invalidateQueries({ queryKey: ['/admin/students'] });
         }}
       />

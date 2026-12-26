@@ -17,14 +17,14 @@ type ButtonProps = React.ComponentProps<'button'> & {
   keepLabel?: boolean;
 };
 
-/** Ikonka + matn: kichik ekranda (<640px) matn yashiriladi, lekin title/aria-label bo'lib qoladi */
+/** Ikonka + matn: kichik ekranda (<640px) yoki `.icon-only` ichida matn yashiriladi, lekin title/aria-label bo'lib qoladi */
 function compactChildren(children: React.ReactNode) {
   const parts = Children.toArray(children);
   const text = parts.filter((p) => typeof p === 'string' || typeof p === 'number').join('').trim();
   // ikonka — aria-hidden'li element (badge yoki boshqa element bo'lsa matn yashirilmaydi)
   const icon = parts.some((p) => isValidElement<{ 'aria-hidden'?: unknown }>(p) && !!p.props['aria-hidden']);
   if (!text || !icon) return null;
-  return { text, children: parts.map((p, i) => (typeof p === 'string' || typeof p === 'number' ? <span key={`t${i}`} className="max-sm:sr-only max-sm:in-[.keep-labels]:not-sr-only">{p}</span> : p)) };
+  return { text, children: parts.map((p, i) => (typeof p === 'string' || typeof p === 'number' ? <span key={`t${i}`} className="in-[.icon-only]:sr-only max-sm:sr-only max-sm:in-[.keep-labels]:not-sr-only">{p}</span> : p)) };
 }
 
 export function Button({ variant = 'primary', size = 'md', className, keepLabel, children, ...props }: ButtonProps) {
@@ -46,7 +46,7 @@ export function Button({ variant = 'primary', size = 'md', className, keepLabel,
         variant === 'danger' && 'bg-alert-50 text-alert-600 hover:ring-1 hover:ring-alert-500/30',
         variant === 'destructive' && 'bg-alert-600 text-white shadow-[0_10px_30px_-12px_rgba(168,52,34,0.6)] hover:bg-alert-500',
         variant === 'ghost' && cx('hover:bg-sand-100', !/(^|\s)text-alert-/.test(className ?? '') && 'text-ink-muted'),
-        compact && (size === 'sm' ? 'max-sm:min-w-8 max-sm:px-2' : 'max-sm:min-w-11 max-sm:px-3'),
+        compact && (size === 'sm' ? 'in-[.icon-only]:min-w-8 in-[.icon-only]:px-2 max-sm:min-w-8 max-sm:px-2' : 'max-sm:min-w-11 max-sm:px-3'),
         className,
       )}
     >
@@ -390,6 +390,21 @@ export function InfoRow({ label, value }: { label: string; value: React.ReactNod
       <span className="text-sand-500">{label}</span>
       <span className="text-right font-medium">{value || uz.common.none}</span>
     </div>
+  );
+}
+
+/** Bitta variantni tanlash kartasi (`role="radiogroup"` ichida) */
+export function Choice({ selected, onPick, children, className }: { selected: boolean; onPick: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onPick}
+      className={cx('min-h-11 rounded-xl px-3 py-2 text-left text-sm ring-1 transition-colors', selected ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-sand-200 hover:bg-sand-50', className)}
+    >
+      {children}
+    </button>
   );
 }
 

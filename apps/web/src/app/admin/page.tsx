@@ -11,6 +11,7 @@ import {
   Funnel,
   GraduationCap,
   HandCoins,
+  HeartPulse,
   Handshake,
   Receipt,
   ShoppingBag,
@@ -85,6 +86,8 @@ function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
   if (a.trialsToday) items.push({ icon: CalendarClock, text: t.trialsToday(a.trialsToday), href: '/admin/leads' });
   if (a.chargesMissing) items.push({ icon: Receipt, text: t.chargesMissing, href: '/admin/charges' });
   if (a.pendingLessons) items.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
+  if (a.atRisk) items.push({ icon: HeartPulse, text: t.atRisk(a.atRisk), href: '/admin/retention' });
+  if (a.promisesDue) items.push({ icon: Wallet, text: t.promisesDue(a.promisesDue), href: '/admin/debtors?filter=due' });
   if (a.staleLeads) items.push({ icon: Funnel, text: t.staleLeads(a.staleLeads), href: '/admin/leads' });
   if (d.students.noGroup) items.push({ icon: UserX, text: t.noGroup(d.students.noGroup), onClick: onNoGroup });
   if (a.pendingOrders) items.push({ icon: ShoppingBag, text: t.pendingOrders(a.pendingOrders), href: '/admin/shop-orders' });

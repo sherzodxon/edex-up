@@ -8,6 +8,7 @@ import {
   monthRange,
   periodRange,
   previousPeriod,
+  RISK_HIGH,
   todayTashkent,
   uz,
   type AdminStats,
@@ -19,6 +20,7 @@ import {
 import { studentSelect } from '../lib/selects';
 import { lessonsPending } from './discipline';
 import { teacherRatings } from './rating';
+import { duePromises, riskScores } from './retention';
 import { withPhoto } from './users';
 
 const TREND_MONTHS = 12;
@@ -159,7 +161,7 @@ async function monthlyFlow(): Promise<AdminStats['months']> {
 export async function dashboardStats(period: Period): Promise<AdminStats> {
   const previous = previousPeriod(period);
   const today = todayTashkent();
-  const [cur, prev, now, lostStage, groups, teachers, ratings, months, pending] = await Promise.all([
+  const [cur, prev, now, lostStage, groups, teachers, ratings, months, pending, risks, promisesDue] = await Promise.all([
     periodCounts(period),
     periodCounts(previous),
     nowCounts(),
@@ -169,6 +171,8 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
     teacherRatings(period.to.slice(0, 7)),
     monthlyFlow(),
     lessonsPending({}, addDays(today, 1 - PENDING_DAYS), today),
+    riskScores(),
+    duePromises(),
   ]);
   const both = (k: Exclude<keyof PeriodCounts, 'attendance'>): PeriodValue => ({ value: cur[k], prev: prev[k] });
 
@@ -216,6 +220,8 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
       trialsToday: now.trialsToday,
       pendingOrders: now.pendingOrders,
       chargesMissing: now.members > 0 && now.charged === 0,
+      atRisk: risks.filter((r) => r.score >= RISK_HIGH).length,
+      promisesDue,
     },
     byCourse: [...byCourse.values()].sort((a, b) => b.students - a.students),
     months,

@@ -1,0 +1,90 @@
+'use client';
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { GraduationCap, ListChecks, UserX } from 'lucide-react';
+import { useState } from 'react';
+import { formatDateTashkent, formatPhone, LEAD_REPORT_MONTHS, uz, type LeftReport } from '@edex/shared';
+import { api } from '@/lib/api';
+import { fullName } from '@/lib/options';
+import { BarRow, Pills, Section } from '../report-parts';
+import { StatCard } from '../stat-card';
+import { Badge, EmptyState, ErrorText, Spinner } from '../ui';
+
+const t = uz.retention;
+const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+
+export function LeftReportView() {
+  const [months, setMonths] = useState<number>(3);
+  const q = useQuery({
+    queryKey: ['/admin/retention', 'left', months],
+    queryFn: () => api.get<LeftReport>(`/admin/retention/left?months=${months}`),
+    placeholderData: keepPreviousData,
+  });
+  const d = q.data;
+  const [top, next] = d?.reasons ?? [];
+  const lead = top && top.count > (next?.count ?? 0) ? top : null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Pills label={uz.leadReport.period} options={LEAD_REPORT_MONTHS.map((m) => ({ value: m, label: uz.leadReport.months(m) }))} value={months} onChange={setMonths} />
+        <p className="text-xs text-ink-muted">{t.leftHint}</p>
+      </div>
+      <ErrorText>{q.error?.message}</ErrorText>
+      {q.isLoading && <Spinner />}
+      {d && !d.rows.length && <EmptyState icon={UserX} text={t.leftEmpty} />}
+      {d && d.rows.length > 0 && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <StatCard icon={UserX} label={t.lost} value={d.lost} tone="alert" hint={t.lostHint(d.fromCenter)} />
+            <StatCard icon={GraduationCap} label={t.finished} value={d.finished} hint={t.finishedHint} />
+            <StatCard
+              className="max-lg:col-span-2"
+              icon={ListChecks}
+              label={t.topReason}
+              tone="amber"
+              value={<span className="font-sans text-lg sm:text-xl">{lead ? t.reasons[lead.reason] : uz.common.none}</span>}
+              hint={lead ? t.shareOf(pct(lead.count, d.lost)) : t.topReasonNone}
+            />
+          </div>
+          {d.lost > 0 && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Section title={t.byReason}>
+                <ul className="space-y-3">
+                  {d.reasons.map((r) => (
+                    <BarRow key={r.reason} tone="alert" label={t.reasons[r.reason]} value={`${r.count} · ${pct(r.count, d.lost)}%`} share={r.count / d.reasons[0].count} />
+                  ))}
+                </ul>
+              </Section>
+              {d.courses.length > 0 && (
+                <Section title={t.byCourse}>
+                  <ul className="space-y-3">
+                    {d.courses.map((c) => (
+                      <BarRow key={c.name} label={c.name} value={String(c.count)} share={c.count / d.courses[0].count} />
+                    ))}
+                  </ul>
+                </Section>
+              )}
+            </div>
+          )}
+          <Section title={t.people} hint={d.lost + d.finished > d.rows.length ? uz.dash.shown(d.rows.length, d.lost + d.finished) : undefined}>
+            <ul className="divide-y divide-sand-100">
+              {d.rows.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm">
+                  <div className="min-w-0">
+                    <div className="font-medium">{fullName(r.student)}</div>
+                    <div className="text-xs text-ink-muted">{[formatDateTashkent(r.at), r.groups.join(', '), formatPhone(r.student.phone)].filter(Boolean).join(' · ')}</div>
+                    {r.note && <p className="mt-1 break-words whitespace-pre-line text-ink-soft">{r.note}</p>}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge tone={r.reason === 'FINISHED' ? 'green' : 'red'}>{t.reasons[r.reason]}</Badge>
+                    {r.fromCenter && <Badge>{t.center}</Badge>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </>
+      )}
+    </div>
+  );
+}

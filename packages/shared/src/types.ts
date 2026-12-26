@@ -23,7 +23,10 @@ import type {
   LeadLostReason,
   LeadSource,
   LeadStatus,
+  ContactResult,
+  LeaveReason,
 } from './enums';
+import type { PromiseState, RiskReason } from './utils/retention';
 import type { FoundationSection, FoundationTrack, FoundationVerdict } from './utils/foundation';
 
 /** API javob tiplari. Sanalar JSON'da ISO string. */
@@ -297,7 +300,7 @@ export type AdminStats = {
   groups: { count: number; students: number; seated: number; capacity: number };
   teachers: number;
   /** hozir e'tibor talab qiladigan ishlar */
-  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean };
+  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean; atRisk: number; promisesDue: number };
   /** faol guruhlardagi o'quvchilar — kurs bo'yicha */
   byCourse: { name: string; type: string; students: number; groups: number }[];
   /** oxirgi 12 oy (eski → yangi): tushum va chiqim (xarajat + ustozlarga to'langan) */
@@ -503,7 +506,39 @@ export type PayoutRow = Voidable & {
 
 export type PaginatedSum<T> = Paginated<T> & { sum: number };
 
-export type DebtorRow = { student: Person & { phone: string }; charged: number; paid: number; balance: number };
+/** Oxirgi suhbat */
+export type LastContact = { result: ContactResult; note: string | null; promiseDate: string | null; at: string; by: string | null };
+export type DebtorRow = {
+  student: Person & { phone: string };
+  charged: number;
+  paid: number;
+  balance: number;
+  contact: LastContact | null;
+  /** va'da holati; va'da bo'lmasa null */
+  promise: PromiseState | null;
+};
+export type StudentContacts = {
+  student: Person & { phone: string | null; parentName: string | null; parentPhone: string | null };
+  contacts: (LastContact & { id: string })[];
+};
+export type RiskRow = Person & {
+  phone: string | null;
+  photoPath: string | null;
+  groups: { id: string; name: string }[];
+  score: number;
+  reasons: RiskReason[];
+  contact: LastContact | null;
+};
+export type LeftReport = {
+  /** ketgan va hozir faol guruhda bo'lmaganlar; finished — kursni tugatganlar (lost ichida emas) */
+  lost: number;
+  fromCenter: number;
+  finished: number;
+  reasons: { reason: LeaveReason; count: number }[];
+  courses: { name: string; count: number }[];
+  /** yangidan eskiga, ko'pi bilan 200 */
+  rows: { id: string; student: Person & { phone: string | null }; groups: string[]; fromCenter: boolean; reason: LeaveReason; note: string | null; at: string; by: string | null }[];
+};
 
 export type StudentFinance = {
   student: Person & { phone: string };
