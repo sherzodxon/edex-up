@@ -1,5 +1,6 @@
 import { prisma } from '@edex/db';
-import { monthRange } from '@edex/shared';
+import { monthRange, type PaymentReceipt } from '@edex/shared';
+import { notFound } from '../lib/http';
 import { personSelect } from '../lib/selects';
 import { accrueSalary, mergeBalances } from './finance-rules';
 
@@ -51,6 +52,17 @@ export async function studentBalance(studentId: string) {
     prisma.payment.aggregate({ where, _sum: { amount: true } }),
   ]);
   return (paid._sum.amount ?? 0) - (charged._sum.amount ?? 0);
+}
+
+export async function paymentReceipt(id: string): Promise<PaymentReceipt> {
+  const p = await prisma.payment.findUnique({ where: { id }, select: { ...paymentSelect, number: true, createdById: true } });
+  if (!p) throw notFound();
+  const { createdById, ...row } = p;
+  const [by, balance] = await Promise.all([
+    createdById ? prisma.user.findUnique({ where: { id: createdById }, select: personSelect }) : null,
+    p.studentId ? studentBalance(p.studentId) : null,
+  ]);
+  return { ...row, paidAt: row.paidAt.toISOString(), voidedAt: row.voidedAt?.toISOString() ?? null, receivedBy: by && `${by.firstName} ${by.lastName}`, balance };
 }
 
 export async function studentFinance(studentId: string) {

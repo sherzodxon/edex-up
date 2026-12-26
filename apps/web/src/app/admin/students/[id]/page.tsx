@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Gem, LogOut, Pencil, PhoneCall, Send, Wallet } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { formatDateOnly, formatSum, paymentCreateSchema, RISK_HIGH, studentUpdateSchema, uz, type StudentOverview } from '@edex/shared';
+import { formatDateOnly, formatSum, paymentCreateSchema, RISK_HIGH, studentUpdateSchema, uz, type PaymentRow, type StudentOverview } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import { toast } from '@/components/feedback';
 import { ParentTelegramModal } from '@/components/parent-telegram-modal';
+import { ReceiptModal } from '@/components/receipt-modal';
 import { CallLink, ContactModal } from '@/components/retention/contact-modal';
 import { LeaveModal } from '@/components/retention/leave-modal';
 import { RiskChips } from '@/components/retention/risk-list';
@@ -31,6 +32,7 @@ export default function StudentPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('study');
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [receipt, setReceipt] = useState<string | null>(null);
   // ?tab=finance — qarzdorlar va to'lovlar ro'yxatidan
   useEffect(() => {
     const asked = TABS.find((x) => x === new URLSearchParams(window.location.search).get('tab'));
@@ -136,7 +138,7 @@ export default function StudentPage() {
         ))}
       </div>
       {tab === 'study' && <StudyTab data={d} />}
-      {tab === 'finance' && <StudentFinanceTab student={s} onPay={pay} />}
+      {tab === 'finance' && <StudentFinanceTab student={s} onPay={pay} onReceipt={setReceipt} />}
       {tab === 'contacts' && <ContactsTab data={d} />}
 
       {dialog === 'contact' && <ContactModal studentId={id} name={fullName(s)} onClose={close} />}
@@ -190,13 +192,15 @@ export default function StudentPage() {
           schema={paymentCreateSchema.omit({ studentId: true })}
           onClose={close}
           onSubmit={async (data) => {
-            await api.post('/admin/finance/payments', { ...(data as object), studentId: id });
+            const paid = await api.post<PaymentRow>('/admin/finance/payments', { ...(data as object), studentId: id });
             close();
             toast.success(t.paid);
             refresh();
+            setReceipt(paid.id);
           }}
         />
       )}
+      {receipt && <ReceiptModal paymentId={receipt} onClose={() => setReceipt(null)} />}
     </>
   );
 }

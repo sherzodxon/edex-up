@@ -643,6 +643,8 @@ model Charge {
 
 model Payment {
   id             String        @id @default(cuid())
+  /// Chek raqami (ketma-ket; bekor qilingan to'lov raqami qayta ishlatilmaydi)
+  number         Int           @unique @default(autoincrement())
   studentId      String?
   student        User?         @relation("PaymentStudent", fields: [studentId], references: [id], onDelete: SetNull)
   studentName    String

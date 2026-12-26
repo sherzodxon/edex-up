@@ -647,3 +647,10 @@ packages/
 - API: `/admin/tasks` (GET `?done=`, POST, PATCH, DELETE), `GET /tasks` (o'ziniki: bajarilmagan va bugun bajarilgan), `PUT /tasks/:id/done` (ustoz — faqat o'zinikini, admin — hammanikini).
 - Bildirishnoma TASK, `data.screen = 'tasks'`: berilganda — xodimga, bajarilganda — bergan odamga, muddat kuni 9:00 dan — bajarmaganga bir marta (`runStaffTaskReminders`).
 - Web: `/admin/tasks`, `components/staff-tasks.tsx` (`TaskLine`, ustoz bosh sahifasida `MyTasks`); Mentor — `src/tasks.tsx`. Muddati o'tganlari admin bosh sahifasida «E'tibor kerak»da.
+
+## To'lov cheki (2026-12-26)
+- `Payment.number` — ketma-ket chek raqami (`autoincrement`); bekor qilingan to'lov raqami qayta ishlatilmaydi, orada bo'sh raqam qolishi mumkin.
+- `GET /admin/finance/payments/:id/receipt` (`paymentReceipt`). Balans chekda ochilgan paytdagi holat bo'yicha, sanasi yoziladi. Bu ichki chek, fiskal emas.
+- Web `components/receipt-modal.tsx`: to'lov saqlangach o'zi ochiladi (To'lovlar, o'quvchi sahifasi), keyin «Chek» tugmasi bilan; bekor qilinganida tugma yo'q.
+- Chop etish umumiy: `printSheet(nom)` (`lib/print.ts`) va `#print-sheet` (globals.css). Chek eni 72 mm — 80 mm li printerga ham, A4 ga ham sig'adi.
+- `CrudPage` `onCreated` — yangi yozuv saqlangach chaqiriladi.

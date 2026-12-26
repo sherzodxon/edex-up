@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { todayTashkent, uz, type Paginated, type TeacherRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { printSheet } from '@/lib/print';
 import { confirmDialog, toast } from './feedback';
 import { Button, Modal, SelectRow } from './ui';
 
@@ -74,14 +75,6 @@ function SheetModal({ title, people, onClose }: { title: string; people: Person[
     if (done.length) setCards(done);
   }
 
-  function print() {
-    const old = document.title;
-    // brauzer PDF nomini sahifa sarlavhasidan oladi
-    document.title = `${t.sheetTitle(title)} ${todayTashkent()}`.replace(/[:/\\]/g, '');
-    window.addEventListener('afterprint', () => (document.title = old), { once: true });
-    window.print();
-  }
-
   async function close() {
     if (busy) return;
     if (cards && !(await confirmDialog({ title: uz.common.confirmTitle, message: t.sheetClose, confirmLabel: t.sheetCloseYes, tone: 'danger' }))) return;
@@ -133,7 +126,7 @@ function SheetModal({ title, people, onClose }: { title: string; people: Person[
           {cards ? uz.common.close : uz.common.cancel}
         </Button>
         {cards ? (
-          <Button keepLabel onClick={print}>
+          <Button keepLabel onClick={() => printSheet(`${t.sheetTitle(title)} ${todayTashkent()}`)}>
             <Printer className="size-4" aria-hidden />
             {t.sheetPrint}
           </Button>

@@ -29,7 +29,7 @@ import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect, movesSelect } from '../../lib/selects';
 import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../services/finance-rules';
-import { allBalances, chargeSelect, paymentSelect, salaries, studentFinance } from '../../services/finance';
+import { allBalances, chargeSelect, paymentReceipt, paymentSelect, salaries, studentFinance } from '../../services/finance';
 import { debtContacts } from '../../services/retention';
 import { coinsLater, paymentCoinsAfterPayment, paymentCoinsAfterVoid, syncPaymentCoins } from '../../services/payment-coins';
 import { assertUserRole } from '../../services/users';
@@ -125,6 +125,10 @@ financeRouter.post('/payments', async (req, res) => {
   later(parentPayment({ id: payment.id, studentId: d.studentId, amount: d.amount, groupName: group.name }));
   coinsLater(paymentCoinsAfterPayment(d.studentId, payment.paidAt));
   res.status(201).json(payment);
+});
+
+financeRouter.get('/payments/:id/receipt', async (req, res) => {
+  res.json(await paymentReceipt(req.params.id));
 });
 
 financeRouter.post('/payments/:id/void', async (req, res) => {

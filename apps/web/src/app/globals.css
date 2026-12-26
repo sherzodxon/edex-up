@@ -91,7 +91,7 @@ textarea.bidi-ltr {
   unicode-bidi: isolate;
 }
 
-/* Login varaqasi (components/login-sheet.tsx): chop etishda sahifadan faqat varaqa chiqadi */
+/* Login varaqasi va to'lov cheki (components/login-sheet.tsx, receipt-modal.tsx): chop etishda sahifadan faqat #print-sheet chiqadi */
 #print-sheet {
   display: none;
 }
@@ -107,6 +107,13 @@ textarea.bidi-ltr {
   }
   @page {
     margin: 12mm;
+  }
+  /* chek: 80 mm li printerda ham sig'adi */
+  #print-sheet.receipt {
+    page: receipt;
+  }
+  @page receipt {
+    margin: 4mm;
   }
 }
 
