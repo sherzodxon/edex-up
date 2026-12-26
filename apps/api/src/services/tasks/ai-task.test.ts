@@ -24,6 +24,8 @@ describe('AI vazifa tekshiruvi', () => {
   it("mezon ballari foizga aylanadi, xatolar fayl:qator bilan", () => {
     const r = parseTaskReview(reply(ok), criteria)!;
     expect(r.percent).toBe(70);
+    // vazifa tahrirlansa mezon id'lari almashadi — nom izohning o'zida
+    expect(r.criteria?.[0]).toMatchObject({ name: 'Maketga moslik', maxPoints: 6, score: 3 });
     expect(r.issues?.[0]).toMatchObject({ file: 'index.html', line: 12 });
     expect(r.weaknesses).toEqual(['<div> yopilmagan']);
   });
@@ -60,7 +62,7 @@ describe('AI vazifa tekshiruvi', () => {
     )!;
     const seen = hideScores(r);
     expect(seen.summary).toBe('Kod ishga tushirilmasdan baholandi. width: 100% yozing.');
-    expect(seen.criteria).toEqual([{ criterionId: 'c1', comment: 'Rang mos emas.' }, { criterionId: 'c2', comment: 'yaxshi' }]);
+    expect(seen.criteria).toEqual([{ criterionId: 'c1', name: 'Maketga moslik', comment: 'Rang mos emas.' }, { criterionId: 'c2', name: 'Kod sifati', comment: 'yaxshi' }]);
     expect(seen).not.toHaveProperty('percent');
     expect(r.summary).toContain('7/10'); // ustozda o'zgarmaydi
   });

@@ -295,6 +295,7 @@ packages/
   Eski kutilayotgan ish o'chiriladi. Kalit yo'q bo'lsa navbatga qo'yilmaydi (ustoz qo'lda).
 - Ko'rinish: ustoz — mezon ballari, `percent` (baho formasi shu bilan to'ladi, ustoz o'zgartirib saqlaydi); o'quvchi — `hideScores` (ballar va foizsiz):
   xulosa, aniq xatolar (fayl:qator + tuzatish), maslahatlar.
+- Mezon nomi va maks. balli `aiResult.criteria` ichida saqlanadi: vazifa tahrirlansa `AssignmentCriterion` id'lari yangilanadi, eski izoh ularga tayanmasin.
 
 ## Texnik eslatmalar (vazifa, 4-bosqich — flag, ko'chirmachilik, ilova)
 - FLAG (CTF): ustoz `flag` yozadi, bazada faqat `Assignment.flagHash` = sha256(`id:flag` kichik harfda, trim). Klientga xesh emas, `hasFlag` ketadi.
