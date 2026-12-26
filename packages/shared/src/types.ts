@@ -558,6 +558,39 @@ export type SearchResults = {
   teachers: (Person & { photoPath: string | null; isAssistant: boolean })[];
   leads: (Person & { phone: string })[];
 };
+type MoneyLine = { charged: number; paid: number; teacherShare: number };
+/** Admin: oylik hisobotlar (bitta oy; to'ldirilganlik — hozirgi holat) */
+export type MonthReport = {
+  month: string;
+  /** solishtirilgan oldingi davr tushumi (joriy oyda — oldingi oyning shu kunigacha) */
+  prevPaid: number;
+  /** tushumi kattasidan; kursi yo'q yoki guruhi o'chirilgani — name null */
+  courses: (MoneyLine & { name: string | null; groups: (MoneyLine & { id: string | null; name: string })[] })[];
+  /** oy hisoblanganmi (hisoblanmagan bo'lsa chegirma ham yo'q) */
+  chargesReady: boolean;
+  /** chegirma tufayli olinmagan summa, kattasidan */
+  discounts: { student: Person; group: string; percent: number; amount: number }[];
+  /** hozirgi faol guruhlar, bo'sh joyi ko'pidan; xonasi yo'q — capacity null */
+  fill: { group: GroupRef; course: string | null; teacher: string | null; students: number; capacity: number | null; price: number }[];
+  /** asosiy ustozlar, reytingi yuqorisidan */
+  teachers: {
+    teacher: Person;
+    score: number | null;
+    rank: number | null;
+    groups: number;
+    students: number;
+    lost: number;
+    /** 0..1 */
+    attendance: number | null;
+    /** 1..5 */
+    grade: number | null;
+    /** 0..100 */
+    homework: number | null;
+    exam: number | null;
+    paid: number;
+    share: number;
+  }[];
+};
 export type LeftReport = {
   /** ketgan va hozir faol guruhda bo'lmaganlar; finished — kursni tugatganlar (lost ichida emas) */
   lost: number;

@@ -6,6 +6,7 @@ import { RoleShell } from '@/components/shell';
 const S = { main: uz.nav.sections.main, fin: uz.nav.sections.finance, coin: uz.nav.sections.coins, face: uz.nav.sections.face, exam: uz.nav.sections.exams };
 const nav = [
   { href: '/admin', label: uz.nav.dashboard },
+  { href: '/admin/reports', label: uz.nav.reports },
   { href: '/admin/leads', label: uz.nav.leads, section: S.main },
   { href: '/admin/students', label: uz.nav.students, section: S.main },
   { href: '/admin/retention', label: uz.nav.retention, section: S.main },

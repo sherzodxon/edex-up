@@ -632,3 +632,10 @@ packages/
 - Qidiruv: `GET /admin/search?q=` (≥2 belgi, har turdan ≤6, `services/search.ts`): o'quvchi (ota-ona raqami bilan ham), guruh, ustoz, ochiq lid. Sahifalar menyudan, brauzerda qidiriladi.
   Web `components/global-search.tsx` — faqat admin, ⌘K / Ctrl+K; boshqa oyna ochiq bo'lsa ochilmaydi. Natija havolalari: `CrudPage` `?q=`, lidlar `?open=<id>`.
 - `personSearch`: harfli so'zdagi raqam («EN-1») telefon deb qidirilmaydi.
+
+## Oylik hisobotlar (2026-12-26)
+- `/admin/reports` (`?tab=courses|discounts|fill|teachers`), API `GET /admin/reports?month=` va `/export` (Excel, 4 varaq). `services/reports.ts`, `reports-excel.ts`, web `components/reports/*`.
+- Kurslar: tushgan — shu oyda qabul qilingan to'lovlar (`paidAt`), hisoblangan — shu oy uchun yozilgan (`Charge.month`). «Markazda qolgan» = tushum − ustoz ulushi (xarajat, bonus, jarimasiz).
+- Chegirma summasi hisobdan tiklanadi (`discountLoss`, `finance-rules.ts`, testlar shu yerda). 100% imtiyozga `Charge` yozilmaydi — u bugungi a'zolik va guruhning hozirgi narxidan hisoblanadi.
+- To'ldirilganlik — hozirgi holat, oyga bog'liq emas; sig'im guruhga biriktirilgan xonadan.
+- Ustozlar: ball `teacherRatings` dan (u endi ko'rsatkichlarni ham qaytaradi); tushum va ulush — to'lov paytidagi ustozga (oylik bilan bir xil), qolgani — guruhning hozirgi ustoziga.

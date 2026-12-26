@@ -24,7 +24,7 @@ export function rankScores(rows: { id: string; score: number | null }[]) {
   return { ranks, total: scored.length };
 }
 
-/** Barcha ustozlar reytingi (shu oy). */
+/** Barcha faol ustozlar ko'rsatkichlari, bali va o'rni (shu oy). */
 export async function teacherRatings(month: string) {
   // @db.Date ustunlari: oyning 1-kunidan keyingi oyning 1-kunigacha
   const dateRange = { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) };
@@ -69,17 +69,13 @@ export async function teacherRatings(month: string) {
   }
   const rows = teachers.map(({ id }) => {
     const m = acc.get(id);
-    return {
-      id,
-      score: m
-        ? teacherScore({
-            attendanceRate: m.marked ? m.present / m.marked : null,
-            avgGrade: m.gradeN ? m.gradeSum / m.gradeN : null,
-            homeworkAvg: m.hwN ? m.hwSum / m.hwN : null,
-          })
-        : null,
+    const metrics = {
+      attendanceRate: m?.marked ? m.present / m.marked : null,
+      avgGrade: m?.gradeN ? m.gradeSum / m.gradeN : null,
+      homeworkAvg: m?.hwN ? m.hwSum / m.hwN : null,
     };
+    return { id, ...metrics, score: teacherScore(metrics) };
   });
   const { ranks, total } = rankScores(rows);
-  return new Map(rows.map((r) => [r.id, { score: r.score, rank: ranks.get(r.id) ?? null, total }]));
+  return new Map(rows.map(({ id, ...r }) => [id, { ...r, rank: ranks.get(id) ?? null, total }]));
 }

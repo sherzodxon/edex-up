@@ -15,6 +15,9 @@ export function accrueSalary(payments: { amount: number; teacherPercent: number 
   );
 }
 
+/** Chegirma tufayli olinmagan summa: hisoblangan (chegirmali) summadan tiklanadi. 100% da hisob yozilmaydi — u bu yerdan chiqmaydi. */
+export const discountLoss = (amount: number, percent: number) => (percent >= 100 ? 0 : Math.round((amount * percent) / (100 - percent)));
+
 /** Balans = to'langan − hisoblangan. Manfiy — qarz. */
 export function mergeBalances(
   charged: Map<string, number>,
