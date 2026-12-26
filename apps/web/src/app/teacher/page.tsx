@@ -8,6 +8,7 @@ import { uz, type GroupDetail } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
 import { InstallCard } from '@/components/install-card';
 import { TodayTopics } from '@/components/plan/today-card';
+import { MyTasks } from '@/components/staff-tasks';
 import { PendingLessons } from '@/components/pending-lessons';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
@@ -23,6 +24,7 @@ export default function TeacherGroups() {
   return (
     <>
       <InstallCard banner />
+      <MyTasks />
       <PendingLessons hrefBase="/teacher/groups" />
       <TodayTopics hrefBase="/teacher/groups" />
       <PageHeader title={uz.nav.myGroups} />

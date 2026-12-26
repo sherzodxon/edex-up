@@ -3,6 +3,7 @@ import { uz, lessonsOn } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
 import { groupPlan } from '../plan/core';
+import { runStaffTaskReminders } from '../staff-tasks';
 import { runTeacherTasks } from './tasks';
 import { runLateTeacherAlerts } from '../checkin';
 import { alertError } from '../../lib/alert';
@@ -52,6 +53,7 @@ export function startReminderJob() {
   setInterval(() => runLessonReminders().catch((e) => alertError('reminders', e)), 60_000).unref();
   // ustoz eslatmalari va vazifa muddati — har 5 daqiqada (dedupeKey takrorni to'xtatadi)
   setInterval(() => runTeacherTasks().catch((e) => alertError('tasks', e)), 5 * 60_000).unref();
+  setInterval(() => runStaffTaskReminders().catch((e) => alertError('staff-tasks', e)), 5 * 60_000).unref();
   // ustoz «keldim» bosmagan — kechikish ogohlantirishi (filial sozlamasidagi mezon)
   setInterval(() => runLateTeacherAlerts().catch((e) => alertError('late-teachers', e)), 5 * 60_000).unref();
 }

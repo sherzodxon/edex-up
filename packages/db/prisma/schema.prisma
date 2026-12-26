@@ -92,6 +92,8 @@ model User {
   contentViews       ContentView[]
   assistingGroups    GroupAssistant[]
   password           UserPassword?
+  staffTasks         StaffTask[]         @relation("TaskAssignee")
+  staffTasksGiven    StaffTask[]         @relation("TaskCreator")
   leadsAssigned      Lead[]              @relation("LeadAssignee")
   leadsAsStudent     Lead[]              @relation("LeadStudent")
   leadEvents         LeadEvent[]
@@ -286,6 +288,24 @@ model StudentLeave {
 }
 
 /// O'quvchi yoki ota-onasi bilan suhbat: qarz va ketish xavfi bo'yicha
+/// Admin xodimga (ustoz, yordamchi, admin) bergan ish. Bir necha kishiga berilsa — har biriga alohida yozuv
+model StaffTask {
+  id          String    @id @default(cuid())
+  title       String
+  note        String?
+  assigneeId  String
+  assignee    User      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?     @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  /// Tashkent sanasi (kun oxirigacha)
+  dueDate     DateTime  @db.Date
+  doneAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([assigneeId, doneAt])
+  @@index([doneAt, dueDate])
+}
+
 model StudentContact {
   id          String    @id @default(cuid())
   studentId   String

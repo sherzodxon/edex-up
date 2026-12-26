@@ -639,3 +639,11 @@ packages/
 - Chegirma summasi hisobdan tiklanadi (`discountLoss`, `finance-rules.ts`, testlar shu yerda). 100% imtiyozga `Charge` yozilmaydi — u bugungi a'zolik va guruhning hozirgi narxidan hisoblanadi.
 - To'ldirilganlik — hozirgi holat, oyga bog'liq emas; sig'im guruhga biriktirilgan xonadan.
 - Ustozlar: ball `teacherRatings` dan (u endi ko'rsatkichlarni ham qaytaradi); tushum va ulush — to'lov paytidagi ustozga (oylik bilan bir xil), qolgani — guruhning hozirgi ustoziga.
+
+## Xodimlar vazifalari (2026-12-26)
+- LC UP rejasining 5-bosqichi alohida PR'larga bo'lindi: 1) xodimlar vazifalari (shu bo'lim); 2) to'lov cheki; 3) reja va fakt; 4) lavozimlar va ruxsatlar.
+- `StaffTask` — admin xodimga (admin, ustoz, yordamchi) bergan ish; o'quvchi vazifasi (`Assignment`, `services/tasks`) bilan aralashtirilmasin. Bir necha kishiga berilsa — har biriga alohida yozuv.
+  Muddat (`dueDate`) majburiy — sana, kun oxirigacha; keyin tahrirlashda o'tgan sana ham mumkin.
+- API: `/admin/tasks` (GET `?done=`, POST, PATCH, DELETE), `GET /tasks` (o'ziniki: bajarilmagan va bugun bajarilgan), `PUT /tasks/:id/done` (ustoz — faqat o'zinikini, admin — hammanikini).
+- Bildirishnoma TASK, `data.screen = 'tasks'`: berilganda — xodimga, bajarilganda — bergan odamga, muddat kuni 9:00 dan — bajarmaganga bir marta (`runStaffTaskReminders`).
+- Web: `/admin/tasks`, `components/staff-tasks.tsx` (`TaskLine`, ustoz bosh sahifasida `MyTasks`); Mentor — `src/tasks.tsx`. Muddati o'tganlari admin bosh sahifasida «E'tibor kerak»da.

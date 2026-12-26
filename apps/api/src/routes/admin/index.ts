@@ -23,6 +23,7 @@ import { retentionRouter } from './retention';
 import { reportsRouter } from './reports';
 import { roomsRouter } from './rooms';
 import { scheduleRouter } from './schedule';
+import { staffTasksAdminRouter } from '../staff-tasks';
 import { studentsRouter } from './students';
 import { teachersRouter } from './teachers';
 
@@ -157,6 +158,7 @@ adminRouter.get('/search', async (req, res) => {
 adminRouter.use('/students', studentsRouter);
 adminRouter.use('/leads', leadsRouter);
 adminRouter.use('/retention', retentionRouter);
+adminRouter.use('/tasks', staffTasksAdminRouter);
 adminRouter.use('/reports', reportsRouter);
 adminRouter.use('/passwords', passwordsRouter);
 adminRouter.use('/ai-limits', aiLimitsRouter);

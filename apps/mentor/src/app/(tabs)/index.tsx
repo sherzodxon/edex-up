@@ -8,6 +8,7 @@ import { formatSum, lessonsOn, todayTashkent, uz, type NotificationList, type Te
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
+import { MyTasks } from '../../tasks';
 import { PendingLessons } from '../../pending';
 import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
@@ -84,6 +85,7 @@ export default function Home() {
         </View>
 
         <CheckInCard />
+        <MyTasks />
         <PendingLessons />
         <TodayTopics />
 
