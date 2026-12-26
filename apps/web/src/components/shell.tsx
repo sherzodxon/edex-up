@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -43,6 +44,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  Search,
   MessageCircle,
   ReceiptText,
   ScanFace,
@@ -57,6 +59,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cx, Logo, Spinner } from './ui';
+
+// faqat admin ochganda yuklanadi
+const GlobalSearch = dynamic(() => import('./global-search'), { ssr: false });
 
 export type NavItem = { href: string; label: string; section?: string };
 
@@ -105,7 +110,7 @@ const ICONS: Record<string, LucideIcon> = {
   'ai-limits': Gauge,
   settings: Settings,
 };
-const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
+export const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
 
 /** Rol bo'yicha himoyalangan layout: sidebar (desktop) + menyu (mobil). */
 export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[]; children: React.ReactNode }) {
@@ -121,6 +126,23 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       localStorage.setItem('sidebar-mini', v ? '0' : '1');
       return !v;
     });
+  const canSearch = role === 'ADMIN';
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    if (!canSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      // to'ldirilayotgan forma ustidan ochilmaydi
+      if (!document.querySelector('[role=dialog]')) setSearching(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canSearch]);
+  const openSearch = () => {
+    setOpen(false);
+    setSearching(true);
+  };
   const notif = useNotifications(!!user && user.role === role);
   const unread = user ? (notif.data?.unread ?? 0) : 0;
   // rolga xos shrift (admin — Barlow, globals.css)
@@ -182,19 +204,26 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         <div className="flex items-center gap-2 font-semibold tracking-tight">
           <Logo className="size-7" /> {uz.appName}
         </div>
-        <button
-          type="button"
-          data-tour="menu"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls="side-nav"
-          aria-label={open ? uz.common.close : uz.common.menu}
-          className="relative grid size-10 place-items-center rounded-xl text-ink ring-1 ring-sand-200 transition-colors hover:bg-sand-100"
-        >
-          <Menu className={cx('absolute size-5 transition-all duration-300', open ? 'rotate-90 scale-50 opacity-0' : 'opacity-100')} aria-hidden />
-          <X className={cx('absolute size-5 transition-all duration-300', open ? 'opacity-100' : '-rotate-90 scale-50 opacity-0')} aria-hidden />
-          {unread > 0 && !open && <span className="absolute -top-1 -right-1 grid min-w-4.5 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{unread}</span>}
-        </button>
+        <div className="flex items-center gap-2">
+          {canSearch && (
+            <button type="button" onClick={openSearch} aria-label={uz.search.open} className="grid size-10 place-items-center rounded-xl text-ink ring-1 ring-sand-200 transition-colors hover:bg-sand-100">
+              <Search className="size-5" aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            data-tour="menu"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls="side-nav"
+            aria-label={open ? uz.common.close : uz.common.menu}
+            className="relative grid size-10 place-items-center rounded-xl text-ink ring-1 ring-sand-200 transition-colors hover:bg-sand-100"
+          >
+            <Menu className={cx('absolute size-5 transition-all duration-300', open ? 'rotate-90 scale-50 opacity-0' : 'opacity-100')} aria-hidden />
+            <X className={cx('absolute size-5 transition-all duration-300', open ? 'opacity-100' : '-rotate-90 scale-50 opacity-0')} aria-hidden />
+            {unread > 0 && !open && <span className="absolute -top-1 -right-1 grid min-w-4.5 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{unread}</span>}
+          </button>
+        </div>
       </header>
 
       {/* mobil: qoraytirilgan fon — bosilsa yopiladi */}
@@ -231,6 +260,21 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
             {mini ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}
           </button>
         </div>
+        {canSearch && (
+          <div className="px-3 pb-1">
+            <button
+              type="button"
+              data-tour="search"
+              onClick={openSearch}
+              title={mini ? uz.search.open : undefined}
+              className={cx('flex min-h-10 w-full items-center gap-3 rounded-xl bg-sand-50 px-3 text-sm text-ink-muted ring-1 ring-sand-200 transition-colors hover:bg-white hover:text-ink', mini && 'md:justify-center')}
+            >
+              <Search className="size-4.5 shrink-0" aria-hidden />
+              <span className={cx('flex-1 text-left', mini && 'md:sr-only')}>{uz.search.open}</span>
+              <kbd className={cx('font-sans text-xs text-sand-500 max-md:hidden', mini && 'md:hidden')}>{/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
+          </div>
+        )}
         <nav className="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
@@ -305,6 +349,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
 
       <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
       <Tour id={role} onMenu={setOpen} />
+      {searching && <GlobalSearch nav={nav} onClose={() => setSearching(false)} />}
     </div>
   );
 }

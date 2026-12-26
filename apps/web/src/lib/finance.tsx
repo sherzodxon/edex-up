@@ -38,7 +38,7 @@ export function SumLine({ sum }: { sum: number }) {
 
 export function StudentLink({ id, name }: { id: string | null; name: string }) {
   return id ? (
-    <Link href={`/admin/students/${id}/finance`} className="font-medium text-brand-700 hover:underline">
+    <Link href={`/admin/students/${id}?tab=finance`} className="font-medium text-brand-700 hover:underline">
       {name}
     </Link>
   ) : (

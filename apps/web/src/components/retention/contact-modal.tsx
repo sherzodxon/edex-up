@@ -22,7 +22,27 @@ export function LastContactLine({ contact }: { contact: LastContact | null }) {
   );
 }
 
-function CallLink({ label, phone }: { label: string; phone: string }) {
+/** Suhbatlar ro'yxati, yangisidan */
+export function ContactHistory({ contacts }: { contacts: StudentContacts['contacts'] }) {
+  return contacts.length ? (
+      <ul className="divide-y divide-sand-100">
+        {contacts.map((c) => (
+          <li key={c.id} className="space-y-1 py-2.5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={TONE[c.result]}>{t.results[c.result]}</Badge>
+              {c.promiseDate && <span className="text-xs font-medium">{formatDateOnly(c.promiseDate)}</span>}
+              <span className="text-xs text-ink-muted">{[formatDateTimeTashkent(c.at), c.by].filter(Boolean).join(' · ')}</span>
+            </div>
+            {c.note && <p className="break-words whitespace-pre-line">{c.note}</p>}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <EmptyState bare small icon={PhoneCall} text={t.noHistory} />
+    );
+}
+
+export function CallLink({ label, phone }: { label: string; phone: string }) {
   return (
     <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-3 rounded-xl bg-brand-50 px-3 py-2 text-brand-800 transition hover:bg-brand-100">
       <Phone className="size-4 shrink-0" aria-hidden />
@@ -47,7 +67,7 @@ export function ContactModal({ studentId, name, onClose }: { studentId: string; 
     mutationFn: (d: unknown) => api.post(url, d),
     onSuccess: () => {
       toast.success(t.saved);
-      for (const key of ['/admin/finance/debtors', '/admin/retention', '/admin/stats']) void qc.invalidateQueries({ queryKey: [key] });
+      for (const key of [url, '/admin/finance/debtors', '/admin/retention', '/admin/stats']) void qc.invalidateQueries({ queryKey: [key] });
       onClose();
     },
     onError: toast.error,
@@ -87,22 +107,7 @@ export function ContactModal({ studentId, name, onClose }: { studentId: string; 
           </div>
           <section>
             <h3 className="mb-2 text-sm font-semibold">{t.history}</h3>
-            {q.data.contacts.length ? (
-              <ul className="divide-y divide-sand-100">
-                {q.data.contacts.map((c) => (
-                  <li key={c.id} className="space-y-1 py-2.5 text-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={TONE[c.result]}>{t.results[c.result]}</Badge>
-                      {c.promiseDate && <span className="text-xs font-medium">{formatDateOnly(c.promiseDate)}</span>}
-                      <span className="text-xs text-ink-muted">{[formatDateTimeTashkent(c.at), c.by].filter(Boolean).join(' · ')}</span>
-                    </div>
-                    {c.note && <p className="break-words whitespace-pre-line">{c.note}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState bare small icon={PhoneCall} text={t.noHistory} />
-            )}
+            <ContactHistory contacts={q.data.contacts} />
           </section>
         </div>
       )}

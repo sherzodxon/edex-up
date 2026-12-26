@@ -47,7 +47,8 @@ export async function paged<T>(
 export function personSearch(q: string | undefined, extra: (word: string) => Prisma.UserWhereInput[] = () => []) {
   const words = q?.split(/\s+/).filter(Boolean) ?? [];
   return words.map((w): Prisma.UserWhereInput => {
-    const digits = w.replace(/\D/g, '');
+    // «EN-1» dagi 1 telefon emas — aks holda deyarli hamma o'quvchi mos kelardi
+    const digits = /\p{L}/u.test(w) ? '' : w.replace(/\D/g, '');
     return {
       OR: [
         { firstName: { contains: w, mode: 'insensitive' } },

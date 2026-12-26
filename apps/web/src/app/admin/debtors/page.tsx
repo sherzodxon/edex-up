@@ -88,7 +88,7 @@ export default function DebtorsPage() {
                   {rows.map((d) => (
                     <tr key={d.student.id} className="hover:bg-sand-50">
                       <td className="px-4 py-3">
-                        <Link href={`/admin/students/${d.student.id}/finance`} className="font-medium text-brand-700 hover:underline">
+                        <Link href={`/admin/students/${d.student.id}?tab=finance`} className="font-medium text-brand-700 hover:underline">
                           {fullName(d.student)}
                         </Link>
                         <div className="text-xs whitespace-nowrap text-ink-muted">{formatPhone(d.student.phone)}</div>

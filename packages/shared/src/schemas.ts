@@ -397,6 +397,8 @@ const amount = int.min(1, e.minOne).max(1_000_000_000);
 /** Hafta jadvali: shu sana kirgan hafta (bo'sh — joriy hafta) */
 export const weekQuerySchema = z.object({ date: dateString.optional() });
 
+/** Umumiy qidiruv matni */
+export const searchQuerySchema = z.object({ q: z.string().trim().min(2).max(80) });
 export const monthQuerySchema = z.object({ month: monthString.optional() });
 
 export const paymentListQuerySchema = listQuerySchema.extend({

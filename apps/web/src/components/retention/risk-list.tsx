@@ -15,6 +15,19 @@ import { LeaveModal } from './leave-modal';
 
 const t = uz.retention;
 const reasonText = (r: RiskReason) => (r.kind === 'DEBT' ? t.reason.DEBT(formatSum(r.value)) : t.reason[r.kind](r.value));
+
+export function RiskChips({ reasons, high }: { reasons: RiskReason[]; high: boolean }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {reasons.map((x) => (
+        <li key={x.kind} className={cx('rounded-lg px-2 py-1 text-xs font-medium', high ? 'bg-alert-50 text-alert-600' : 'bg-amber-50 text-amber-700')}>
+          {reasonText(x)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Filter = 'all' | 'high' | 'new';
 
 export function RiskList() {
@@ -59,20 +72,14 @@ export function RiskList() {
                 <div className="flex items-center gap-3">
                   <PersonAvatar name={fullName(r)} src={r.photoPath} />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/admin/students/${r.id}/finance`} className="block truncate font-medium hover:text-brand-700 hover:underline">
+                    <Link href={`/admin/students/${r.id}`} className="block truncate font-medium hover:text-brand-700 hover:underline">
                       {fullName(r)}
                     </Link>
                     <div className="truncate text-xs text-ink-muted">{r.groups.map((g) => g.name).join(', ')}</div>
                   </div>
                   <Badge tone={isHigh(r) ? 'red' : 'amber'}>{isHigh(r) ? t.high : t.medium}</Badge>
                 </div>
-                <ul className="flex flex-wrap gap-1.5">
-                  {r.reasons.map((x) => (
-                    <li key={x.kind} className={cx('rounded-lg px-2 py-1 text-xs font-medium', isHigh(r) ? 'bg-alert-50 text-alert-600' : 'bg-amber-50 text-amber-700')}>
-                      {reasonText(x)}
-                    </li>
-                  ))}
-                </ul>
+                <RiskChips reasons={r.reasons} high={isHigh(r)} />
                 <div className="mt-auto flex items-end justify-between gap-3 border-t border-sand-100 pt-3">
                   <LastContactLine contact={r.contact} />
                   <div className="flex shrink-0 gap-2">

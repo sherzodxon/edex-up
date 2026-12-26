@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { studentContactSchema, studentCreateSchema, studentLeaveSchema, studentListQuerySchema, studentUpdateSchema, uz } from '@edex/shared';
+import { currentMonth, monthQuerySchema, studentContactSchema, studentCreateSchema, studentLeaveSchema, studentListQuerySchema, studentUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged, personSearch } from '../../lib/http';
@@ -9,6 +9,7 @@ import { studentSelect } from '../../lib/selects';
 import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
 import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
 import { addContact, leaveStudent, studentContacts } from '../../services/retention';
+import { studentActivity, studentOverview } from '../../services/student-page';
 import { assertIdentity, assertUserRole, createStudent, revokeAllSessions, withPhoto } from '../../services/users';
 
 export const studentsRouter = Router();
@@ -33,6 +34,15 @@ studentsRouter.get('/', async (req, res) => {
 studentsRouter.get('/:id', async (req, res) => {
   await assertUserRole(req.params.id, 'STUDENT');
   res.json(await prisma.user.findUnique({ where: { id: req.params.id }, select: studentSelect }));
+});
+
+studentsRouter.get('/:id/overview', async (req, res) => {
+  res.json(await studentOverview(req.params.id, req.auth!.userId));
+});
+
+studentsRouter.get('/:id/activity', async (req, res) => {
+  await assertUserRole(req.params.id, 'STUDENT');
+  res.json(await studentActivity(req.params.id, monthQuerySchema.parse(req.query).month ?? currentMonth()));
 });
 
 studentsRouter.post('/', async (req, res) => {

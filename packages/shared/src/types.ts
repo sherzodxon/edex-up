@@ -529,6 +529,35 @@ export type RiskRow = Person & {
   reasons: RiskReason[];
   contact: LastContact | null;
 };
+/** Admin: o'quvchi sahifasining tepasi va umumiy ma'lumoti */
+export type StudentOverview = {
+  student: StudentRow;
+  /** hozirgilari oldin, keyin chiqib ketganlari */
+  groups: { group: GroupRef; course: string | null; teacher: string | null; joinedAt: string; leftAt: string | null; discountPercent: number }[];
+  balance: number;
+  coins: number;
+  risk: { score: number; reasons: RiskReason[] } | null;
+  /** yakunlangan oylik imtihonlar, yangisidan */
+  exams: { examId: string; month: string; group: string; percent: number | null; absent: boolean }[];
+  /** yo'nalish testining oxirgi yakunlangan urinishi (har guruhda) */
+  foundation: { group: string; total: number; verdict: FoundationVerdict | null; at: string | null }[];
+  leaves: { id: string; reason: LeaveReason; note: string | null; group: string | null; fromCenter: boolean; at: string; by: string | null }[];
+};
+/** Bir oydagi darslari: kun va guruh bo'yicha, yangisidan */
+export type StudentActivity = {
+  date: string;
+  group: GroupRef;
+  attendance: AttendanceStatus | null;
+  score: number | null;
+  homeworks: { id: string; title: string; percent: number | null }[];
+}[];
+/** Umumiy qidiruv (admin): har turdan ko'pi bilan 6 ta */
+export type SearchResults = {
+  students: (Person & { phone: string | null; photoPath: string | null; status: StudentStatus | null; groups: string[] })[];
+  groups: (GroupRef & { course: string | null; teacher: string | null; active: boolean })[];
+  teachers: (Person & { photoPath: string | null; isAssistant: boolean })[];
+  leads: (Person & { phone: string })[];
+};
 export type LeftReport = {
   /** ketgan va hozir faol guruhda bo'lmaganlar; finished — kursni tugatganlar (lost ichida emas) */
   lost: number;

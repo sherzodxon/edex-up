@@ -18,6 +18,7 @@ export function StudentFinanceView({
   onVoidExcused,
 }: {
   data: StudentFinance;
+  /** Admin: to'lov tugmasi. Berilsa ism kartasi chiqmaydi — u sahifa tepasida bor */
   actions?: React.ReactNode;
   /** Admin: "Sababli dars qo'shish" tugmasi */
   excusedActions?: React.ReactNode;
@@ -39,14 +40,18 @@ export function StudentFinanceView({
         <StatCard icon={ReceiptText} label={t.charged} value={formatSum(data.charged)} tone="indigo" />
         <StatCard icon={Banknote} label={t.paid} value={formatSum(data.paid)} share={paidShare} hint={paidShare !== null && uz.stat.paidShare(Math.round(paidShare * 100))} />
       </div>
-      <Card>
-        <h2 className="mb-2 text-lg font-semibold">{fullName(data.student)}</h2>
-        <InfoRow label={uz.fields.phone} value={formatPhone(data.student.phone)} />
-        {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
-      </Card>
+      {!actions && (
+        <Card>
+          <h2 className="mb-2 text-lg font-semibold">{fullName(data.student)}</h2>
+          <InfoRow label={uz.fields.phone} value={formatPhone(data.student.phone)} />
+        </Card>
+      )}
 
-      <Card className="lg:col-span-2">
-        <h3 className="mb-2 font-semibold">{t.paymentsList}</h3>
+      <Card className={actions ? 'lg:col-span-3' : 'lg:col-span-2'}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">{t.paymentsList}</h3>
+          {actions}
+        </div>
         {data.payments.length === 0 && <EmptyState bare small icon={Banknote} text={uz.common.empty} />}
         <ul className="divide-y divide-sand-100 text-sm">
           {data.payments.map((p) => (

@@ -21,7 +21,7 @@ const shell = (texts: Record<string, Text>): Step[] => [
   { ...t.logout, target: 'logout', side: true },
 ];
 const STEPS: Record<TourId, Step[]> = {
-  ADMIN: shell(t.admin),
+  ADMIN: [{ ...t.menu, target: 'menu' }, { ...t.search, target: 'search', side: true }, ...shell(t.admin).slice(1)],
   TEACHER: shell(t.teacher),
   STUDENT: shell(t.student),
   GROUP: Object.entries(t.group).map(([k, x]) => ({ ...x, target: `tab-${k}` })),

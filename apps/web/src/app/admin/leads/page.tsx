@@ -44,10 +44,12 @@ const PAGE = 20;
 export default function LeadsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('OPEN');
-  // ?tab=WON — bosh sahifadagi kartadan
+  // ?tab=WON — bosh sahifadagi kartadan, ?open=<id> — umumiy qidiruvdan
   useEffect(() => {
-    const asked = TABS.find((x) => x.key === new URLSearchParams(window.location.search).get('tab'));
+    const params = new URLSearchParams(window.location.search);
+    const asked = TABS.find((x) => x.key === params.get('tab'));
     if (asked) setTab(asked.key);
+    setOpenId(params.get('open'));
   }, []);
   const [search, setSearch] = useState('');
   const q = useDeferredValue(search.trim());
