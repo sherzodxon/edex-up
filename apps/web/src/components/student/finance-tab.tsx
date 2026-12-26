@@ -8,11 +8,12 @@ import { api } from '@/lib/api';
 import { EntityForm } from '../entity-form';
 import { promptDialog, toast } from '../feedback';
 import { StudentFinanceView } from '../finance-views';
+import { ReceiptButton } from '../receipt-modal';
 import { Button, ErrorText, Spinner } from '../ui';
 
 const t = uz.finance;
 
-export function StudentFinanceTab({ student, onPay }: { student: StudentRow; onPay: () => void }) {
+export function StudentFinanceTab({ student, onPay, onReceipt }: { student: StudentRow; onPay: () => void; onReceipt: (paymentId: string) => void }) {
   const id = student.id;
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -34,6 +35,7 @@ export function StudentFinanceTab({ student, onPay }: { student: StudentRow; onP
         <StudentFinanceView
           data={q.data}
           onVoidExcused={voidExcused}
+          paymentAction={(p) => <ReceiptButton onClick={() => onReceipt(p.id)} />}
           excusedActions={
             <Button size="sm" onClick={() => setAdding(true)}>
               <CalendarX className="size-4" aria-hidden />

@@ -2,7 +2,7 @@
 
 import { Banknote, ReceiptText, Wallet } from 'lucide-react';
 
-import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatPhone, formatSum, uz, type SalaryRow, type StudentFinance } from '@edex/shared';
+import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatPhone, formatSum, uz, type PaymentRow, type SalaryRow, type StudentFinance } from '@edex/shared';
 import { Balance } from '@/lib/finance';
 import { fullName } from '@/lib/options';
 import { StatCard } from './stat-card';
@@ -16,6 +16,7 @@ export function StudentFinanceView({
   actions,
   excusedActions,
   onVoidExcused,
+  paymentAction,
 }: {
   data: StudentFinance;
   /** Admin: to'lov tugmasi. Berilsa ism kartasi chiqmaydi — u sahifa tepasida bor */
@@ -23,6 +24,8 @@ export function StudentFinanceView({
   /** Admin: "Sababli dars qo'shish" tugmasi */
   excusedActions?: React.ReactNode;
   onVoidExcused?: (id: string) => void;
+  /** Admin: to'lov qatoridagi tugma (chek) */
+  paymentAction?: (p: PaymentRow) => React.ReactNode;
 }) {
   const paidShare = data.charged > 0 ? data.paid / data.charged : null;
   return (
@@ -55,11 +58,14 @@ export function StudentFinanceView({
         {data.payments.length === 0 && <EmptyState bare small icon={Banknote} text={uz.common.empty} />}
         <ul className="divide-y divide-sand-100 text-sm">
           {data.payments.map((p) => (
-            <li key={p.id} className={cx('flex justify-between gap-3 py-2', p.voidedAt && 'text-sand-400 line-through')}>
+            <li key={p.id} className={cx('flex items-center justify-between gap-3 py-2', p.voidedAt && 'text-sand-400 line-through')}>
               <span>
                 {formatDateTimeTashkent(p.paidAt)} · {p.groupName} · {uz.paymentMethod[p.method]}
               </span>
-              <b>{formatSum(p.amount)}</b>
+              <span className="flex shrink-0 items-center gap-3">
+                <b>{formatSum(p.amount)}</b>
+                {!p.voidedAt && paymentAction?.(p)}
+              </span>
             </li>
           ))}
         </ul>

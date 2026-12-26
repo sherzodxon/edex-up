@@ -42,6 +42,8 @@ type Props<T extends { id: string }> = {
   rowActions?: (row: T) => React.ReactNode;
   /** amallar ko'p: jadvalda faqat ikonkalar (matni title'da), aks holda oxirgilari ekrandan chiqib ketadi */
   iconActions?: boolean;
+  /** Yangi yozuv saqlangach (masalan chek oynasini ochish) */
+  onCreated?: (row: T) => void;
   /** Yaratilgandan keyin bir marta ko'rsatiladigan qiymat oynasi sarlavhasi/izohi (standart: parol) */
   issuedTitle?: string;
   issuedNotice?: string;
@@ -112,6 +114,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         : await api.patch<Saved>(`${p.endpoint}/${(editing as T).id}`, data);
     setEditing(null);
     refresh();
+    if (editing === 'new') p.onCreated?.(res as unknown as T);
     if (!res.password) toast.success(uz.common.saved);
     if (res.password) setIssued({ login: res.phone ?? res.username ?? null, password: res.password });
   }

@@ -475,6 +475,9 @@ export type PaymentRow = Voidable & {
   note: string | null;
 };
 
+/** To'lov cheki. balance — shu paytdagi umumiy balans (o'quvchi o'chirilgan bo'lsa null) */
+export type PaymentReceipt = PaymentRow & { number: number; receivedBy: string | null; balance: number | null };
+
 export type ChargeRow = Voidable & {
   id: string;
   kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED';

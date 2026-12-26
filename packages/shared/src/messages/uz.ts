@@ -566,6 +566,16 @@ export const uz = {
       total: 'Jami',
     },
   },
+  receipt: {
+    button: 'Chek',
+    title: (n: number) => `Chek № ${n}`,
+    received: 'Qabul qildi',
+    advance: "Oldindan to'langan",
+    balanceAt: (d: string) => `Balans ${d} holatiga ko'rsatilgan.`,
+    notFiscal: "Ichki chek: to'lov markazda qabul qilinganini tasdiqlaydi, fiskal chek emas.",
+    thanks: 'Rahmat!',
+    print: 'Chop etish / PDF',
+  },
   staffTasks: {
     title: 'Vazifalar',
     mine: 'Vazifalarim',
