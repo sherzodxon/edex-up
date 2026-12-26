@@ -3,10 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Crosshair, ExternalLink, MapPin, Save } from 'lucide-react';
 import { useState } from 'react';
-import { todayTashkent, uz, type AdminCheckIn, type BranchSettingsDto } from '@edex/shared';
+import { isDirector, todayTashkent, uz, type AdminCheckIn, type BranchSettingsDto } from '@edex/shared';
 import { toast } from '@/components/feedback';
 import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 
 const t = uz.checkin;
@@ -97,8 +98,9 @@ function BranchForm({ initial }: { initial: BranchSettingsDto }) {
 }
 
 export default function CheckinsPage() {
+  const director = isDirector(useAuth().user);
   const [date, setDate] = useState(todayTashkent());
-  const branch = useQuery({ queryKey: ['/admin/branch'], queryFn: () => api.get<BranchSettingsDto>('/admin/branch') });
+  const branch = useQuery({ queryKey: ['/admin/branch'], queryFn: () => api.get<BranchSettingsDto>('/admin/branch'), enabled: director });
   const log = useQuery({
     queryKey: ['/admin/checkins', date],
     queryFn: () => api.get<AdminCheckIn[]>(`/admin/checkins?date=${date}`),
@@ -109,7 +111,7 @@ export default function CheckinsPage() {
   return (
     <>
       <PageHeader title={uz.nav.checkins} />
-      {branch.data ? <BranchForm initial={branch.data} /> : <Spinner />}
+      {director && (branch.data ? <BranchForm initial={branch.data} /> : <Spinner />)}
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-semibold">{t.log}</h2>

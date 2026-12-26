@@ -2,12 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { supportSchema, uz, type SupportInfo } from '@edex/shared';
+import { isDirector, supportSchema, uz, type SupportInfo } from '@edex/shared';
 import { toast } from '@/components/feedback';
 import { InstallCard } from '@/components/install-card';
+import { PasswordCard } from '@/components/password-card';
 import { TourCard } from '@/components/tour';
 import { Button, Card, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 const t = uz.settings;
 const KEY = ['/auth/support'];
@@ -52,6 +54,7 @@ function SupportForm({ initial }: { initial: SupportInfo }) {
 }
 
 export default function SettingsPage() {
+  const { user } = useAuth();
   const q = useQuery({ queryKey: KEY, queryFn: () => api.get<SupportInfo>('/auth/support') });
   return (
     <>
@@ -59,7 +62,8 @@ export default function SettingsPage() {
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Spinner />}
       <div className="grid max-w-3xl gap-4 md:grid-cols-2">
-        {q.data && <SupportForm initial={q.data} />}
+        {q.data && isDirector(user) && <SupportForm initial={q.data} />}
+        <PasswordCard />
         <InstallCard />
         <TourCard id="ADMIN" />
       </div>

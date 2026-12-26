@@ -34,6 +34,8 @@ type Props<T extends { id: string }> = {
   canResetPassword?: boolean;
   /** Moliya yozuvlari: tahrirlash/o'chirish yo'q, faqat "Bekor qilish" (POST :id/void) */
   ledger?: boolean;
+  /** false — «Bekor qilish» tugmasi yo'q (ruxsat yetmaydi) */
+  canVoid?: boolean;
   /** Boshlang'ich filtr qiymatlari (masalan joriy oy) */
   initialFilters?: Record<string, string>;
   /** Ro'yxat ustidagi qo'shimcha tugmalar */
@@ -139,7 +141,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
       {p.ledger ? (
         'voidedAt' in row && row.voidedAt ? (
           <Badge tone="red">{uz.finance.voided}</Badge>
-        ) : (
+        ) : p.canVoid === false ? null : (
           <Button size="sm" variant="danger" onClick={() => askVoid(row.id)}>
             <Ban className="size-3.5" aria-hidden />
             {uz.finance.void}

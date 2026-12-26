@@ -19,6 +19,9 @@ const ipFails = new FailCounter(MAX_FAILS_PER_IP);
 /** mavjud bo'lmagan foydalanuvchi uchun ham bcrypt ishlasin (vaqt farqi bo'lmasin) */
 const dummyHash = hashPassword('edex-dummy-password');
 
+/** menyu ruxsatlari: kirish javobida ham bo'lsin, aks holda cheklangan xodim birinchi sahifada hamma bo'limni ko'radi */
+const profiles = { teacherProfile: authUserSelect.teacherProfile, adminProfile: authUserSelect.adminProfile };
+
 type ClientMeta = { userAgent: string | null; ip: string | null; deviceName: string | null };
 
 const unauthorized = () => new HttpError(401, uz.errors.sessionExpired);
@@ -32,8 +35,8 @@ export async function login(input: LoginInput, meta: ClientMeta): Promise<AuthRe
   if (wait) throw new HttpError(429, uz.errors.locked(wait));
 
   const user = phone
-    ? await prisma.user.findFirst({ where: { phone, role: 'STUDENT' } })
-    : await prisma.user.findFirst({ where: { username, role: { in: ['ADMIN', 'TEACHER'] } } });
+    ? await prisma.user.findFirst({ where: { phone, role: 'STUDENT' }, include: profiles })
+    : await prisma.user.findFirst({ where: { username, role: { in: ['ADMIN', 'TEACHER'] } }, include: profiles });
   // foydalanuvchi bo'lmasa ham parol tekshiriladi — javob vaqti va matni bir xil (akkaunt borligi bilinmaydi)
   const ok = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash));
   if (!user || !ok) {
@@ -75,7 +78,7 @@ export async function login(input: LoginInput, meta: ClientMeta): Promise<AuthRe
     return {
       accessToken: signAccess({ sub: user.id, role: user.role, sid: session.id }),
       refreshToken: `${session.id}.${secret}`,
-      user: { id: user.id, role: user.role, firstName: user.firstName, lastName: user.lastName, username: user.username, phone: user.phone },
+      user: { id: user.id, role: user.role, firstName: user.firstName, lastName: user.lastName, username: user.username, phone: user.phone, teacherProfile: user.teacherProfile, adminProfile: user.adminProfile },
     };
   });
 }

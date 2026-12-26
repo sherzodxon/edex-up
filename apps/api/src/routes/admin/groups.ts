@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import { assertAssistants } from '../../services/assistants';
-import { groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, uz } from '@edex/shared';
+import { adminCan, groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
@@ -46,7 +46,7 @@ groupsRouter.get('/:id', async (req, res) => {
     },
   });
   if (!group) throw notFound();
-  res.json(group);
+  res.json(adminCan(req.auth, 'FINANCE') ? group : { ...group, students: group.students.map((s) => ({ ...s, teacherPercent: null })) });
 });
 
 groupsRouter.post('/', async (req, res) => {
@@ -118,6 +118,7 @@ groupsRouter.delete('/:id', async (req, res) => {
 groupsRouter.post('/:id/students', async (req, res) => {
   const groupId = req.params.id;
   const d = groupStudentAddSchema.parse(req.body);
+  if (d.discountPercent > 0 && !adminCan(req.auth, 'FINANCE')) throw new HttpError(403, uz.staff.noDiscount);
   if (!(await prisma.group.findUnique({ where: { id: groupId }, select: { id: true } }))) throw notFound();
   await assertUserRole(d.studentId, 'STUDENT', () => new HttpError(400, uz.errors.notStudent));
   const joinedAt = d.joinedAt ? new Date(`${d.joinedAt}T00:00:00+05:00`) : new Date();

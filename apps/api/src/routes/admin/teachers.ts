@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { listQuerySchema, teacherCreateSchema, teacherUpdateSchema } from '@edex/shared';
+import { adminCan, listQuerySchema, teacherCreateSchema, teacherUpdateSchema } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
@@ -22,7 +22,11 @@ teachersRouter.get('/', async (req, res) => {
   res.json(
     await paged(
       q,
-      async (p) => (await prisma.user.findMany({ where, select: teacherSelect, orderBy: { createdAt: 'desc' }, ...p })).map((u) => withPhoto(u, req.auth!.userId)),
+      async (p) => (await prisma.user.findMany({ where, select: teacherSelect, orderBy: { createdAt: 'desc' }, ...p })).map((u) => {
+        const row = withPhoto(u, req.auth!.userId);
+        // guruh formasi uchun ro'yxat kerak, ustoz foizi va izoh emas
+        return adminCan(req.auth, 'TEACHERS') ? row : { ...row, teacherProfile: row.teacherProfile && { isAssistant: row.teacherProfile.isAssistant } };
+      }),
       () => prisma.user.count({ where }),
     ),
   );

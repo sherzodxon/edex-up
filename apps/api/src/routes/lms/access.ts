@@ -1,6 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { prisma } from '@edex/db';
-import { canEditDate, EDIT_WINDOW_DAYS, todayTashkent, uz, type AssistantPermission } from '@edex/shared';
+import { canDo, canEditDate, EDIT_WINDOW_DAYS, todayTashkent, uz, type AssistantPermission } from '@edex/shared';
 import { allows, permsOf } from '../../services/assistants';
 import { HttpError, notFound, param } from '../../lib/http';
 
@@ -25,11 +25,11 @@ export const groupAccess: RequestHandler = async (req, _res, next) => {
   next();
 };
 
-/** Yordamchi ustozda shu bo'lim ruxsati bo'lmasa — 403 (o'quvchi va asosiy ustozga ta'sir qilmaydi). */
+/** Yordamchi ustozda shu yoki cheklangan adminda bo'lim ruxsati bo'lmasa — 403 (o'quvchi va asosiy ustozga ta'sir qilmaydi). */
 export const need =
   (p: AssistantPermission): RequestHandler =>
   (req, _res, next) => {
-    if (req.groupAccess === 'staff' && !allows(req.perms ?? null, p)) throw new HttpError(403, uz.assistant.noPermission);
+    if (req.groupAccess === 'staff' && (!allows(req.perms ?? null, p) || !canDo(req.auth, p))) throw new HttpError(403, uz.assistant.noPermission);
     next();
   };
 

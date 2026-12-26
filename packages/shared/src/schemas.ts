@@ -5,6 +5,8 @@ import {
   ENABLED_PAYMENT_METHODS,
   EXAM_TYPES,
   EXPENSE_CATEGORIES,
+  ADMIN_PERMISSIONS,
+  ADMIN_POSITIONS,
   ASSISTANT_PERMISSIONS,
   ASSIGNMENT_CHECKS,
   GROUP_STATUSES,
@@ -228,6 +230,17 @@ const teacherBase = z.object({
 });
 export const teacherCreateSchema = teacherBase.extend({ password: passwordSchema.optional() });
 export const teacherUpdateSchema = patchOf(teacherBase).extend({ isActive: z.boolean().optional() });
+
+// --- Admin panel xodimlari ---
+const staffBase = z.object({
+  firstName: text,
+  lastName: text,
+  username: usernameSchema,
+  position: z.enum(ADMIN_POSITIONS),
+  permissions: z.array(z.enum(ADMIN_PERMISSIONS)).max(ADMIN_PERMISSIONS.length).default([]),
+});
+export const staffCreateSchema = staffBase.extend({ password: passwordSchema.optional() });
+export const staffUpdateSchema = patchOf(staffBase).extend({ isActive: z.boolean().optional() });
 
 /** Login varaqasi: tanlanganlarga yangi parol (bir so'rovda ≤100) */
 export const passwordSheetSchema = z.object({ userIds: z.array(z.string().min(1)).min(1).max(100).transform((ids) => [...new Set(ids)]) });

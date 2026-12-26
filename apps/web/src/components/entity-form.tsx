@@ -22,6 +22,8 @@ export type FieldDef = {
   editOnly?: boolean;
   /** boshqa maydon qiymatiga qarab ko'rsatish; bir nomli bir nechta maydondan bittasi ko'rinsin */
   when?: (values: FormValues) => boolean;
+  /** tanlanganda boshqa maydonlarni to'ldirish (lavozim → ruxsatlar) */
+  fills?: (value: string) => FormValues;
 };
 
 export type FormValues = Record<string, string | boolean | string[]>;
@@ -134,7 +136,7 @@ export function EntityForm({
               {f.type === 'money' ? (
                 <MoneyInput placeholder={f.placeholder} value={String(v)} onValue={(x) => set(f.name, x)} />
               ) : f.type === 'select' ? (
-                <Select value={String(v)} onChange={(e) => set(f.name, e.target.value)}>
+                <Select value={String(v)} onChange={(e) => setValues((s) => ({ ...s, [f.name]: e.target.value, ...f.fills?.(e.target.value) }))}>
                   <option value="">{uz.common.none}</option>
                   {f.options?.map((o) => (
                     <option key={o.value} value={o.value}>

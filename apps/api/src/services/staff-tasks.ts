@@ -1,6 +1,6 @@
 /** Xodimlar vazifalari: admin beradi, xodim bajarildi deb belgilaydi. O'quvchi vazifalari bilan aralashtirilmasin (`services/tasks`). */
 import { prisma, type Prisma } from '@edex/db';
-import { formatDateOnly, todayTashkent, uz, type StaffTaskRow } from '@edex/shared';
+import { adminCan, formatDateOnly, todayTashkent, uz, type StaffTaskRow } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { personSelect } from '../lib/selects';
 import { tashkentMoment } from './face/rules';
@@ -53,9 +53,9 @@ export async function giveTask(d: { title: string; note?: string | null; dueDate
   return ids.length;
 }
 
-/** Bajarildi / qaytarish. Ustoz — faqat o'zinikini, admin — hammanikini. Bergan odamga xabar faqat holat o'zgarganda. */
-export async function setTaskDone(id: string, done: boolean, by: { userId: string; role: string }) {
-  const where = { id, ...(by.role !== 'ADMIN' && { assigneeId: by.userId }) };
+/** Bajarildi / qaytarish. Xodim — faqat o'zinikini, vazifa beradigan admin — hammanikini. Bergan odamga xabar faqat holat o'zgarganda. */
+export async function setTaskDone(id: string, done: boolean, by: NonNullable<Express.Request['auth']>) {
+  const where = { id, ...(!adminCan(by, 'TASKS') && { assigneeId: by.userId }) };
   const changed = await prisma.staffTask.updateMany({ where: { ...where, doneAt: done ? null : { not: null } }, data: { doneAt: done ? new Date() : null } });
   const task = await prisma.staffTask.findFirst({ where, select: staffTaskSelect });
   if (!task) throw notFound();

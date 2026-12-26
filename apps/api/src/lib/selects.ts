@@ -65,4 +65,5 @@ export const authUserSelect = {
   username: true,
   phone: true,
   teacherProfile: { select: { isAssistant: true, permissions: true } },
+  adminProfile: { select: { position: true, permissions: true } },
 } satisfies Prisma.UserSelect;

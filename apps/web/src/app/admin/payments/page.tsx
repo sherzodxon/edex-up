@@ -1,20 +1,23 @@
 'use client';
 
-import { currentMonth, formatDateTimeTashkent, formatSum, uz, type PaymentRow } from '@edex/shared';
+import { adminCan, currentMonth, formatDateTimeTashkent, formatSum, uz, type PaymentRow } from '@edex/shared';
 import { useState } from 'react';
 import { CrudPage } from '@/components/crud-page';
 import { ReceiptButton, ReceiptModal } from '@/components/receipt-modal';
 import { paymentFormSchema, StudentLink, SumLine, useMembershipOptions } from '@/lib/finance';
+import { useAuth } from '@/lib/auth';
 
 const t = uz.finance;
 
 export default function PaymentsPage() {
+  const { user } = useAuth();
   const memberships = useMembershipOptions();
   const [receipt, setReceipt] = useState<string | null>(null);
   return (
     <>
       <CrudPage<PaymentRow>
         ledger
+        canVoid={adminCan(user, 'FINANCE')}
         title={uz.nav.payments}
         createLabel={t.newPayment}
         endpoint="/admin/finance/payments"

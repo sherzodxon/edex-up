@@ -59,6 +59,15 @@ beforeAll(async () => {
 });
 afterAll(() => new Promise<void>((r) => server.close(() => r())));
 
+describe('admin ruxsatlari', () => {
+  it("har /admin route ruxsat jadvalida bor", async () => {
+    const { adminRule } = await import('./services/admin-access');
+    const admin = routes.filter((r) => r.path.startsWith('/admin'));
+    expect(admin.length).toBeGreaterThan(100);
+    expect(admin.filter((r) => !adminRule(r.method, r.path)).map((r) => `${r.method} ${r.path}`)).toEqual([]);
+  });
+});
+
 describe('route guard (default-deny)', () => {
   it("route'lar yig'iladi", () => {
     expect(routes.length).toBeGreaterThan(150);

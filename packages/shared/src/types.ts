@@ -25,6 +25,8 @@ import type {
   LeadStatus,
   ContactResult,
   LeaveReason,
+  AdminPermission,
+  AdminPosition,
 } from './enums';
 import type { PromiseState, RiskReason } from './utils/retention';
 import type { FoundationSection, FoundationTrack, FoundationVerdict } from './utils/foundation';
@@ -39,7 +41,12 @@ export type AuthUser = {
   phone: string | null;
   /** ustozda: yordamchi bo'lsa ruxsatlar (`assistantPerms`, `canDo`) */
   teacherProfile?: { isAssistant: boolean; permissions: string[] } | null;
+  /** adminda: lavozim va ruxsatlar (`adminCan`) */
+  adminProfile?: { position: string; permissions: string[] } | null;
 };
+
+/** Admin panel xodimi */
+export type StaffRow = { id: string; firstName: string; lastName: string; username: string; isActive: boolean; createdAt: string; adminProfile: { position: AdminPosition; permissions: AdminPermission[] } | null };
 
 export type AuthResponse = { accessToken: string; refreshToken: string; user: AuthUser };
 

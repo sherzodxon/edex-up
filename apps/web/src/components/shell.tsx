@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { uz, type Role } from '@edex/shared';
+import { uz, type AdminPosition, type AuthUser, type Role } from '@edex/shared';
 import { homeFor, useAuth } from '@/lib/auth';
 import { toast } from './feedback';
 import { hrefFor, useNotifications } from './notifications-page';
@@ -54,6 +54,7 @@ import {
   Sparkles,
   SquareCheckBig,
   Store,
+  UserCog,
   UserRound,
   Users,
   UsersRound,
@@ -87,6 +88,7 @@ const ICONS: Record<string, LucideIcon> = {
   'plan-monitor': ListTree,
   discipline: ClipboardList,
   'grade-log': FilePenLine,
+  staff: UserCog,
   passwords: KeyRound,
   checkins: MapPin,
   foundation: Compass,
@@ -114,6 +116,9 @@ const ICONS: Record<string, LucideIcon> = {
   'ai-limits': Gauge,
   settings: Settings,
 };
+/** Adminda lavozimi, boshqalarda roli */
+const positionLabel = (u: AuthUser) => uz.staff.positions[u.adminProfile?.position as AdminPosition] ?? uz.roles[u.role];
+
 export const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
 
 /** Rol bo'yicha himoyalangan layout: sidebar (desktop) + menyu (mobil). */
@@ -164,7 +169,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
     // test paytida (menyu qulflangan, use-exam-lock.ts) chiqmaydi: bosilsa testdan chiqarib yuborardi
     if (seen.current && !document.getElementById('side-nav')?.inert) {
       for (const n of items.filter((x) => !x.readAt && !seen.current!.has(x.id)).slice(0, 3))
-        toast.notice(n.title, n.body, () => router.push(hrefFor(user.role, n.data)));
+        toast.notice(n.title, n.body, () => router.push(hrefFor(user, n.data)));
     }
     seen.current = new Set(items.map((x) => x.id));
   }, [notif.data, user, router]);
@@ -336,7 +341,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
             <div className="truncate font-medium">
               {user.firstName} {user.lastName}
             </div>
-            <div className="text-xs text-sand-500">{uz.roles[user.role]}</div>
+            <div className="text-xs text-sand-500">{positionLabel(user)}</div>
           </div>
           <button
             type="button"

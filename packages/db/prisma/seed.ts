@@ -58,7 +58,7 @@ async function main() {
   ]);
 
   await prisma.user.create({
-    data: { role: 'ADMIN', username: 'admin', firstName: 'Bosh', lastName: 'Admin', passwordHash: await hash('admin123') },
+    data: { role: 'ADMIN', username: 'admin', firstName: 'Bosh', lastName: 'Admin', passwordHash: await hash('admin123'), adminProfile: { create: { position: 'DIRECTOR' } } },
   });
 
   const teacherHash = await hash('ustoz123');

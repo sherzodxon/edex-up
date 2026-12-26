@@ -3,11 +3,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Calculator } from 'lucide-react';
 import { useState } from 'react';
-import { currentMonth, formatMonth, formatSum, uz, type ChargeRow } from '@edex/shared';
+import { adminCan, currentMonth, formatMonth, formatSum, uz, type ChargeRow } from '@edex/shared';
 import { CrudPage } from '@/components/crud-page';
 import { Badge, Button, Input } from '@/components/ui';
 import { api } from '@/lib/api';
 import { chargeFormSchema, StudentLink, SumLine, useMembershipOptions } from '@/lib/finance';
+import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 import { confirmDialog, toast } from '@/components/feedback';
 
@@ -44,10 +45,12 @@ function GenerateButton() {
 }
 
 export default function ChargesPage() {
+  const { user } = useAuth();
   const memberships = useMembershipOptions();
   return (
     <CrudPage<ChargeRow>
       ledger
+      canVoid={adminCan(user, 'FINANCE')}
       title={uz.nav.charges}
       createLabel={t.newCharge}
       endpoint={ENDPOINT}

@@ -265,7 +265,7 @@ export async function applyLead({ comment, ...d }: ApplyInput) {
     await logLead(tx, lead.id, null, 'APPLIED', comment || uz.leads.appliedEmpty);
     return false;
   });
-  notifyLater(await adminIds(), {
+  notifyLater(await adminIds('LEADS'), {
     kind: 'TASK',
     title: again ? uz.leads.appliedAgain : uz.leads.appliedTitle,
     body: [`${d.firstName} ${d.lastName}`.trim(), formatPhone(d.phone), course?.name].filter(Boolean).join(' · '),

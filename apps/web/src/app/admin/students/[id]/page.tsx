@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Gem, LogOut, Pencil, PhoneCall, Send, Wallet } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { formatDateOnly, formatSum, paymentCreateSchema, RISK_HIGH, studentUpdateSchema, uz, type PaymentRow, type StudentOverview } from '@edex/shared';
+import { adminCan, formatDateOnly, formatSum, paymentCreateSchema, RISK_HIGH, studentUpdateSchema, uz, type PaymentRow, type StudentOverview } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import { toast } from '@/components/feedback';
@@ -20,6 +20,7 @@ import { studentFields, studentStatusTone, studentToForm } from '@/components/st
 import { StudyTab } from '@/components/student/study-tab';
 import { BackLink, Badge, Button, Card, cx, ErrorText, PersonAvatar, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 
 const t = uz.studentPage;
@@ -29,6 +30,10 @@ type Dialog = 'edit' | 'pay' | 'contact' | 'leave' | 'parents' | 'face';
 
 export default function StudentPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const edit = adminCan(user, 'STUDENTS');
+  // to'lov xodimi bu yerga qarzdorlar yoki to'lovlardan keladi
+  const back = edit ? { href: '/admin/students', label: uz.nav.students } : { href: '/admin/debtors', label: uz.nav.debtors };
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('study');
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -53,7 +58,7 @@ export default function StudentPage() {
   if (!d)
     return (
       <>
-        <BackLink href="/admin/students" label={uz.nav.students} />
+        <BackLink {...back} />
         <ErrorText>{q.error?.message}</ErrorText>
         {q.isLoading && <Spinner />}
       </>
@@ -65,11 +70,11 @@ export default function StudentPage() {
 
   return (
     <>
-      <BackLink href="/admin/students" label={uz.nav.students} />
+      <BackLink {...back} />
       <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Card className="min-w-0 space-y-4 xl:col-span-2">
           <div className="flex items-start gap-4">
-            <PersonAvatar name={fullName(s)} src={s.photoPath} size={64} onClick={() => setDialog('face')} label={uz.face.photo} />
+            <PersonAvatar name={fullName(s)} src={s.photoPath} size={64} onClick={edit ? () => setDialog('face') : undefined} label={uz.face.photo} />
             <div className="min-w-0 flex-1 space-y-1.5">
               <h1 className="text-2xl break-words">{fullName(s)}</h1>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -90,19 +95,25 @@ export default function StudentPage() {
               <PhoneCall className="size-4" aria-hidden />
               {uz.retention.contact}
             </Button>
-            <Button size="sm" keepLabel variant="secondary" onClick={pay}>
-              <Banknote className="size-4" aria-hidden />
-              {t.pay}
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setDialog('edit')}>
-              <Pencil className="size-4" aria-hidden />
-              {uz.common.edit}
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setDialog('parents')}>
-              <Send className="size-4" aria-hidden />
-              {uz.parents.button}
-            </Button>
-            {status !== 'LEFT' && (
+            {adminCan(user, 'PAYMENTS', 'FINANCE') && (
+              <Button size="sm" keepLabel variant="secondary" onClick={pay}>
+                <Banknote className="size-4" aria-hidden />
+                {t.pay}
+              </Button>
+            )}
+            {edit && (
+              <>
+                <Button size="sm" variant="secondary" onClick={() => setDialog('edit')}>
+                  <Pencil className="size-4" aria-hidden />
+                  {uz.common.edit}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setDialog('parents')}>
+                  <Send className="size-4" aria-hidden />
+                  {uz.parents.button}
+                </Button>
+              </>
+            )}
+            {edit && status !== 'LEFT' && (
               <Button size="sm" variant="danger" onClick={() => setDialog('leave')}>
                 <LogOut className="size-4" aria-hidden />
                 {uz.retention.leave}
