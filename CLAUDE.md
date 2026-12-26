@@ -654,3 +654,10 @@ packages/
 - Web `components/receipt-modal.tsx`: to'lov saqlangach o'zi ochiladi (To'lovlar, o'quvchi sahifasi), keyin «Chek» tugmasi bilan; bekor qilinganida tugma yo'q.
 - Chop etish umumiy: `printSheet(nom)` (`lib/print.ts`) va `#print-sheet` (globals.css). Chek eni 72 mm — 80 mm li printerga ham, A4 ga ham sig'adi.
 - `CrudPage` `onCreated` — yangi yozuv saqlangach chaqiriladi.
+
+## Reja va fakt (2026-12-26)
+- `MonthPlan` (oy — kalit): tushum va yangi o'quvchilar rejasi, markaz bo'yicha bitta; null — reja qo'yilmagan. Fakt saqlanmaydi, `planRows` (`services/reports.ts`) hisoblaydi —
+  bosh sahifadagi «Tushum» va «Yangi o'quvchilar» bilan bir xil qoida (biri o'zgarsa ikkinchisi ham o'zgartirilsin).
+- API: `GET /admin/reports/plan?month=` (shu oy va oldingi 5 oy), `PUT /admin/reports/plan/:month` (to'liq almashtiradi, audit `monthPlan.set`).
+- Holat — `planProgress` (`@edex/shared` `utils/period.ts`, testlar shu yerda): bajarilgan ulush oyning o'tgan kunlari ulushidan kam bo'lsa — orqada (sariq), oy tugab yetmasa — qizil.
+- Web: `/admin/reports?tab=plan`; bosh sahifadagi «Shu oy rejasi» faqat reja qo'yilganda ko'rinadi va tanlangan davrga bog'liq emas (`components/reports/plan.tsx`).

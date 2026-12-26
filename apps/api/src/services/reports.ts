@@ -1,6 +1,6 @@
 /** Admin: oylik hisobotlar. Yig'indilar bazada hisoblanadi. */
 import { Prisma, prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, dateOf, monthOf, monthRange, periodRange, previousPeriod, todayTashkent, type MonthReport } from '@edex/shared';
+import { addDays, addMonths, currentMonth, dateOf, monthOf, monthRange, periodRange, previousPeriod, todayTashkent, type MonthPlanRow, type MonthReport } from '@edex/shared';
 import { movesSelect, personSelect } from '../lib/selects';
 import { activeInMonth, discountLoss, lessonDates, monthlyCharge } from './finance-rules';
 import { teacherRatings } from './rating';
@@ -151,4 +151,28 @@ export async function monthReport(month: string): Promise<MonthReport> {
     teachers(month),
   ]);
   return { month, prevPaid: prev, courses: byCourse(lines), chargesReady: !!ready, discounts: ready ? given : [], fill, teachers: staff };
+}
+
+/**
+ * Oylik reja va fakt: `month` va undan oldingi oylar (jami `count` ta, yangisidan eskisiga).
+ * Fakt bosh sahifadagi «Tushum» va «Yangi o'quvchilar» bilan bir xil qoidada.
+ */
+export async function planRows(month: string, count: number): Promise<MonthPlanRow[]> {
+  const months = Array.from({ length: count }, (_, i) => addMonths(month, -i));
+  const [from, to] = [ts(monthRange(months[count - 1]).start), ts(monthRange(month).end)];
+  const rows = await prisma.$queryRaw<{ month: string; incomePlan: number | null; studentsPlan: number | null; income: number; students: number }[]>`
+    SELECT m.month, p.income AS "incomePlan", p."newStudents" AS "studentsPlan",
+      coalesce(i.amount, 0) AS income, coalesce(s.count, 0) AS students
+    FROM unnest(${months}::text[]) AS m(month)
+    LEFT JOIN "MonthPlan" p ON p.month = m.month
+    LEFT JOIN (
+      SELECT to_char("paidAt" + interval '5 hours', 'YYYY-MM') AS month, sum(amount)::float8 AS amount
+      FROM "Payment" WHERE "voidedAt" IS NULL AND "paidAt" >= ${from} AND "paidAt" < ${to} GROUP BY 1
+    ) i ON i.month = m.month
+    LEFT JOIN (
+      SELECT to_char("createdAt" + interval '5 hours', 'YYYY-MM') AS month, count(*)::int AS count
+      FROM "User" WHERE role = 'STUDENT' AND "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1
+    ) s ON s.month = m.month
+    ORDER BY m.month DESC`;
+  return rows.map((r) => ({ month: r.month, income: { plan: r.incomePlan, fact: r.income }, newStudents: { plan: r.studentsPlan, fact: r.students } }));
 }

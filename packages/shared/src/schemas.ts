@@ -409,6 +409,12 @@ export const weekQuerySchema = z.object({ date: dateString.optional() });
 /** Umumiy qidiruv matni */
 export const searchQuerySchema = z.object({ q: z.string().trim().min(2).max(80) });
 export const monthQuerySchema = z.object({ month: monthString.optional() });
+export const monthParamSchema = z.object({ month: monthString });
+/** To'liq almashtiriladi: yuborilmagan yoki bo'sh maydon — reja yo'q. Int ustuniga sig'adigan chegara */
+export const monthPlanSchema = z.object({
+  income: int.min(1, e.minOne).max(2_000_000_000, e.tooBig).nullish().transform((v) => v ?? null),
+  newStudents: int.min(1, e.minOne).max(100_000, e.tooBig).nullish().transform((v) => v ?? null),
+});
 
 export const paymentListQuerySchema = listQuerySchema.extend({
   month: monthString.optional(),

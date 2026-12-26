@@ -41,3 +41,17 @@ export const periodRange = ({ from, to }: Period) => ({ start: new Date(`${from}
 
 /** O'zgarish foizi (butun); oldingi davr nol yoki manfiy bo'lsa foiz ma'nosiz — null */
 export const percentChange = (value: number, prev: number) => (prev > 0 ? Math.round(((value - prev) / prev) * 100) : null);
+
+export type MonthPlanState = 'DONE' | 'ON_TRACK' | 'BEHIND' | 'MISSED';
+
+/**
+ * Oylik reja bajarilishi. passed — oyning o'tgan qismi (bugun ham kiradi): bajarilgan ulush shundan kam bo'lsa — orqada.
+ * percent pastga yaxlitlanadi: 99,9% «100%» bo'lib ko'rinmasin.
+ */
+export function planProgress(fact: number, plan: number, month: string, today: string) {
+  const now = today.slice(0, 7);
+  const passed = month < now ? 1 : month > now ? 0 : Number(today.slice(8)) / Number(lastDay(month).slice(8));
+  const share = fact / plan;
+  const state: MonthPlanState = share >= 1 ? 'DONE' : month < now ? 'MISSED' : share >= passed ? 'ON_TRACK' : 'BEHIND';
+  return { share, percent: Math.floor(share * 100), left: Math.max(0, plan - fact), passed, state };
+}

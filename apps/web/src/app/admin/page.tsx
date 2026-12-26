@@ -48,6 +48,7 @@ import {
 import { CashFlowChart, CourseBars, StatusDonut } from '@/components/charts';
 import { PeopleModal } from '@/components/dashboard/people-modal';
 import { InstallCard } from '@/components/install-card';
+import { PlanCards } from '@/components/reports/plan';
 import { shareTone, StatCard } from '@/components/stat-card';
 import { Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -180,6 +181,12 @@ export default function AdminDashboard() {
         <div className={cx('space-y-6 transition-opacity', stats.isPlaceholderData && 'opacity-60')} aria-busy={stats.isPlaceholderData}>
           <p className="-mt-2 text-sm text-ink-muted">{t.compared(show(d.period), show(d.previous))}</p>
           <Attention d={d} onNoGroup={() => setPeople('NO_GROUP')} />
+          {(d.plan.income.plan !== null || d.plan.newStudents.plan !== null) && (
+            <section>
+              <h2 className="mb-2 text-lg">{uz.monthPlan.homeTitle}</h2>
+              <PlanCards row={d.plan} href="/admin/reports?tab=plan" />
+            </section>
+          )}
           <Dashboard d={d} onPeople={setPeople} />
         </div>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { statsQuerySchema } from '../schemas';
-import { percentChange, periodRange, presetPeriod, previousPeriod } from './period';
+import { percentChange, periodRange, planProgress, presetPeriod, previousPeriod } from './period';
 
 describe('presetPeriod', () => {
   it('2026-12-26 — shanba', () => {
@@ -51,4 +51,22 @@ it("statsQuerySchema: teskari, juda uzun va yaroqsiz oraliq rad etiladi", () => 
   expect(ok('2024-01-01', '2026-12-01')).toBe(false);
   expect(ok('2026-13-45', '2026-12-01')).toBe(false);
   expect(statsQuerySchema.parse({}).period.from).toMatch(/-01$/);
+});
+
+describe('planProgress', () => {
+  const state = (fact: number, month: string, today = '2026-12-15') => planProgress(fact, 100, month, today).state;
+  it("oy o'rtasida: o'tgan kunlar ulushi bilan solishtiriladi", () => {
+    expect(state(49, '2026-12')).toBe('ON_TRACK');
+    expect(state(48, '2026-12')).toBe('BEHIND');
+    expect(state(100, '2026-12')).toBe('DONE');
+  });
+  it("oyning oxirgi kuni hali tugamagan, o'tgan oy — tugagan, kelasi oy — boshlanmagan", () => {
+    expect(state(99, '2026-12', '2026-12-31')).toBe('BEHIND');
+    expect(state(99, '2026-11')).toBe('MISSED');
+    expect(state(0, '2027-01')).toBe('ON_TRACK');
+  });
+  it("foiz pastga yaxlitlanadi, qolgani manfiy bo'lmaydi", () => {
+    expect(planProgress(9999, 10000, '2026-12', '2026-12-15')).toMatchObject({ percent: 99, left: 1 });
+    expect(planProgress(150, 100, '2026-12', '2026-12-15')).toMatchObject({ percent: 150, left: 0 });
+  });
 });
