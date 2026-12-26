@@ -6,7 +6,7 @@ import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { lessonAdvice, nextLessonMinutes } from '../../services/plan/advice';
 import { enrichForCourse } from '../../services/plan/enrich';
-import { groupPlan, reportInclude, toReport, toRow, videoInclude } from '../../services/plan/core';
+import { groupPlan, lessonTexts, reportInclude, toReport, toRow, videoInclude } from '../../services/plan/core';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { sweepLater } from '../../services/storage';
 import { staffOnly } from './access';
@@ -17,12 +17,23 @@ import { movesSelect } from '../../lib/selects';
 
 /**
  * /groups/:gid/plan — staff: butun reja sanalari va hisobotlar bilan; o'quvchi: faqat o'tilgan va bugungi darslar.
+ * Ro'yxatda konspekt va terminlar yo'q, dars ochilganda `/:itemId` dan olinadi.
  * Hisobot va qo'shimcha darslar — faqat staff (guruh ustozi yoki admin), boshqa guruhlarga ta'sir qilmaydi.
  */
 export const planRouter = Router({ mergeParams: true });
 
 planRouter.get('/', async (req, res) => {
   res.json(await groupPlan(param(req, 'gid'), { onlyPassed: req.groupAccess !== 'staff' }));
+});
+
+/** Dars konspekti va terminlari: staff — istalgan dars, o'quvchi — faqat o'tilgan va bugungi (kelajakdagisi 404). */
+planRouter.get('/:itemId', async (req, res) => {
+  const staff = req.groupAccess === 'staff';
+  const plan = await groupPlan(param(req, 'gid'), { onlyPassed: !staff });
+  const item = plan.items.find((x) => x.id === param(req, 'itemId') && (staff || x.state !== 'upcoming'));
+  const text = item && (await lessonTexts([item.id])).get(item.id);
+  if (!text) throw notFound();
+  res.json(text);
 });
 
 /** Dars videosi: staff — istalgan dars, o'quvchi — faqat o'tilgan va bugungi darslar (`onlyPassed`). */
@@ -79,7 +90,9 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
   if (!report) throw notFound();
   const plan = await groupPlan(groupId);
   const i = plan.items.findIndex((x) => x.id === report.itemId);
-  const topic = plan.items[i] ?? { title: report.itemTitle, content: '', terms: [] };
+  // dars rejadan o'chirilgan bo'lsa — faqat hisobotdagi nomi
+  const text = i < 0 ? undefined : (await lessonTexts([report.itemId])).get(report.itemId);
+  const topic = { title: plan.items[i]?.title ?? report.itemTitle, content: text?.content ?? '', terms: text?.terms ?? [] };
   const next = report.status === 'PARTIAL' ? plan.items[i + 1] : plan.items.find((x, j) => j > i);
   const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } });
   const advice = await withAiQuota(req.auth!.userId, 'PLAN_ADVICE', report.id, () => lessonAdvice({

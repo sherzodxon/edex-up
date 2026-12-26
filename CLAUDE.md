@@ -672,3 +672,7 @@ packages/
   To'lovni bekor qilish, chegirma va sababli kun — FINANCE (PAYMENTS yetmaydi). Foyda ko'rinadigan bosh sahifa — REPORTS; ruxsatsiz xodimga o'z vazifalari va bo'limlari chiqadi.
 - Adminlarga bildirishnoma `adminIds(ruxsat)` bilan. Ruxsat har so'rovda bazadan o'qiladi — o'zgarishi darhol ishlaydi (menyu sahifa yangilanganda).
 - Web: `/admin/staff`; sahifalar va ularning ruxsati bitta joyda — `lib/admin-pages.ts` (menyu, qidiruv, `canOpen`). Server jadvali o'zgarsa u ham o'zgartirilsin.
+
+## Kurs rejasi hajmi (2026-12-26)
+- `GET /groups/:gid/plan` da konspekt va terminlar yo'q; dars ochilganda `GET /groups/:gid/plan/:itemId` (`PlanLessonText`; o'quvchiga kelajakdagisi 404).
+  `groupPlan` / `groupPlans` matn yuklamaydi: serverda kerak bo'lsa `lessonTexts(ids)` (`services/plan/core.ts`).
