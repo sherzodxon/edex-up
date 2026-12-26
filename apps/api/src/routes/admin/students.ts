@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
-import { studentCreateSchema, studentListQuerySchema, studentUpdateSchema, uz } from '@edex/shared';
+import { studentContactSchema, studentCreateSchema, studentLeaveSchema, studentListQuerySchema, studentUpdateSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
-import { dateOrNull, notFound, paged, personSearch } from '../../lib/http';
+import { dateOrNull, HttpError, notFound, paged, personSearch } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
 import { studentSelect } from '../../lib/selects';
 import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
 import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
+import { addContact, leaveStudent, studentContacts } from '../../services/retention';
 import { assertIdentity, assertUserRole, createStudent, revokeAllSessions, withPhoto } from '../../services/users';
 
 export const studentsRouter = Router();
@@ -60,6 +61,8 @@ studentsRouter.patch('/:id', async (req, res) => {
     status: d.status,
   };
   const user = await prisma.$transaction(async (tx) => {
+    // «Ketgan» holatiga faqat sabab bilan o'tiladi (`/:id/leave`)
+    if (d.status === 'LEFT' && !(await tx.studentProfile.count({ where: { userId: id, status: 'LEFT' } }))) throw new HttpError(400, uz.retention.useLeave);
     const u = await tx.user.update({
       where: { id },
       data: {
@@ -77,6 +80,23 @@ studentsRouter.patch('/:id', async (req, res) => {
   });
   await resyncStudentParents(id);
   res.json(user);
+});
+
+/** Guruhdan yoki markazdan ketish (sabab majburiy) */
+studentsRouter.post('/:id/leave', async (req, res) => {
+  const id = req.params.id;
+  await leaveStudent(id, req.auth!.userId, studentLeaveSchema.parse(req.body));
+  await resyncStudentParents(id);
+  res.status(204).end();
+});
+
+studentsRouter.get('/:id/contacts', async (req, res) => {
+  res.json(await studentContacts(req.params.id));
+});
+
+studentsRouter.post('/:id/contacts', async (req, res) => {
+  await addContact(req.params.id, req.auth!.userId, studentContactSchema.parse(req.body));
+  res.status(201).json({ ok: true });
 });
 
 /** Ota-ona Telegram bog'lanishlari */

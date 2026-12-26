@@ -95,6 +95,10 @@ model User {
   leadsAssigned      Lead[]              @relation("LeadAssignee")
   leadsAsStudent     Lead[]              @relation("LeadStudent")
   leadEvents         LeadEvent[]
+  leaves             StudentLeave[]      @relation("LeaveStudent")
+  leavesRecorded     StudentLeave[]      @relation("LeaveActor")
+  contacts           StudentContact[]    @relation("ContactStudent")
+  contactsMade       StudentContact[]    @relation("ContactActor")
   aiUsage            AiUsage[]
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   lessonMoves        LessonMove[]
@@ -219,6 +223,7 @@ model Group {
   updatedAt    DateTime    @updatedAt
 
   students        GroupStudent[]
+  leaves          StudentLeave[]
   slots           ScheduleSlot[]
   lessons         Lesson[]
   assignments     Assignment[]
@@ -257,6 +262,44 @@ model GroupStudent {
 
   @@id([groupId, studentId])
   @@index([studentId])
+}
+
+/// O'quvchi guruhdan yoki markazdan nega ketgani (har guruhga bitta yozuv)
+model StudentLeave {
+  id         String   @id @default(cuid())
+  studentId  String
+  student    User     @relation("LeaveStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  groupId    String?
+  group      Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupName  String?
+  /// markazdan butunlay ketdi (faqat guruhdan emas)
+  fromCenter Boolean
+  /// LEAVE_REASONS (@edex/shared)
+  reason     String
+  note       String?
+  actorId    String?
+  actor      User?    @relation("LeaveActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([studentId])
+}
+
+/// O'quvchi yoki ota-onasi bilan suhbat: qarz va ketish xavfi bo'yicha
+model StudentContact {
+  id          String    @id @default(cuid())
+  studentId   String
+  student     User      @relation("ContactStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  /// CONTACT_RESULTS (@edex/shared)
+  result      String
+  note        String?
+  /// PROMISED: qaysi kuni to'laydi
+  promiseDate DateTime? @db.Date
+  actorId     String?
+  actor       User?     @relation("ContactActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([studentId, createdAt])
 }
 
 model ScheduleSlot {

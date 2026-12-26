@@ -17,8 +17,10 @@ import {
   NOTIFICATION_KINDS,
   EXAM_KINDS,
   FINISH_REASONS,
+  CONTACT_RESULTS,
   LEAD_LOST_REASONS,
   LEAD_SOURCES,
+  LEAVE_REASONS,
   STAT_PEOPLE_KINDS,
 } from './enums';
 import { uz } from './messages/uz';
@@ -114,8 +116,23 @@ const studentBase = z.object({
   note: optText,
   status: z.enum(STUDENT_STATUSES).default('ACTIVE'),
 });
-export const studentCreateSchema = studentBase.extend({ password: passwordSchema.optional() });
+/** Ketgan (LEFT) o'quvchi yaratilmaydi: ketish faqat sabab bilan (`studentLeaveSchema`) */
+export const studentCreateSchema = studentBase.extend({ status: z.enum(['ACTIVE', 'FROZEN']).default('ACTIVE'), password: passwordSchema.optional() });
 export const studentUpdateSchema = patchOf(studentBase).extend({ isActive: z.boolean().optional() });
+
+const longNote = z.string().trim().max(2000);
+/** groupId — faqat shu guruhdan; fromCenter — hamma guruhdan va holati «Ketgan» */
+export const studentLeaveSchema = z
+  .object({ groupId: id.nullish(), fromCenter: z.boolean(), reason: z.enum(LEAVE_REASONS), note: longNote.nullish() })
+  .refine((v) => v.fromCenter || !!v.groupId, { message: e.required, path: ['groupId'] })
+  .refine((v) => !(v.fromCenter && v.reason === 'TRANSFER'), { message: e.validation, path: ['reason'] })
+  .refine((v) => v.reason !== 'OTHER' || !!v.note, { message: e.required, path: ['note'] });
+export const studentContactSchema = z
+  .object({ result: z.enum(CONTACT_RESULTS), note: longNote.nullish(), promiseDate: dateString.nullish() })
+  .refine((v) => v.result !== 'TALKED' || !!v.note, { message: e.required, path: ['note'] })
+  .refine((v) => v.result !== 'PROMISED' || !!v.promiseDate, { message: e.required, path: ['promiseDate'] })
+  .refine((v) => !v.promiseDate || v.promiseDate >= todayTashkent(), { message: uz.retention.promisePast, path: ['promiseDate'] });
+export const leftReportQuerySchema = z.object({ months: z.coerce.number().int().min(1).max(12).default(3) });
 
 // --- Lidlar ---
 const leadBase = z.object({

@@ -18,6 +18,7 @@ import { groupsRouter } from './groups';
 import { leadsRouter } from './leads';
 import { passwordsRouter } from './passwords';
 import { planAdminRouter } from './plan';
+import { retentionRouter } from './retention';
 import { roomsRouter } from './rooms';
 import { scheduleRouter } from './schedule';
 import { studentsRouter } from './students';
@@ -148,6 +149,7 @@ adminRouter.get('/grade-log', async (req, res) => {
 
 adminRouter.use('/students', studentsRouter);
 adminRouter.use('/leads', leadsRouter);
+adminRouter.use('/retention', retentionRouter);
 adminRouter.use('/passwords', passwordsRouter);
 adminRouter.use('/ai-limits', aiLimitsRouter);
 adminRouter.use('/teachers', teachersRouter);

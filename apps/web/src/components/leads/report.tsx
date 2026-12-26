@@ -6,40 +6,13 @@ import { useState } from 'react';
 import { LEAD_REPORT_MONTHS, uz, type LeadReport } from '@edex/shared';
 import { api } from '@/lib/api';
 import { LeadFlowChart } from '../charts';
+import { BarRow, Pills, Section } from '../report-parts';
 import { StatCard } from '../stat-card';
-import { Card, cx, EmptyState, ErrorText, Spinner } from '../ui';
+import { cx, EmptyState, ErrorText, Spinner } from '../ui';
 import { LEADS_KEY } from './fields';
 
 const t = uz.leadReport;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
-
-function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <Card className={cx('min-w-0 space-y-4', className)}>
-      <div>
-        <h2 className="text-lg">{title}</h2>
-        {hint && <p className="text-xs text-ink-muted">{hint}</p>}
-      </div>
-      {children}
-    </Card>
-  );
-}
-
-/** Nomi, qiymati va ulush chizig'i (0..1) */
-function BarRow({ label, value, share, note, tone = 'brand' }: { label: string; value: string; share: number; note?: string; tone?: 'brand' | 'alert' }) {
-  return (
-    <li className="text-sm">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <span className="min-w-0 font-medium break-words">{label}</span>
-        <span className="shrink-0 text-ink-muted tabular-nums">{value}</span>
-      </div>
-      <div className="h-3 overflow-hidden rounded bg-sand-100">
-        <div className={cx('h-full rounded', tone === 'alert' ? 'bg-alert-600' : 'bg-brand-600')} style={{ width: `${share * 100}%` }} />
-      </div>
-      {note && <p className="mt-1 text-xs text-alert-600">{note}</p>}
-    </li>
-  );
-}
 
 export default function LeadReportView() {
   const [months, setMonths] = useState<number>(3);
@@ -56,20 +29,7 @@ export default function LeadReportView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="radiogroup" aria-label={t.period} className="flex flex-wrap gap-2">
-          {LEAD_REPORT_MONTHS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={m === months}
-              onClick={() => setMonths(m)}
-              className={cx('min-h-10 rounded-full px-4 text-sm font-medium ring-1 transition-colors', m === months ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-ink-soft ring-sand-200 hover:bg-sand-50')}
-            >
-              {t.months(m)}
-            </button>
-          ))}
-        </div>
+        <Pills label={t.period} options={LEAD_REPORT_MONTHS.map((m) => ({ value: m, label: t.months(m) }))} value={months} onChange={setMonths} />
         <p className="text-xs text-ink-muted">{t.hint}</p>
       </div>
 

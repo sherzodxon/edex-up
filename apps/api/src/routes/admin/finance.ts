@@ -23,12 +23,14 @@ import {
   payoutCreateSchema,
   uz,
   voidSchema,
+  type DebtorRow,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect, movesSelect } from '../../lib/selects';
 import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../services/finance-rules';
 import { allBalances, chargeSelect, paymentSelect, salaries, studentFinance } from '../../services/finance';
+import { debtContacts } from '../../services/retention';
 import { coinsLater, paymentCoinsAfterPayment, paymentCoinsAfterVoid, syncPaymentCoins } from '../../services/payment-coins';
 import { assertUserRole } from '../../services/users';
 import { notifyLater } from '../../services/notify';
@@ -405,12 +407,12 @@ financeRouter.get('/debtors', async (_req, res) => {
     select: { ...personSelect, phone: true },
   });
   const byId = new Map(students.map((s) => [s.id, s]));
-  res.json(
-    balances
-      .filter((b) => byId.has(b.studentId))
-      .sort((a, b) => a.balance - b.balance)
-      .map(({ studentId, ...b }) => ({ student: byId.get(studentId), ...b })),
-  );
+  const contacts = await debtContacts(students.map((s) => s.id));
+  const rows: DebtorRow[] = balances
+    .filter((b) => byId.has(b.studentId))
+    .sort((a, b) => a.balance - b.balance)
+    .map(({ studentId, ...b }) => ({ student: { ...byId.get(studentId)!, phone: byId.get(studentId)!.phone ?? '' }, ...b, ...(contacts.get(studentId) ?? { contact: null, promise: null }) }));
+  res.json(rows);
 });
 
 financeRouter.get('/students/:id', async (req, res) => {

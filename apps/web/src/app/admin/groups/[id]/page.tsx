@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, BadgePercent, HeartHandshake, type LucideIcon, UserPlus, Users, Wallet } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -21,11 +21,12 @@ import { EntityForm } from '@/components/entity-form';
 import { LoginSheetButton } from '@/components/login-sheet';
 import { GroupContent } from '@/components/lms/group-content';
 import { BackLink, Badge, Button, Card, cx, EmptyState, ErrorText, Field, InfoRow, Input, Modal, PageHeader, Spinner, Toggle } from '@/components/ui';
+import { LeaveModal } from '@/components/retention/leave-modal';
 import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
-import { ask, toast } from '@/components/feedback';
+import { toast } from '@/components/feedback';
 
 const f = uz.fields;
 const tt = uz.terms;
@@ -112,6 +113,7 @@ export default function GroupDetailPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
+  const [leaving, setLeaving] = useState<GroupMember | null>(null);
   const [terms, setTerms] = useState<GroupMember | null>(null);
   const key = `/admin/groups/${id}`;
   const group = useQuery({ queryKey: ['/admin/groups', id], queryFn: () => api.get<GroupDetail>(key) });
@@ -121,11 +123,6 @@ export default function GroupDetailPage() {
     qc.invalidateQueries({ queryKey: ['/admin/groups'] });
     qc.invalidateQueries({ queryKey: ['/admin/students'] });
   };
-  const remove = useMutation({
-    mutationFn: (studentId: string) => api.delete(`${key}/students/${studentId}`),
-    onSuccess: refresh,
-    onError: toast.error,
-  });
 
   if (group.isLoading) return <Spinner />;
   if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
@@ -208,7 +205,7 @@ export default function GroupDetailPage() {
                     <Button
                       size="sm"
                       variant="danger"
-                      onClick={() => ask(uz.admin.confirmRemoveStudent, () => remove.mutate(m.studentId))}
+                      onClick={() => setLeaving(m)}
                     >
                       {uz.admin.removeStudent}
                     </Button>
@@ -224,6 +221,17 @@ export default function GroupDetailPage() {
         <GroupContent groupId={g.id} courseType={g.course?.type} staff />
       </div>
 
+      {leaving && (
+        <LeaveModal
+          student={{ ...leaving.student, id: leaving.studentId }}
+          groupId={g.id}
+          onClose={() => setLeaving(null)}
+          onDone={() => {
+            setLeaving(null);
+            refresh();
+          }}
+        />
+      )}
       {terms && (
         <TermsModal
           member={terms}
