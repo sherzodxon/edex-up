@@ -26,7 +26,7 @@ export function PeopleModal({ kind, period, onClose }: { kind: StatPeopleKind; p
           <li key={r.id} className="flex items-center gap-3 py-2.5">
             <PersonAvatar name={fullName(r)} src={r.photoPath} />
             <div className="min-w-0 flex-1">
-              <Link href={`/admin/students/${r.id}/finance`} className="block truncate font-medium hover:text-brand-700 hover:underline">
+              <Link href={`/admin/students/${r.id}`} className="block truncate font-medium hover:text-brand-700 hover:underline">
                 {fullName(r)}
               </Link>
               <div className="truncate text-xs text-ink-muted">{[r.date && formatDateOnly(r.date), r.groups.join(', ')].filter(Boolean).join(' · ')}</div>

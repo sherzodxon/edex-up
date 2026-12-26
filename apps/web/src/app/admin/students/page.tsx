@@ -6,43 +6,24 @@ import {
   formatDateOnly,
   formatDateTashkent,
   formatPhone,
-  STUDENT_STATUSES,
   studentCreateSchema,
   studentUpdateSchema,
-  toDateInput,
   uz,
   type GroupRow,
   type StudentRow,
 } from '@edex/shared';
+import Link from 'next/link';
 import { useState } from 'react';
 import { CrudPage } from '@/components/crud-page';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import { ParentTelegramModal } from '@/components/parent-telegram-modal';
 import { ContactModal } from '@/components/retention/contact-modal';
 import { LeaveModal } from '@/components/retention/leave-modal';
-import type { FieldDef } from '@/components/entity-form';
+import { studentFields, studentStatusOptions, studentStatusTone, studentToForm } from '@/components/student/form';
 import { Badge, Button, PersonAvatar } from '@/components/ui';
-import { enumOptions, fullName, useAll } from '@/lib/options';
+import { fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
-const statusOptions = enumOptions(STUDENT_STATUSES, uz.studentStatus);
-/** «Ketgan»ga faqat «Ketdi» tugmasi bilan (sabab majburiy); ketgan o'quvchini shu yerdan qaytarish mumkin */
-const stayOptions = statusOptions.filter((o) => o.value !== 'LEFT');
-const statusTone = { ACTIVE: 'green', FROZEN: 'amber', LEFT: 'slate' } as const;
-
-const fields: FieldDef[] = [
-  { name: 'firstName', label: f.firstName },
-  { name: 'lastName', label: f.lastName },
-  { name: 'phone', label: f.phone, type: 'tel', placeholder: '+998 90 123 45 67' },
-  { name: 'password', label: f.password, type: 'password', hint: f.passwordHint, createOnly: true },
-  { name: 'birthDate', label: f.birthDate, type: 'date' },
-  { name: 'parentName', label: f.parentName },
-  { name: 'parentPhone', label: f.parentPhone, type: 'tel' },
-  { name: 'status', label: f.status, type: 'select', options: stayOptions, when: (v) => !v.wasLeft },
-  { name: 'status', label: f.status, type: 'select', options: statusOptions, when: (v) => !!v.wasLeft },
-  { name: 'note', label: f.note, type: 'textarea' },
-  { name: 'isActive', label: f.isActive, type: 'checkbox', editOnly: true },
-];
 
 export default function StudentsPage() {
   const groups = useAll<GroupRow>('/admin/groups');
@@ -82,26 +63,15 @@ export default function StudentsPage() {
       createLabel={uz.admin.newStudent}
       endpoint="/admin/students"
       canResetPassword
-      fields={fields}
+      fields={studentFields}
       createSchema={studentCreateSchema}
       updateSchema={studentUpdateSchema}
       defaults={{ status: 'ACTIVE' }}
       filters={[
         { name: 'groupId', label: f.group, options: (groups.data ?? []).map((g) => ({ value: g.id, label: g.name })) },
-        { name: 'status', label: f.status, options: statusOptions },
+        { name: 'status', label: f.status, options: studentStatusOptions },
       ]}
-      toForm={(s) => ({
-        firstName: s.firstName,
-        lastName: s.lastName,
-        phone: s.phone,
-        birthDate: toDateInput(s.studentProfile?.birthDate),
-        parentName: s.studentProfile?.parentName ?? '',
-        parentPhone: s.studentProfile?.parentPhone ?? '',
-        status: s.studentProfile?.status ?? 'ACTIVE',
-        wasLeft: s.studentProfile?.status === 'LEFT',
-        note: s.studentProfile?.note ?? '',
-        isActive: s.isActive,
-      })}
+      toForm={studentToForm}
       columns={[
         {
           label: f.fullName,
@@ -109,9 +79,9 @@ export default function StudentsPage() {
             <div className="flex items-center gap-3">
               <PersonAvatar name={fullName(s)} src={s.photoPath} onClick={() => setFace(s)} label={uz.face.photo} />
               <div>
-                <div className="font-medium">
-                  {s.firstName} {s.lastName}
-                </div>
+                <Link href={`/admin/students/${s.id}`} className="font-medium hover:text-brand-700 hover:underline">
+                  {fullName(s)}
+                </Link>
                 {s.studentProfile?.birthDate && (
                   <div className="text-xs text-sand-500">{formatDateOnly(s.studentProfile.birthDate)}</div>
                 )}
@@ -126,7 +96,7 @@ export default function StudentsPage() {
           render: (s) => (
             <div className="flex flex-wrap gap-1">
               {s.studentProfile && (
-                <Badge tone={statusTone[s.studentProfile.status]}>{uz.studentStatus[s.studentProfile.status]}</Badge>
+                <Badge tone={studentStatusTone[s.studentProfile.status]}>{uz.studentStatus[s.studentProfile.status]}</Badge>
               )}
               {!s.isActive && <Badge tone="red">{uz.common.inactive}</Badge>}
             </div>

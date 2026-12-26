@@ -192,8 +192,8 @@ type SignalRow = {
   oldDebt: number;
 };
 
-/** Faol guruhdagi faol o'quvchilarning xavf ballari (yuqoridan pastga). Hamma belgilar bitta so'rovda. */
-export async function riskScores() {
+/** Faol guruhdagi faol o'quvchilarning xavf ballari (yuqoridan pastga). Hamma belgilar bitta so'rovda. `studentId` — faqat bitta o'quvchi. */
+export async function riskScores(studentId?: string) {
   const since = Prisma.sql`${addDays(todayTashkent(), -RISK_DAYS)}::date`;
   const month = currentMonth();
   const rows = await prisma.$queryRaw<SignalRow[]>`
@@ -202,7 +202,7 @@ export async function riskScores() {
       JOIN "Group" g ON g.id = gs."groupId" AND g.status = 'ACTIVE'
       JOIN "User" u ON u.id = gs."studentId" AND u."isActive"
       JOIN "StudentProfile" p ON p."userId" = u.id AND p.status = 'ACTIVE'
-      WHERE gs."leftAt" IS NULL
+      WHERE gs."leftAt" IS NULL ${studentId ? Prisma.sql`AND gs."studentId" = ${studentId}` : Prisma.empty}
     ), marks AS (
       SELECT a."studentId", a."groupId", a.status = 'ABSENT' AS absent,
         row_number() OVER (PARTITION BY a."studentId", a."groupId" ORDER BY a.date DESC) AS n

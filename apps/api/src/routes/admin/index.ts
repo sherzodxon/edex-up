@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, searchQuerySchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
@@ -17,6 +17,7 @@ import { financeRouter } from './finance';
 import { groupsRouter } from './groups';
 import { leadsRouter } from './leads';
 import { passwordsRouter } from './passwords';
+import { searchAll } from '../../services/search';
 import { planAdminRouter } from './plan';
 import { retentionRouter } from './retention';
 import { roomsRouter } from './rooms';
@@ -145,6 +146,11 @@ adminRouter.get('/grade-log', async (req, res) => {
       to: metas[i].to ?? null,
     })),
   );
+});
+
+/** Umumiy qidiruv: o'quvchi, guruh, ustoz, ochiq lid */
+adminRouter.get('/search', async (req, res) => {
+  res.json(await searchAll(searchQuerySchema.parse(req.query).q, req.auth!.userId));
 });
 
 adminRouter.use('/students', studentsRouter);

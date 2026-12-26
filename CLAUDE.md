@@ -623,3 +623,12 @@ packages/
   undan keyingi istalgan to'lov yopadi.
 - Ketganlar hisoboti (`leftReport`): hozir faol guruhda o'qiyotganlar va TRANSFER kirmaydi, FINISHED alohida; bitta o'quvchi bir marta (oxirgi sababi).
 - Web: `/admin/retention`, `components/retention/*`. Hisobot qismlari umumiy — `components/report-parts.tsx` (`Pills`, `Section`, `BarRow`). `CrudPage` `iconActions` — qatorda amal ko'p bo'lsa faqat ikonkalar.
+
+## O'quvchi sahifasi va umumiy qidiruv (2026-12-26)
+- `/admin/students/:id` — o'quvchi haqida hammasi: tepada aloqa raqamlari, xavf belgilari, amallar, balans va coin; tablar `?tab=`: O'qish (standart), `finance`, `contacts`.
+  O'quvchi ismi chiqadigan admin ro'yxatlari shu sahifaga olib borsin (moliya ro'yxatlari — `?tab=finance`). Eski `/finance` sahifasi yo'q.
+- API (`services/student-page.ts`): `GET /admin/students/:id/overview`, `.../activity?month=` (davomat, baho, uy vazifasi kun va guruh bo'yicha). `riskScores(studentId)` — bitta o'quvchi uchun.
+- O'quvchi formasi umumiy — `components/student/form.ts` (ro'yxat va sahifa).
+- Qidiruv: `GET /admin/search?q=` (≥2 belgi, har turdan ≤6, `services/search.ts`): o'quvchi (ota-ona raqami bilan ham), guruh, ustoz, ochiq lid. Sahifalar menyudan, brauzerda qidiriladi.
+  Web `components/global-search.tsx` — faqat admin, ⌘K / Ctrl+K; boshqa oyna ochiq bo'lsa ochilmaydi. Natija havolalari: `CrudPage` `?q=`, lidlar `?open=<id>`.
+- `personSearch`: harfli so'zdagi raqam («EN-1») telefon deb qidirilmaydi.

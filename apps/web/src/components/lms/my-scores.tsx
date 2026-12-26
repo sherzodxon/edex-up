@@ -10,7 +10,7 @@ import { useLms } from './use-lms';
 const t = uz.myScores;
 const avg = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null);
 /** Past natija ko'zga tashlansin: yashil — yaxshi, sariq — o'rta, qizil — past */
-const tone = (share: number) => (share >= 0.8 ? 'bg-brand-50 text-brand-700' : share >= 0.6 ? 'bg-amber-50 text-amber-700' : 'bg-alert-50 text-alert-600');
+export const scoreTone = (share: number) => (share >= 0.8 ? 'bg-brand-50 text-brand-700' : share >= 0.6 ? 'bg-amber-50 text-amber-700' : 'bg-alert-50 text-alert-600');
 
 /** O'quvchi: darsdagi baholari va uy vazifasi natijalari, kunlar bo'yicha (yangisi tepada). */
 export function MyScores({ groupId }: { groupId: string }) {
@@ -53,7 +53,7 @@ export function MyScores({ groupId }: { groupId: string }) {
                       <span className="ml-2 text-sm text-ink-muted">{uz.journal.weekdays[weekdayOf(d) - 1]}</span>
                     </span>
                     {g && (
-                      <span aria-label={`${uz.grades.tab}: ${g.score}`} className={cx('grid size-9 place-items-center rounded-xl font-mono text-lg font-semibold', tone(g.score / 5))}>
+                      <span aria-label={`${uz.grades.tab}: ${g.score}`} className={cx('grid size-9 place-items-center rounded-xl font-mono text-lg font-semibold', scoreTone(g.score / 5))}>
                         {g.score}
                       </span>
                     )}
@@ -69,7 +69,7 @@ export function MyScores({ groupId }: { groupId: string }) {
                         {h.percent === null ? (
                           <span className="shrink-0 text-xs text-ink-muted">{t.notChecked}</span>
                         ) : (
-                          <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 font-mono font-semibold', tone(h.percent / 100))}>{h.percent}%</span>
+                          <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 font-mono font-semibold', scoreTone(h.percent / 100))}>{h.percent}%</span>
                         )}
                       </div>
                     ))}

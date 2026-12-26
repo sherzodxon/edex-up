@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
 import { toQuery, uz, type Paginated } from '@edex/shared';
 import { api } from '@/lib/api';
+import { useDebounced } from '@/lib/use-debounced';
 import { EntityForm, type FieldDef, type FormValues, type Option } from './entity-form';
 import { PasswordModal, type IssuedPassword } from './password-modal';
 import { Badge, Button, EmptyState, Input, Modal, PageHeader, Select } from './ui';
@@ -50,15 +51,6 @@ type Props<T extends { id: string }> = {
 
 const PAGE_SIZE = 20;
 
-function useDebounced<T>(value: T, ms = 300) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
-
 /** Umumiy ro'yxat sahifasi: qidiruv, filtr, pagination, yaratish/tahrirlash/o'chirish. */
 export function CrudPage<T extends { id: string }>(p: Props<T>) {
   const qc = useQueryClient();
@@ -66,10 +58,12 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
   const [filters, setFilters] = useState<Record<string, string>>(p.initialFilters ?? {});
-  // havoladagi filtr (?status=ACTIVE, ?month=2026-12): bosh sahifa kartalari shunday ochadi
+  // havoladagi filtr (?status=ACTIVE, ?month=2026-12, ?q=ism): bosh sahifa kartalari shunday ochadi
   const names = p.filters?.map((f) => f.name).join();
   useEffect(() => {
-    const asked = [...new URLSearchParams(window.location.search)].filter(([k]) => names?.split(',').includes(k));
+    const params = new URLSearchParams(window.location.search);
+    setSearch((old) => params.get('q') ?? old);
+    const asked = [...params].filter(([k]) => names?.split(',').includes(k));
     if (asked.length) setFilters((old) => ({ ...old, ...Object.fromEntries(asked) }));
   }, [names]);
   const [editing, setEditing] = useState<T | 'new' | null>(null);
