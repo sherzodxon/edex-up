@@ -19,8 +19,11 @@ import {
   FINISH_REASONS,
   LEAD_LOST_REASONS,
   LEAD_SOURCES,
+  STAT_PEOPLE_KINDS,
 } from './enums';
 import { uz } from './messages/uz';
+import { todayTashkent } from './utils/format';
+import { periodDays, presetPeriod, type Period } from './utils/period';
 import { normalizePhone } from './utils/phone';
 
 const e = uz.errors;
@@ -173,6 +176,18 @@ export const leadFormSchema = z.object({ enabled: z.boolean() });
 export const LEAD_REPORT_MONTHS = [1, 3, 6, 12] as const;
 export const leadReportQuerySchema = z.object({ months: z.coerce.number().refine((v) => (LEAD_REPORT_MONTHS as readonly number[]).includes(v)).default(3) });
 export const leadClosedQuerySchema = listQuerySchema.extend({ status: z.enum(['WON', 'LOST']) });
+
+// --- Dashboard ---
+const PERIOD_MAX_DAYS = 366;
+/** Davr berilmasa — shu oy boshidan bugungacha */
+const periodQuery = z.object({ from: dateString.optional(), to: dateString.optional() });
+const toPeriod = <T extends { from?: string; to?: string }>({ from, to, ...rest }: T) => ({ ...rest, period: from && to ? { from, to } : presetPeriod('MONTH', todayTashkent()) });
+const periodOk = ({ period }: { period: Period }) => {
+  const days = periodDays(period);
+  return days >= 1 && days <= PERIOD_MAX_DAYS;
+};
+export const statsQuerySchema = periodQuery.transform(toPeriod).refine(periodOk, e.invalidDate);
+export const statPeopleQuerySchema = periodQuery.extend({ kind: z.enum(STAT_PEOPLE_KINDS) }).transform(toPeriod).refine(periodOk, e.invalidDate);
 
 // --- Ustoz ---
 const teacherBase = z.object({

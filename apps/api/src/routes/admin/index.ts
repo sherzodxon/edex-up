@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, todayTashkent, uz, type AdminStats, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
+import { dashboardStats, statPeople } from '../../services/dashboard';
 import { lessonsPending } from '../../services/discipline';
-import { teacherRatings } from '../../services/rating';
 import { passwordWrites, savePassword } from '../../services/passwords';
 import { revokeAllSessions } from '../../services/users';
 import { aiLimitsRouter } from './ai-limits';
@@ -25,63 +25,14 @@ import { teachersRouter } from './teachers';
 
 export const adminRouter = Router();
 
-adminRouter.get('/stats', async (_req, res) => {
-  const month = currentMonth();
-  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5));
-  const from = monthRange(months[0]).start;
-  const cur = monthRange(month);
-  const [students, activeStudents, activeGroups, teachers, statuses, members, paid, attendance, ratings] = await Promise.all([
-    prisma.user.count({ where: { role: 'STUDENT' } }),
-    prisma.user.count({ where: { role: 'STUDENT', isActive: true, studentProfile: { status: 'ACTIVE' } } }),
-    prisma.group.count({ where: { status: 'ACTIVE' } }),
-    prisma.user.count({ where: { role: 'TEACHER' } }),
-    prisma.studentProfile.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.group.findMany({
-      where: { status: 'ACTIVE' },
-      select: { course: { select: { name: true, type: true } }, _count: { select: { students: { where: { leftAt: null } } } } },
-    }),
-    prisma.payment.findMany({ where: { voidedAt: null, paidAt: { gte: from } }, select: { amount: true, paidAt: true } }),
-    prisma.attendance.groupBy({ by: ['status'], where: { date: { gte: cur.start, lt: cur.end } }, _count: { _all: true } }),
-    teacherRatings(month),
-  ]);
+adminRouter.get('/stats', async (req, res) => {
+  res.json(await dashboardStats(statsQuerySchema.parse(req.query).period));
+});
 
-  const byStatus = { ACTIVE: 0, FROZEN: 0, LEFT: 0 };
-  for (const s of statuses) byStatus[s.status] = s._count._all;
-
-  const courses = new Map<string, AdminStats['byCourse'][number]>();
-  for (const g of members) {
-    const name = g.course?.name ?? uz.common.none;
-    const c = courses.get(name) ?? { name, type: g.course?.type ?? '', students: 0, groups: 0 };
-    c.students += g._count.students;
-    c.groups += 1;
-    courses.set(name, c);
-  }
-
-  const sums = new Map(months.map((m) => [m, 0]));
-  for (const p of paid) {
-    const m = months.find((x) => { const r = monthRange(x); return p.paidAt >= r.start && p.paidAt < r.end; });
-    if (m) sums.set(m, sums.get(m)! + p.amount);
-  }
-
-  const marked = attendance.reduce((s, a) => s + a._count._all, 0);
-  const present = attendance.filter((a) => a.status !== 'ABSENT').reduce((s, a) => s + a._count._all, 0);
-
-  const top = [...ratings].filter(([, r]) => r.score !== null).sort((a, b) => a[1].rank! - b[1].rank!).slice(0, 5);
-  const names = await prisma.user.findMany({ where: { id: { in: top.map(([id]) => id) } }, select: { id: true, firstName: true, lastName: true } });
-  const nameOf = new Map(names.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
-
-  const body: AdminStats = {
-    students,
-    activeStudents,
-    activeGroups,
-    teachers,
-    byStatus,
-    byCourse: [...courses.values()].sort((a, b) => b.students - a.students),
-    payments: months.map((m) => ({ month: m, sum: sums.get(m)! })),
-    attendanceRate: marked ? present / marked : null,
-    teacherTop: top.map(([id, r]) => ({ id, name: nameOf.get(id) ?? '', score: r.score!, rank: r.rank! })),
-  };
-  res.json(body);
+/** Karta ortidagi o'quvchilar (yangi, chiqqan, birinchi to'lov, dars qoldirgan, guruhsiz) */
+adminRouter.get('/stats/people', async (req, res) => {
+  const { kind, period } = statPeopleQuerySchema.parse(req.query);
+  res.json(await statPeople(kind, period, req.auth!.userId));
 });
 
 adminRouter.post('/users/:id/reset-password', async (req, res) => {

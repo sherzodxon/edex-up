@@ -64,6 +64,9 @@ export type FinishReason = (typeof FINISH_REASONS)[number];
 export const LEAD_SOURCES = ['INSTAGRAM', 'TELEGRAM', 'FRIEND', 'WALK_IN', 'CALL', 'BANNER', 'SITE', 'OTHER'] as const;
 export const LEAD_LOST_REASONS = ['PRICE', 'TIME', 'LOCATION', 'OTHER_CENTER', 'NO_ANSWER', 'CHANGED_MIND', 'WRONG_NUMBER', 'OTHER'] as const;
 export const LEAD_EVENT_KINDS = ['CREATED', 'APPLIED', 'NOTE', 'MOVED', 'ASSIGNED', 'TRIAL', 'WON', 'LOST', 'REOPENED'] as const;
+/** Dashboard kartasi bosilganda ochiladigan o'quvchilar ro'yxati turlari */
+export const STAT_PEOPLE_KINDS = ['NEW', 'LEFT', 'FIRST_PAID', 'ABSENT', 'NO_GROUP'] as const;
+export type StatPeopleKind = (typeof STAT_PEOPLE_KINDS)[number];
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export type LeadLostReason = (typeof LEAD_LOST_REASONS)[number];
 export type LeadEventKind = (typeof LEAD_EVENT_KINDS)[number];

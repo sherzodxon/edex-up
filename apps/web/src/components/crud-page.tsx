@@ -64,6 +64,12 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
   const [filters, setFilters] = useState<Record<string, string>>(p.initialFilters ?? {});
+  // havoladagi filtr (?status=ACTIVE, ?month=2026-12): bosh sahifa kartalari shunday ochadi
+  const names = p.filters?.map((f) => f.name).join();
+  useEffect(() => {
+    const asked = [...new URLSearchParams(window.location.search)].filter(([k]) => names?.split(',').includes(k));
+    if (asked.length) setFilters((old) => ({ ...old, ...Object.fromEntries(asked) }));
+  }, [names]);
   const [editing, setEditing] = useState<T | 'new' | null>(null);
   // telefonda: qator bosilsa barcha ustunlar va amallar shu oynada
   const [viewing, setViewing] = useState<T | null>(null);

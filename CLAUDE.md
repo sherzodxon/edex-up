@@ -595,3 +595,12 @@ packages/
   `all` — hamma darslarning vaqti, xonasi va guruh nomi (band vaqtni ko'rsatish uchun). `locked` — nega ko'chmasligi (marked, started, old, notOwner).
 - To'qnashuv: `moveClash` (`@edex/shared` `utils/schedule.ts`, testlar shu yerda) — faqat darrov ko'rsatish uchun, yakuniy tekshiruv serverda (`moveLesson`).
 - `lessonsOn` ko'chirilgan darsda `movedFrom` (asl sana) qaytaradi.
+
+## Admin bosh sahifasi (2026-12-26)
+- LC UP bilan solishtirishdan keyingi reja: 1) dashboard (shu bo'lim); 2) xavfli o'quvchilar, ketish sabablari, qarzdor bilan aloqa; 3) o'quvchi sahifasi va umumiy qidiruv;
+  4) hisobotlar (kurs daromadi, chegirma, to'ldirilganlik, ustoz samaradorligi, Excel); 5) reja va fakt, lavozimlar, vazifalar, chek.
+- `GET /admin/stats?from&to` (`services/dashboard.ts`; berilmasa — shu oy boshidan bugungacha, ko'pi bilan 366 kun). Karta ortidagi odamlar: `GET /admin/stats/people?kind=` (`STAT_PEOPLE_KINDS`, ≤200 qator).
+- Davr funksiyalari `@edex/shared` `utils/period.ts` (testlar shu yerda): `presetPeriod`, `previousPeriod` (kun va hafta — 7 kun oldingisi; oy boshidan — oldingi oyning shu kunigacha;
+  boshqasi — oldingi shuncha kun), `periodRange`, `percentChange` (oldingisi 0 bo'lsa null).
+- «Guruhdan chiqqan» — faol guruhda qolmaganlar (guruhdan guruhga o'tgan hisoblanmaydi). Faol o'quvchi, qarz, guruhlar va to'ldirilganlik — hozirgi holat, davrga bog'liq emas («hozir»).
+- `StatCard`: `delta` (oldingi davr; `down` — kamayishi yaxshi), `href` / `onClick`. Ro'yxat sahifalari havoladagi filtrni oladi: `CrudPage` (`?status=`, `?month=`), lidlar (`?tab=WON`).

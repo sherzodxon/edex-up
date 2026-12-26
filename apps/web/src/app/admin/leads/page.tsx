@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Columns3, Funnel, Link2, Plus } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   formatDateTashkent,
   formatPhone,
@@ -44,6 +44,11 @@ const PAGE = 20;
 export default function LeadsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('OPEN');
+  // ?tab=WON — bosh sahifadagi kartadan
+  useEffect(() => {
+    const asked = TABS.find((x) => x.key === new URLSearchParams(window.location.search).get('tab'));
+    if (asked) setTab(asked.key);
+  }, []);
   const [search, setSearch] = useState('');
   const q = useDeferredValue(search.trim());
   const [filter, setFilter] = useState({ course: '', source: '', assignee: '' });
