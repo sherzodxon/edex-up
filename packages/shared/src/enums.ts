@@ -42,7 +42,7 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** Ota-onalar boti xabarlari (har birini ota-ona o'chira oladi). PAYMENT — to'lov va qarz */
-export const PARENT_NOTICE_KINDS = ['ATTENDANCE', 'PAYMENT', 'EXAM', 'COIN'] as const;
+export const PARENT_NOTICE_KINDS = ['ATTENDANCE', 'SCHEDULE', 'PAYMENT', 'EXAM', 'COIN'] as const;
 export type ParentNoticeKind = (typeof PARENT_NOTICE_KINDS)[number];
 
 /** Vazifani tekshirish: keyingi darsda / platformada ustoz / platformada AI taklifi + ustoz */

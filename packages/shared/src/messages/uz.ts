@@ -2294,12 +2294,13 @@ export const uz = {
     help:
       'Buyruqlar:\n/holat — farzandlaringiz holati (balans, coin, shu oy davomati)\n/sozlama — qaysi xabarlar kelishi\n/start — bog\'lanish\n/uzish — bog\'lanishni uzish\n/yordam — shu yordam',
     unknown: "Tushunmadim. Buyruqlar ro'yxati — /yordam",
-    kinds: { ATTENDANCE: 'Davomat', PAYMENT: "To'lov va qarz", EXAM: 'Imtihon natijasi', COIN: 'Coin' },
+    kinds: { ATTENDANCE: 'Davomat', SCHEDULE: "Dars ko'chirilishi", PAYMENT: "To'lov va qarz", EXAM: 'Imtihon natijasi', COIN: 'Coin' },
     settings: "Qaysi xabarlar kelsin? Bosib yoqing yoki o'chiring.",
     settingButton: (label: string, on: boolean) => `${label}: ${on ? 'yoqilgan' : "o'chirilgan"}`,
     settingSaved: 'Saqlandi',
     attendance: (name: string, status: string, group: string, date: string, time?: string) =>
       `${name}\nDavomat: <b>${status}</b>\n${group}, ${date}${time ? `, soat ${time}` : ''}`,
+    move: (name: string, title: string, body: string) => `${name}\n<b>${title}</b>\n${body}`,
     coin: (name: string, amount: number, reason: string) => `${name}\nCoin: <b>${amount > 0 ? '+' : ''}${amount}</b>\n${reason}`,
     payment: (name: string, sum: string, group: string, balance: string) => `${name}\nTo'lov qabul qilindi: <b>${sum}</b>\n${group}\nBalans: ${balance}`,
     paymentVoided: (name: string, sum: string, group: string, balance: string) =>

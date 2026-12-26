@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debtReminderDate, MAX_ATTEMPTS, sendOutcome, wantsAttendance } from './parent-rules';
+import { debtReminderDate, MAX_ATTEMPTS, sendOutcome, wantsAttendance, wantsMove } from './parent-rules';
 
 describe('yuborish natijasi', () => {
   it('muvaffaqiyat', () => expect(sendOutcome({ ok: true, status: 200 }, 1)).toEqual({ kind: 'SENT' }));
@@ -27,6 +27,19 @@ describe('davomat xabari', () => {
     expect(wantsAttendance('PRESENT', true, 'p', undefined)).toBe(true);
     expect(wantsAttendance('PRESENT', false, 'p', undefined)).toBe(false);
     expect(wantsAttendance('PRESENT', false, 'p', 'a')).toBe(true);
+  });
+});
+
+describe("dars ko'chirilgani haqida xabar", () => {
+  it("ko'chirish — yuboriladi, takrori — yo'q", () => {
+    expect(wantsMove(false, 'a', undefined)).toBe(true);
+    expect(wantsMove(false, 'b', 'a')).toBe(true);
+    expect(wantsMove(false, 'a', 'a')).toBe(false);
+  });
+  it("bekor qilish — faqat avval xabar olganlarga", () => {
+    expect(wantsMove(true, 'c', undefined)).toBe(false);
+    expect(wantsMove(true, 'c', 'a')).toBe(true);
+    expect(wantsMove(true, 'c', 'c')).toBe(false);
   });
 });
 

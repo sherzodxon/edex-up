@@ -416,9 +416,10 @@ packages/
 ## Ota-onalar Telegram boti — 2-bosqich (2026-12-15)
 - Navbat: `ParentMessage` (har chatga bitta yozuv), `services/telegram/parents.ts`; har 5 s `sendQueued` (`startParentJobs`). Triggerda `later(parent…(…))`.
   Sof qoidalar `parent-rules.ts` (testlar shu yerda): 403 / chat yo'q → `ParentChat.blockedAt`, 429 → butun navbat kutadi, tarmoq/5xx → 5 urinish, 24 soatdan eskisi ketmaydi.
-- Turlar `PARENT_NOTICE_KINDS`: ATTENDANCE, PAYMENT (to'lov va qarz), EXAM, COIN. Ota-ona `/sozlama` bilan o'chiradi (`ParentChat.muted`, inline tugma — `callback_query`).
+- Turlar `PARENT_NOTICE_KINDS`: ATTENDANCE, SCHEDULE (dars ko'chirilishi), PAYMENT (to'lov va qarz), EXAM, COIN. Ota-ona `/sozlama` bilan o'chiradi (`ParentChat.muted`, inline tugma — `callback_query`).
 - Davomat: «Kelmadi», «Kechikdi»; «Keldi» — faqat Face ID/lokatsiya (vaqti bilan) yoki avvalgi xabarni tuzatish. 2 kundan eski sana uchun xabar yo'q.
 - Davomat (qo'lda), to'lov va coin 2 daqiqa kechiktiriladi: shu orada bekor qilinsa/tuzatilsa xabar ketmaydi. Yuborilgan to'lov bekor bo'lsa — tuzatish xabari; coinda yo'q.
+- Dars ko'chirilishi (`parentMove`, 2026-12-26): 2 daqiqa kechiktiriladi; shu orada bekor qilinsa xabar ketmaydi, yuborilgan bo'lsa — «dars asl vaqtida» tuzatishi (`wantsMove`).
 - Coin: faqat ustoz/admin qo'lda bergani (davomat, baho, imtihon uchun avtomatik coin xabar qilinmaydi). Imtihon: oylik (yakunlanganda) va yo'nalish testi.
 - Qarz eslatmasi: 5, 15, 25-kunlari 10:00–20:00 (Tashkent), kuniga bir marta (`dedupeKey`). `REMINDERS_DISABLED=1` bilan o'chadi.
 

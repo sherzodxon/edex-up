@@ -5,7 +5,7 @@ import { alertError } from '../../lib/alert';
 import type { AttendanceStatus } from '../coin-rules';
 import { allBalances, studentBalance } from '../finance';
 import { esc, sendMessage } from './api';
-import { debtReminderDate, MANUAL_DELAY_MS, MAX_AGE_MS, sendOutcome, wantsAttendance } from './parent-rules';
+import { debtReminderDate, MANUAL_DELAY_MS, MAX_AGE_MS, sendOutcome, wantsAttendance, wantsMove } from './parent-rules';
 
 const t = uz.parentBot;
 const unsent = { sentAt: null, failedAt: null };
@@ -48,6 +48,17 @@ export const later = (p: Promise<unknown>) => void p.catch((e) => alertError('pa
 /** Hali yuborilmagan xabarni bekor qilish (coin qaytarib olindi va h.k.). */
 export const cancelParents = (topic: string) => prisma.parentMessage.deleteMany({ where: { topic, ...unsent } });
 
+/** Shu voqealar bo'yicha yuborilmagan xabarlarni o'chiradi; qaytaradi: `topic:chatId` → oxirgi yuborilgan matn. */
+async function supersede(topics: string[]) {
+  await prisma.parentMessage.deleteMany({ where: { topic: { in: topics }, ...unsent } });
+  const sent = await prisma.parentMessage.findMany({
+    where: { topic: { in: topics }, sentAt: { not: null } },
+    select: { topic: true, chatId: true, text: true },
+    orderBy: { sentAt: 'asc' },
+  });
+  return new Map(sent.map((m) => [`${m.topic}:${m.chatId}`, m.text]));
+}
+
 const attTopic = (groupId: string, date: string, studentId: string) => `att:${groupId}:${date}:${studentId}`;
 
 /** Davomat. at berilsa — avtomatik qayd (Face ID / lokatsiya) vaqti, aks holda ustoz belgilagan. */
@@ -56,14 +67,7 @@ export async function parentAttendance(p: { groupId: string; date: string; recor
   if (!p.records.length || !canEditDate(p.date, todayTashkent(), false)) return;
   const g = await prisma.group.findUnique({ where: { id: p.groupId }, select: { name: true } });
   if (!g) return;
-  const topics = p.records.map((r) => attTopic(p.groupId, p.date, r.studentId));
-  await prisma.parentMessage.deleteMany({ where: { topic: { in: topics }, ...unsent } });
-  const sent = await prisma.parentMessage.findMany({
-    where: { topic: { in: topics }, sentAt: { not: null } },
-    select: { topic: true, chatId: true, text: true },
-    orderBy: { sentAt: 'asc' },
-  });
-  const last = new Map(sent.map((m) => [`${m.topic}:${m.chatId}`, m.text]));
+  const last = await supersede(p.records.map((r) => attTopic(p.groupId, p.date, r.studentId)));
   const status = new Map(p.records.map((r) => [r.studentId, r.status]));
   const time = p.at?.toLocaleTimeString('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
   await queueParents([...status.keys()], {
@@ -72,6 +76,19 @@ export async function parentAttendance(p: { groupId: string; date: string; recor
     text: (name, id) => t.attendance(name, uz.attendanceStatus[status.get(id)!], esc(g.name), formatDateOnly(p.date), time),
     delayMs: p.at ? 0 : MANUAL_DELAY_MS,
     skip: (chatId, id, text) => !wantsAttendance(status.get(id)!, !!p.at, text, last.get(`${attTopic(p.groupId, p.date, id)}:${chatId}`)),
+  });
+}
+
+/** Bitta dars ko'chirildi (yoki ko'chirish bekor qilindi). fromDate — darsning asl sanasi. */
+export async function parentMove(p: { slotId: string; fromDate: string; studentIds: string[]; title: string; body: string; cancelled: boolean }) {
+  const topic = (studentId: string) => `move:${p.slotId}:${p.fromDate}:${studentId}`;
+  const last = await supersede(p.studentIds.map(topic));
+  await queueParents(p.studentIds, {
+    kind: 'SCHEDULE',
+    topic,
+    text: (name) => t.move(name, esc(p.title), esc(p.body)),
+    delayMs: MANUAL_DELAY_MS,
+    skip: (chatId, id, text) => !wantsMove(p.cancelled, text, last.get(`${topic(id)}:${chatId}`)),
   });
 }
 
