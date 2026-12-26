@@ -602,5 +602,7 @@ packages/
 - `GET /admin/stats?from&to` (`services/dashboard.ts`; berilmasa — shu oy boshidan bugungacha, ko'pi bilan 366 kun). Karta ortidagi odamlar: `GET /admin/stats/people?kind=` (`STAT_PEOPLE_KINDS`, ≤200 qator).
 - Davr funksiyalari `@edex/shared` `utils/period.ts` (testlar shu yerda): `presetPeriod`, `previousPeriod` (kun va hafta — 7 kun oldingisi; oy boshidan — oldingi oyning shu kunigacha;
   boshqasi — oldingi shuncha kun), `periodRange`, `percentChange` (oldingisi 0 bo'lsa null).
+- Dashboard sonlari bitta SQL'da yig'iladi (`periodCounts`, `nowCounts`): prod'da baza ulanishlari kam, har alohida so'rov navbat kutadi. Yangi son shu so'rovlarga ustun bo'lib qo'shilsin.
+  Xom SQL'da vaqt faqat `ts()` bilan (Date parametr sessiya mintaqasiga bog'liq), karta va ro'yxat qoidasi umumiy (`leftSql`, `firstPaidSql`).
 - «Guruhdan chiqqan» — faol guruhda qolmaganlar (guruhdan guruhga o'tgan hisoblanmaydi). Faol o'quvchi, qarz, guruhlar va to'ldirilganlik — hozirgi holat, davrga bog'liq emas («hozir»).
 - `StatCard`: `delta` (oldingi davr; `down` — kamayishi yaxshi), `href` / `onClick`. Ro'yxat sahifalari havoladagi filtrni oladi: `CrudPage` (`?status=`, `?month=`), lidlar (`?tab=WON`).

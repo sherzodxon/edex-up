@@ -1,11 +1,10 @@
 /** Admin bosh sahifasi: davr ko'rsatkichlari oldingi davr bilan, hozirgi holat va e'tibor talab qiladigan ishlar. */
-import { prisma } from '@edex/db';
+import { Prisma, prisma } from '@edex/db';
 import {
   addDays,
   addMonths,
   currentMonth,
   dateOf,
-  monthOf,
   monthRange,
   periodRange,
   previousPeriod,
@@ -19,7 +18,6 @@ import {
 } from '@edex/shared';
 import { studentSelect } from '../lib/selects';
 import { lessonsPending } from './discipline';
-import { allBalances } from './finance';
 import { teacherRatings } from './rating';
 import { withPhoto } from './users';
 
@@ -37,158 +35,188 @@ const days = (p: Period) => ({ gte: new Date(p.from), lte: new Date(p.to) });
 const activeMembership = { leftAt: null, group: { status: 'ACTIVE' as const } };
 const activeStudent = { role: 'STUDENT' as const, isActive: true, studentProfile: { status: 'ACTIVE' as const } };
 
-/** Davrda guruhdan chiqqan va keyin faol guruhda qolmagan o'quvchilar (guruhdan guruhga o'tgan hisoblanmaydi): id → chiqqan vaqti */
-async function leftIn(r: Range) {
-  const rows = await prisma.groupStudent.findMany({ where: { leftAt: within(r) }, select: { studentId: true, leftAt: true }, orderBy: { leftAt: 'asc' } });
-  const left = new Map(rows.map((x) => [x.studentId, x.leftAt!]));
-  const stayed = await prisma.groupStudent.findMany({
-    where: { studentId: { in: [...left.keys()] }, OR: [activeMembership, { leftAt: { gte: r.end } }] },
-    select: { studentId: true },
-  });
-  for (const s of stayed) left.delete(s.studentId);
-  return left;
+/** Xom SQL uchun: vaqt ustunlari mintaqasiz (UTC), Date parametr esa sessiya mintaqasiga bog'liq bo'lib qoladi */
+const ts = (d: Date) => Prisma.sql`${d.toISOString()}::timestamp`;
+/** UTC ustun → Tashkent oyi "YYYY-MM" */
+const tashkentMonth = (column: Prisma.Sql) => Prisma.sql`to_char(${column} + interval '5 hours', 'YYYY-MM')`;
+
+/** Davrda guruhdan chiqqan va keyin faol guruhda qolmagan o'quvchilar (guruhdan guruhga o'tgan hisoblanmaydi) */
+const leftSql = (r: Range) => Prisma.sql`
+  SELECT gs."studentId" AS id, max(gs."leftAt") AS at FROM "GroupStudent" gs
+  WHERE gs."leftAt" >= ${ts(r.start)} AND gs."leftAt" < ${ts(r.end)}
+    AND NOT EXISTS (
+      SELECT 1 FROM "GroupStudent" s JOIN "Group" g ON g.id = s."groupId"
+      WHERE s."studentId" = gs."studentId" AND ((s."leftAt" IS NULL AND g.status = 'ACTIVE') OR s."leftAt" >= ${ts(r.end)}))
+  GROUP BY gs."studentId"`;
+
+/** Birinchi (bekor qilinmagan) to'lovi shu davrda bo'lganlar */
+const firstPaidSql = (r: Range) => Prisma.sql`
+  SELECT "studentId" AS id, min("paidAt") AS at FROM "Payment"
+  WHERE "voidedAt" IS NULL AND "studentId" IS NOT NULL
+  GROUP BY "studentId" HAVING min("paidAt") >= ${ts(r.start)} AND min("paidAt") < ${ts(r.end)}`;
+
+type PeriodCounts = Record<
+  'newStudents' | 'leftStudents' | 'firstPayments' | 'leads' | 'trials' | 'won' | 'lost' | 'income' | 'expenses' | 'payouts',
+  number
+> & { attendance: number | null };
+
+/**
+ * Davrning hamma soni bitta so'rovda: alohida so'rovlar ulanishlar navbatida turib qolib, sahifani sekinlashtiradi.
+ * Pul — float8: int'ga katta summa sig'maydi, bigint esa JSON'ga o'tmaydi.
+ */
+async function periodCounts(p: Period) {
+  const r = periodRange(p);
+  const inside = (column: Prisma.Sql) => Prisma.sql`${column} >= ${ts(r.start)} AND ${column} < ${ts(r.end)}`;
+  const [row] = await prisma.$queryRaw<PeriodCounts[]>`
+    SELECT
+      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT' AND ${inside(Prisma.sql`"createdAt"`)}) AS "newStudents",
+      (SELECT count(*)::int FROM (${leftSql(r)}) x) AS "leftStudents",
+      (SELECT count(*)::int FROM (${firstPaidSql(r)}) x) AS "firstPayments",
+      (SELECT count(*)::int FROM "Lead" WHERE ${inside(Prisma.sql`"createdAt"`)}) AS leads,
+      (SELECT count(DISTINCT "leadId")::int FROM "LeadEvent" WHERE kind = 'TRIAL' AND ${inside(Prisma.sql`"createdAt"`)}) AS trials,
+      (SELECT count(*)::int FROM "Lead" WHERE status = 'WON' AND ${inside(Prisma.sql`"closedAt"`)}) AS won,
+      (SELECT count(*)::int FROM "Lead" WHERE status = 'LOST' AND ${inside(Prisma.sql`"closedAt"`)}) AS lost,
+      (SELECT coalesce(sum(amount), 0)::float8 FROM "Payment" WHERE "voidedAt" IS NULL AND ${inside(Prisma.sql`"paidAt"`)}) AS income,
+      (SELECT coalesce(sum(amount), 0)::float8 FROM "Expense" WHERE "voidedAt" IS NULL AND ${inside(Prisma.sql`"spentAt"`)}) AS expenses,
+      (SELECT coalesce(sum(amount), 0)::float8 FROM "TeacherPayout" WHERE "voidedAt" IS NULL AND ${inside(Prisma.sql`"paidAt"`)}) AS payouts,
+      (SELECT (count(*) FILTER (WHERE status <> 'ABSENT'))::float8 / nullif(count(*), 0) FROM "Attendance"
+        WHERE date BETWEEN ${p.from}::date AND ${p.to}::date) AS attendance`;
+  return row;
 }
 
-/** Birinchi (bekor qilinmagan) to'lovi shu davrda bo'lganlar: id → vaqti */
-async function firstPaidIn(r: Range) {
-  const rows = await prisma.payment.groupBy({
-    by: ['studentId'],
-    where: { ...notVoided, studentId: { not: null } },
-    _min: { paidAt: true },
-    having: { paidAt: { _min: within(r) } },
-  });
-  return new Map(rows.map((x) => [x.studentId!, x._min.paidAt!]));
+type NowCounts = Record<
+  'total' | 'active' | 'frozen' | 'left' | 'noGroup' | 'debtTotal' | 'debtCount' | 'staleLeads' | 'trialsToday' | 'pendingOrders' | 'charged' | 'members',
+  number
+>;
+
+/** Davrga bog'liq bo'lmagan, hozirgi holat sonlari */
+async function nowCounts() {
+  const today = todayTashkent();
+  const [row] = await prisma.$queryRaw<NowCounts[]>`
+    WITH active AS (
+      SELECT u.id FROM "User" u JOIN "StudentProfile" p ON p."userId" = u.id
+      WHERE u.role = 'STUDENT' AND u."isActive" AND p.status = 'ACTIVE'
+    ), member AS (
+      SELECT gs."studentId" AS id FROM "GroupStudent" gs JOIN "Group" g ON g.id = gs."groupId"
+      WHERE gs."leftAt" IS NULL AND g.status = 'ACTIVE'
+    ), debt AS (
+      SELECT -sum(amount) AS amount FROM (
+        SELECT "studentId", amount FROM "Payment" WHERE "voidedAt" IS NULL
+        UNION ALL SELECT "studentId", -amount FROM "Charge" WHERE "voidedAt" IS NULL
+      ) x WHERE "studentId" IS NOT NULL GROUP BY "studentId" HAVING sum(amount) < 0
+    )
+    SELECT
+      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT') AS total,
+      (SELECT count(*)::int FROM active) AS active,
+      (SELECT count(*)::int FROM "StudentProfile" WHERE status = 'FROZEN') AS frozen,
+      (SELECT count(*)::int FROM "StudentProfile" WHERE status = 'LEFT') AS "left",
+      (SELECT count(*)::int FROM active WHERE id NOT IN (SELECT id FROM member)) AS "noGroup",
+      (SELECT coalesce(sum(amount), 0)::float8 FROM debt) AS "debtTotal",
+      (SELECT count(*)::int FROM debt) AS "debtCount",
+      (SELECT count(*)::int FROM "Lead" WHERE status = 'OPEN' AND "stageAt" < ${ts(new Date(Date.now() - STALE_LEAD_DAYS * 86_400_000))}
+        AND ("trialDate" IS NULL OR "trialDate" < ${today}::date)) AS "staleLeads",
+      (SELECT count(*)::int FROM "Lead" WHERE status = 'OPEN' AND "trialDate" = ${today}::date) AS "trialsToday",
+      (SELECT count(*)::int FROM "ShopOrder" WHERE status = 'PENDING') AS "pendingOrders",
+      (SELECT count(*)::int FROM "Charge" WHERE "voidedAt" IS NULL AND kind = 'MONTHLY' AND month = ${currentMonth()}) AS charged,
+      (SELECT count(*)::int FROM member WHERE id IN (SELECT id FROM active)) AS members`;
+  return row;
 }
 
-async function attendanceRate(p: Period) {
-  const rows = await prisma.attendance.groupBy({ by: ['status'], where: { date: days(p) }, _count: { _all: true } });
-  const marked = rows.reduce((s, a) => s + a._count._all, 0);
-  const absent = rows.find((a) => a.status === 'ABSENT')?._count._all ?? 0;
-  return marked ? (marked - absent) / marked : null;
+/** Davrda lidlar eng ko'p yo'qotilgan bosqich */
+async function topLostStage(r: Range) {
+  const [row] = await prisma.$queryRaw<{ name: string; count: number }[]>`
+    SELECT s.name, count(*)::int AS count FROM "Lead" l JOIN "LeadStage" s ON s.id = l."stageId"
+    WHERE l.status = 'LOST' AND l."closedAt" >= ${ts(r.start)} AND l."closedAt" < ${ts(r.end)}
+    GROUP BY s.id ORDER BY count(*) DESC, s.position LIMIT 1`;
+  return row ?? null;
 }
+
+type GroupFill = { course: string | null; type: string | null; capacity: number | null; students: number };
+const activeGroups = () => prisma.$queryRaw<GroupFill[]>`
+  SELECT c.name AS course, c.type::text AS type, r.capacity,
+    (SELECT count(*)::int FROM "GroupStudent" gs WHERE gs."groupId" = g.id AND gs."leftAt" IS NULL) AS students
+  FROM "Group" g LEFT JOIN "Course" c ON c.id = g."courseId" LEFT JOIN "Room" r ON r.id = g."roomId"
+  WHERE g.status = 'ACTIVE'`;
 
 /** Oxirgi 12 oy tushum va chiqim */
 async function monthlyFlow(): Promise<AdminStats['months']> {
   const month = currentMonth();
   const out = new Map(Array.from({ length: TREND_MONTHS }, (_, i) => addMonths(month, i + 1 - TREND_MONTHS)).map((m) => [m, { month: m, income: 0, outflow: 0 }]));
-  const gte = monthRange([...out.keys()][0]).start;
-  const [payments, expenses, payouts] = await Promise.all([
-    prisma.payment.findMany({ where: { ...notVoided, paidAt: { gte } }, select: { amount: true, paidAt: true } }),
-    prisma.expense.findMany({ where: { ...notVoided, spentAt: { gte } }, select: { amount: true, spentAt: true } }),
-    prisma.teacherPayout.findMany({ where: { ...notVoided, paidAt: { gte } }, select: { amount: true, paidAt: true } }),
-  ]);
-  const add = (at: Date, key: 'income' | 'outflow', amount: number) => {
-    const m = out.get(monthOf(at));
-    if (m) m[key] += amount;
-  };
-  for (const p of payments) add(p.paidAt, 'income', p.amount);
-  for (const x of expenses) add(x.spentAt, 'outflow', x.amount);
-  for (const p of payouts) add(p.paidAt, 'outflow', p.amount);
+  const from = ts(monthRange([...out.keys()][0]).start);
+  const rows = await prisma.$queryRaw<{ month: string; key: 'income' | 'outflow'; amount: number }[]>`
+    SELECT ${tashkentMonth(Prisma.sql`at`)} AS month, key, sum(amount)::float8 AS amount FROM (
+      SELECT "paidAt" AS at, 'income' AS key, amount FROM "Payment" WHERE "voidedAt" IS NULL AND "paidAt" >= ${from}
+      UNION ALL SELECT "spentAt", 'outflow', amount FROM "Expense" WHERE "voidedAt" IS NULL AND "spentAt" >= ${from}
+      UNION ALL SELECT "paidAt", 'outflow', amount FROM "TeacherPayout" WHERE "voidedAt" IS NULL AND "paidAt" >= ${from}
+    ) x GROUP BY 1, 2`;
+  for (const r of rows) {
+    const m = out.get(r.month);
+    if (m) m[r.key] = r.amount;
+  }
   return [...out.values()];
-}
-
-async function attention(): Promise<AdminStats['attention']> {
-  const today = todayTashkent();
-  const day = new Date(today);
-  const [pending, staleLeads, trialsToday, pendingOrders, charged, members] = await Promise.all([
-    lessonsPending({}, addDays(today, 1 - PENDING_DAYS), today),
-    prisma.lead.count({
-      where: { status: 'OPEN', stageAt: { lt: new Date(Date.now() - STALE_LEAD_DAYS * 86_400_000) }, OR: [{ trialDate: null }, { trialDate: { lt: day } }] },
-    }),
-    prisma.lead.count({ where: { status: 'OPEN', trialDate: day } }),
-    prisma.shopOrder.count({ where: { status: 'PENDING' } }),
-    prisma.charge.count({ where: { ...notVoided, kind: 'MONTHLY', month: currentMonth() } }),
-    prisma.groupStudent.count({ where: { ...activeMembership, student: activeStudent } }),
-  ]);
-  return { pendingLessons: pending.length, staleLeads, trialsToday, pendingOrders, chargesMissing: members > 0 && charged === 0 };
 }
 
 export async function dashboardStats(period: Period): Promise<AdminStats> {
   const previous = previousPeriod(period);
-  const [cur, prev] = [periodRange(period), periodRange(previous)];
-  const both = async (f: (r: Range) => Promise<number>): Promise<PeriodValue> => {
-    const [value, old] = await Promise.all([f(cur), f(prev)]);
-    return { value, prev: old };
-  };
-  const sum = (r: { _sum: { amount: number | null } }) => r._sum.amount ?? 0;
-
-  const [
-    newStudents, leftStudents, firstPayments, leads, trials, won, lost, lostStages, income, expenses, payouts,
-    attendance, prevAttendance, statuses, total, active, noGroup, balances, groups, teachers, ratings, months, todo,
-  ] = await Promise.all([
-    both((r) => prisma.user.count({ where: { role: 'STUDENT', createdAt: within(r) } })),
-    both(async (r) => (await leftIn(r)).size),
-    both(async (r) => (await firstPaidIn(r)).size),
-    both((r) => prisma.lead.count({ where: { createdAt: within(r) } })),
-    both(async (r) => (await prisma.leadEvent.groupBy({ by: ['leadId'], where: { kind: 'TRIAL', createdAt: within(r) } })).length),
-    both((r) => prisma.lead.count({ where: { status: 'WON', closedAt: within(r) } })),
-    both((r) => prisma.lead.count({ where: { status: 'LOST', closedAt: within(r) } })),
-    prisma.lead.groupBy({ by: ['stageId'], where: { status: 'LOST', closedAt: within(cur), stageId: { not: null } }, _count: { _all: true }, orderBy: { _count: { stageId: 'desc' } }, take: 1 }),
-    both(async (r) => sum(await prisma.payment.aggregate({ where: { ...notVoided, paidAt: within(r) }, _sum: { amount: true } }))),
-    both(async (r) => sum(await prisma.expense.aggregate({ where: { ...notVoided, spentAt: within(r) }, _sum: { amount: true } }))),
-    both(async (r) => sum(await prisma.teacherPayout.aggregate({ where: { ...notVoided, paidAt: within(r) }, _sum: { amount: true } }))),
-    attendanceRate(period),
-    attendanceRate(previous),
-    prisma.studentProfile.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.user.count({ where: { role: 'STUDENT' } }),
-    prisma.user.count({ where: activeStudent }),
-    prisma.user.count({ where: { ...activeStudent, studentGroups: { none: activeMembership } } }),
-    allBalances(),
-    prisma.group.findMany({
-      where: { status: 'ACTIVE' },
-      select: { course: { select: { name: true, type: true } }, room: { select: { capacity: true } }, _count: { select: { students: { where: { leftAt: null } } } } },
-    }),
-    prisma.user.count({ where: { role: 'TEACHER', isActive: true } }),
+  const today = todayTashkent();
+  const [cur, prev, now, lostStage, groups, teachers, ratings, months, pending] = await Promise.all([
+    periodCounts(period),
+    periodCounts(previous),
+    nowCounts(),
+    topLostStage(periodRange(period)),
+    activeGroups(),
+    prisma.user.findMany({ where: { role: 'TEACHER', isActive: true }, select: { id: true, firstName: true, lastName: true } }),
     teacherRatings(period.to.slice(0, 7)),
     monthlyFlow(),
-    attention(),
+    lessonsPending({}, addDays(today, 1 - PENDING_DAYS), today),
   ]);
+  const both = (k: Exclude<keyof PeriodCounts, 'attendance'>): PeriodValue => ({ value: cur[k], prev: prev[k] });
 
   const byCourse = new Map<string, AdminStats['byCourse'][number]>();
   const g = { count: groups.length, students: 0, seated: 0, capacity: 0 };
   for (const x of groups) {
-    const n = x._count.students;
+    const n = x.students;
     g.students += n;
-    if (x.room) {
+    if (x.capacity !== null) {
       g.seated += n;
-      g.capacity += x.room.capacity;
+      g.capacity += x.capacity;
     }
-    const name = x.course?.name ?? uz.common.none;
-    const c = byCourse.get(name) ?? { name, type: x.course?.type ?? '', students: 0, groups: 0 };
+    const name = x.course ?? uz.common.none;
+    const c = byCourse.get(name) ?? { name, type: x.type ?? '', students: 0, groups: 0 };
     c.students += n;
     c.groups += 1;
     byCourse.set(name, c);
   }
 
-  const debts = balances.filter((b) => b.balance < 0);
-  const statusOf = (s: 'FROZEN' | 'LEFT') => statuses.find((x) => x.status === s)?._count._all ?? 0;
   const top = [...ratings].filter(([, r]) => r.score !== null).sort((a, b) => a[1].rank! - b[1].rank!).slice(0, 5);
-  const [names, stage] = await Promise.all([
-    prisma.user.findMany({ where: { id: { in: top.map(([id]) => id) } }, select: { id: true, firstName: true, lastName: true } }),
-    lostStages[0] ? prisma.leadStage.findUnique({ where: { id: lostStages[0].stageId! }, select: { name: true } }) : null,
-  ]);
-  const nameOf = new Map(names.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
+  const nameOf = new Map(teachers.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
 
   return {
     period,
     previous,
-    students: { total, active, frozen: statusOf('FROZEN'), left: statusOf('LEFT'), noGroup },
-    newStudents,
-    leftStudents,
-    firstPayments,
-    leads,
-    trials,
-    won,
-    lost,
-    lostStage: stage && { name: stage.name, count: lostStages[0]._count._all },
-    income,
-    expenses,
-    payouts,
-    debt: { total: -debts.reduce((s, b) => s + b.balance, 0), count: debts.length },
-    attendance: { value: attendance, prev: prevAttendance },
+    students: { total: now.total, active: now.active, frozen: now.frozen, left: now.left, noGroup: now.noGroup },
+    newStudents: both('newStudents'),
+    leftStudents: both('leftStudents'),
+    firstPayments: both('firstPayments'),
+    leads: both('leads'),
+    trials: both('trials'),
+    won: both('won'),
+    lost: both('lost'),
+    lostStage,
+    income: both('income'),
+    expenses: both('expenses'),
+    payouts: both('payouts'),
+    debt: { total: now.debtTotal, count: now.debtCount },
+    attendance: { value: cur.attendance, prev: prev.attendance },
     groups: g,
-    teachers,
-    attention: todo,
+    teachers: teachers.length,
+    attention: {
+      pendingLessons: pending.length,
+      staleLeads: now.staleLeads,
+      trialsToday: now.trialsToday,
+      pendingOrders: now.pendingOrders,
+      chargesMissing: now.members > 0 && now.charged === 0,
+    },
     byCourse: [...byCourse.values()].sort((a, b) => b.students - a.students),
     months,
     teacherTop: top.map(([id, r]) => ({ id, name: nameOf.get(id) ?? '', score: r.score!, rank: r.rank! })),
@@ -209,8 +237,8 @@ export async function statPeople(kind: StatPeopleKind, period: Period, viewerId:
     const rows = await prisma.attendance.groupBy({ by: ['studentId'], where: { status: 'ABSENT', date: days(period) }, _count: { _all: true }, orderBy: { _count: { studentId: 'desc' } } });
     extra = new Map(rows.map((x) => [x.studentId, { count: x._count._all }]));
   } else {
-    const dates = [...(await (kind === 'LEFT' ? leftIn(r) : firstPaidIn(r)))].sort((a, b) => b[1].getTime() - a[1].getTime());
-    extra = new Map(dates.map(([id, date]) => [id, { date }]));
+    const rows = await prisma.$queryRaw<{ id: string; at: Date }[]>`${kind === 'LEFT' ? leftSql(r) : firstPaidSql(r)} ORDER BY at DESC`;
+    extra = new Map(rows.map((x) => [x.id, { date: x.at }]));
     if (kind === 'FIRST_PAID') {
       const paid = await prisma.payment.findMany({ where: { ...notVoided, studentId: { in: [...extra.keys()] }, paidAt: within(r) }, select: { studentId: true, amount: true, paidAt: true } });
       for (const p of paid) {
