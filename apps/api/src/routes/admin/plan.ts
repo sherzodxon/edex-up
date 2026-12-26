@@ -26,7 +26,7 @@ import { MB, receiveFile } from '../../lib/upload';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { enrichForCourse } from '../../services/plan/enrich';
-import { groupPlan, planOrder, toRow, videoInclude } from '../../services/plan/core';
+import { groupPlans, planOrder, toRow, videoInclude } from '../../services/plan/core';
 import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
 import { sweepLater } from '../../services/storage';
 import { alertError } from '../../lib/alert';
@@ -223,25 +223,24 @@ planAdminRouter.get('/plan/monitor', async (_req, res) => {
     orderBy: { name: 'asc' },
   });
   const person = (p: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}` : null);
-  const rows = await Promise.all(
-    groups.map(async (g) => {
-      const plan = await groupPlan(g.id);
-      const reports = plan.items.flatMap((x) => x.reports);
-      return {
-        groupId: g.id,
-        groupName: g.name,
-        courseName: g.course?.name ?? '',
-        teacherName: person(g.teacher),
-        total: plan.total,
-        done: plan.done,
-        partial: plan.items.filter((x) => x.state === 'partial').length,
-        extras: plan.items.filter((x) => x.kind === 'extra').length,
-        reports: reports.length,
-        lastReport: reports.map((r) => r.date).sort().at(-1) ?? null,
-        todayTitle: plan.items.find((x) => x.state === 'today')?.title ?? null,
-      };
-    }),
-  );
+  const plans = await groupPlans(groups.map((g) => g.id), { titlesOnly: true });
+  const rows = groups.map((g) => {
+    const plan = plans.get(g.id)!;
+    const reports = plan.items.flatMap((x) => x.reports);
+    return {
+      groupId: g.id,
+      groupName: g.name,
+      courseName: g.course?.name ?? '',
+      teacherName: person(g.teacher),
+      total: plan.total,
+      done: plan.done,
+      partial: plan.items.filter((x) => x.state === 'partial').length,
+      extras: plan.items.filter((x) => x.kind === 'extra').length,
+      reports: reports.length,
+      lastReport: reports.map((r) => r.date).sort().at(-1) ?? null,
+      todayTitle: plan.items.find((x) => x.state === 'today')?.title ?? null,
+    };
+  });
   const author = { select: { firstName: true, lastName: true } };
   const grp = { select: { id: true, name: true } };
   const [reps, extras] = await Promise.all([

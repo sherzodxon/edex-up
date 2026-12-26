@@ -606,3 +606,10 @@ packages/
   Xom SQL'da vaqt faqat `ts()` bilan (Date parametr sessiya mintaqasiga bog'liq), karta va ro'yxat qoidasi umumiy (`leftSql`, `firstPaidSql`).
 - «Guruhdan chiqqan» — faol guruhda qolmaganlar (guruhdan guruhga o'tgan hisoblanmaydi). Faol o'quvchi, qarz, guruhlar va to'ldirilganlik — hozirgi holat, davrga bog'liq emas («hozir»).
 - `StatCard`: `delta` (oldingi davr; `down` — kamayishi yaxshi), `href` / `onClick`. Ro'yxat sahifalari havoladagi filtrni oladi: `CrudPage` (`?status=`, `?month=`), lidlar (`?tab=WON`).
+
+## Tezlik qoidalari (2026-12-26)
+- Hozirgi serverlar (Render, Neon, Vercel) vaqtincha, faqat sinov uchun: ulardagi kechikish hisobga olinmaydi. Mezon — lokalda, 1000 o'quvchi va bir yillik ma'lumotda javob ≤100 ms.
+- Siklda so'rov yo'q (`Promise.all(rows.map(async …prisma…))` ham): ro'yxat uchun bitta so'rov va `groupBy` (`lib/group-by.ts`).
+  Ko'p guruh yoki imtihonga — `groupPlans`, `examRosters`, `computeResultsOf` (bittalik `groupPlan`, `examRoster`, `computeResults` shularni chaqiradi).
+- Prisma ichki `take: 1` va `_count` butun bog'langan jadvalni o'qiydi: oxirgi yozuv — SQL `LATERAL` (`chatTails`), bor-yo'qligi — `some: {}`.
+- Yig'indi va o'rtacha bazada hisoblanadi, yozuvlar xotiraga yuklanmaydi. Yangi filtr yoki tartib ustuni katta jadvalda bo'lsa — `@@index`.

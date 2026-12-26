@@ -1,6 +1,7 @@
 import { aiEnabled } from './ai-config';
 import { prisma, type Prisma } from '@edex/db';
 import { currentMonth, monthRange, uz } from '@edex/shared';
+import { groupBy } from '../../lib/group-by';
 import { HttpError, notFound } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
 import { signMedia } from '../../lib/tokens';
@@ -122,13 +123,20 @@ export async function assertEditable(id: string, auth: { userId: string; role: s
   return e;
 }
 
-/** Imtihon vaqtida guruhda bo'lgan o'quvchilar (keyin qo'shilganlar "qatnashmadi" hisoblanmaydi). */
-export async function examRoster(exam: { groupId: string; startsAt: Date | null; month: string }) {
-  const at = exam.startsAt ?? monthRange(exam.month).end;
+type RosterExam = { groupId: string; startsAt: Date | null; month: string };
+
+/** Imtihon vaqtida guruhda bo'lgan o'quvchilar (keyin qo'shilganlar "qatnashmadi" hisoblanmaydi). Hamma imtihon bitta so'rovda, tartibi kirishdagidek. */
+export async function examRosters(exams: RosterExam[]) {
   const rows = await prisma.groupStudent.findMany({
-    where: { groupId: exam.groupId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: at } }] },
-    select: { student: { select: personSelect } },
+    where: { groupId: { in: [...new Set(exams.map((e) => e.groupId))] } },
+    select: { groupId: true, joinedAt: true, leftAt: true, student: { select: personSelect } },
     orderBy: { student: { lastName: 'asc' } },
   });
-  return rows.map((r) => r.student);
+  const byGroup = groupBy(rows, (r) => r.groupId);
+  return exams.map((e) => {
+    const at = e.startsAt ?? monthRange(e.month).end;
+    return (byGroup.get(e.groupId) ?? []).filter((r) => r.joinedAt <= at && (!r.leftAt || r.leftAt >= at)).map((r) => r.student);
+  });
 }
+
+export const examRoster = async (exam: RosterExam) => (await examRosters([exam]))[0];

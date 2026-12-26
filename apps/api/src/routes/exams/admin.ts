@@ -6,8 +6,8 @@ import { addMonths, currentMonth, monthQuerySchema, monthRange, questionLimitSch
 import { audit } from '../../lib/audit';
 import { HttpError } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { ensureMonthSlots, examRoster, summarySelect } from '../../services/exams/core';
-import { computeResults } from '../../services/exams/results';
+import { ensureMonthSlots, examRosters, summarySelect } from '../../services/exams/core';
+import { computeResultsOf } from '../../services/exams/results';
 import { cancelRetake, grantRetake } from '../../services/exams/retakes';
 import { daysLeftInMonth } from '../../services/exams/rules';
 import { examResults } from '../../services/exams/views';
@@ -24,22 +24,22 @@ async function monthRows(month: string) {
     orderBy: { group: { name: 'asc' } },
   });
   const warn = month === currentMonth() && daysLeftInMonth(new Date()) <= 3;
-  return Promise.all(
-    exams.map(async ({ results, _count, groupId, ...e }) => {
-      const roster = await examRoster({ groupId, startsAt: e.startsAt, month });
-      const finished = e.status === 'FINISHED';
-      const rows = finished ? results : (await computeResults(e.id)).map((r) => ({ finalPercent: r.finalPercent, absent: r.absent }));
-      const taken = rows.filter((r) => !r.absent && r.finalPercent !== null);
-      return {
-        ...e,
-        participants: taken.length,
-        rosterSize: roster.length,
-        average: taken.length ? Math.round(taken.reduce((s, r) => s + r.finalPercent!, 0) / taken.length) : null,
-        unapproved: _count.submissions,
-        overdue: warn && ['NOT_CREATED', 'DRAFT'].includes(e.status),
-      };
-    }),
-  );
+  const [rosters, computed] = await Promise.all([
+    examRosters(exams.map((e) => ({ groupId: e.groupId, startsAt: e.startsAt, month }))),
+    computeResultsOf(exams.filter((e) => e.status !== 'FINISHED').map((e) => e.id)),
+  ]);
+  return exams.map(({ results, _count, groupId: _groupId, ...e }, i) => {
+    const rows = computed.get(e.id) ?? results;
+    const taken = rows.filter((r) => !r.absent && r.finalPercent !== null);
+    return {
+      ...e,
+      participants: taken.length,
+      rosterSize: rosters[i].length,
+      average: taken.length ? Math.round(taken.reduce((s, r) => s + r.finalPercent!, 0) / taken.length) : null,
+      unapproved: _count.submissions,
+      overdue: warn && ['NOT_CREATED', 'DRAFT'].includes(e.status),
+    };
+  });
 }
 
 adminExamsRouter.get('/', async (req, res) => {
@@ -55,12 +55,13 @@ const pct = (v: number | null | undefined) => (v === null || v === undefined ? '
 adminExamsRouter.get('/export', async (req, res) => {
   const { month = currentMonth() } = monthQuerySchema.parse(req.query);
   const rows = await monthRows(month);
+  const resultsOf = await computeResultsOf(rows.map((r) => r.id));
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(month);
   ws.addRow([uz.exam.group, uz.exam.course, uz.exam.teacher, uz.exam.type, uz.exam.state, uz.exam.student, uz.exam.testPart, uz.exam.projectPart, uz.exam.final]);
   ws.getRow(1).font = { bold: true };
   for (const r of rows) {
-    const results = await computeResults(r.id);
+    const results = resultsOf.get(r.id) ?? [];
     const teacher = r.group.teacher ? `${r.group.teacher.lastName} ${r.group.teacher.firstName}` : '';
     for (const s of results)
       ws.addRow([

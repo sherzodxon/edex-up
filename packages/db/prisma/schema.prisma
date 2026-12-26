@@ -690,6 +690,7 @@ model Attendance {
 
   @@unique([groupId, studentId, date])
   @@index([groupId, date])
+  @@index([date])
 }
 
 enum CoinRuleKind {
@@ -755,6 +756,7 @@ model CoinTransaction {
   submission Submission?
 
   @@index([studentId, createdAt])
+  @@index([createdAt])
 }
 
 model ShopItem {
@@ -894,6 +896,7 @@ model LessonGrade {
 
   @@unique([groupId, studentId, date])
   @@index([groupId, date])
+  @@index([date])
 }
 
 /// Dars kuni uchun uy vazifasi; har bir o'quvchining bajarish foizi
