@@ -127,24 +127,26 @@ teacherExamsRouter.post('/:id/unschedule', async (req, res) => {
 });
 
 // ---------- Savollar ----------
-async function writeQuestion(tx: Prisma.TransactionClient, examId: string, body: unknown, position: number, questionId?: string, topic?: string) {
+function parseQuestion(body: unknown) {
   const d = examQuestionSchema.parse(body);
   const read = readQuestion(d.content, d.options);
   if ('error' in read) throw new HttpError(400, read.error.message);
   const q = read.question;
-  const options = q.options.map((o, i) => ({ position: i, content: o.content as Prisma.InputJsonValue, text: o.text, isCorrect: o.isCorrect }));
-  if (questionId) {
-    await tx.examOption.deleteMany({ where: { questionId } });
-    await tx.examQuestion.update({
-      where: { id: questionId },
-      data: { content: q.content as Prisma.InputJsonValue, text: q.text, imageFileId: d.imageFileId ?? null, options: { create: options } },
-    });
-  } else {
-    await tx.examQuestion.create({
-      data: { examId, position, content: q.content as Prisma.InputJsonValue, text: q.text, topic: topic ?? null, imageFileId: d.imageFileId ?? null, options: { create: options } },
-    });
-  }
-  return { draft: q, imageFileId: d.imageFileId ?? null, saveToBank: !!d.saveToBank };
+  return {
+    draft: q,
+    imageFileId: d.imageFileId ?? null,
+    saveToBank: !!d.saveToBank,
+    data: { content: q.content as Prisma.InputJsonValue, text: q.text, imageFileId: d.imageFileId ?? null },
+    options: q.options.map((o, i) => ({ position: i, content: o.content as Prisma.InputJsonValue, text: o.text, isCorrect: o.isCorrect })),
+  };
+}
+type ParsedQuestion = ReturnType<typeof parseQuestion> & { topic?: string };
+
+/** Savollar soni qancha bo'lsa ham ikkita so'rov: bittalab yozilsa ko'p savolda tranzaksiya vaqti (5 s) tugab qolardi. */
+async function insertQuestions(tx: Prisma.TransactionClient, examId: string, questions: ParsedQuestion[], from: number) {
+  const rows = questions.map((q) => ({ id: randomUUID(), q }));
+  await tx.examQuestion.createMany({ data: rows.map(({ id, q }, i) => ({ id, examId, position: from + i, topic: q.topic ?? null, ...q.data })) });
+  await tx.examOption.createMany({ data: rows.flatMap(({ id, q }) => q.options.map((o) => ({ questionId: id, ...o }))) });
 }
 
 async function saveToBank(teacherId: string, examId: string, q: { draft: { content: unknown; text: string; options: { content: unknown; text: string; isCorrect: boolean }[] }; imageFileId: string | null }) {
@@ -165,7 +167,8 @@ teacherExamsRouter.post('/:id/questions', async (req, res) => {
   const id = pid(req);
   await assertEditable(id, me(req));
   const count = await prisma.examQuestion.count({ where: { examId: id } });
-  const w = await prisma.$transaction((tx) => writeQuestion(tx, id, req.body, count));
+  const w = parseQuestion(req.body);
+  await prisma.$transaction((tx) => insertQuestions(tx, id, [w], count));
   if (w.saveToBank) await saveToBank(me(req).userId, id, w);
   res.status(201).json(await examDetail(id, me(req).userId));
 });
@@ -175,7 +178,11 @@ teacherExamsRouter.put('/:id/questions/:qid', async (req, res) => {
   await assertEditable(id, me(req));
   const q = await prisma.examQuestion.findFirst({ where: { id: pid(req, 'qid'), examId: id } });
   if (!q) throw notFound();
-  const w = await prisma.$transaction((tx) => writeQuestion(tx, id, req.body, q.position, q.id));
+  const w = parseQuestion(req.body);
+  await prisma.$transaction([
+    prisma.examOption.deleteMany({ where: { questionId: q.id } }),
+    prisma.examQuestion.update({ where: { id: q.id }, data: { ...w.data, options: { create: w.options } } }),
+  ]);
   if (w.saveToBank) await saveToBank(me(req).userId, id, w);
   sweepLater();
   res.json(await examDetail(id, me(req).userId));
@@ -203,10 +210,9 @@ teacherExamsRouter.post('/:id/questions/from-bank', async (req, res) => {
   await assertEditable(id, me(req));
   const { ids } = z.object({ ids: z.array(z.string().min(1)).min(1).max(500) }).parse(req.body);
   const bank = await prisma.bankQuestion.findMany({ where: { id: { in: ids }, teacherId: me(req).userId } });
-  let pos = await prisma.examQuestion.count({ where: { examId: id } });
-  await prisma.$transaction(async (tx) => {
-    for (const b of bank) await writeQuestion(tx, id, { content: b.content, options: b.options, imageFileId: b.imageFileId }, pos++);
-  });
+  const parsed = bank.map((b) => parseQuestion({ content: b.content, options: b.options, imageFileId: b.imageFileId }));
+  const count = await prisma.examQuestion.count({ where: { examId: id } });
+  await prisma.$transaction((tx) => insertQuestions(tx, id, parsed, count));
   res.json(await examDetail(id, me(req).userId));
 });
 
@@ -272,10 +278,11 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   if (!made.length) throw new HttpError(400, d.mode === 'AI' ? uz.exam.genAiEmpty : uz.exam.genEmpty);
   // AI javobini kutguncha imtihon rejalashtirilgan yoki savol qo'shilgan bo'lishi mumkin
   if (d.mode === 'AI') await assertEditable(id, me(req));
+  const parsed = made.map((q) => ({ ...parseQuestion(q), topic: q.topic }));
   const qs = await prisma.$transaction(async (tx) => {
-    let pos = await tx.examQuestion.count({ where: { examId: id } });
-    const fit = made.slice(0, Math.max(0, roomFor(pos)));
-    for (const q of fit) await writeQuestion(tx, id, q, pos++, undefined, q.topic);
+    const count = await tx.examQuestion.count({ where: { examId: id } });
+    const fit = parsed.slice(0, Math.max(0, roomFor(count)));
+    await insertQuestions(tx, id, fit, count);
     return fit;
   });
   await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { mode: d.mode, topics: topics.map((t) => t.title), added: qs.length });
@@ -325,10 +332,9 @@ teacherExamsRouter.post('/:id/excel/commit', async (req, res) => {
   const id = pid(req);
   await assertEditable(id, me(req));
   const { questions } = z.object({ questions: z.array(z.unknown()).min(1).max(500) }).parse(req.body);
-  let pos = await prisma.examQuestion.count({ where: { examId: id } });
-  await prisma.$transaction(async (tx) => {
-    for (const q of questions) await writeQuestion(tx, id, q, pos++);
-  });
+  const parsed = questions.map(parseQuestion);
+  const count = await prisma.examQuestion.count({ where: { examId: id } });
+  await prisma.$transaction((tx) => insertQuestions(tx, id, parsed, count));
   res.json(await examDetail(id, me(req).userId));
 });
 
@@ -443,15 +449,13 @@ teacherExamsRouter.put('/:id/offline', async (req, res) => {
     if (r.points !== null && r.points > e.offlineScale) throw new HttpError(400, uz.exam.errPointsRange(e.offlineScale));
   }
   await prisma.$transaction(async (tx) => {
-    for (const r of d.results) {
-      if (r.points === null) await tx.examAttempt.deleteMany({ where: { examId: id, studentId: r.studentId } });
-      else
-        await tx.examAttempt.upsert({
-          where: { examId_studentId: { examId: id, studentId: r.studentId } },
-          create: { examId: id, studentId: r.studentId, order: {}, points: r.points, finished: true, finishedAt: new Date(), finishReason: 'SUBMITTED' },
-          update: { points: r.points, finished: true },
-        });
-    }
+    // oflayn urinishda faqat ball bor — to'liq qayta yoziladi (bitta so'rovda)
+    await tx.examAttempt.deleteMany({ where: { examId: id, studentId: { in: d.results.map((r) => r.studentId) } } });
+    await tx.examAttempt.createMany({
+      data: d.results
+        .filter((r) => r.points !== null)
+        .map((r) => ({ examId: id, studentId: r.studentId, order: {}, points: r.points, finished: true, finishedAt: new Date(), finishReason: 'SUBMITTED' as const })),
+    });
     if (e.status === 'NOT_CREATED' || e.status === 'DRAFT') await tx.monthlyExam.update({ where: { id }, data: { status: 'GRADING' } });
   });
   await audit(prisma, me(req).userId, 'exam.offline.save', 'MonthlyExam', id, { count: d.results.length });

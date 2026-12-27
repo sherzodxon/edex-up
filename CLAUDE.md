@@ -679,3 +679,9 @@ packages/
 ## Kurs rejasi hajmi (2026-12-26)
 - `GET /groups/:gid/plan` da konspekt va terminlar yo'q; dars ochilganda `GET /groups/:gid/plan/:itemId` (`PlanLessonText`; o'quvchiga kelajakdagisi 404).
   `groupPlan` / `groupPlans` matn yuklamaydi: serverda kerak bo'lsa `lessonTexts(ids)` (`services/plan/core.ts`).
+
+## Ommaviy yozuv va kutish sahifasi (2026-12-27)
+- Tranzaksiya ichida siklda yozilmasin (`for … await tx.x.create`): baza uzoqroq bo'lsa Prisma'ning 5 soniyalik chegarasi tugaydi va hammasi qaytariladi.
+  Ko'p yozuv — `createMany`, bog'liq yozuvlar uchun id oldindan `randomUUID()` (`insertQuestions`, `finalizeExam`).
+- `finalizeExam` avval holatni band qiladi (FINISHED), keyin natija va coin yozadi — ikki marta chaqirilsa coin takrorlanmaydi.
+- Boshlanishini kutayotgan imtihon va yo'nalish testi sahifasi vaqti kelganda o'zi ochiladi: `pollUntil` (`@edex/shared` `utils/waiting.ts`, testlar shu yerda), web va ilovada.

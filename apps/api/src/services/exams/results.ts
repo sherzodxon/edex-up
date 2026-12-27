@@ -1,4 +1,5 @@
 // Yakuniy natija, coin va xabarlar. Coin faqat FINISHED bo'lganda, ledger orqali, har o'quvchiga bir marta.
+import { randomUUID } from 'node:crypto';
 import { prisma } from '@edex/db';
 import { formatMonth, uz } from '@edex/shared';
 import { HttpError, notFound } from '../../lib/http';
@@ -62,32 +63,48 @@ export async function finalizeExam(examId: string, actorId: string | null) {
 
   const rows = await computeResults(examId);
   const rules = await prisma.coinRule.findMany({ where: { kind: 'EXAM_RESULT', isActive: true } });
-  await prisma.$transaction(async (tx) => {
-    for (const r of rows) {
-      const existing = await tx.examResult.findUnique({ where: { examId_studentId: { examId, studentId: r.student.id } } });
-      let coinTxId = existing?.coinTxId ?? null;
-      {
-        const rule = coinToAward(!!coinTxId, r.finalPercent, rules);
-        if (rule) {
-          const t = await tx.coinTransaction.create({
-            data: {
-              studentId: r.student.id,
-              amount: rule.amount,
-              kind: 'EXAM',
-              reason: `${rule.name} · ${exam.group.name} ${exam.month} (${r.finalPercent}%)`,
-              ruleId: rule.id,
-              groupId: exam.groupId,
-              actorId,
-            },
-          });
-          coinTxId = t.id;
-        }
-      }
-      const data = { testPercent: r.testPercent, projectPercent: r.projectPercent, finalPercent: r.finalPercent, absent: r.absent, coinTxId };
-      await tx.examResult.upsert({ where: { examId_studentId: { examId, studentId: r.student.id } }, create: { examId, studentId: r.student.id, ...data }, update: data });
-    }
-    await tx.monthlyExam.update({ where: { id: examId }, data: { status: 'FINISHED', finishedAt: new Date() } });
+  const ids = rows.map((r) => r.student.id);
+  const done = await prisma.$transaction(async (tx) => {
+    // avval holat band qilinadi: fon ishi va ustoz bir vaqtda yakunlasa coin ikki marta berilmasin
+    const claimed = await tx.monthlyExam.updateMany({ where: { id: examId, status: { not: 'FINISHED' } }, data: { status: 'FINISHED', finishedAt: new Date() } });
+    if (!claimed.count) return false;
+    const paid = new Map(
+      (await tx.examResult.findMany({ where: { examId, coinTxId: { not: null } }, select: { studentId: true, coinTxId: true } })).map((x) => [x.studentId, x.coinTxId]),
+    );
+    const coins = rows.flatMap((r) => {
+      const rule = coinToAward(paid.has(r.student.id), r.finalPercent, rules);
+      if (!rule) return [];
+      const id = randomUUID();
+      paid.set(r.student.id, id);
+      return [
+        {
+          id,
+          studentId: r.student.id,
+          amount: rule.amount,
+          kind: 'EXAM' as const,
+          reason: `${rule.name} · ${exam.group.name} ${exam.month} (${r.finalPercent}%)`,
+          ruleId: rule.id,
+          groupId: exam.groupId,
+          actorId,
+        },
+      ];
+    });
+    await tx.coinTransaction.createMany({ data: coins });
+    await tx.examResult.deleteMany({ where: { examId, studentId: { in: ids } } });
+    await tx.examResult.createMany({
+      data: rows.map((r) => ({
+        examId,
+        studentId: r.student.id,
+        testPercent: r.testPercent,
+        projectPercent: r.projectPercent,
+        finalPercent: r.finalPercent,
+        absent: r.absent,
+        coinTxId: paid.get(r.student.id) ?? null,
+      })),
+    });
+    return true;
   });
+  if (!done) return;
   const title = `${exam.group.name}, ${formatMonth(exam.month)}`;
   for (const r of rows) {
     if (r.finalPercent !== null || r.absent) later(parentExam(r.student.id, examId, title, r.finalPercent));

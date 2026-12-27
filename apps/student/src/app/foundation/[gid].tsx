@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
-import { formatDateTimeTashkent, uz, type FoundationResult, type FoundationStudentView } from '@edex/shared';
+import { formatDateTimeTashkent, pollUntil, uz, type FoundationResult, type FoundationStudentView } from '@edex/shared';
 import { api } from '../../api';
 import { toast } from '../../feedback';
 import { Solver } from '../../solver';
@@ -71,7 +71,12 @@ export default function FoundationScreen() {
     queryKey: key,
     queryFn: () => api.get<FoundationStudentView>(`/groups/${gid}/foundation`),
     // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
-    refetchInterval: (x) => (!x.state.data?.current && x.state.data?.result?.finishReason === 'VIOLATION' ? 10_000 : false),
+    refetchInterval: (x) => {
+      const d = x.state.data;
+      if (!d || d.current) return false;
+      if (d.result?.finishReason === 'VIOLATION') return 10_000;
+      return d.canStart && !d.canStart.ok ? pollUntil(d.canStart.at, d.serverNow) : false;
+    },
   });
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: FoundationStudentView) => qc.setQueryData(['lms', gid, '/foundation'], v), [qc, gid]);

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
+import { formatDateTimeTashkent, pollUntil, uz, type StudentExamView } from '@edex/shared';
 import { api } from '@/lib/api';
 import { ProjectPart, Solver, TestOutcome } from '@/components/exam/solve';
 import { ExamStatusBadge, pct } from '@/components/exam/status';
@@ -53,7 +53,12 @@ export default function StudentExamPage() {
     queryKey: key,
     queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`),
     // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, sahifa o'zi davom etadi
-    refetchInterval: (x) => (x.state.data?.attempt?.finished && x.state.data.attempt.finishReason === 'VIOLATION' ? 10_000 : false),
+    refetchInterval: (x) => {
+      const d = x.state.data;
+      if (d?.attempt?.finished && d.attempt.finishReason === 'VIOLATION') return 10_000;
+      // boshlanishini kutyapti: vaqti kelganda sahifa o'zi ochiladi
+      return d?.status === 'SCHEDULED' && !d.canAnswer ? pollUntil(d.startsAt, d.serverNow) : false;
+    },
   });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);

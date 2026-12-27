@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Text, TextInput, View } from 'react-native';
-import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
+import { formatDateTimeTashkent, pollUntil, uz, type StudentExamView } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { RichText } from '../../rich';
 import { c } from '../../theme';
@@ -51,7 +51,12 @@ export default function ExamScreen() {
     queryKey: ['exam', id],
     queryFn: () => api.get<StudentExamView>(`/student/exams/${id}`),
     // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
-    refetchInterval: (x) => (x.state.data?.attempt?.finished && x.state.data.attempt.finishReason === 'VIOLATION' ? 10_000 : false),
+    refetchInterval: (x) => {
+      const d = x.state.data;
+      if (d?.attempt?.finished && d.attempt.finishReason === 'VIOLATION') return 10_000;
+      // boshlanishini kutyapti: vaqti kelganda sahifa o'zi ochiladi
+      return d?.status === 'SCHEDULED' && !d.canAnswer ? pollUntil(d.startsAt, d.serverNow) : false;
+    },
   });
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: StudentExamView) => qc.setQueryData(['exam', id], v), [qc, id]);
