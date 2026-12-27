@@ -357,13 +357,51 @@ const STATE_ICON: Record<GroupPlanItem['state'], { icon: IconName; color: string
   upcoming: { icon: 'ellipse-outline', color: c.sand300 },
 };
 
+/** Mavzu va konspektni faqat shu guruh uchun tahrirlash. Terminlar, video va tartib — web'da. */
+function LessonSheet({ gid, item, text, onClose, onSaved }: { gid: string; item: GroupPlanItem; text: PlanLessonText; onClose: () => void; onSaved: () => void }) {
+  const [title, setTitle] = useState(item.title);
+  const [content, setContent] = useState(text.content);
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const body = { title, content, terms: text.terms };
+      await (item.kind === 'plan' ? api.put(`/groups/${gid}/plan/lessons/${item.id}`, body) : api.patch(`/groups/${gid}/plan/extras/${item.id}`, body));
+      onSaved();
+      onClose();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
+      <ScrollView style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
+        <Text style={s.h2}>{t.editTitle}</Text>
+        <Text style={s.muted}>{t.editHint}</Text>
+        <Text style={s.label}>{t.lessonTitle}</Text>
+        <TextInput style={s.input} value={title} onChangeText={setTitle} maxLength={200} />
+        <Text style={s.label}>{t.content}</Text>
+        <TextInput style={[s.input, { minHeight: 200, textAlignVertical: 'top' }]} multiline value={content} onChangeText={setContent} />
+        <ErrorBox error={error} />
+        <Btn label={busy ? uz.common.loading : uz.common.save} disabled={busy || !title.trim()} onPress={save} />
+      </ScrollView>
+    </Modal>
+  );
+}
+
 /** O'quvchi: kelajakdagi dars — faqat tartibi va sanasi, ochilmaydi */
 function LockedRow({ item, n }: { item: GroupPlanItem; n: number }) {
   return (
     <View accessible accessibilityState={{ disabled: true }} accessibilityHint={t.lockedHint} style={[s.card, s.row, { gap: 10, backgroundColor: c.sand100, opacity: 0.75 }]}>
       <Ionicons name="lock-closed" size={20} color={c.sand400} />
       <View style={{ flex: 1, gap: 2 }}>
-        {item.kind === 'plan' && <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{t.lesson(n)}</Text>}
+        {n > 0 && <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{t.lesson(n)}</Text>}
         <Text style={s.muted}>{item.title}</Text>
       </View>
       {item.date && <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{formatDateOnly(item.date)}</Text>}
@@ -383,6 +421,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
   renderVideo?: (item: GroupPlanItem) => ReactNode;
 }) {
   const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState(false);
   // konspekt va terminlar ro'yxatda kelmaydi — dars ochilganda yuklanadi
   const text = useQuery({ queryKey: ['plan', gid, item.id], queryFn: () => api.get<PlanLessonText>(`/groups/${gid}/plan/${item.id}`), enabled: open });
   const today = todayTashkent();
@@ -391,12 +430,13 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
   const last = item.dates.at(-1);
   const ic = STATE_ICON[item.state];
   return (
-    <Card style={[item.state === 'today' && { borderColor: c.brand500, backgroundColor: c.brand50 }, item.kind === 'extra' && item.state !== 'today' && { backgroundColor: c.sand100 }]}>
+    <Card style={[item.state === 'today' && { borderColor: c.brand500, backgroundColor: c.brand50 }, !n && item.state !== 'today' && { backgroundColor: c.sand100 }]}>
       <Pressable onPress={onToggle} style={[s.row, { gap: 10 }]} accessibilityState={{ expanded: open }}>
         <Ionicons name={ic.icon} size={22} color={ic.color} />
         <View style={{ flex: 1, gap: 2 }}>
           <View style={[s.row, { gap: 6 }]}>
-            <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{item.kind === 'extra' ? t.extra : t.lesson(n)}</Text>
+            <Text style={{ fontFamily: MONO, fontSize: 11, color: c.inkMuted }}>{n > 0 ? t.lesson(n) : t.extra}</Text>
+            {item.edited && <Text style={[s.muted, { fontSize: 11 }]}>{t.edited}</Text>}
             {!!item.videoFile && <Ionicons name="videocam" size={14} color={c.brand600} accessibilityLabel={t.hasVideo} />}
             {item.state === 'today' && <Badge text={t.today} />}
             {item.state === 'partial' && <Badge text={t.partial} tone="amber" />}
@@ -419,7 +459,13 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
               {item.carry}
             </Text>
           )}
-          {item.kind === 'extra' && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
+          {!n && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
+          {staff && text.data && (
+            <Pressable onPress={() => setEditing(true)} style={[s.row, { gap: 6, alignSelf: 'flex-end' }]} hitSlop={8} accessibilityRole="button">
+              <Ionicons name="create-outline" size={16} color={c.brand700} />
+              <Text style={{ color: c.brand700, fontFamily: 'Onest_700Bold' }}>{t.editTitle}</Text>
+            </Pressable>
+          )}
           {!!item.videoFile && renderVideo?.(item)}
           {text.isLoading && <Skeleton kind="text" />}
           {!text.data && <ErrorBox error={text.error} />}
@@ -444,6 +490,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
           )}
         </View>
       )}
+      {editing && text.data && <LessonSheet gid={gid} item={item} text={text.data} onClose={() => setEditing(false)} onSaved={onChanged} />}
       {reporting && <ReportSheet gid={gid} item={item} dates={reportable} onClose={() => setReporting(false)} onSaved={onChanged} />}
     </Card>
   );
@@ -458,14 +505,16 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
   if (q.isLoading) return <Skeleton />;
   if (!d) return <ErrorBox error={q.error} />;
   if (!d.course) return <Empty icon="book-outline" text={t.emptyCourse} />;
-  if (!d.items.length) return <Empty icon="book-outline" text={staff ? t.empty : t.nothingPassed} />;
+  if (!d.items.length) return <Empty icon="book-outline" text={staff ? t.ownPlanEmpty : t.nothingPassed} hint={staff ? t.ownPlanWeb : undefined} />;
   const onChanged = () => {
     void qc.invalidateQueries({ queryKey: ['plan', gid] });
     void qc.invalidateQueries({ queryKey: ['today-topics'] });
   };
   const opened = open ?? d.items.find((x) => x.state === 'today')?.id ?? null;
   const months = [...new Set(d.items.map((x) => x.month))];
-  const planNo = new Map(d.items.filter((x) => x.kind === 'plan').map((x, i) => [x.id, i + 1]));
+  // kursda umumiy reja bo'lmasa hamma dars guruhniki — oddiy raqamlanadi
+  const own = !d.items.some((x) => x.kind === 'plan');
+  const planNo = new Map(d.items.filter((x) => own || x.kind === 'plan').map((x, i) => [x.id, i + 1]));
   return (
     <View style={{ gap: 10 }}>
       {staff && (
@@ -482,7 +531,7 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
       )}
       {months.map((m) => (
         <View key={m} style={{ gap: 8 }}>
-          <Text style={s.h2}>{t.month(m)}</Text>
+          {!own && <Text style={s.h2}>{t.month(m)}</Text>}
           {d.items
             .filter((x) => x.month === m)
             .map((x) =>

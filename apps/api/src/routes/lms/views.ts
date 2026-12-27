@@ -6,7 +6,7 @@ import { memberOnly, staffOnly } from './access';
 
 /**
  * /groups/:gid/views — o'quvchi darsni/vazifani ko'rganini qayd etadi, ustoz kim ko'rmaganini ko'radi (qo'ng'iroq qilish uchun telefon bilan).
- * Video dars — video ochilganda serverda (`lessons/:id/video-url`), matnli dars va vazifa — ilova ro'yxatni ko'rsatganda.
+ * Kurs rejasi darsi — ochilganda serverda (`plan/:itemId`, videolisi — `plan/:itemId/video-url`). Eski matnli dars va vazifa — ilova ro'yxatni ko'rsatganda.
  */
 export const viewsRouter = Router({ mergeParams: true });
 
@@ -14,11 +14,16 @@ export const viewsRouter = Router({ mergeParams: true });
 export async function recordViews(groupId: string, studentId: string, kind: ContentViewKind, itemIds: string[]) {
   const where = { id: { in: itemIds }, groupId };
   const ok = (kind === 'LESSON' ? await prisma.lesson.findMany({ where, select: { id: true } }) : await prisma.assignment.findMany({ where, select: { id: true } })).map((x) => x.id);
+  await markViewed(groupId, studentId, kind, ok);
+}
+
+/** Id'lar shu guruhniki ekanini chaqiruvchi tekshirgan (masalan kurs rejasi darsi). */
+export async function markViewed(groupId: string, studentId: string, kind: ContentViewKind, ok: string[]) {
   if (!ok.length) return;
   const now = new Date();
   await prisma.$transaction([
     prisma.contentView.createMany({ data: ok.map((itemId) => ({ kind, itemId, groupId, studentId })), skipDuplicates: true }),
-    prisma.contentView.updateMany({ where: { kind, studentId, itemId: { in: ok } }, data: { lastAt: now } }),
+    prisma.contentView.updateMany({ where: { kind, groupId, studentId, itemId: { in: ok } }, data: { lastAt: now } }),
   ]);
 }
 

@@ -472,6 +472,8 @@ export type GroupInfo = {
   course: { name: string; type: CourseType; isFoundation: boolean } | null;
   teacher: Person | null;
   access: 'staff' | 'member';
+  /** eski «Darslar» bo'limida qolgan yozuvlar soni (yangisi yaratilmaydi, darslar kurs rejasidan keladi) */
+  oldLessons: number;
 };
 
 // ---------- Moliya ----------
@@ -984,7 +986,10 @@ export type PlanLessonRow = {
 };
 /** Darsning og'ir qismi: guruh rejasida faqat dars ochilganda yuklanadi */
 export type PlanLessonText = Pick<PlanLessonRow, 'content' | 'terms'>;
-export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: PlanLessonRow[]; aiEnabled: boolean };
+/** edits — shu darsni o'z guruhi uchun o'zgartirgan guruhlar soni */
+export type CoursePlanLesson = PlanLessonRow & { edits: number };
+/** ownPlanGroups — kursda reja yo'q paytida o'z rejasini tuzgan faol guruhlar nomi */
+export type CoursePlan = { course: { id: string; name: string; type: string }; lessons: CoursePlanLesson[]; aiEnabled: boolean; ownPlanGroups: string[] };
 /** AI boyitgan konspekt (hali saqlanmagan) */
 export type EnrichedLesson = PlanLessonText;
 export type PlanReportRow = {
@@ -1012,6 +1017,10 @@ export type GroupPlanItem = Omit<PlanLessonRow, keyof PlanLessonText> & {
   reports: PlanReportRow[];
   /** oldingi darsdan qolgan qism (oxirgi PARTIAL hisobot) */
   carry: string | null;
+  /** ustoz kurs rejasidagi darsni shu guruh uchun o'zgartirgan (faqat staff'ga) */
+  edited: boolean;
+  /** video shu guruhniki (kurs rejasiniki emas) */
+  ownVideo: boolean;
 };
 export type GroupPlan = {
   course: { id: string; name: string } | null;
@@ -1039,7 +1048,7 @@ export type PlanMonitorRow = {
   todayTitle: string | null;
 };
 export type PlanActivity = {
-  kind: 'report' | 'extra';
+  kind: 'report' | 'extra' | 'edit';
   at: string;
   groupId: string;
   groupName: string;

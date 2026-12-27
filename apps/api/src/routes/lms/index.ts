@@ -22,10 +22,11 @@ lmsRouter.use(groupAccess);
 lmsRouter.get('/', async (req, res) => {
   const group = await prisma.group.findUnique({
     where: { id: param(req, 'gid') },
-    select: { id: true, name: true, course: { select: { name: true, type: true, isFoundation: true } }, teacher: { select: personSelect } },
+    select: { id: true, name: true, course: { select: { name: true, type: true, isFoundation: true } }, teacher: { select: personSelect }, _count: { select: { lessons: true } } },
   });
   if (!group) throw notFound();
-  res.json({ ...group, access: req.groupAccess });
+  const { _count, ...info } = group;
+  res.json({ ...info, access: req.groupAccess, oldLessons: _count.lessons });
 });
 
 // yordamchi ustoz — faqat ruxsat berilgan bo'limlar

@@ -325,8 +325,7 @@ export type LessonMoveInput = z.infer<typeof lessonMoveSchema>;
 const position = int.min(0, e.minZero).optional();
 const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });
 
-export const lessonCreateSchema = z.object({ title: text, body: optText, position });
-export const lessonUpdateSchema = patchOf(lessonCreateSchema);
+export const lessonUpdateSchema = patchOf(z.object({ title: text, body: optText, position }));
 
 const httpUrl = z.string().trim().url(e.invalidUrl).max(1000).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl);
 const assignmentBase = z.object({
@@ -649,6 +648,8 @@ export const lessonReportSchema = z
   })
   .refine((r) => r.status === 'DONE' || r.leftover, { message: uz.plan.leftoverRequired, path: ['leftover'] });
 export const extraLessonSchema = planLessonSchema.omit({ month: true }).extend({ afterLessonId: id.nullable() });
+/** Kurs rejasidagi darsni bitta guruh uchun o'zgartirish */
+export const lessonEditSchema = planLessonSchema.omit({ month: true });
 /** TERMS — terminlardan (AI'siz), AI — konspektdan */
 export const examGenerateSchema = z.object({
   mode: z.enum(['TERMS', 'AI']).default('TERMS'),

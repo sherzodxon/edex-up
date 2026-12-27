@@ -219,8 +219,8 @@ teacherExamsRouter.post('/:id/questions/from-bank', async (req, res) => {
 // ---------- Kurs rejasidan (o'tilgan mavzular) ----------
 async function coveredTopics(groupId: string) {
   const plan = await groupPlan(groupId);
-  const texts = await lessonTexts(plan.items.map((x) => x.id));
-  const items = plan.items.map((x) => ({ ...x, content: '', terms: [], ...texts.get(x.id) }));
+  const textOf = await lessonTexts([groupId], plan.items.map((x) => x.id));
+  const items = plan.items.map((x) => ({ ...x, content: '', terms: [], ...textOf(groupId, x.id) }));
   return { course: plan.course, items, covered: items.filter((x) => x.state !== 'upcoming') };
 }
 

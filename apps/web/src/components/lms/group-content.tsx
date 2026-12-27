@@ -19,7 +19,7 @@ import { Units } from './units';
 import { GroupPlanTab } from '../plan/group-plan';
 import { FoundationTab } from '../foundation/group-tab';
 
-/** Guruh kontenti: kompyuter kursida video darslar, til kursida unitlar, ikkalasida vazifalar. */
+/** Guruh kontenti: darslar kurs rejasidan keladi, til kursida unitlar ham bor. «Eski darslar» — faqat avval qo'lda kiritilgani bo'lsa. */
 export function GroupContent({
   groupId,
   courseType,
@@ -40,7 +40,7 @@ export function GroupContent({
   const tabs = [
     ...(staff && (['ATTENDANCE', 'GRADES', 'HOMEWORK', 'COINS'] as const).some(can) ? [{ key: 'journal', label: uz.journal.tab, node: <Journal groupId={groupId} /> }] : []),
     ...(can('PLAN') ? [{ key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> }] : []),
-    ...(courseType !== 'LANGUAGE' && can('LESSONS') ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
+    ...(info.data?.oldLessons && can('LESSONS') ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
     ...(courseType !== 'COMPUTER' && can('LESSONS') ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
     ...(can('LESSONS') ? [{ key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} /> }] : []),
     ...(staff ? [] : [{ key: 'grades', label: uz.myScores.tab, node: <MyScores groupId={groupId} /> }]),

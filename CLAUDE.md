@@ -474,12 +474,13 @@ packages/
 
 ## Kurs rejasi darslariga video (2026-12-24)
 - Har dars o'z videosiga ega: `PlanLesson.videoFileId` (admin yuklaydi, kursning barcha guruhlari ko'radi) va `GroupExtraLesson.videoFileId` (ustoz, faqat shu guruh).
-  Guruhning «Darslar» bo'limi (`Lesson`) alohida qoladi. Umumiy qism `services/lesson-video.ts` (`receiveVideo`, `videoLink`).
+  Umumiy qism `services/lesson-video.ts` (`receiveVideo`, `videoLink`).
 - API: `POST|DELETE /admin/plan-lessons/:id/video`, `GET .../video-url`; `POST|DELETE /groups/:gid/plan/extras/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url`
   (o'quvchi — faqat o'tilgan va bugungi dars, kelajakdagisi 404).
-- Reja qayta import qilinsa video mavzu nomi bo'yicha saqlanadi (`carryVideos`, `@edex/shared` `utils/plan.ts`, testlar shu yerda); nomi mos kelmagani o'chadi, tasdiqda soni aytiladi.
+- Reja qayta import qilinsa video, ustoz o'zgartirishlari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
+  nomi mos kelmaganining videosi va o'zgartirishlari o'chadi, tasdiqda soni aytiladi.
 - `StoredFile`ga yangi bog'lanish qo'shilsa `sweepOrphanFiles` shartiga ham qo'shilsin, aks holda fayl o'chib ketadi.
-- Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi. «Ko'rdi» hisobi reja videolarida yo'q.
+- Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi.
 
 ## Konspektni AI bilan boyitish va vazifa muddati (2026-12-24)
 - Ixtiyoriy tugma dars muharririda (`lesson-editor.tsx`, `enrichUrl`): `POST /admin/courses/:id/plan/enrich` (admin) va `POST /groups/:gid/plan/enrich` (ustoz, qo'shimcha dars).
@@ -678,7 +679,7 @@ packages/
 
 ## Kurs rejasi hajmi (2026-12-26)
 - `GET /groups/:gid/plan` da konspekt va terminlar yo'q; dars ochilganda `GET /groups/:gid/plan/:itemId` (`PlanLessonText`; o'quvchiga kelajakdagisi 404).
-  `groupPlan` / `groupPlans` matn yuklamaydi: serverda kerak bo'lsa `lessonTexts(ids)` (`services/plan/core.ts`).
+  `groupPlan` / `groupPlans` matn yuklamaydi: serverda kerak bo'lsa `lessonTexts(groupIds, ids)` (`services/plan/core.ts`).
 
 ## Ommaviy yozuv va kutish sahifasi (2026-12-27)
 - Tranzaksiya ichida siklda yozilmasin (`for … await tx.x.create`): baza uzoqroq bo'lsa Prisma'ning 5 soniyalik chegarasi tugaydi va hammasi qaytariladi.
@@ -697,3 +698,14 @@ packages/
 - Scroll uslubi butun web uchun bitta joyda — `globals.css` (`::-webkit-scrollbar`), alohida klass yozilmaydi; `tablist` qatorida chiziq ko'rinmaydi.
 - `ring` li qatorlar `overflow-y-auto` ichida bo'lsa ro'yxatga `-mx-1 p-1` beriladi, aks holda cheti kesiladi.
 - Guruh sahifasidagi «Darsni ko'chirish» — shu guruhning hafta jadvali (`WeekCalendar`, `Modal full`). Surib tanlangan sana va vaqt qayta yozilmaydi; darsni bosib (telefonda ham) forma ochiladi.
+
+## Darslar rejadan, ustoz tahriri, guruh rejasi (2026-12-28)
+- Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. Eski `Lesson` yozuvlari «Eski darslar» tabida (faqat bo'lsa, `GroupInfo.oldLessons`); yangisi yaratilmaydi.
+  Ular qo'shimcha darsga aylantirilmaydi: qo'shimcha dars jadval kunini egallaydi va o'tilgan mavzularni surib yuborardi.
+- `GroupLessonEdit` (guruh + reja darsi): ustoz mavzu, konspekt, termin va videoni faqat o'z guruhi uchun o'zgartiradi. Faqat rejadan farq qilgan maydon saqlanadi
+  (null — rejadagidek, admin yangilasa u ham yangilanadi). API `PUT|DELETE /groups/:gid/plan/lessons/:id`, `POST|DELETE .../video`. DELETE — kurs rejasidagi holatga qaytarish.
+- Bitta reja darsining matni guruhlarda har xil bo'lishi mumkin: serverda matn faqat `lessonTexts` orqali olinadi, `PlanLesson.content` to'g'ridan-to'g'ri o'qilmaydi.
+- Kursda reja bo'lmasa ustoz guruh rejasini tuzadi — bu `GroupExtraLesson` yozuvlari (`position`): `POST .../plan/parse`, `.../extras/import` (oxiriga qo'shadi), `.../extras/reorder`.
+  Kurs rejasi keyin kiritilsa ular rejadan keyinga tushadi (admin sahifasida ogohlantirish, `ownPlanGroups`).
+- «Ko'rdi» reja darslarida ham: matnli dars ochilganda, videolisi video ochilganda (`markViewed`). `ContentView` guruh bo'yicha ham alohida.
+- Mentor'da mavzu va konspekt tahrirlanadi; termin, video, fayldan yuklash va tartib — faqat web.

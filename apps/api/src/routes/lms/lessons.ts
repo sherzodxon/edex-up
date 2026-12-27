@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import { recordViews } from './views';
 import { prisma } from '@edex/db';
-import { lessonCreateSchema, lessonUpdateSchema, uz } from '@edex/shared';
+import { lessonUpdateSchema } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { notFound, param } from '../../lib/http';
 import { sweepLater } from '../../services/storage';
-import { notifyGroupStudents } from '../../services/notify';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
-import { nextPosition, staffOnly } from './access';
+import { staffOnly } from './access';
 
+/** Eski «Darslar» bo'limi: yangi yozuv yaratilmaydi (darslar kurs rejasidan keladi), qolganlarini ko'rish va tahrirlash mumkin. */
 export const lessonsRouter = Router({ mergeParams: true });
 
 const lessonSelect = {
@@ -33,20 +33,6 @@ lessonsRouter.get('/', async (req, res) => {
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     }),
   );
-});
-
-lessonsRouter.post('/', staffOnly, async (req, res) => {
-  const groupId = param(req, 'gid');
-  const d = lessonCreateSchema.parse(req.body);
-  const count = await prisma.lesson.count({ where: { groupId } });
-  const lesson = await prisma.$transaction(async (tx) => {
-    const l = await tx.lesson.create({ data: { ...d, groupId, position: nextPosition(count, d.position) }, select: lessonSelect });
-    await audit(tx, req.auth!.userId, 'lesson.create', 'Lesson', l.id, { groupId });
-    return l;
-  });
-  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true } });
-  notifyGroupStudents(groupId, { kind: 'LESSON', title: uz.notify.newLessonTitle(g?.name ?? ''), body: lesson.title, data: { screen: 'group', id: groupId } });
-  res.status(201).json(lesson);
 });
 
 lessonsRouter.patch('/:id', staffOnly, async (req, res) => {

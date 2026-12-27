@@ -57,7 +57,6 @@ function Lessons({ groupId }: { groupId: string }) {
   return (
     <>
       <ErrorBox error={q.error} />
-      {q.data?.length === 0 && <Empty icon="play-circle-outline" text={t.noLessons} />}
       {q.data?.map((l, i) => (
         <Card key={l.id}>
           <Pressable disabled={!l.videoFile} onPress={() => setOpen(open === l.id ? null : l.id)} style={s.rowBetween}>
@@ -277,7 +276,7 @@ export default function GroupScreen() {
   const type = g.data?.course?.type;
   const tabs = [
     { key: 'plan' as Tab, label: uz.plan.passed, icon: 'book' as const },
-    ...(type !== 'LANGUAGE' ? [{ key: 'lessons' as Tab, label: t.tabLessons, icon: 'play-circle' as const }] : []),
+    ...(g.data?.oldLessons ? [{ key: 'lessons' as Tab, label: t.tabLessons, icon: 'play-circle' as const }] : []),
     ...(type !== 'COMPUTER' ? [{ key: 'units' as Tab, label: t.tabUnits, icon: 'layers' as const }] : []),
     { key: 'assignments' as Tab, label: t.tabAssignments, icon: 'document-text' as const },
     { key: 'attendance' as Tab, label: uz.attendance.tab, icon: 'calendar' as const },

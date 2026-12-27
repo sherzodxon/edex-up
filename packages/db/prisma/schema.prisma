@@ -106,6 +106,7 @@ model User {
   assistantSlots     ScheduleSlot[]      @relation("SlotAssistant")
   lessonMoves        LessonMove[]
   extraLessons       GroupExtraLesson[]
+  lessonEdits        GroupLessonEdit[]
   parentLinks        ParentLink[]        @relation("ParentLinkStudent")
   parentMessages     ParentMessage[]     @relation("ParentMessageStudent")
   parentLinkCodes    ParentLinkCode[]
@@ -255,6 +256,7 @@ model Group {
   contentViews    ContentView[]
   assistants      GroupAssistant[]
   extraLessons    GroupExtraLesson[]
+  lessonEdits     GroupLessonEdit[]
   trialLeads      Lead[]
 
   @@index([teacherId])
@@ -407,6 +409,7 @@ model StoredFile {
   lessonVideo             Lesson?
   planLessonVideo         PlanLesson?           @relation("PlanLessonVideo")
   extraLessonVideo        GroupExtraLesson?     @relation("ExtraLessonVideo")
+  lessonEditVideo         GroupLessonEdit?
   submission              Submission?
   facePhotoOf             StudentProfile?
   avatarOf                User?                 @relation("UserAvatar")
@@ -1464,6 +1467,7 @@ model PlanLesson {
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   extras      GroupExtraLesson[]
+  edits       GroupLessonEdit[]
 
   @@index([courseId, position])
 }
@@ -1513,6 +1517,8 @@ model GroupExtraLesson {
   /// null — reja oxirida (bog'langan dars o'chirilsa ham shu)
   afterLessonId String?
   afterLesson   PlanLesson? @relation(fields: [afterLessonId], references: [id], onDelete: SetNull)
+  /// bir joydagi (afterLessonId bir xil) darslar tartibi, keyin createdAt. Kursda reja bo'lmasa guruh rejasi shu darslardan iborat
+  position      Int         @default(0)
   title         String
   content       String      @default("")
   terms         Json        @default("[]")
@@ -1526,6 +1532,27 @@ model GroupExtraLesson {
   @@index([groupId])
 }
 
+/// Ustoz kurs rejasidagi darsni faqat o'z guruhi uchun o'zgartirgani. null maydon — kurs rejasidagidek (admin o'zgartirsa u ham yangilanadi).
+model GroupLessonEdit {
+  id          String      @id @default(cuid())
+  groupId     String
+  group       Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      PlanLesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title       String?
+  content     String?
+  terms       Json?
+  videoFileId String?     @unique
+  videoFile   StoredFile? @relation(fields: [videoFileId], references: [id], onDelete: SetNull)
+  authorId    String?
+  author      User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([groupId, lessonId])
+  @@index([lessonId])
+}
+
 enum ContentViewKind {
   LESSON
   ASSIGNMENT
@@ -1535,7 +1562,7 @@ enum ContentViewKind {
 model ContentView {
   id        String          @id @default(cuid())
   kind      ContentViewKind
-  /// Lesson.id yoki Assignment.id
+  /// Lesson, PlanLesson, GroupExtraLesson yoki Assignment id
   itemId    String
   groupId   String
   group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -1544,7 +1571,8 @@ model ContentView {
   firstAt   DateTime        @default(now())
   lastAt    DateTime        @default(now())
 
-  @@unique([kind, itemId, studentId])
+  /// kurs rejasidagi dars bir nechta guruhda bir xil id bilan — shuning uchun guruh ham kiradi
+  @@unique([kind, itemId, groupId, studentId])
   @@index([groupId, kind])
 }
 

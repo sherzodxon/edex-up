@@ -162,15 +162,12 @@ export function layoutPlan(itemIds: string[], dates: string[], reports: ReportLi
 }
 
 /**
- * Reja qayta yuklanganda eski darslarning videosi mavzu nomi bo'yicha yangi darsga o'tadi (har video bir marta).
- * `videoIds[i]` — i-yangi darsning videosi, `lost` — nomi mos kelmagani uchun o'chadigan videolar soni.
+ * Reja qayta yuklanganda eski darslar yangilariga mavzu nomi bo'yicha mos qo'yiladi (har eski dars bir marta).
+ * Natija: i-yangi darsga mos eski dars indeksi yoki null. Video, ustoz o'zgartirishlari va hisobotlar shu bo'yicha ko'chadi.
  */
-export function carryVideos(old: { title: string; videoFileId: string | null }[], drafts: { title: string }[]) {
+export function matchLessons(old: { title: string }[], drafts: { title: string }[]): (number | null)[] {
   const norm = (x: string) => x.trim().replace(/\s+/g, ' ').toLowerCase();
-  const left = old.filter((l) => l.videoFileId);
-  const videoIds = drafts.map((d) => {
-    const i = left.findIndex((l) => norm(l.title) === norm(d.title));
-    return i < 0 ? null : left.splice(i, 1)[0].videoFileId;
-  });
-  return { videoIds, lost: left.length };
+  const left = new Map<string, number[]>();
+  old.forEach((l, i) => left.set(norm(l.title), [...(left.get(norm(l.title)) ?? []), i]));
+  return drafts.map((d) => left.get(norm(d.title))?.shift() ?? null);
 }

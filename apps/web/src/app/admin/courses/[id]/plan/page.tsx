@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, FileSpreadsheet, FileText, Pencil, Plus, Sparkles, Trash2, Upload, Video } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { ApiError, carryVideos, uz, type CoursePlan, type EnrichedLesson, type PlanLessonDraft, type PlanLessonRow } from '@edex/shared';
+import { ApiError, matchLessons, uz, type CoursePlan, type EnrichedLesson, type PlanLessonDraft, type PlanLessonRow } from '@edex/shared';
 import { AiLoader } from '@/components/ai-motion';
 import { VideoPanel } from '@/components/lms/lesson-video';
 import { LessonEditor } from '@/components/plan/lesson-editor';
 import { LessonView } from '@/components/plan/lesson-view';
+import { downloadPlanTemplate } from '@/components/plan/template';
 import { BackLink, Button, Card, cx, EmptyState, ErrorText, Field, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api, downloadFile, uploadFile } from '@/lib/api';
 import { ask, confirmDialog, toast } from '@/components/feedback';
@@ -69,8 +70,12 @@ export default function CoursePlanPage() {
     setImporting(true);
     try {
       const drafts = await uploadFile<PlanLessonDraft[]>('/admin/plan/parse', f);
-      const { lost } = carryVideos(lessons.map((l) => ({ title: l.title, videoFileId: l.videoFile?.id ?? null })), drafts);
-      const message = [t.importConfirm(drafts.length), lost ? t.importVideosLost(lost) : ''].filter(Boolean).join(' ');
+      const kept = new Set(matchLessons(lessons, drafts));
+      const gone = lessons.filter((_, i) => !kept.has(i));
+      const videos = gone.filter((l) => l.videoFile).length;
+      const edits = gone.filter((l) => l.edits).length;
+      const lost = videos + edits > 0;
+      const message = [t.importConfirm(drafts.length), videos ? t.importVideosLost(videos) : '', edits ? t.importEditsLost(edits) : ''].filter(Boolean).join(' ');
       if (await confirmDialog({ message, tone: lost ? 'danger' : undefined, confirmLabel: t.import })) {
         await api.put(`/admin/courses/${id}/plan`, drafts);
         setSelected(null);
@@ -112,12 +117,6 @@ export default function CoursePlanPage() {
     await refresh();
     (failed ? toast.error : toast.success)(t.enrichAllDone(ok, failed));
   }
-  const mdTemplate = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([t.mdTemplate], { type: 'text/markdown' }));
-    a.download = 'kurs-rejasi-shablon.md';
-    a.click();
-  };
 
   if (plan.isLoading) return <Skeleton />;
   if (!plan.data) return <ErrorText>{plan.error?.message}</ErrorText>;
@@ -129,7 +128,7 @@ export default function CoursePlanPage() {
         title={`${t.title}: ${plan.data.course.name}`}
         actions={
           <>
-            <Button variant="secondary" size="sm" onClick={mdTemplate}>
+            <Button variant="secondary" size="sm" onClick={downloadPlanTemplate}>
               <FileText className="size-3.5" aria-hidden />
               {t.templateMd}
             </Button>
@@ -148,6 +147,10 @@ export default function CoursePlanPage() {
       <p className="-mt-2 mb-4 text-sm text-ink-muted">
         {lessons.length ? t.videosN(lessons.filter((l) => l.videoFile).length, lessons.length) : t.lessonsN(0)} · {t.importHint}
       </p>
+
+      {plan.data.ownPlanGroups.length > 0 && (
+        <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.ownPlanGroups(plan.data.ownPlanGroups.join(', '))}</p>
+      )}
 
       {bulk ? (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-500/30">
