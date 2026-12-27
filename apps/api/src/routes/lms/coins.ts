@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { coinAwardSchema, dateOf, todayTashkent, uz } from '@edex/shared';
@@ -37,13 +38,10 @@ coinsRouter.post('/', async (req, res) => {
 
   const actorId = req.auth!.userId;
   const txs = await prisma.$transaction(async (tx) => {
-    const rows: { id: string; studentId: string }[] = [];
-    for (const studentId of new Set(d.studentIds)) {
-      const t = await tx.coinTransaction.create({
-        data: { studentId, amount: rule.amount, kind: 'RULE', reason: rule.name, ruleId: rule.id, groupId, actorId },
-      });
-      rows.push({ id: t.id, studentId });
-    }
+    const rows = [...new Set(d.studentIds)].map((studentId) => ({ id: randomUUID(), studentId }));
+    await tx.coinTransaction.createMany({
+      data: rows.map((r) => ({ ...r, amount: rule.amount, kind: 'RULE' as const, reason: rule.name, ruleId: rule.id, groupId, actorId })),
+    });
     await audit(tx, actorId, 'coin.award', 'Group', groupId, { ruleId: rule.id, count: rows.length });
     return rows;
   });

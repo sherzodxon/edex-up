@@ -8,6 +8,7 @@ import {
   formatDateOnly,
   formatDateTimeTashkent,
   isoToTashkentLocal,
+  pollUntil,
   tashkentLocalToIso,
   uz,
   type FoundationResult,
@@ -216,7 +217,11 @@ function WindowForm({ groupId, view, onSaved }: { groupId: string; view: Foundat
 function StudentView({ groupId }: { groupId: string }) {
   const qc = useQueryClient();
   // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
-  const q = useLms<FoundationStudentView>(groupId, '/foundation', true, (d) => !d?.current && d?.result?.finishReason === 'VIOLATION');
+  const q = useLms<FoundationStudentView>(groupId, '/foundation', true, (d) => {
+    if (!d || d.current) return false;
+    if (d.result?.finishReason === 'VIOLATION') return true;
+    return d.canStart && !d.canStart.ok ? pollUntil(d.canStart.at, d.serverNow) : false;
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   if (q.isLoading) return <Spinner />;

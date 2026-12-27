@@ -69,7 +69,9 @@ export async function studentView(examId: string, studentId: string, now = new D
   const hasTest = exam.kind === 'TEST' || exam.kind === 'MIXED';
   const hasProject = exam.kind === 'PROJECT' || exam.kind === 'MIXED';
   const retake = activeRetake(retakes, now);
-  const open = ['ACTIVE', 'GRADING', 'FINISHED'].includes(exam.status) || !!retake;
+  // holatni fon ishi daqiqada bir o'zgartiradi — vaqti kelgan imtihon uni kutmasin
+  const started = exam.status === 'SCHEDULED' && !!exam.startsAt && exam.startsAt <= now;
+  const open = started || ['ACTIVE', 'GRADING', 'FINISHED'].includes(exam.status) || !!retake;
   const canAnswer = hasTest && open && acceptError(exam, retake, now) === null && (!attempt?.finished || !!retake);
   const deadline = retake?.endsAt ?? exam.endsAt;
 
