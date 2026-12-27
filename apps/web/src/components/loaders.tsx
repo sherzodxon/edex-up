@@ -2,16 +2,8 @@ import { uz } from '@edex/shared';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
-/** Asosiy loader: varaqlanayotgan kitob (globals.css `book-*`) */
-export function BookLoader() {
-  return (
-    <span className="book" aria-hidden>
-      <span className="book-page" />
-      <span className="book-page" />
-      <span className="book-page" />
-    </span>
-  );
-}
+/** Asosiy loader: ingichka chiziq (globals.css `line-loader`) */
+export const LineLoader = () => <span className="line-loader" aria-hidden />;
 
 /** Tugma va maydon ichidagi kichik loader — matn rangida uchta nuqta */
 export function DotsLoader({ className }: { className?: string }) {

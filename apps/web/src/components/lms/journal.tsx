@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCheck, Clock, Gem, Lock, Plus, Star, Undo2, Users, X, type LucideIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   addMonths,
   canDo,
@@ -38,21 +38,49 @@ const STATUS: { key: AttendanceStatus; icon: LucideIcon; on: string }[] = [
 const SCORES = [1, 2, 3, 4, 5];
 export const PERCENTS = [0, 25, 50, 75, 100];
 
-/** Bittadan bosiladigan tugmalar qatori (baho, foiz). Tanlangani qayta bosilsa — o'chadi. */
+/** Belgilangach faqat tanlangani qoladi; bosilsa hamma variant qayta ochiladi. */
+function useCollapse(done: boolean) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const used = useRef(false);
+  const collapsed = done && !open;
+  // bosilgan tugma almashganda klaviatura fokusi yo'qolmasin
+  useEffect(() => {
+    if (used.current && document.activeElement === document.body) box.current?.querySelector('button')?.focus({ preventScroll: true });
+    used.current = false;
+  }, [collapsed]);
+  const toggle = (v: boolean) => {
+    used.current = true;
+    setOpen(v);
+  };
+  return { box, collapsed, expand: () => toggle(true), close: () => toggle(false) };
+}
+
+/** Bittadan bosiladigan tugmalar qatori (baho, foiz). Ochiq holatda tanlangani qayta bosilsa — o'chadi. */
 export function Chips({ label, values, value, suffix = '', disabled, onPick }: { label: string; values: number[]; value: number | null; suffix?: string; disabled?: boolean; onPick: (v: number | null) => void }) {
+  const { box, collapsed, expand, close } = useCollapse(value !== null);
+  // ro'yxatda yo'q qiymat (masalan 80%) ham yig'ilgan holatda ko'rinadi
+  const shown = collapsed ? [value!] : values;
   return (
-    <div role="group" aria-label={label} className="flex gap-1">
-      {values.map((v) => {
+    <div ref={box} role="group" aria-label={label} className="flex gap-1">
+      {shown.map((v) => {
         const on = value === v;
         return (
           <button
             key={v}
             type="button"
             aria-pressed={on}
+            aria-expanded={collapsed ? false : undefined}
+            title={collapsed && !disabled ? t.change : undefined}
             disabled={disabled}
-            onClick={() => onPick(on ? null : v)}
+            onClick={() => {
+              if (collapsed) return expand();
+              close();
+              onPick(on ? null : v);
+            }}
             className={cx(
-              'h-10 min-w-10 flex-1 rounded-xl px-1.5 font-mono text-sm font-semibold ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
+              'h-10 min-w-10 rounded-xl px-1.5 font-mono text-sm font-semibold ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
+              !collapsed && 'flex-1',
               on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-ink-soft ring-sand-200 hover:bg-sand-100',
             )}
           >
@@ -61,6 +89,37 @@ export function Chips({ label, values, value, suffix = '', disabled, onPick }: {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Davomat: belgilanmaganda uchta tugma, keyin faqat belgilangani */
+function MarkButtons({ label, status, disabled, onMark }: { label: string; status?: AttendanceStatus | null; disabled: boolean; onMark: (s: AttendanceStatus) => void }) {
+  const { box, collapsed, expand, close } = useCollapse(!!status);
+  return (
+    <div ref={box} role="group" aria-label={label} className="flex shrink-0 justify-end gap-1 lg:w-32">
+      {STATUS.filter((x) => !collapsed || x.key === status).map(({ key, icon: Icon, on }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={status === key}
+          aria-expanded={collapsed ? false : undefined}
+          aria-label={uz.attendanceStatus[key]}
+          title={collapsed && !disabled ? `${uz.attendanceStatus[key]} · ${t.change}` : uz.attendanceStatus[key]}
+          disabled={disabled}
+          onClick={() => {
+            if (collapsed) return expand();
+            close();
+            if (status !== key) onMark(key);
+          }}
+          className={cx(
+            'grid size-10 place-items-center rounded-xl ring-1 transition active:scale-95 disabled:cursor-not-allowed',
+            status === key ? on : 'bg-white text-sand-400 ring-sand-200 hover:bg-sand-100 disabled:opacity-40',
+          )}
+        >
+          <Icon className="size-4.5" strokeWidth={2.5} aria-hidden />
+        </button>
+      ))}
     </div>
   );
 }
@@ -278,26 +337,7 @@ export function Journal({ groupId }: { groupId: string }) {
                       )}
                     </div>
                     {can.att && (
-                      <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`${uz.attendance.tab}: ${fullName(s)}`}>
-                        {STATUS.map(({ key, icon: Icon, on }) => (
-                          <button
-                            key={key}
-                            type="button"
-                            role="radio"
-                            aria-checked={m?.status === key}
-                            aria-label={uz.attendanceStatus[key]}
-                            title={uz.attendanceStatus[key]}
-                            disabled={!editable}
-                            onClick={() => m?.status !== key && void mark([s.id], key)}
-                            className={cx(
-                              'grid size-10 place-items-center rounded-xl ring-1 transition active:scale-95 disabled:cursor-not-allowed',
-                              m?.status === key ? on : 'bg-white text-sand-400 ring-sand-200 hover:bg-sand-100 disabled:opacity-40',
-                            )}
-                          >
-                            <Icon className="size-4.5" strokeWidth={2.5} aria-hidden />
-                          </button>
-                        ))}
-                      </div>
+                      <MarkButtons key={date} label={`${uz.attendance.tab}: ${fullName(s)}`} status={m?.status} disabled={!editable} onMark={(key) => void mark([s.id], key)} />
                     )}
                   </div>
                   {/* kelmaganga baho yo'q; kompyuterda ustunlar siljimasin deb joyi saqlanadi */}
@@ -305,13 +345,13 @@ export function Journal({ groupId }: { groupId: string }) {
                     {can.grade && (
                       <div className="flex items-center gap-2">
                         <Star className="size-4 shrink-0 text-amber-500" aria-label={uz.grades.tab} />
-                        <div className="flex-1">
-                          <Chips label={`${uz.grades.tab}: ${fullName(s)}`} values={SCORES} value={scores.get(s.id) ?? null} disabled={!editable} onPick={(v) => void grade(s.id, v)} />
+                        <div className="flex-1 lg:w-54">
+                          <Chips key={date} label={`${uz.grades.tab}: ${fullName(s)}`} values={SCORES} value={scores.get(s.id) ?? null} disabled={!editable} onPick={(v) => void grade(s.id, v)} />
                         </div>
                       </div>
                     )}
                     {homeworks.map((h) => (
-                      <div key={h.id} className="min-w-0">
+                      <div key={h.id} className="min-w-0 lg:w-60">
                         <div className="mb-1 truncate text-xs text-ink-muted lg:max-w-60" title={h.title}>
                           {h.title}
                         </div>

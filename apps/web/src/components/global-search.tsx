@@ -137,7 +137,7 @@ export default function GlobalSearch({ nav, onClose }: { nav: NavItem[]; onClose
             <X className="size-5" aria-hidden />
           </button>
         </div>
-        <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
           <ErrorText>{found.error?.message}</ErrorText>
           {!items.length && !stale && !found.error && <EmptyState bare small icon={Search} text={t.empty} />}
           <ul ref={list} id="gs-list" role="listbox" aria-label={t.title}>

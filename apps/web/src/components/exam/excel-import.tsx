@@ -67,7 +67,7 @@ export function ExcelImport({ commitUrl, onDone, onClose }: { commitUrl: string;
               <Badge tone="green">{t.addSelected(okRows.length)}</Badge>
               {bad > 0 && <Badge tone="red">{t.importErrors(bad)}</Badge>}
             </div>
-            <ul className="max-h-[50dvh] space-y-2 overflow-y-auto">
+            <ul className="-mx-1 max-h-[50dvh] space-y-2 overflow-y-auto p-1">
               {rows.map((r) =>
                 r.ok ? (
                   <li key={r.row}>

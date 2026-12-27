@@ -104,7 +104,7 @@ export function LessonEditor<D extends Draft>({
       <Field label={t.content} hint={t.contentHint}>
         <span className="grid gap-3 lg:grid-cols-2">
           <Textarea rows={18} value={d.content} onChange={(e) => setD({ ...d, content: e.target.value })} className="font-mono text-[13px] leading-relaxed" />
-          <span className="scrollbar-thin block max-h-[29rem] overflow-y-auto rounded-xl bg-white p-4 ring-1 ring-sand-200">
+          <span className="block max-h-[29rem] overflow-y-auto rounded-xl bg-white p-4 ring-1 ring-sand-200">
             <span className="mb-2 block text-xs font-semibold text-ink-muted uppercase">{t.preview}</span>
             <Markdown text={d.content} />
           </span>

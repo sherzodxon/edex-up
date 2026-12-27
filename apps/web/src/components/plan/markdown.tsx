@@ -30,9 +30,9 @@ const components: Components = {
     ) : (
       <code className="rounded-md bg-sand-100 px-1.5 py-0.5 font-mono text-[0.85em] text-alert-600">{children}</code>
     ),
-  pre: ({ children }) => <pre className="scrollbar-thin my-3 overflow-x-auto rounded-xl bg-ink p-4 text-sand-50">{children}</pre>,
+  pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-xl bg-ink p-4 text-sand-50">{children}</pre>,
   table: ({ children }) => (
-    <div className="scrollbar-thin my-3 overflow-x-auto">
+    <div className="my-3 overflow-x-auto">
       <table className="w-full text-start text-sm ring-1 ring-sand-200">{children}</table>
     </div>
   ),

@@ -5,9 +5,11 @@ import { ArrowRight, CalendarClock, CalendarX2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateOnly, lessonMoveSchema, todayTashkent, uz, weekdayOf, type LessonMoveOptions, type LessonMoveRow, type MoveTo, type Room, type WeekLesson } from '@edex/shared';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { ask, toast } from './feedback';
 import { DateInput } from './pickers';
-import { Button, Card, EmptyState, ErrorText, Field, Input, Modal, Select, Spinner } from './ui';
+import { WeekCalendar } from './schedule/week-calendar';
+import { Button, Card, cx, EmptyState, ErrorText, Field, Input, Modal, Select, Spinner } from './ui';
 
 const t = uz.lessonMove;
 const day = (d: string) => `${uz.weekdaysShort[weekdayOf(d)]}, ${formatDateOnly(d)}`;
@@ -79,7 +81,9 @@ export function LessonMoves({ groupId, canManage }: { groupId?: string; canManag
   );
 }
 
+/** Guruh sahifasidan: shu guruhning hafta jadvali ochiladi, dars surib ko'chiriladi */
 export function MoveLessonButton({ groupId }: { groupId: string }) {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -87,7 +91,13 @@ export function MoveLessonButton({ groupId }: { groupId: string }) {
         <CalendarClock className="size-4" aria-hidden />
         {t.button}
       </Button>
-      {open && <MoveLessonModal groupId={groupId} onClose={() => setOpen(false)} />}
+      {open && (
+        <Modal full title={t.title} onClose={() => setOpen(false)}>
+          <div style={{ '--grid-top': '15.5rem' } as React.CSSProperties}>
+            <WeekCalendar path={user?.role === 'ADMIN' ? '/admin/schedule/week' : '/teacher/schedule/week'} fits={(l) => l.groupId === groupId} />
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
@@ -121,6 +131,7 @@ export function MoveWeekLesson({ lesson: l, to, rooms, onRestore, onClose }: { l
         options={{ lessons: [{ slotId: l.slotId, date: l.fromDate, startTime: l.oldStart, endTime: l.oldEnd }], rooms }}
         // odatdagi xona yozilmaydi: guruh xonasi almashsa dars ham u bilan ketadi
         preset={{ toDate: toDate < today ? today : toDate, startTime, endTime, roomId: l.roomId === l.usualRoomId ? null : l.roomId }}
+        dragged={!!to}
         now={`${day(l.date)} · ${l.startTime}–${l.endTime}${l.room ? ` · ${l.room.name}` : ''}`}
         onRestore={onRestore}
         onClose={onClose}
@@ -134,8 +145,8 @@ const initial = (l: LessonMoveOptions['lessons'][number], today: string) =>
   l.moved ?? { toDate: l.date < today ? today : l.date, startTime: l.startTime, endTime: l.endTime };
 const keyOf = (l: { slotId: string; date: string }) => `${l.slotId}|${l.date}`;
 
-/** `now` — dars tanlangan (hafta jadvalidan), hozirgi vaqti matn bilan */
-function MoveForm({ groupId, slotId, preset, options, now, onRestore, onClose }: { groupId: string; slotId?: string; preset?: Preset; options: LessonMoveOptions; now?: string; onRestore?: () => void; onClose: () => void }) {
+/** `now` — dars tanlangan (hafta jadvalidan), hozirgi vaqti matn bilan; `dragged` — yangi vaqt surib tanlangan, qayta yozilmaydi */
+function MoveForm({ groupId, slotId, preset, options, now, dragged, onRestore, onClose }: { groupId: string; slotId?: string; preset?: Preset; options: LessonMoveOptions; now?: string; dragged?: boolean; onRestore?: () => void; onClose: () => void }) {
   const refresh = useRefresh();
   const today = todayTashkent();
   const { lessons, rooms } = options;
@@ -176,7 +187,12 @@ function MoveForm({ groupId, slotId, preset, options, now, onRestore, onClose }:
       <p className="text-sm text-ink-muted">{t.hint}</p>
       {now ? (
         <p className="rounded-xl bg-sand-50 px-4 py-3 text-sm ring-1 ring-sand-200">
-          {uz.weekMoves.was}: <span className="font-medium">{now}</span>
+          {uz.weekMoves.was}: <span className={cx('font-medium', dragged && 'text-ink-muted line-through')}>{now}</span>
+          {dragged && (
+            <span className="mt-1 block">
+              {uz.weekMoves.becomes}: <span className="font-semibold text-brand-700">{`${day(form.toDate)} · ${form.startTime}–${form.endTime}`}</span>
+            </span>
+          )}
         </p>
       ) : (
         <Field label={t.lesson}>
@@ -189,17 +205,21 @@ function MoveForm({ groupId, slotId, preset, options, now, onRestore, onClose }:
           </Select>
         </Field>
       )}
-      <Field label={t.toDate}>
-        <DateInput type="date" min={today} value={form.toDate} onChange={set('toDate')} />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={uz.fields.startTime}>
-          <DateInput type="time" value={form.startTime} onChange={set('startTime')} />
-        </Field>
-        <Field label={uz.fields.endTime}>
-          <DateInput type="time" value={form.endTime} onChange={set('endTime')} />
-        </Field>
-      </div>
+      {!dragged && (
+        <>
+          <Field label={t.toDate}>
+            <DateInput type="date" min={today} value={form.toDate} onChange={set('toDate')} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={uz.fields.startTime}>
+              <DateInput type="time" value={form.startTime} onChange={set('startTime')} />
+            </Field>
+            <Field label={uz.fields.endTime}>
+              <DateInput type="time" value={form.endTime} onChange={set('endTime')} />
+            </Field>
+          </div>
+        </>
+      )}
       <Field label={t.room}>
         <Select value={form.roomId} onChange={set('roomId')}>
           <option value="">{t.sameRoom}</option>

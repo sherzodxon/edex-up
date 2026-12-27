@@ -123,7 +123,7 @@ export default function SchedulePage() {
         }
       />
 
-      <div role="tablist" aria-label={t.days} className="scrollbar-thin mb-3 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-sand-100 p-1">
+      <div role="tablist" aria-label={t.days} className="mb-3 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-sand-100 p-1">
         {VIEWS.map((v) => (
           <button
             key={v.key}
