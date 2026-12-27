@@ -1,14 +1,13 @@
-import { readFile, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import {
   addMonths,
-  carryVideos,
   currentMonth,
   dateOf,
   holidaySchema,
+  matchLessons,
   monthQuerySchema,
-  parsePlanMarkdown,
   patchOf,
   planEnrichSchema,
   planImportSchema,
@@ -22,12 +21,11 @@ import {
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
-import { MB, receiveFile } from '../../lib/upload';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { enrichForCourse } from '../../services/plan/enrich';
 import { groupPlans, planOrder, toRow, videoInclude } from '../../services/plan/core';
-import { buildPlanTemplate, readPlanWorkbook } from '../../services/plan/excel';
+import { parsePlanFile, sendPlanTemplate } from '../../services/plan/import';
 import { sweepLater } from '../../services/storage';
 import { alertError } from '../../lib/alert';
 import { aiErrorText } from '../../services/openai';
@@ -40,8 +38,17 @@ const json = (terms: unknown) => terms as Prisma.InputJsonValue;
 planAdminRouter.get('/courses/:id/plan', async (req, res) => {
   const course = await prisma.course.findUnique({ where: { id: param(req, 'id') }, select: { id: true, name: true, type: true } });
   if (!course) throw notFound();
-  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: videoInclude });
-  const body: CoursePlan = { course, lessons: lessons.map(toRow), aiEnabled: aiEnabled() };
+  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: { ...videoInclude, edits: { select: { id: true } } } });
+  // reja kiritilsa bu guruhlarning o'z darslari uning oxiriga tushadi — admin oldindan bilsin
+  const own = lessons.length
+    ? []
+    : await prisma.group.findMany({ where: { courseId: course.id, status: 'ACTIVE', extraLessons: { some: {} } }, select: { name: true }, orderBy: { name: 'asc' } });
+  const body: CoursePlan = {
+    course,
+    lessons: lessons.map((l) => ({ ...toRow(l), edits: l.edits.length })),
+    aiEnabled: aiEnabled(),
+    ownPlanGroups: own.map((g) => g.name),
+  };
   res.json(body);
 });
 
@@ -144,47 +151,38 @@ planAdminRouter.post('/courses/:id/plan/reorder', async (req, res) => {
 
 /** Fayl (.md / .xlsx) → darslar ro'yxati (hech narsa saqlanmaydi). */
 planAdminRouter.post('/plan/parse', async (req, res) => {
-  const file = await receiveFile(req, res, 2 * MB);
-  try {
-    const name = file.originalname.toLowerCase();
-    const buf = await readFile(file.path);
-    const lessons = /\.(md|markdown|txt)$/.test(name)
-      ? parsePlanMarkdown(buf.toString('utf8'))
-      : name.endsWith('.xlsx')
-        ? await readPlanWorkbook(buf).catch((e: Error) => {
-            throw new HttpError(400, e.message);
-          })
-        : (() => {
-            throw new HttpError(400, uz.plan.importBadFile);
-          })();
-    if (!lessons.length) throw new HttpError(400, uz.plan.importEmpty);
-    res.json(planImportSchema.parse(lessons));
-  } finally {
-    await rm(file.path, { force: true });
-  }
+  res.json(await parsePlanFile(req, res));
 });
 
-/** Rejani to'liq almashtirish (import tasdiqlangach). Videolar mavzu nomi bo'yicha saqlanadi (`carryVideos`). */
+/**
+ * Rejani to'liq almashtirish (import tasdiqlangach). Nomi mos darslarning videosi, guruhlardagi o'zgartirishlari,
+ * qo'shimcha darslar o'rni va hisobotlari yangi darsga ko'chadi (`matchLessons`).
+ */
 planAdminRouter.put('/courses/:id/plan', async (req, res) => {
   const courseId = param(req, 'id');
   const lessons = planImportSchema.parse(req.body);
   if (!(await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }))) throw notFound();
   await prisma.$transaction(async (tx) => {
-    const old = await tx.planLesson.findMany({ where: { courseId }, orderBy: planOrder, select: { title: true, videoFileId: true } });
-    const { videoIds } = carryVideos(old, lessons);
-    await tx.planLesson.deleteMany({ where: { courseId } });
-    await tx.planLesson.createMany({ data: lessons.map((l, i) => ({ ...l, terms: json(l.terms), courseId, position: i + 1, videoFileId: videoIds[i] })) });
+    const old = await tx.planLesson.findMany({ where: { courseId }, orderBy: planOrder, select: { id: true, title: true, videoFileId: true } });
+    const from = matchLessons(old, lessons).map((i) => (i === null ? null : old[i]));
+    const rows = lessons.map((l, i) => ({ ...l, id: randomUUID(), terms: json(l.terms), courseId, position: i + 1, videoFileId: from[i]?.videoFileId ?? null }));
+    // videoFileId @unique: yangi darsga berishdan oldin eskisidan olinadi
+    await tx.planLesson.updateMany({ where: { courseId }, data: { videoFileId: null } });
+    await tx.planLesson.createMany({ data: rows });
+    const pairs = rows.flatMap((r, i) => (from[i] ? [{ old: from[i].id, new: r.id }] : []));
+    const [olds, news] = [pairs.map((p) => p.old), pairs.map((p) => p.new)];
+    await tx.$executeRaw`UPDATE "GroupLessonEdit" t SET "lessonId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."lessonId" = v.o`;
+    await tx.$executeRaw`UPDATE "GroupExtraLesson" t SET "afterLessonId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."afterLessonId" = v.o`;
+    await tx.$executeRaw`UPDATE "GroupLessonReport" t SET "itemId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."itemId" = v.o`;
+    await tx.$executeRaw`UPDATE "ContentView" t SET "itemId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."itemId" = v.o`;
+    await tx.planLesson.deleteMany({ where: { id: { in: old.map((l) => l.id) } } });
     await audit(tx, req.auth!.userId, 'plan.replace', 'Course', courseId, { lessons: lessons.length });
   });
   sweepLater();
   res.status(204).end();
 });
 
-planAdminRouter.get('/plan/template.xlsx', async (_req, res) => {
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', 'attachment; filename="kurs-rejasi-shablon.xlsx"');
-  res.send(await buildPlanTemplate());
-});
+planAdminRouter.get('/plan/template.xlsx', (_req, res) => sendPlanTemplate(res));
 
 // ---------- Dam olish kunlari ----------
 planAdminRouter.get('/holidays', async (req, res) => {
@@ -243,9 +241,10 @@ planAdminRouter.get('/plan/monitor', async (_req, res) => {
   });
   const author = { select: { firstName: true, lastName: true } };
   const grp = { select: { id: true, name: true } };
-  const [reps, extras] = await Promise.all([
+  const [reps, extras, edits] = await Promise.all([
     prisma.groupLessonReport.findMany({ orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp } }),
     prisma.groupExtraLesson.findMany({ orderBy: { createdAt: 'desc' }, take: 30, include: { author, group: grp } }),
+    prisma.groupLessonEdit.findMany({ orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp, lesson: { select: { title: true } } } }),
   ]);
   const activity: PlanActivity[] = [
     ...reps.map((r) => ({
@@ -267,6 +266,16 @@ planAdminRouter.get('/plan/monitor', async (_req, res) => {
       title: e.title,
       status: null,
       text: '',
+    })),
+    ...edits.map((e) => ({
+      kind: 'edit' as const,
+      at: e.updatedAt.toISOString(),
+      groupId: e.group.id,
+      groupName: e.group.name,
+      authorName: person(e.author),
+      title: e.title ?? e.lesson.title,
+      status: null,
+      text: e.title ? uz.plan.wasTitle(e.lesson.title) : '',
     })),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))

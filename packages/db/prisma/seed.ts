@@ -118,12 +118,6 @@ async function main() {
   }
 
   // 2-bosqich: namuna kontent (videolar va fayllarsiz)
-  await prisma.lesson.createMany({
-    data: [
-      { groupId: g1.id, title: 'HTML asoslari', body: "Teglar, atributlar va sahifa tuzilmasi.", position: 0 },
-      { groupId: g1.id, title: 'CSS bilan bezash', position: 1 },
-    ],
-  });
   await prisma.assignment.create({
     data: { groupId: g1.id, title: 'Shaxsiy sahifa', description: "index.html va style.css ni zip qilib yuboring.", dueAt: new Date('2026-12-15T13:00:00Z') },
   });

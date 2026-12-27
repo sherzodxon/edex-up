@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardPen, CornerDownRight, ListTree } from 'lucide-react';
+import { ClipboardPen, CornerDownRight, Pencil, ListTree } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateOnly, formatDateTimeTashkent, uz, type PlanMonitor } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
@@ -74,13 +74,15 @@ export default function PlanMonitorPage() {
                   <div key={i} className="flex gap-3 px-4 py-3">
                     {a.kind === 'report' ? (
                       <ClipboardPen className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+                    ) : a.kind === 'edit' ? (
+                      <Pencil className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
                     ) : (
                       <CornerDownRight className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
                     )}
                     <div className="min-w-0 flex-1 text-sm">
                       <div>
                         <span className="font-medium">{a.authorName ?? uz.common.none}</span>{' '}
-                        <span className="text-ink-muted">{a.kind === 'report' ? t.activityReport : t.activityExtra}</span>{' '}
+                        <span className="text-ink-muted">{a.kind === 'report' ? t.activityReport : a.kind === 'edit' ? t.activityEdit : t.activityExtra}</span>{' '}
                         <Link href={`/admin/groups/${a.groupId}`} className="font-medium hover:text-brand-700">
                           {a.groupName}
                         </Link>

@@ -1,11 +1,11 @@
 'use client';
 
-import { BookOpen, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { formatBytes, lessonCreateSchema, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
+import { formatBytes, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef } from '../entity-form';
-import { Button, Card, EmptyState, ErrorText, Skeleton } from '../ui';
+import { Button, Card, ErrorText, Skeleton } from '../ui';
 import { LessonVideo, VideoButtons } from './lesson-video';
 import { SeenButton, useReportViews, useViews } from './seen';
 import { confirmDelete, useLms } from './use-lms';
@@ -17,9 +17,10 @@ const fields: FieldDef[] = [
   { name: 'position', label: t.position, type: 'number' },
 ];
 
+/** Eski, qo'lda kiritilgan darslar: yangisi qo'shilmaydi (kurs rejasi bor), qolganlari ko'rinadi va tahrirlanadi. */
 export function Lessons({ groupId, staff }: { groupId: string; staff: boolean }) {
   const lessons = useLms<Lesson[]>(groupId, '/lessons');
-  const [editing, setEditing] = useState<Lesson | 'new' | null>(null);
+  const [editing, setEditing] = useState<Lesson | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const base = `/groups/${groupId}/lessons`;
   const views = useViews(groupId, 'LESSON', staff);
@@ -28,14 +29,8 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
 
   return (
     <div className="space-y-3">
-      {staff && (
-        <div className="flex justify-end">
-          <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />{t.newLesson}</Button>
-        </div>
-      )}
       <ErrorText>{lessons.error?.message}</ErrorText>
       {lessons.isLoading && <Skeleton />}
-      {lessons.data?.length === 0 && <EmptyState icon={BookOpen} text={t.noLessons} hint={staff ? t.videoOptional : undefined} />}
 
       {lessons.data?.map((l, i) => (
         <Card key={l.id}>
@@ -87,14 +82,13 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
 
       {editing && (
         <EntityForm
-          title={editing === 'new' ? t.newLesson : uz.common.edit}
+          title={uz.common.edit}
           fields={fields}
-          isEdit={editing !== 'new'}
-          initial={editing === 'new' ? {} : { title: editing.title, body: editing.body ?? '', position: String(editing.position) }}
-          schema={editing === 'new' ? lessonCreateSchema : lessonUpdateSchema}
+          isEdit
+          initial={{ title: editing.title, body: editing.body ?? '', position: String(editing.position) }}
+          schema={lessonUpdateSchema}
           onSubmit={async (data) => {
-            if (editing === 'new') await api.post(base, data);
-            else await api.patch(`${base}/${editing.id}`, data);
+            await api.patch(`${base}/${editing.id}`, data);
             setEditing(null);
             lessons.refresh();
           }}
