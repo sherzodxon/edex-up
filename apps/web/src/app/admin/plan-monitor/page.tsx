@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ClipboardPen, CornerDownRight, ListTree } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateOnly, formatDateTimeTashkent, uz, type PlanMonitor } from '@edex/shared';
-import { Badge, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 
 const t = uz.plan;
@@ -18,7 +18,7 @@ export default function PlanMonitorPage() {
       <PageHeader title={t.monitor} />
       <p className="mb-4 text-sm text-ink-muted">{t.monitorHint}</p>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {d && (
         <div className="space-y-6">
           <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">

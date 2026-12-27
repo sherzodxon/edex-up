@@ -10,7 +10,7 @@ import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type Text
 import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
-import { Badge, Btn, Card, Empty, ErrorBox, Loading, s, type IconName } from './ui';
+import { Badge, Btn, Card, Empty, ErrorBox, Skeleton, s, type IconName } from './ui';
 import { ask } from './feedback';
 import { AiLoader, TypeText } from './ai-motion';
 
@@ -421,7 +421,7 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
           )}
           {item.kind === 'extra' && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
           {!!item.videoFile && renderVideo?.(item)}
-          {text.isLoading && <Loading />}
+          {text.isLoading && <Skeleton kind="text" />}
           {!text.data && <ErrorBox error={text.error} />}
           {!!text.data?.content && <Markdown text={text.data.content} />}
           {text.data && <TermList terms={text.data.terms} />}
@@ -455,7 +455,7 @@ export function GroupPlanView({ gid, staff, renderVideo }: { gid: string; staff:
   const q = useQuery({ queryKey: ['plan', gid], queryFn: () => api.get<GroupPlan>(`/groups/${gid}/plan`) });
   const [open, setOpen] = useState<string | null>(null);
   const d = q.data;
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton />;
   if (!d) return <ErrorBox error={q.error} />;
   if (!d.course) return <Empty icon="book-outline" text={t.emptyCourse} />;
   if (!d.items.length) return <Empty icon="book-outline" text={staff ? t.empty : t.nothingPassed} />;

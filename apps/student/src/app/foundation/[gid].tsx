@@ -8,7 +8,7 @@ import { api } from '../../api';
 import { toast } from '../../feedback';
 import { Solver } from '../../solver';
 import { c } from '../../theme';
-import { Badge, Btn, Card, Empty, ErrorBox, Loading, Screen, s } from '../../ui';
+import { Badge, Btn, Card, Empty, ErrorBox, Skeleton, Screen, s } from '../../ui';
 
 const t = uz.foundation;
 const pct = (v: number | null) => (v === null ? uz.common.none : `${v}%`);
@@ -81,7 +81,7 @@ export default function FoundationScreen() {
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: FoundationStudentView) => qc.setQueryData(['lms', gid, '/foundation'], v), [qc, gid]);
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Screen><Skeleton kind="detail" /></Screen>;
   const v = q.data;
   if (!v) return <ErrorBox error={q.error} />;
   const solving = !!v.current;

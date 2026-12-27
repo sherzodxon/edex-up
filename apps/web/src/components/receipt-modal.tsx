@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { formatDateTimeTashkent, formatSum, uz, type PaymentReceipt } from '@edex/shared';
 import { api } from '@/lib/api';
 import { printSheet } from '@/lib/print';
-import { Button, ErrorText, Modal, Spinner } from './ui';
+import { Button, ErrorText, Modal, Skeleton } from './ui';
 
 const t = uz.receipt;
 const f = uz.finance;
@@ -30,7 +30,7 @@ export function ReceiptModal({ paymentId, onClose }: { paymentId: string; onClos
   return (
     <Modal title={r ? t.title(r.number) : t.button} onClose={onClose}>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="text" />}
       {r && (
         <>
           <div className="mx-auto max-w-xs rounded-xl p-4 ring-1 ring-sand-200">

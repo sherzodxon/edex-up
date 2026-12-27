@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Phone, Users } from 'lucide-react';
 import Link from 'next/link';
 import { formatDateOnly, formatSum, uz, type Period, type StatPeople, type StatPeopleKind } from '@edex/shared';
-import { Badge, EmptyState, ErrorText, Modal, PersonAvatar, Spinner } from '@/components/ui';
+import { Badge, EmptyState, ErrorText, Modal, PersonAvatar, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -18,7 +18,7 @@ export function PeopleModal({ kind, period, onClose }: { kind: StatPeopleKind; p
   return (
     <Modal title={t.people[kind]} onClose={onClose}>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="rows" />}
       {d && !d.total && <EmptyState bare small icon={Users} text={t.peopleEmpty} />}
       {d && d.total > d.rows.length && <p className="mb-2 text-xs text-ink-muted">{t.shown(d.rows.length, d.total)}</p>}
       <ul className="divide-y divide-sand-100">

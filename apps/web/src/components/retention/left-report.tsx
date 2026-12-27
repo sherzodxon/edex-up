@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { BarRow, Pills, Section } from '../report-parts';
 import { StatCard } from '../stat-card';
-import { Badge, EmptyState, ErrorText, Spinner } from '../ui';
+import { Badge, EmptyState, ErrorText, Skeleton } from '../ui';
 
 const t = uz.retention;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
@@ -30,7 +30,7 @@ export function LeftReportView() {
         <p className="text-xs text-ink-muted">{t.leftHint}</p>
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {d && !d.rows.length && <EmptyState icon={UserX} text={t.leftEmpty} />}
       {d && d.rows.length > 0 && (
         <>

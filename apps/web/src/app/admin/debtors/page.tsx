@@ -8,7 +8,7 @@ import { contactIsFresh, formatDateOnly, formatPhone, formatSum, uz, type Debtor
 import { Pills } from '@/components/report-parts';
 import { ContactModal, LastContactLine } from '@/components/retention/contact-modal';
 import { StatCard } from '@/components/stat-card';
-import { Badge, Button, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -47,7 +47,7 @@ export default function DebtorsPage() {
     <>
       <PageHeader title={uz.nav.debtors} />
       <ErrorText>{debtors.error?.message}</ErrorText>
-      {debtors.isLoading && <Spinner />}
+      {debtors.isLoading && <Skeleton />}
       {debtors.data && !all.length && <EmptyState icon={Wallet} text={t.noDebt} />}
       {all.length > 0 && (
         <div className="space-y-4">

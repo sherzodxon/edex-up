@@ -12,7 +12,7 @@ import { MyTasks } from '../../tasks';
 import { PendingLessons } from '../../pending';
 import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
-import { Avatar, Card, Empty, ErrorBox, Loading, s, Segmented, monthName } from '../../ui';
+import { Avatar, Card, Empty, ErrorBox, Screen, Skeleton, s, Segmented, monthName } from '../../ui';
 
 const t = uz.teacherHome;
 const tashkentHour = () => (new Date().getUTCHours() + 5) % 24;
@@ -24,7 +24,11 @@ export default function Home() {
   const [hidden, setHidden] = useState(true);
   const [filter, setFilter] = useState<'all' | 'today'>('all');
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return (
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <Screen><Skeleton kind="detail" /></Screen>
+      </SafeAreaView>
+    );
   if (!q.data) return <ErrorBox error={q.error} />;
   const d = q.data;
   const groups = filter === 'today' ? d.groups.filter((g) => g.isToday) : d.groups;

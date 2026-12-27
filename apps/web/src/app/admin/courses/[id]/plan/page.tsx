@@ -9,7 +9,7 @@ import { AiLoader } from '@/components/ai-motion';
 import { VideoPanel } from '@/components/lms/lesson-video';
 import { LessonEditor } from '@/components/plan/lesson-editor';
 import { LessonView } from '@/components/plan/lesson-view';
-import { BackLink, Button, Card, cx, EmptyState, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
+import { BackLink, Button, Card, cx, EmptyState, ErrorText, Field, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api, downloadFile, uploadFile } from '@/lib/api';
 import { ask, confirmDialog, toast } from '@/components/feedback';
 
@@ -119,7 +119,7 @@ export default function CoursePlanPage() {
     a.click();
   };
 
-  if (plan.isLoading) return <Spinner />;
+  if (plan.isLoading) return <Skeleton />;
   if (!plan.data) return <ErrorText>{plan.error?.message}</ErrorText>;
 
   return (

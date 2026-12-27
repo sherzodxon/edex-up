@@ -5,7 +5,7 @@ import { KeyRound, Send, Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, formatPhone, uz, type ParentCodeIssued, type StudentParents } from '@edex/shared';
 import { api } from '@/lib/api';
-import { Badge, Button, EmptyState, ErrorText, Modal, Spinner } from './ui';
+import { Badge, Button, EmptyState, ErrorText, Modal, Skeleton } from './ui';
 import { ask, toast } from '@/components/feedback';
 
 const t = uz.parents;
@@ -49,7 +49,7 @@ export function ParentTelegramModal({ studentId, name, onClose }: { studentId: s
 
   return (
     <Modal title={`${t.title}: ${name}`} onClose={onClose}>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="rows" />}
       <ErrorText>{q.error?.message}</ErrorText>
       {q.data && (
         <div className="space-y-4">

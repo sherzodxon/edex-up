@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { CONTACT_RESULTS, formatDateOnly, formatDateTimeTashkent, formatPhone, studentContactSchema, todayTashkent, uz, type ContactResult, type LastContact, type StudentContacts } from '@edex/shared';
 import { api } from '@/lib/api';
 import { toast } from '../feedback';
-import { Badge, Button, Choice, EmptyState, ErrorText, Field, Input, Modal, Spinner, Textarea } from '../ui';
+import { Badge, Button, Choice, EmptyState, ErrorText, Field, Input, Modal, Skeleton, Textarea } from '../ui';
 
 const t = uz.retention;
 const TONE = { TALKED: 'green', PROMISED: 'brand', NO_ANSWER: 'amber', WRONG_NUMBER: 'red' } as const;
@@ -81,7 +81,7 @@ export function ContactModal({ studentId, name, onClose }: { studentId: string; 
   return (
     <Modal title={t.contactTitle(name)} onClose={onClose}>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="rows" />}
       {s && q.data && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { currentMonth, toQuery, uz } from '@edex/shared';
 import { api } from '@/lib/api';
 import { StatCard } from '@/components/stat-card';
-import { ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 type Sum = { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
@@ -43,7 +43,7 @@ export default function AiCostsPage() {
       <PageHeader title={t.aiCosts} />
       <Input type="month" aria-label={t.month} className="mb-4 sm:max-w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {q.data && (
         <div className="space-y-4">
           {!q.data.aiEnabled && (

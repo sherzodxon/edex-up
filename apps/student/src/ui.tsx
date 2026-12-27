@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { addMonths, uz } from '@edex/shared';
+import { Dots } from './loaders';
 import { c } from './theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -73,7 +74,7 @@ export function IconBtn({ icon, label, onPress, disabled, busy }: { icon: IconNa
       hitSlop={6}
       style={({ pressed }) => [{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brand600 }, (pressed || disabled) && { opacity: 0.5 }]}
     >
-      {busy ? <ActivityIndicator color={c.white} /> : <Ionicons name={icon} size={20} color={c.white} />}
+      {busy ? <Dots color={c.white} /> : <Ionicons name={icon} size={20} color={c.white} />}
     </Pressable>
   );
 }
@@ -198,7 +199,7 @@ const st = StyleSheet.create({
   },
 });
 
-export const Loading = () => <ActivityIndicator style={{ marginTop: 32 }} color={c.brand600} />;
+export { Dots, Loading, Skeleton } from './loaders';
 
 export function ErrorBox({ error }: { error?: unknown }) {
   if (!error) return null;

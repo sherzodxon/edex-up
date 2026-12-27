@@ -53,7 +53,7 @@ import { PlanCards } from '@/components/reports/plan';
 import { iconFor } from '@/components/shell';
 import { MyTasks } from '@/components/staff-tasks';
 import { shareTone, StatCard } from '@/components/stat-card';
-import { Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Card, cx, EmptyState, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { canOpen, pagesOf } from '@/lib/admin-pages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -219,7 +219,7 @@ function AdminDashboard() {
       )}
       {!adminCan(user, 'TASKS') && <MyTasks />}
       <ErrorText>{valid ? stats.error?.message : t.badRange}</ErrorText>
-      {stats.isLoading && <Spinner />}
+      {stats.isLoading && <Skeleton kind="stats" />}
       {d && valid && (
         <div className={cx('space-y-6 transition-opacity', stats.isPlaceholderData && 'opacity-60')} aria-busy={stats.isPlaceholderData}>
           <p className="-mt-2 text-sm text-ink-muted">{t.compared(show(d.period), show(d.previous))}</p>

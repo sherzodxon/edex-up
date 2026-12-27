@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { parseVocab, uz, VOCAB_IMPORT_MAX, type UnitSource } from '@edex/shared';
 import { api } from '@/lib/api';
 import { toast } from '../feedback';
-import { Button, EmptyState, ErrorText, Field, Modal, Select, SelectRow, Spinner, Textarea } from '../ui';
+import { Button, EmptyState, ErrorText, Field, Modal, Select, SelectRow, Skeleton, Textarea } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.lms;
@@ -86,7 +86,7 @@ export function CopyUnits({ groupId, onDone, onClose }: { groupId: string; onDon
   return (
     <Modal title={t.copyUnits} onClose={onClose}>
       <ErrorText>{sources.error?.message}</ErrorText>
-      {sources.isLoading && <Spinner />}
+      {sources.isLoading && <Skeleton kind="rows" />}
       {sources.data?.length === 0 && <EmptyState bare text={t.copyNone} />}
       {!!sources.data?.length && (
         <div className="space-y-3">

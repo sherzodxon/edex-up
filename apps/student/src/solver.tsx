@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Image, Platform, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { AppState, BackHandler, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { uz, type StudentExamView } from '@edex/shared';
 import { api, mediaUrl } from './api';
 import { toast } from './feedback';
@@ -12,6 +12,7 @@ const t = uz.exam;
 /** Test ketyapti: bildirishnoma bosilsa ham boshqa ekranga o'tilmaydi (push.ts) */
 export const examLock = { on: false };
 const MAX_LEAVES = 3;
+const NAV_SIZE = 40;
 const fmt = (ms: number) => {
   const x = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(x / 3600);
@@ -120,7 +121,15 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
     setAnswers(next);
   }
 
+  const total = view.questions.length;
   const answered = view.questions.filter((q) => answers[q.id]).length;
+  // ekranda bitta savol; test qayta ochilsa — birinchi javobsiz savoldan davom etadi
+  const [index, setIndex] = useState(() => Math.max(0, view.questions.findIndex((q) => !answers[q.id])));
+  const q = view.questions[index];
+  const nav = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    nav.current?.scrollTo({ x: Math.max(0, (index - 3) * (NAV_SIZE + 8)) });
+  }, [index]);
   const confirmFinish = () => ask(t.submit, `${t.confirmSubmit}\n\n${t.answered(answered, view.questions.length)}`, t.submit, () => finish('SUBMITTED'));
 
   return (
@@ -139,10 +148,39 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
       </View>
       <Badge text={uz.studentApp.leaveCounter(leaves, MAX_LEAVES)} tone={leaves ? 'amber' : 'muted'} />
 
-      {view.questions.map((q, i) => (
+      {total > 1 && (
+        <ScrollView ref={nav} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t.questionNav} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+          {view.questions.map((x, i) => {
+            const done = !!answers[x.id];
+            return (
+              <Pressable
+                key={x.id}
+                accessibilityRole="button"
+                accessibilityLabel={t.questionState(i + 1, done)}
+                accessibilityState={{ selected: i === index }}
+                onPress={() => setIndex(i)}
+                style={{
+                  width: NAV_SIZE,
+                  height: NAV_SIZE,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: done ? c.brand600 : c.white,
+                  borderWidth: i === index ? 3 : 1,
+                  borderColor: i === index ? c.ink : done ? c.brand600 : c.sand200,
+                }}
+              >
+                <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 14, color: done ? c.white : c.inkMuted }}>{i + 1}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {q && (
         <Card key={q.id} style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={[s.name, { color: c.inkMuted }]}>{`${i + 1}.`}</Text>
+            <Text style={[s.name, { color: c.inkMuted }]}>{`${index + 1}.`}</Text>
             <RichText content={q.content} />
           </View>
           {q.imagePath && <Image source={{ uri: mediaUrl(q.imagePath)! }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} resizeMode="contain" />}
@@ -167,8 +205,21 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
             );
           })}
         </Card>
-      ))}
-      <Btn label={t.submit} icon="checkmark-done" onPress={confirmFinish} />
+      )}
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Btn label={t.prevQuestion} icon="chevron-back" variant="secondary" disabled={index === 0} onPress={() => setIndex(index - 1)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {index < total - 1 ? (
+            <Btn label={t.nextQuestion} icon="chevron-forward" onPress={() => setIndex(index + 1)} />
+          ) : (
+            <Btn label={t.submit} icon="checkmark-done" onPress={confirmFinish} />
+          )}
+        </View>
+      </View>
+      {index < total - 1 && <Btn label={t.submit} variant="secondary" onPress={confirmFinish} />}
     </>
   );
 }

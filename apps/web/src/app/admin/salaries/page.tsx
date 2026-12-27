@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { adjustmentCreateSchema, currentMonth, formatSum, payoutCreateSchema, uz, type SalaryRow } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
 import { SalaryCard } from '@/components/finance-views';
-import { Button, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { promptDialog, toast } from '@/components/feedback';
@@ -47,7 +47,7 @@ export default function SalariesPage() {
       />
       <p className="mb-4 text-sm text-ink-muted">{t.salaryNote}</p>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {q.data?.map((row) => (
           <SalaryCard

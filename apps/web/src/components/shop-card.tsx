@@ -1,11 +1,11 @@
 'use client';
 
-import { Gem, Gift, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';
+import { Gem, Gift, ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { uz, type ShopItem } from '@edex/shared';
 import { api, uploadFile } from '@/lib/api';
 import { toast } from './feedback';
-import { Button, cx } from './ui';
+import { Button, cx, DotsLoader } from './ui';
 
 const s = uz.shop;
 
@@ -78,7 +78,7 @@ export function ShopImageCell({ item, onChange }: { item: ShopItem; onChange: ()
       >
         <ShopImage item={item} />
         <span className="absolute inset-0 grid place-items-center bg-ink/40 text-white opacity-0 transition hover:opacity-100">
-          {busy ? <LoaderCircle className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
+          {busy ? <DotsLoader className="size-5" /> : <ImagePlus className="size-5" />}
         </span>
       </button>
       {item.imagePath && (

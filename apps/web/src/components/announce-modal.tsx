@@ -7,7 +7,7 @@ import { uz, type ChatContacts } from '@edex/shared';
 import { api } from '@/lib/api';
 import { toast } from './feedback';
 import { FileButton } from './lms/file-button';
-import { Button, EmptyState, ErrorText, Field, Modal, SelectRow, Spinner, Textarea } from './ui';
+import { Button, EmptyState, ErrorText, Field, Modal, SelectRow, Skeleton, Textarea } from './ui';
 
 const t = uz.chat;
 
@@ -56,7 +56,7 @@ export function AnnounceModal({ initial, onClose }: { initial: string[]; onClose
               </Button>
             )}
           </div>
-          {c.isLoading && <Spinner />}
+          {c.isLoading && <Skeleton kind="rows" />}
           {c.data && !groups.length && <EmptyState bare small icon={UsersRound} text={t.noGroups} />}
           <div className="grid max-h-60 grid-cols-1 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-2">
             {groups.map((g) => (

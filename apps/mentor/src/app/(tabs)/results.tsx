@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayTashkent, uz, type GroupRow, type HomeworkDay } from '@edex/shared';
 import { api } from '../../api';
 import { shareTone, StatCard } from '../../stat';
-import { Avatar, Badge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, Title } from '../../ui';
+import { Avatar, Badge, Card, DateStepper, Empty, ErrorBox, Skeleton, Screen, Segmented, s, Title } from '../../ui';
 
 const t = uz.homework;
 const PASS = 60;
@@ -38,7 +38,7 @@ export default function Results() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Screen>
         <Title>{t.results}</Title>
-        {groups.isLoading && <Loading />}
+        {groups.isLoading && <Skeleton />}
         {active.length > 0 && (
           <Segmented items={active.map((g) => ({ key: g.id, label: g.name }))} value={groupId ?? ''} onChange={setGroupId} />
         )}

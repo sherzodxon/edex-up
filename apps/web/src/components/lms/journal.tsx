@@ -26,7 +26,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 import { toast } from '../feedback';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PersonAvatar, Spinner } from '../ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PersonAvatar, Skeleton } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.journal;
@@ -228,7 +228,7 @@ export function Journal({ groupId }: { groupId: string }) {
       )}
       {att.data && !att.data.isLessonDay && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{uz.attendance.noLessonToday}</p>}
       <ErrorText>{error?.message}</ErrorText>
-      {loading && <Spinner />}
+      {loading && <Skeleton />}
       {!loading && !error && !students.length && <EmptyState icon={Users} text={uz.common.empty} />}
 
       {!loading && students.length > 0 && (

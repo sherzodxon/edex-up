@@ -6,7 +6,7 @@ import { formatDateTimeTashkent, uz, type NotificationList } from '@edex/shared'
 import { api } from '../api';
 import { openFromData } from '../push';
 import { c } from '../theme';
-import { Card, Empty, ErrorBox, Loading, Screen, s, type IconName } from '../ui';
+import { Card, Empty, ErrorBox, Skeleton, Screen, s, type IconName } from '../ui';
 
 const ICON: Record<string, IconName> = {
   CHAT: 'chatbubble-outline',
@@ -35,7 +35,7 @@ export default function Notifications() {
           title: uz.notify.title,
         }}
       />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {q.data && q.data.unread > 0 && (
         <Pressable onPress={readAll}>

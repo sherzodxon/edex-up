@@ -9,7 +9,7 @@ import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { ask, toast } from '../feedback';
 import { MoveWeekLesson, restoreDialog } from '../lesson-moves';
-import { Button, cx, EmptyState, ErrorText, Spinner } from '../ui';
+import { Button, cx, EmptyState, ErrorText, Skeleton } from '../ui';
 import { courseTones, type Tone } from './model';
 import { TimeGrid } from './time-grid';
 
@@ -74,7 +74,7 @@ export function WeekCalendar({ path, fits = () => true, tone }: { path: string; 
         )}
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="board" />}
       {view && (
         <div className={cx('transition-opacity', q.isPlaceholderData && 'pointer-events-none opacity-60')}>
           {!items.length && <EmptyState small icon={CalendarX2} text={t.empty} />}

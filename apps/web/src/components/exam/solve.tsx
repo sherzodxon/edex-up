@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink, Link2, Lock } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, CloudOff, Download, ExternalLink, Link2, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, uz, type StudentExamView } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -144,7 +144,15 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
     setAnswers(next);
   }
 
+  const total = view.questions.length;
   const answered = view.questions.filter((q) => answers[q.id]).length;
+  // ekranda bitta savol; sahifa yangilansa yoki test qayta ochilsa — birinchi javobsiz savoldan davom etadi
+  const [index, setIndex] = useState(() => Math.max(0, view.questions.findIndex((q) => !answers[q.id])));
+  const q = view.questions[index];
+  function go(i: number) {
+    setIndex(i);
+    root.current?.scrollIntoView({ block: 'start' });
+  }
 
   return (
     <div ref={root} className="space-y-4">
@@ -167,16 +175,37 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
       </div>
       <ErrorText>{error}</ErrorText>
 
-      {view.questions.map((q, i) => (
+      {total > 1 && (
+        <nav aria-label={t.questionNav} className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto p-1">
+          {view.questions.map((x, i) => (
+            <button
+              key={x.id}
+              type="button"
+              aria-label={t.questionState(i + 1, !!answers[x.id])}
+              aria-current={i === index ? 'step' : undefined}
+              onClick={() => go(i)}
+              className={cx(
+                'grid size-9 place-items-center rounded-lg text-sm font-semibold tabular-nums',
+                answers[x.id] ? 'bg-brand-600 text-white' : 'bg-white text-ink-muted hover:bg-sand-50',
+                i === index ? 'ring-2 ring-ink ring-offset-2' : answers[x.id] ? 'ring-1 ring-brand-600' : 'ring-1 ring-sand-200',
+              )}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {q && (
         <Card key={q.id} className="font-test space-y-3">
           <div className="flex gap-3">
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-sand-100 text-xs font-semibold">{i + 1}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-sand-100 text-xs font-semibold">{index + 1}</span>
             <RichView content={q.content} className="min-w-0 flex-1" />
           </div>
           {q.imagePath && (
             <img src={`/api${q.imagePath}`} alt="" className="max-h-64 rounded-xl ring-1 ring-sand-200" />
           )}
-          <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+          <div role="radiogroup" aria-label={t.questionOf(index + 1, total)} className="grid gap-2 sm:grid-cols-2">
             {q.options.map((o, j) => (
               <button
                 key={o.id}
@@ -202,10 +231,21 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
             ))}
           </div>
         </Card>
-      ))}
+      )}
 
-      <div className="flex justify-end">
-        <Button onClick={() => setConfirming(true)}>{t.submit}</Button>
+      <div className="flex justify-between gap-2">
+        <Button variant="secondary" keepLabel disabled={index === 0} onClick={() => go(index - 1)}>
+          <ChevronLeft className="size-4" aria-hidden />
+          {t.prevQuestion}
+        </Button>
+        {index < total - 1 ? (
+          <Button keepLabel onClick={() => go(index + 1)}>
+            {t.nextQuestion}
+            <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        ) : (
+          <Button onClick={() => setConfirming(true)}>{t.submit}</Button>
+        )}
       </div>
 
       {confirming && (

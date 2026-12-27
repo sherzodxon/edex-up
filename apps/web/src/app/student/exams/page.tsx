@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { formatDateTimeTashkent, formatMonth, uz, type ExamSummary } from '@edex/shared';
 import { api } from '@/lib/api';
 import { ExamStatusBadge, pct } from '@/components/exam/status';
-import { Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 type Row = ExamSummary & { results: { finalPercent: number | null }[] };
@@ -17,7 +17,7 @@ export default function StudentExamsPage() {
     <>
       <PageHeader title={t.titles} />
       <ErrorText>{list.error?.message}</ErrorText>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <Skeleton />}
       {list.data?.length === 0 && <EmptyState icon={ClipboardCheck} text={uz.common.empty} />}
       <div className="grid gap-3 sm:grid-cols-2">
         {list.data?.map((e) => (

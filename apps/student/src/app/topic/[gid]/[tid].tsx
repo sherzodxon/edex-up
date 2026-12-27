@@ -6,7 +6,7 @@ import { bidi, formatDateTimeTashkent, uz, VOCAB_LEARNED_BOX, type AttemptResult
 import { api } from '../../../api';
 import { arabicStyle, mixed } from '../../../arabic';
 import { c } from '../../../theme';
-import { Badge, Btn, Card, Empty, ErrorBox, Loading, Screen, s } from '../../../ui';
+import { Badge, Btn, Card, Empty, ErrorBox, Skeleton, Screen, s } from '../../../ui';
 import { SpeakButton, VocabPractice } from '../../../vocab';
 
 const t = uz.lms;
@@ -42,7 +42,7 @@ export default function TopicScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tp?.title ?? '' }} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton kind="text" />}
       <ErrorBox error={q.error} />
       {tp && (
         <>

@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { bidi, formatDateTimeTashkent, splitLinks, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
-import { Empty, ErrorBox, Loading, s } from '../../ui';
+import { Empty, ErrorBox, Skeleton, s } from '../../ui';
 
 /** Birinchi kelgan havola saqlanadi: har so'rovda token yangi, rasm qayta yuklanmasin */
 function MessageImage({ path }: { path: string }) {
@@ -53,7 +53,7 @@ export default function ChatThread() {
             : undefined,
         }}
       />
-      {msgs.isLoading && <Loading />}
+      {msgs.isLoading && <Skeleton kind="chat" />}
       <FlatList
         ref={listRef}
         data={msgs.data ?? []}

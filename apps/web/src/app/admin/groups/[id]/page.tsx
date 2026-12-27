@@ -21,7 +21,7 @@ import {
 import { EntityForm } from '@/components/entity-form';
 import { LoginSheetButton } from '@/components/login-sheet';
 import { GroupContent } from '@/components/lms/group-content';
-import { BackLink, Badge, Button, Card, cx, EmptyState, ErrorText, Field, InfoRow, Input, Modal, PageHeader, Spinner, Toggle } from '@/components/ui';
+import { BackLink, Badge, Button, Card, cx, EmptyState, ErrorText, Field, InfoRow, Input, Modal, PageHeader, Skeleton, Toggle } from '@/components/ui';
 import { LeaveModal } from '@/components/retention/leave-modal';
 import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
@@ -128,7 +128,7 @@ export default function GroupDetailPage() {
     qc.invalidateQueries({ queryKey: ['/admin/students'] });
   };
 
-  if (group.isLoading) return <Spinner />;
+  if (group.isLoading) return <Skeleton kind="detail" />;
   if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
   const g = group.data;
   const memberIds = new Set(g.students.map((s) => s.studentId));

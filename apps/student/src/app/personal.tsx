@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { formatDateOnly, formatPhone, uz, type MyProfile } from '@edex/shared';
 import { api, mediaUrl } from '../api';
 import { c } from '../theme';
-import { Avatar, Card, ErrorBox, Loading, Screen, s } from '../ui';
+import { Avatar, Card, ErrorBox, Skeleton, Screen, s } from '../ui';
 import { pickAvatar } from '../avatar';
 
 const t = uz.profile;
@@ -13,7 +13,7 @@ const t = uz.profile;
 export default function Personal() {
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MyProfile>('/me') });
-  if (me.isLoading) return <Loading />;
+  if (me.isLoading) return <Screen><Skeleton kind="detail" /></Screen>;
   if (!me.data) return <ErrorBox error={me.error} />;
   const { user, avatarPath, birthDate } = me.data;
   const rows: [string, string][] = [

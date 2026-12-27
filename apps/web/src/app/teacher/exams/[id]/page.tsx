@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { LockedNote, ProjectTab, QuestionsTab, SettingsTab } from '@/components/exam/editor-tabs';
 import { ResultsView } from '@/components/exam/results';
 import { ExamStatusBadge } from '@/components/exam/status';
-import { BackLink, cx, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { BackLink, cx, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 type Tab = 'settings' | 'questions' | 'project' | 'results';
@@ -20,7 +20,7 @@ export default function TeacherExamPage() {
   const q = useQuery({ queryKey: key, queryFn: () => api.get<ExamDetail>(`/teacher/exams/${id}`) });
   const [tab, setTab] = useState<Tab>('settings');
 
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const exam = q.data;
   const onChange = (d: ExamDetail) => {

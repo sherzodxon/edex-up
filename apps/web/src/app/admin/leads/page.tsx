@@ -24,12 +24,12 @@ import { leadFields, leadName, LEADS_KEY, sourceOptions } from '@/components/lea
 import { LinksModal } from '@/components/leads/links-modal';
 import { LeadModal, lostBadge } from '@/components/leads/lead-modal';
 import { PasswordModal } from '@/components/password-modal';
-import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
 // grafik kutubxonasi faqat hisobot ochilganda yuklanadi
-const LeadReportView = dynamic(() => import('@/components/leads/report'), { loading: () => <Spinner /> });
+const LeadReportView = dynamic(() => import('@/components/leads/report'), { loading: () => <Skeleton kind="stats" /> });
 
 const t = uz.leads;
 const TABS = [
@@ -185,7 +185,7 @@ export default function LeadsPage() {
         board.error ? (
           <ErrorText>{board.error.message}</ErrorText>
         ) : !board.data ? (
-          <Spinner />
+          <Skeleton kind="board" />
         ) : !board.data.leads.length ? (
           <EmptyState icon={Funnel} text={t.empty} hint={t.emptyHint} action={<Button keepLabel onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden />{t.add}</Button>} />
         ) : (
@@ -216,7 +216,7 @@ export default function LeadsPage() {
                 </li>
               ))}
             </ul>
-            {closed.isLoading && <Spinner />}
+            {closed.isLoading && <Skeleton />}
             {closed.error && <ErrorText>{closed.error.message}</ErrorText>}
             {closed.data?.total === 0 && <EmptyState bare small icon={Funnel} text={q ? uz.common.nothingFound : t.emptyClosed} />}
           </div>

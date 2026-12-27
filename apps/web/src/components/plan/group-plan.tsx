@@ -5,7 +5,7 @@ import { CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPe
 import { useState } from 'react';
 import { ApiError, formatDateOnly, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow } from '@edex/shared';
 import { api } from '@/lib/api';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Spinner, Textarea } from '../ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Skeleton, Textarea } from '../ui';
 import { VideoPanel } from '../lms/lesson-video';
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
@@ -276,7 +276,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
             videoUrl={`${key}/${item.id}/video-url`}
             meta={item.kind === 'extra' ? t.extraHint : undefined}
           />
-          {text.isLoading && <Spinner />}
+          {text.isLoading && <Skeleton kind="text" />}
           {!text.data && <ErrorText>{text.error?.message}</ErrorText>}
           {staff && item.kind === 'extra' && (
             <VideoPanel video={item.videoFile} endpoint={`/groups/${ctx.groupId}/plan/extras/${item.id}/video`} hint={t.videoHintExtra} onDone={ctx.refresh} />
@@ -330,7 +330,7 @@ export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boole
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const d = plan.data;
-  if (plan.isLoading) return <Spinner />;
+  if (plan.isLoading) return <Skeleton />;
   if (!d) return <ErrorText>{plan.error?.message}</ErrorText>;
   if (!d.course) return <EmptyState text={t.emptyCourse} />;
   if (!d.items.length) return <EmptyState text={staff ? t.empty : t.nothingPassed} />;

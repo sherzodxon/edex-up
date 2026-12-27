@@ -21,7 +21,7 @@ import {
 import { toast } from '../feedback';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
-import { Button, Choice, cx, EmptyState, ErrorText, Field, Input, Modal, Spinner, Textarea, Toggle } from '../ui';
+import { Button, Choice, cx, EmptyState, ErrorText, Field, Input, Modal, Skeleton, Textarea, Toggle } from '../ui';
 import { leadName, LEADS_KEY } from './fields';
 
 const t = uz.leads;
@@ -33,7 +33,7 @@ const useGroups = () => useQuery({ queryKey: [LEADS_KEY, 'groups'], queryFn: () 
 function GroupPicker({ courseId, value, onPick }: { courseId: string | null; value?: string; onPick: (g: LeadGroupOption) => void }) {
   const groups = useGroups();
   const [q, setQ] = useState('');
-  if (groups.isLoading) return <Spinner />;
+  if (groups.isLoading) return <Skeleton kind="rows" />;
   if (groups.error) return <ErrorText>{groups.error.message}</ErrorText>;
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const list = (groups.data ?? [])
@@ -121,7 +121,7 @@ export function ConvertModal({ leadId, onClose, onDone }: { leadId: string; onCl
   const lead = useQuery({ queryKey: [LEADS_KEY, leadId], queryFn: () => api.get<LeadDetail>(`${LEADS_KEY}/${leadId}`) });
   return (
     <Modal title={t.convert} onClose={onClose}>
-      {lead.data ? <ConvertForm lead={lead.data} onClose={onClose} onDone={onDone} /> : lead.error ? <ErrorText>{lead.error.message}</ErrorText> : <Spinner />}
+      {lead.data ? <ConvertForm lead={lead.data} onClose={onClose} onDone={onDone} /> : lead.error ? <ErrorText>{lead.error.message}</ErrorText> : <Skeleton kind="rows" />}
     </Modal>
   );
 }

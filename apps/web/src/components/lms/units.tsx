@@ -23,7 +23,7 @@ import { api } from '@/lib/api';
 import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { EntityForm, type FieldDef, type FormValues } from '../entity-form';
-import { Badge, Button, Card, cx, ErrorText, Spinner } from '../ui';
+import { Badge, Button, Card, cx, ErrorText, Skeleton } from '../ui';
 import { toast } from '../feedback';
 import { confirmDelete, useLms } from './use-lms';
 import { SpeakButton, VocabPractice } from './vocab-cards';
@@ -112,7 +112,7 @@ export function Units({ groupId, staff }: { groupId: string; staff: boolean }) {
         </div>
       )}
       <ErrorText>{units.error?.message}</ErrorText>
-      {units.isLoading && <Spinner />}
+      {units.isLoading && <Skeleton />}
       {units.data?.length === 0 && <p className="text-sm text-sand-500">{t.noUnits}</p>}
 
       {units.data?.map((u, i) => (
@@ -218,7 +218,7 @@ function TopicView({
     topic.refresh();
   };
 
-  if (topic.isLoading) return <Spinner />;
+  if (topic.isLoading) return <Skeleton kind="detail" />;
   if (!topic.data) return <ErrorText>{topic.error?.message ?? uz.errors.notFound}</ErrorText>;
   const tp = topic.data;
 

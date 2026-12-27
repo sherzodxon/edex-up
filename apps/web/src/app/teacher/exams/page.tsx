@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { currentMonth, formatDateTimeTashkent, toQuery, uz, type ExamSummary } from '@edex/shared';
 import { api } from '@/lib/api';
 import { ExamStatusBadge } from '@/components/exam/status';
-import { Button, Card, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 
@@ -30,7 +30,7 @@ export default function TeacherExamsPage() {
       />
       <Input type="month" aria-label={t.month} className="mb-4 sm:max-w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
       <ErrorText>{list.error?.message}</ErrorText>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <Skeleton />}
       {list.data?.length === 0 && <EmptyState icon={ClipboardCheck} text={t.noSlots} />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.data?.map((e) => (

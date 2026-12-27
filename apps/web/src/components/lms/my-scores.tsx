@@ -4,7 +4,7 @@ import { ClipboardCheck, Star } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, formatDateOnly, uz, weekdayOf, type MyScores as Scores } from '@edex/shared';
 import { shareTone, StatCard } from '../stat-card';
-import { cx, EmptyState, ErrorText, Input, Spinner } from '../ui';
+import { cx, EmptyState, ErrorText, Input, Skeleton } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.myScores;
@@ -27,7 +27,7 @@ export function MyScores({ groupId }: { groupId: string }) {
         <Input type="month" aria-label={uz.finance.month} className="w-44" value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {q.data && !days.length && <EmptyState icon={Star} text={t.empty} />}
       {days.length > 0 && (
         <>

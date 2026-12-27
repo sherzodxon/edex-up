@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { currentMonth, formatDateTimeTashkent, uz, type ExamSummary } from '@edex/shared';
 import { api } from '../api';
 import { STATUS_TONE } from '../exam-status';
-import { Badge, Card, Empty, ErrorBox, Loading, MonthStepper, Screen, s } from '../ui';
+import { Badge, Card, Empty, ErrorBox, Skeleton, MonthStepper, Screen, s } from '../ui';
 
 const t = uz.exam;
 
@@ -17,7 +17,7 @@ export default function Exams() {
     <Screen>
       <Stack.Screen options={{ title: t.titles }} />
       <MonthStepper value={month} onChange={setMonth} max={currentMonth()} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {q.data?.length === 0 && <Empty icon="clipboard-outline" text={t.noSlots} />}
       {q.data?.map((e) => (

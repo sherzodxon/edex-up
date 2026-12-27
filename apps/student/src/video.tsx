@@ -6,8 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEvent, useEventListener } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { uz } from '@edex/shared';
+import { Dots } from './loaders';
 import { c } from './theme';
 
 const RATES = [1, 1.25, 1.5, 2, 0.75];
@@ -88,7 +89,7 @@ export function LessonVideo({ uri, title }: { uri: string; title: string }) {
         style={{ position: 'absolute', inset: 0 }}
       />
       <Pressable style={{ position: 'absolute', inset: 0 }} onPress={() => setShown(!shown)} accessibilityLabel={title} />
-      {status === 'loading' && <ActivityIndicator color="#fff" style={{ position: 'absolute', alignSelf: 'center', top: '42%' }} />}
+      {status === 'loading' && <Dots color="#fff" style={{ position: 'absolute', alignSelf: 'center', top: '42%' }} />}
       {status === 'error' && (
         <Text style={{ position: 'absolute', alignSelf: 'center', top: '42%', color: '#fff', fontFamily: 'Onest_600SemiBold' }}>{uz.video.error}</Text>
       )}

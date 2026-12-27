@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Funnel, LoaderCircle, Search, UsersRound, X } from 'lucide-react';
+import { Funnel, Search, UsersRound, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { formatPhone, uz, type SearchResults } from '@edex/shared';
@@ -10,7 +10,7 @@ import { fullName } from '@/lib/options';
 import { useDebounced } from '@/lib/use-debounced';
 import { iconFor, type NavItem } from './shell';
 import { studentStatusTone } from './student/form';
-import { Badge, cx, EmptyState, ErrorText, PersonAvatar } from './ui';
+import { Badge, cx, DotsLoader, EmptyState, ErrorText, PersonAvatar } from './ui';
 
 const t = uz.search;
 type Item = { key: string; section: string; href: string; icon: React.ReactNode; title: string; hint?: string; badge?: React.ReactNode };
@@ -114,7 +114,7 @@ export default function GlobalSearch({ nav, onClose }: { nav: NavItem[]; onClose
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/30 backdrop-blur-[2px] sm:px-4 sm:pt-[12vh]" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t.title} onClick={(e) => e.stopPropagation()} className="flex max-h-dvh w-full flex-col overflow-hidden bg-white shadow-2xl max-sm:h-dvh sm:max-h-[70vh] sm:max-w-xl sm:rounded-3xl">
         <div className="flex items-center gap-3 border-b border-sand-200 px-4">
-          {stale ? <LoaderCircle className="size-5 shrink-0 animate-spin text-brand-600" aria-hidden /> : <Search className="size-5 shrink-0 text-ink-muted" aria-hidden />}
+          {stale ? <DotsLoader className="size-5 text-brand-600" /> : <Search className="size-5 shrink-0 text-ink-muted" aria-hidden />}
           <input
             autoFocus
             role="combobox"

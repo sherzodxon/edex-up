@@ -11,7 +11,7 @@ import { InstallCard } from './install-card';
 import { FileButton } from './lms/file-button';
 import { PasswordCard } from './password-card';
 import { TourCard } from './tour';
-import { Button, Card, ErrorText, InfoRow, PageHeader, Spinner } from './ui';
+import { Button, Card, ErrorText, InfoRow, PageHeader, Skeleton } from './ui';
 
 const t = uz.profile;
 
@@ -22,7 +22,7 @@ export function ProfilePage() {
   const [form, setForm] = useState<'social' | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['/me'] });
 
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind="form" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const { user, avatarPath, birthDate, telegram, instagram } = q.data;
   const teacher = user.role === 'TEACHER';

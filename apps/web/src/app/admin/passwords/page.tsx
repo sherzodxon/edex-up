@@ -5,7 +5,7 @@ import { Copy, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { uz, type PasswordList } from '@edex/shared';
 import { toast } from '@/components/feedback';
-import { EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import { EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -68,7 +68,7 @@ export default function PasswordsPage() {
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.data && !q.data.ready && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{t.noKey}</p>}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && !items.length && <EmptyState icon={KeyRound} text={t.empty} />}
       {!!items.length && (
         <div className="overflow-hidden rounded-(--radius-card) bg-white ring-1 ring-sand-200">

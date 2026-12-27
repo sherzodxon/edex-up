@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { formatBytes, lessonCreateSchema, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef } from '../entity-form';
-import { Button, Card, EmptyState, ErrorText, Spinner } from '../ui';
+import { Button, Card, EmptyState, ErrorText, Skeleton } from '../ui';
 import { LessonVideo, VideoButtons } from './lesson-video';
 import { SeenButton, useReportViews, useViews } from './seen';
 import { confirmDelete, useLms } from './use-lms';
@@ -34,7 +34,7 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
         </div>
       )}
       <ErrorText>{lessons.error?.message}</ErrorText>
-      {lessons.isLoading && <Spinner />}
+      {lessons.isLoading && <Skeleton />}
       {lessons.data?.length === 0 && <EmptyState icon={BookOpen} text={t.noLessons} hint={staff ? t.videoOptional : undefined} />}
 
       {lessons.data?.map((l, i) => (

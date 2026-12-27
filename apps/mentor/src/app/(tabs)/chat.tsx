@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { uz, type ChatContacts, type ChatListItem } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
-import { Avatar, Badge, Card, Empty, ErrorBox, Loading, s, Segmented, Title } from '../../ui';
+import { Avatar, Badge, Card, Empty, ErrorBox, Skeleton, s, Segmented, Title } from '../../ui';
 
 const t = uz.chat;
 type Tab = 'chats' | 'staff' | 'students';
@@ -47,7 +47,7 @@ export default function ChatList() {
       </View>
       {tab === 'chats' ? (
         <>
-          {chats.isLoading && <Loading />}
+          {chats.isLoading && <View style={{ padding: 16 }}><Skeleton /></View>}
           <ErrorBox error={chats.error} />
           <FlatList
             data={(chats.data ?? []).filter((x) => match(x.title))}
@@ -88,7 +88,7 @@ export default function ChatList() {
           data={people.filter((p) => match(`${p.firstName} ${p.lastName}`))}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ padding: 16, gap: 8 }}
-          ListEmptyComponent={contacts.isLoading ? <Loading /> : <Empty text={uz.common.empty} />}
+          ListEmptyComponent={contacts.isLoading ? <Skeleton /> : <Empty text={uz.common.empty} />}
           renderItem={({ item }) => (
             <Pressable onPress={() => openDirect(item.id)}>
               <Card style={s.row}>

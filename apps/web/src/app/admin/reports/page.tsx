@@ -10,7 +10,7 @@ import { DiscountsReport } from '@/components/reports/discounts';
 import { FillReport } from '@/components/reports/fill';
 import { PlanReport } from '@/components/reports/plan';
 import { TeachersReport } from '@/components/reports/teachers';
-import { Button, cx, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, cx, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api, downloadFile } from '@/lib/api';
 
 const t = uz.reports;
@@ -63,7 +63,7 @@ export default function ReportsPage() {
         )}
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {tab === 'plan' && <PlanReport month={month} />}
       {View && q.data && (
         <div className={cx('transition-opacity', q.isPlaceholderData && 'opacity-50')}>

@@ -10,7 +10,7 @@ import { EntityForm } from '../entity-form';
 import { toast } from '../feedback';
 import { Section } from '../report-parts';
 import { StatCard, type StatTone } from '../stat-card';
-import { Button, cx, EmptyState, ErrorText, Spinner } from '../ui';
+import { Button, cx, EmptyState, ErrorText, Skeleton } from '../ui';
 
 const t = uz.monthPlan;
 const TONE: Record<MonthPlanState, StatTone> = { DONE: 'brand', ON_TRACK: 'brand', BEHIND: 'amber', MISSED: 'alert' };
@@ -68,7 +68,7 @@ export function PlanReport({ month }: { month: string }) {
   return (
     <>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {row && (
         <div className={cx('space-y-4 transition-opacity', q.isPlaceholderData && 'opacity-50')}>
           <div className="flex flex-wrap items-center justify-between gap-3">

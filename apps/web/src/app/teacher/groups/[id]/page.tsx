@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { formatPhone, uz, type GroupDetail } from '@edex/shared';
 import { GroupContent } from '@/components/lms/group-content';
-import { BackLink, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { BackLink, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { LessonMoves, MoveLessonButton } from '@/components/lesson-moves';
 import { SlotList } from '@/components/week-grid';
 import { api } from '@/lib/api';
@@ -18,7 +18,7 @@ export default function TeacherGroupDetail() {
   const { user } = useAuth();
   const group = useQuery({ queryKey: ['/teacher/groups', id], queryFn: () => api.get<GroupDetail>(`/teacher/groups/${id}`) });
 
-  if (group.isLoading) return <Spinner />;
+  if (group.isLoading) return <Skeleton kind="detail" />;
   if (!group.data) return <ErrorText>{group.error?.message ?? uz.errors.notFound}</ErrorText>;
   const g = group.data;
 

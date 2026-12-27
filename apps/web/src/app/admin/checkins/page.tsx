@@ -5,7 +5,7 @@ import { Crosshair, ExternalLink, MapPin, Save } from 'lucide-react';
 import { useState } from 'react';
 import { isDirector, todayTashkent, uz, type AdminCheckIn, type BranchSettingsDto } from '@edex/shared';
 import { toast } from '@/components/feedback';
-import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
@@ -111,14 +111,14 @@ export default function CheckinsPage() {
   return (
     <>
       <PageHeader title={uz.nav.checkins} />
-      {director && (branch.data ? <BranchForm initial={branch.data} /> : <Spinner />)}
+      {director && (branch.data ? <BranchForm initial={branch.data} /> : <Skeleton kind="form" />)}
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-semibold">{t.log}</h2>
         <Input type="date" className="sm:max-w-44" aria-label={t.log} value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <ErrorText>{log.error?.message}</ErrorText>
-      {log.isLoading && <Spinner />}
+      {log.isLoading && <Skeleton />}
       {log.data && !log.data.length && <EmptyState icon={MapPin} text={t.noRows} />}
       {!!log.data?.length && (
         <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
