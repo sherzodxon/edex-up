@@ -4,7 +4,7 @@ import { Switch, Text, View } from 'react-native';
 import { uz, type NotificationKind } from '@edex/shared';
 import { api } from '../api';
 import { c } from '../theme';
-import { Card, ErrorBox, Loading, Screen, s } from '../ui';
+import { Card, ErrorBox, Skeleton, Screen, s } from '../ui';
 
 // Ustozga tegishli turlar (o'quvchi ilovasida boshqa ro'yxat bo'ladi)
 const KINDS: NotificationKind[] = ['CHAT', 'TASK', 'LESSON_REMINDER', 'SCHEDULE', 'SALARY', 'EXAM'];
@@ -22,7 +22,7 @@ export default function NotificationSettings() {
   return (
     <Screen>
       <Stack.Screen options={{ title: uz.notify.settings }} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {q.data && (
         <Card>

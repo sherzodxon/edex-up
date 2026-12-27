@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { uz } from '@edex/shared';
 import { BrandBackdrop } from '@/components/brand/BrandBackdrop';
 import { ApplyForm } from '@/components/leads/apply-form';
-import { Spinner } from '@/components/ui';
+import { Skeleton } from '@/components/ui';
 
 export const metadata: Metadata = {
   title: `${uz.apply.title} — EdEx Academy`,
@@ -16,7 +16,7 @@ export default function ApplyPage() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center p-4 py-8">
       <BrandBackdrop />
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<Skeleton kind="form" />}>
         <ApplyForm />
       </Suspense>
     </main>

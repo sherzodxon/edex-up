@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { addMonths, uz } from '@edex/shared';
 import { c } from './theme';
 
@@ -181,7 +181,7 @@ const st = StyleSheet.create({
   },
 });
 
-export const Loading = () => <ActivityIndicator style={{ marginTop: 32 }} color={c.brand600} />;
+export { Dots, Loading, Skeleton } from './loaders';
 
 export function ErrorBox({ error }: { error?: unknown }) {
   if (!error) return null;

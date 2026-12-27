@@ -120,7 +120,14 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
     setAnswers(next);
   }
 
+  const total = view.questions.length;
   const answered = view.questions.filter((q) => answers[q.id]).length;
+  // ekranda bitta savol, faqat oldinga-orqaga yuriladi (EdexTest kabi: javobsiz «Keyingi» yo'q, yakunlash — oxirgi savolda); test qayta ochilsa — birinchi javobsiz savoldan davom etadi
+  const [index, setIndex] = useState(() => {
+    const i = view.questions.findIndex((q) => !answers[q.id]);
+    return i < 0 ? view.questions.length - 1 : i;
+  });
+  const q = view.questions[index];
   const confirmFinish = () => ask(t.submit, `${t.confirmSubmit}\n\n${t.answered(answered, view.questions.length)}`, t.submit, () => finish('SUBMITTED'));
 
   return (
@@ -139,10 +146,17 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
       </View>
       <Badge text={uz.studentApp.leaveCounter(leaves, MAX_LEAVES)} tone={leaves ? 'amber' : 'muted'} />
 
-      {view.questions.map((q, i) => (
+      <View style={{ gap: 8 }}>
+        <Text style={s.name}>{t.questionOf(index + 1, total)}</Text>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.sand200, overflow: 'hidden' }}>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.brand500, width: `${(answered / total) * 100}%` }} />
+        </View>
+      </View>
+
+      {q && (
         <Card key={q.id} style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={[s.name, { color: c.inkMuted }]}>{`${i + 1}.`}</Text>
+            <Text style={[s.name, { color: c.inkMuted }]}>{`${index + 1}.`}</Text>
             <RichText content={q.content} />
           </View>
           {q.imagePath && <Image source={{ uri: mediaUrl(q.imagePath)! }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} resizeMode="contain" />}
@@ -167,8 +181,20 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
             );
           })}
         </Card>
-      ))}
-      <Btn label={t.submit} icon="checkmark-done" onPress={confirmFinish} />
+      )}
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Btn label={t.prevQuestion} icon="chevron-back" variant="secondary" disabled={index === 0} onPress={() => setIndex(index - 1)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {index < total - 1 ? (
+            <Btn label={t.nextQuestion} icon="chevron-forward" disabled={!answers[q?.id]} onPress={() => setIndex(index + 1)} />
+          ) : (
+            <Btn label={t.submit} icon="checkmark-done" disabled={!answers[q?.id]} onPress={confirmFinish} />
+          )}
+        </View>
+      </View>
     </>
   );
 }

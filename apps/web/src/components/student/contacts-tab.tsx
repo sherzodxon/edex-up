@@ -5,7 +5,7 @@ import { formatDateTashkent, uz, type StudentContacts, type StudentOverview } fr
 import { api } from '@/lib/api';
 import { Section } from '../report-parts';
 import { ContactHistory } from '../retention/contact-modal';
-import { Badge, cx, ErrorText, Spinner } from '../ui';
+import { Badge, cx, ErrorText, Skeleton } from '../ui';
 
 const t = uz.studentPage;
 
@@ -17,7 +17,7 @@ export function ContactsTab({ data }: { data: StudentOverview }) {
     <div className={cx('grid grid-cols-1 items-start gap-4', data.leaves.length > 0 && 'lg:grid-cols-2')}>
       <Section title={uz.retention.history}>
         <ErrorText>{q.error?.message}</ErrorText>
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <Skeleton kind="rows" />}
         {q.data && <ContactHistory contacts={q.data.contacts} />}
       </Section>
       {data.leaves.length > 0 && (

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { formatDateTimeTashkent, isoToTashkentLocal, tashkentLocalToIso, uz, type ExamResults, type ExamStudentRow } from '@edex/shared';
 import { api, downloadFile, openDownload } from '@/lib/api';
 import { fullName } from '@/lib/options';
-import { Badge, Button, Card, ErrorText, Field, Input, Modal, Spinner, Textarea } from '../ui';
+import { Badge, Button, Card, ErrorText, Field, Input, Modal, Skeleton, Textarea } from '../ui';
 import { ReopenButton } from './reopen-button';
 import { pct } from './status';
 import { ask } from '@/components/feedback';
@@ -206,7 +206,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
   const [busy, setBusy] = useState(false);
   const set = (r: ExamResults) => qc.setQueryData([url], r);
 
-  if (res.isLoading) return <Spinner />;
+  if (res.isLoading) return <Skeleton />;
   if (!res.data) return <ErrorText>{res.error?.message}</ErrorText>;
   const { exam, students } = res.data;
   const finished = exam.status === 'FINISHED';

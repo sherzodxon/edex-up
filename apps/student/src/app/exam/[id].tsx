@@ -7,7 +7,7 @@ import { formatDateTimeTashkent, pollUntil, uz, type StudentExamView } from '@ed
 import { api, mediaUrl } from '../../api';
 import { RichText } from '../../rich';
 import { c } from '../../theme';
-import { Badge, Btn, Card, Empty, ErrorBox, IconBtn, Loading, Screen, s } from '../../ui';
+import { Badge, Btn, Card, Empty, ErrorBox, IconBtn, Skeleton, Screen, s } from '../../ui';
 import { TONE } from '../../exam-tone';
 import { toast } from '../../feedback';
 import { Solver } from '../../solver';
@@ -61,7 +61,7 @@ export default function ExamScreen() {
   const [busy, setBusy] = useState(false);
   const set = useCallback((v: StudentExamView) => qc.setQueryData(['exam', id], v), [qc, id]);
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Screen><Skeleton kind="detail" /></Screen>;
   const v = q.data;
   if (!v) return <ErrorBox error={q.error} />;
   const hasTest = v.kind === 'TEST' || v.kind === 'MIXED';

@@ -25,7 +25,7 @@ import { CardBody, RoomGrid } from '@/components/schedule/room-grid';
 import { SlotModal } from '@/components/schedule/slot-modal';
 import { CLOSE, OPEN } from '@/components/schedule/time-grid';
 import { WeekCalendar } from '@/components/schedule/week-calendar';
-import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api, downloadFile } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -190,7 +190,7 @@ export default function SchedulePage() {
       {view !== 'WEEK' && <LessonMoves canManage />}
 
       {slots.isLoading || rooms.isLoading ? (
-        <Spinner />
+        <Skeleton kind="board" />
       ) : view === 'WEEK' ? (
         <>
           <WeekCalendar

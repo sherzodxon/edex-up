@@ -5,7 +5,7 @@ import { formatDateOnly, formatDateTimeTashkent, formatMonth, formatSum, uz, typ
 import { api } from '../api';
 import { c } from '../theme';
 import { StatCard } from '../stat';
-import { Card, Empty, ErrorBox, Loading, Screen, s } from '../ui';
+import { Card, Empty, ErrorBox, Skeleton, Screen, s } from '../ui';
 
 const t = uz.finance;
 
@@ -28,7 +28,7 @@ export default function Finance() {
   return (
     <Screen>
       <Stack.Screen options={{ title: uz.nav.myFinance }} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton kind="detail" />}
       <ErrorBox error={q.error} />
       {d && (
         <>

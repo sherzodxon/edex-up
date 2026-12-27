@@ -5,7 +5,7 @@ import { GraduationCap, Pencil, UserSearch, Users, type LucideIcon } from 'lucid
 import { useEffect, useState } from 'react';
 import { aiLimitOf, aiLimitsSchema, uz, type AiLimits } from '@edex/shared';
 import { promptDialog, toast } from '@/components/feedback';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Select, Spinner, Toggle } from '@/components/ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton, Toggle } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -98,7 +98,7 @@ export default function AiLimitsPage() {
       <PageHeader title={t.title} />
       <p className="mb-4 max-w-2xl text-sm text-ink-muted">{t.hint}</p>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && (
         <>
           <div className="grid gap-3 md:grid-cols-2">

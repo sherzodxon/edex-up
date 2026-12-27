@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { formatDateTimeTashkent, uz, type ExamResults } from '@edex/shared';
 import { api } from '../../api';
 import { Reopen } from '../../reopen';
-import { Avatar, Badge, Card, ErrorBox, Loading, Screen, s } from '../../ui';
+import { Avatar, Badge, Card, ErrorBox, Skeleton, Screen, s } from '../../ui';
 import { STATUS_TONE } from '../../exam-status';
 
 const t = uz.exam;
@@ -21,7 +21,7 @@ export default function ExamScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: e ? e.group.name : t.title }} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {e && (
         <Card style={{ gap: 6 }}>

@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { LeadFlowChart } from '../charts';
 import { BarRow, Pills, Section } from '../report-parts';
 import { StatCard } from '../stat-card';
-import { cx, EmptyState, ErrorText, Spinner } from '../ui';
+import { cx, EmptyState, ErrorText, Skeleton } from '../ui';
 import { LEADS_KEY } from './fields';
 
 const t = uz.leadReport;
@@ -34,7 +34,7 @@ export default function LeadReportView() {
       </div>
 
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {d && (
         <>
           {!d.total ? (

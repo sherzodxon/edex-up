@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FilePenLine, MoveRight } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, formatDateOnly, formatDateTimeTashkent, toQuery, uz, type GradeLogRow } from '@edex/shared';
-import { Badge, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -41,7 +41,7 @@ export default function GradeLogPage() {
         }
       />
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && !q.data.length && <EmptyState icon={FilePenLine} text={t.empty} />}
       {!!q.data?.length && (
         <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">

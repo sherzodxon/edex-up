@@ -5,7 +5,7 @@ import { CircleCheck, DoorClosed } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ApiError, createApiClient, leadApplySchema, uz, type LeadFormInfo } from '@edex/shared';
-import { Button, EmptyState, ErrorText, Field, Input, Logo, Select, Spinner, Textarea } from '../ui';
+import { Button, EmptyState, ErrorText, Field, Input, Logo, Select, Skeleton, Textarea } from '../ui';
 
 const t = uz.apply;
 // proxy'siz to'g'ridan-to'g'ri: IP bo'yicha cheklov haqiqiy manzilni ko'rsin
@@ -41,7 +41,7 @@ export function ApplyForm() {
       </div>
 
       {info.isLoading ? (
-        <Spinner />
+        <Skeleton kind="form" />
       ) : info.error ? (
         <ErrorText>{info.error.message}</ErrorText>
       ) : !info.data?.enabled ? (

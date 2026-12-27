@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { PackageCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, SHOP_ORDER_STATUSES, toQuery, uz, type Paginated, type ShopOrderRow } from '@edex/shared';
-import { Badge, Button, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, Button, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { confirmDialog, toast } from '@/components/feedback';
@@ -40,7 +40,7 @@ export default function ShopOrdersPage() {
         ))}
       </Select>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data?.items.length === 0 && <p className="text-sm text-sand-500">{t.noOrders}</p>}
       <ul className="divide-y divide-sand-100 rounded-(--radius-card) bg-white ring-1 ring-sand-200">
         {q.data?.items.map((o) => (

@@ -22,7 +22,7 @@ import { ReopenButton } from '../exam/reopen-button';
 import { Solver } from '../exam/solve';
 import { useLms } from '../lms/use-lms';
 import { DateInput } from '../pickers';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Spinner } from '../ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Skeleton } from '../ui';
 
 const t = uz.foundation;
 const VERDICT_TONE = { PASSED: 'green', CONDITIONAL: 'amber', FAILED: 'red' } as const;
@@ -67,7 +67,7 @@ function StaffView({ groupId }: { groupId: string }) {
   const { user } = useAuth();
   // yechayotganlar bo'lsa ro'yxat o'zi yangilanadi
   const q = useLms<FoundationStaffView>(groupId, '/foundation', true, (d) => !!d?.students.some((x) => x.inProgress));
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const v = q.data;
   const reopen = ({ student, reopen: r }: FoundationStaffView['students'][number]) =>
@@ -224,7 +224,7 @@ function StudentView({ groupId }: { groupId: string }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const v = q.data;
   const set = (d: FoundationStudentView) => qc.setQueryData(['lms', groupId, '/foundation'], d);

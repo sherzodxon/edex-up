@@ -685,3 +685,9 @@ packages/
   Ko'p yozuv — `createMany`, bog'liq yozuvlar uchun id oldindan `randomUUID()` (`insertQuestions`, `finalizeExam`).
 - `finalizeExam` avval holatni band qiladi (FINISHED), keyin natija va coin yozadi — ikki marta chaqirilsa coin takrorlanmaydi.
 - Boshlanishini kutayotgan imtihon va yo'nalish testi sahifasi vaqti kelganda o'zi ochiladi: `pollUntil` (`@edex/shared` `utils/waiting.ts`, testlar shu yerda), web va ilovada.
+
+## Test ekrani va loaderlar (2026-12-27)
+- Test yechishda ekranda bitta savol (web va ilova `Solver`): faqat «Oldingi / Keyingi» bilan yuriladi. EdexTest kabi (foydalanuvchi qarori): savol tanlab o'tilmaydi, javobsiz «Keyingi» ishlamaydi, «Yakunlash» faqat oxirgi savolda; sahifa yangilansa birinchi javobsiz savoldan.
+  Savol va variantlar tartibi har o'quvchida har xil — serverda (`buildOrder`, Foundation'da urinish snapshot'i).
+- Loaderlar: web `components/loaders.tsx`, ilovalarda `src/loaders.tsx` (ikkalasida bir xil nusxa). Sahifa va ro'yxat — kontent shaklidagi `Skeleton kind=…`;
+  shakli noma'lum joyda va ilova ochilayotganda — varaqlanayotgan kitob (`Spinner` / `Loading`); tugma ichida — `DotsLoader` / `Dots`. `animate-spin`, `ActivityIndicator` ishlatilmaydi.

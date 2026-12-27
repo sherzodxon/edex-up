@@ -7,7 +7,7 @@ import { addDays, addMonths, formatDateOnly, lessonMoveSchema, todayTashkent, uz
 import { api } from './api';
 import { ask, toast } from './feedback';
 import { c } from './theme';
-import { Btn, Card, Empty, ErrorBox, Loading, MonthStepper, Segmented, s } from './ui';
+import { Btn, Card, Empty, ErrorBox, Skeleton, MonthStepper, Segmented, s } from './ui';
 
 const t = uz.lessonMove;
 const MAX_DAYS = 60;
@@ -85,7 +85,7 @@ function MoveSheet({ gid, onClose }: { gid: string; onClose: () => void }) {
         >
           <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
           <Text style={s.h2}>{t.title}</Text>
-          {q.isLoading && <Loading />}
+          {q.isLoading && <Skeleton />}
           <ErrorBox error={q.error} />
           {q.data && (q.data.lessons.length ? <MoveForm gid={gid} options={q.data} onClose={onClose} /> : <Empty icon="calendar-outline" text={t.noLessons} />)}
         </ScrollView>

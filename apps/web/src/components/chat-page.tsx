@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 import { AnnounceModal } from './announce-modal';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Spinner } from './ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Skeleton } from './ui';
 import { ask, toast } from '@/components/feedback';
 
 const t = uz.chat;
@@ -105,7 +105,7 @@ function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBac
         )}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
-        {msgs.isLoading && <Spinner />}
+        {msgs.isLoading && <Skeleton kind="chat" />}
         {msgs.data?.length === 0 && <EmptyState bare small icon={MessageCircle} text={t.empty} />}
         {msgs.data?.map((m) => (
           <div key={m.id} className={cx('flex', m.mine ? 'justify-end' : 'justify-start')}>
@@ -183,7 +183,7 @@ function NewChat({ onOpen, onClose }: { onOpen: (id: string) => void; onClose: (
     ) : null;
   return (
     <Modal title={t.newChat} onClose={onClose}>
-      {c.isLoading && <Spinner />}
+      {c.isLoading && <Skeleton kind="rows" />}
       {c.data && (
         <>
           <Section title={t.staff} people={c.data.staff} />
@@ -236,7 +236,7 @@ export function ChatPage() {
         <div className={cx('space-y-2', current && 'hidden md:block')}>
           <Input placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
           <ErrorText>{chats.error?.message}</ErrorText>
-          {chats.isLoading && <Spinner />}
+          {chats.isLoading && <Skeleton kind="rows" />}
           {chats.data?.length === 0 && <p className="text-sm text-sand-500">{t.noChats}</p>}
           <ul className="space-y-1">
             {list.map((c) => (

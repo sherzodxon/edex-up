@@ -4,7 +4,7 @@ import { ArrowRight, UsersRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { addDays, dayOf, formatDateOnly, formatPhone, lessonsOn, todayTashkent, uz, weekdayOf, type MyGroup, type StudentMe } from '@edex/shared';
-import { Card, EmptyState, ErrorText, InfoRow, PageHeader, Spinner } from '@/components/ui';
+import { Card, EmptyState, ErrorText, InfoRow, PageHeader, Skeleton } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList, WeekStrip } from '@/components/week-grid';
 import { api } from '@/lib/api';
@@ -16,7 +16,7 @@ export default function StudentHome() {
   const me = useQuery({ queryKey: ['/student/me'], queryFn: () => api.get<StudentMe>('/student/me') });
   const groups = useQuery({ queryKey: ['/student/groups'], queryFn: () => api.get<MyGroup[]>('/student/groups') });
 
-  if (me.isLoading) return <Spinner />;
+  if (me.isLoading) return <Skeleton kind="stats" />;
   if (!me.data) return <ErrorText>{me.error?.message ?? uz.errors.notFound}</ErrorText>;
   const p = me.data.studentProfile;
 

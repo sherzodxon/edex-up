@@ -1,13 +1,13 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { LoaderCircle, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateOnly, uz, type ExamDetail, type ExamGenerateResult, type ExamPlanTopic } from '@edex/shared';
 import { api } from '@/lib/api';
 import { AiQuotaNote } from '../ai-quota';
 import { AiLoader } from '../ai-motion';
-import { Badge, Button, cx, EmptyState, ErrorText, Field, Input, Modal, SelectRow, Spinner } from '../ui';
+import { Badge, Button, cx, DotsLoader, EmptyState, ErrorText, Field, Input, Modal, SelectRow, Skeleton } from '../ui';
 
 const t = uz.exam;
 
@@ -64,7 +64,7 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
             </button>
           ))}
         </div>
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <Skeleton kind="rows" />}
         <ErrorText>{q.error?.message}</ErrorText>
         {q.data && !topics.length && <EmptyState text={t.genNone} />}
         {topics.length > 0 && (
@@ -102,7 +102,7 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
             {uz.common.cancel}
           </Button>
           <Button onClick={run} disabled={busy || !sel.size || !(Number(max) > 0)}>
-            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+            {busy ? <DotsLoader className="size-4" /> : <Sparkles className="size-4" aria-hidden />}
             {t.genRun}
           </Button>
         </div>

@@ -9,7 +9,7 @@ import { ask, toast } from '@/components/feedback';
 import { Pills, Section } from '@/components/report-parts';
 import { TaskLine } from '@/components/staff-tasks';
 import { StatCard } from '@/components/stat-card';
-import { Button, EmptyState, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
+import { Button, EmptyState, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -72,7 +72,7 @@ export default function StaffTasksPage() {
         </div>
       </div>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && !q.isPlaceholderData && !shown.length && (view === 'open' ? <EmptyState icon={SquareCheckBig} text={t.allDone} hint={t.allDoneHint} /> : <EmptyState icon={ListTodo} text={t.noneDone} />)}
       {shown.length > 0 && (
         <div className="space-y-4">

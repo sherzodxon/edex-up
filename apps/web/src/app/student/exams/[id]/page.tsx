@@ -8,7 +8,7 @@ import { formatDateTimeTashkent, pollUntil, uz, type StudentExamView } from '@ed
 import { api } from '@/lib/api';
 import { ProjectPart, Solver, TestOutcome } from '@/components/exam/solve';
 import { ExamStatusBadge, pct } from '@/components/exam/status';
-import { BackLink, Button, Card, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { BackLink, Button, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 
@@ -63,7 +63,7 @@ export default function StudentExamPage() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const v = q.data;
   const set = (d: StudentExamView) => qc.setQueryData(key, d);

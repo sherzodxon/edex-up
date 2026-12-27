@@ -12,7 +12,7 @@ import {
   uz,
   type FinanceSummary,
 } from '@edex/shared';
-import { Card, ErrorText, InfoRow, Input, PageHeader, Spinner } from '@/components/ui';
+import { Card, ErrorText, InfoRow, Input, PageHeader, Skeleton } from '@/components/ui';
 import { StatCard } from '@/components/stat-card';
 import { api } from '@/lib/api';
 
@@ -117,7 +117,7 @@ export default function FinancePage() {
         actions={<Input type="month" aria-label={t.month} className="w-44" value={month} onChange={(e) => setMonth(e.target.value)} />}
       />
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       {d && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

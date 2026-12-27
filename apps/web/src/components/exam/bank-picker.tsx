@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toQuery, uz, type ExamDetail, type Paginated } from '@edex/shared';
 import { api } from '@/lib/api';
-import { Button, EmptyState, ErrorText, Input, Modal, SelectRow, Spinner } from '../ui';
+import { Button, EmptyState, ErrorText, Input, Modal, SelectRow, Skeleton } from '../ui';
 import { RichView } from './rich';
 
 export type BankRow = { id: string; content: unknown; text: string; imagePath: string | null; options: { content: unknown; text: string; isCorrect: boolean }[]; createdAt: string };
@@ -33,7 +33,7 @@ export function BankPicker({ examId, onDone, onClose }: { examId: string; onDone
     <Modal wide title={t.fromBank} onClose={onClose}>
       <div className="space-y-3">
         <Input placeholder={uz.common.search} value={q} onChange={(e) => setQ(e.target.value)} />
-        {list.isLoading && <Spinner />}
+        {list.isLoading && <Skeleton kind="rows" />}
         {list.data?.items.length === 0 && <EmptyState text={t.bankEmpty} />}
         <ul className="max-h-[55dvh] space-y-2 overflow-y-auto">
           {list.data?.items.map((b) => (

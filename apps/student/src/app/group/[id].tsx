@@ -25,7 +25,7 @@ import { LessonVideo } from '../../video';
 import { api, mediaUrl, reportViews, uploadFile } from '../../api';
 import { AiNotes, FlagBadge, SubmitParts } from '../../task';
 import { c } from '../../theme';
-import { Badge, Btn, Card, Empty, ErrorBox, Loading, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
+import { Badge, Btn, Card, Empty, ErrorBox, Loading, Skeleton, MonthStepper, notice, Screen, Segmented, s } from '../../ui';
 import { toast } from '../../feedback';
 
 const t = uz.lms;
@@ -53,7 +53,7 @@ function Lessons({ groupId }: { groupId: string }) {
   // matnli darslar ro'yxatda o'qiladi (video — ochilganda serverda belgilanadi)
   const textIds = (q.data ?? []).filter((l) => !l.videoFile).map((l) => l.id).join(',');
   useEffect(() => reportViews(groupId, 'LESSON', textIds ? textIds.split(',') : []), [groupId, textIds]);
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton />;
   return (
     <>
       <ErrorBox error={q.error} />
@@ -77,7 +77,7 @@ function Lessons({ groupId }: { groupId: string }) {
 
 function Units({ groupId }: { groupId: string }) {
   const q = useQuery({ queryKey: ['lms', groupId, 'units'], queryFn: () => api.get<Unit[]>(`/groups/${groupId}/units`) });
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton />;
   return (
     <>
       <ErrorBox error={q.error} />
@@ -130,7 +130,7 @@ function Assignments({ groupId }: { groupId: string }) {
     }
   }
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton />;
   return (
     <>
       <ErrorBox error={q.error} />
@@ -216,7 +216,7 @@ function Attendance({ groupId }: { groupId: string }) {
   return (
     <>
       <MonthStepper value={month} onChange={setMonth} max={currentMonth()} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {q.data && (
         <Card>
@@ -248,7 +248,7 @@ function Attendance({ groupId }: { groupId: string }) {
 function Foundation({ groupId }: { groupId: string }) {
   const q = useQuery({ queryKey: ['lms', groupId, '/foundation'], queryFn: () => api.get<FoundationStudentView>(`/groups/${groupId}/foundation`) });
   const f = uz.foundation;
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const v = q.data;
   if (!v.exam) return <Empty icon="compass-outline" text={f.errNoExam} />;
@@ -289,7 +289,7 @@ export default function GroupScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: g.data?.name ?? '' }} />
-      {g.isLoading && <Loading />}
+      {g.isLoading && <Skeleton kind="detail" />}
       <ErrorBox error={g.error} />
       {g.data && (
         <>

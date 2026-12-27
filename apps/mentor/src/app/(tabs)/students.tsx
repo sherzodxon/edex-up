@@ -7,7 +7,7 @@ import { formatPhone, formatSum, uz, type TeacherStudentRow } from '@edex/shared
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { StatCard } from '../../stat';
-import { Avatar, Badge, Card, Empty, ErrorBox, Loading, s, Title } from '../../ui';
+import { Avatar, Badge, Card, Empty, ErrorBox, Skeleton, s, Title } from '../../ui';
 
 const t = uz.teacherHome;
 
@@ -37,7 +37,11 @@ export default function Students() {
           <TextInput style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: 'Faustina_400Regular' }} placeholder={uz.common.search} value={q} onChangeText={setQ} />
         </View>
       </View>
-      {list.isLoading && <Loading />}
+      {list.isLoading && (
+        <View style={{ padding: 16 }}>
+          <Skeleton />
+        </View>
+      )}
       <ErrorBox error={list.error} />
       <FlatList
         data={rows}

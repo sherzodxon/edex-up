@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, ChevronLeft, ChevronRight, KeyRound, LoaderCircle, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, KeyRound, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { useDebounced } from '@/lib/use-debounced';
 import { EntityForm, type FieldDef, type FormValues, type Option } from './entity-form';
 import { PasswordModal, type IssuedPassword } from './password-modal';
-import { Badge, Button, EmptyState, Input, Modal, PageHeader, Select } from './ui';
+import { Badge, Button, EmptyState, Input, Modal, PageHeader, Select, Skeleton } from './ui';
 import { ask, promptDialog, toast } from '@/components/feedback';
 
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode; className?: string };
@@ -281,7 +281,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         </table>
         {(list.isLoading || data?.items.length === 0) && (
           list.isLoading ? (
-            <p className="p-6 text-center"><LoaderCircle className="mx-auto size-5 animate-spin text-brand-600" aria-label={uz.common.loading} /></p>
+            <Skeleton kind="rows" />
           ) : (
             <EmptyState bare small icon={p.emptyIcon} text={search ? uz.common.nothingFound : uz.common.empty} />
           )

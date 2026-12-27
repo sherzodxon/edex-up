@@ -19,7 +19,7 @@ import { ask, toast } from '../feedback';
 import { api } from '@/lib/api';
 import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
-import { Badge, Button, cx, ErrorText, Field, InfoRow, Modal, Select, Spinner, Textarea } from '../ui';
+import { Badge, Button, cx, ErrorText, Field, InfoRow, Modal, Select, Skeleton, Textarea } from '../ui';
 import { TrialModal } from './dialogs';
 import { leadFields, leadForm, leadName, LEADS_KEY } from './fields';
 
@@ -92,7 +92,7 @@ export function LeadModal({ id, stages, courses, staff, onOpen, onClose, onMove,
   if (!l)
     return (
       <Modal title={t.title} onClose={onClose} wide>
-        {query.error ? <ErrorText>{query.error.message}</ErrorText> : <Spinner />}
+        {query.error ? <ErrorText>{query.error.message}</ErrorText> : <Skeleton kind="text" />}
       </Modal>
     );
   const open = l.status === 'OPEN';

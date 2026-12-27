@@ -5,7 +5,7 @@ import { Copy, ExternalLink } from 'lucide-react';
 import { uz, type LeadSource } from '@edex/shared';
 import { api } from '@/lib/api';
 import { toast } from '../feedback';
-import { Button, ErrorText, Modal, Spinner, Toggle } from '../ui';
+import { Button, ErrorText, Modal, Skeleton, Toggle } from '../ui';
 import { LEADS_KEY } from './fields';
 
 const t = uz.leads;
@@ -27,7 +27,7 @@ export function LinksModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t.links} onClose={onClose}>
       {form.error && <ErrorText>{form.error.message}</ErrorText>}
-      {form.isLoading && <Spinner />}
+      {form.isLoading && <Skeleton kind="rows" />}
       {form.data && (
         <div className="space-y-5">
           <div className="rounded-xl bg-sand-50 px-4 py-1 ring-1 ring-sand-200">

@@ -7,7 +7,7 @@ import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKin
 import { canOpen } from '@/lib/admin-pages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Spinner, Toggle } from './ui';
+import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Skeleton, Toggle } from './ui';
 import { toast } from '@/components/feedback';
 
 const t = uz.notify;
@@ -86,7 +86,7 @@ export function NotificationsPage() {
       <div className={cx('grid grid-cols-1 gap-4', user.role !== 'STUDENT' && 'lg:grid-cols-[1fr_300px]')}>
         <div className="space-y-2">
           <ErrorText>{q.error?.message}</ErrorText>
-          {q.isLoading && <Spinner />}
+          {q.isLoading && <Skeleton kind="rows" />}
           {q.data?.items.length === 0 && <EmptyState icon={BellOff} text={t.empty} />}
           {q.data?.items.map((n) => (
             <button

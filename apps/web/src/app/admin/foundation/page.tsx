@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { formatDateTimeTashkent, uz, type FoundationOverviewRow } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
-import { Badge, Button, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.foundation;
 
@@ -27,7 +27,7 @@ export default function AdminFoundationPage() {
         }
       />
       {q.isLoading ? (
-        <Spinner />
+        <Skeleton />
       ) : !q.data ? (
         <ErrorText>{q.error?.message}</ErrorText>
       ) : q.data.length === 0 ? (

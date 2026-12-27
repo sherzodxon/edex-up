@@ -33,7 +33,7 @@ import { useAuth } from '../../auth';
 import { GroupPlanView } from '../../plan';
 import { LessonMoves, MoveLessonButton } from '../../moves';
 import { c } from '../../theme';
-import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Loading, Screen, Segmented, s, type IconName } from '../../ui';
+import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Skeleton, Screen, Segmented, s, type IconName } from '../../ui';
 import { ask, toast } from '../../feedback';
 
 type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins' | 'foundation';
@@ -85,7 +85,7 @@ function AttendanceTab({ gid }: { gid: string }) {
           {!q.data.isLessonDay ? ` · ${uz.attendance.noLessonToday}` : ''}
         </Text>
       )}
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {list.map(({ student, status, source }) => (
         <Card key={student.id} style={s.rowBetween}>
@@ -137,7 +137,7 @@ function GradesTab({ gid }: { gid: string }) {
   return (
     <>
       <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       {q.data?.students.map(({ student, score }) => (
         <Card key={student.id} style={s.rowBetween} onPress={() => setWho(student)}>
           <View style={[s.row, { flexShrink: 1 }]}>
@@ -195,7 +195,7 @@ function HomeworkTab({ gid }: { gid: string }) {
         <Ionicons name="add" size={22} color={c.brand700} />
         <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold' }}>{uz.homework.add(dm)}</Text>
       </Pressable>
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       {q.data && q.data.homeworks.length === 0 && <Empty icon="document-text-outline" text={uz.homework.empty} />}
       {q.data?.homeworks.map((h) => (
         <Card key={h.id}>
@@ -284,7 +284,7 @@ function RatingTab({ gid }: { gid: string }) {
         value={by}
         onChange={setBy}
       />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       {rows.map((r, i) => (
         <Card key={r.student.id} style={[s.rowBetween, i === 0 ? { borderColor: c.brand500, borderWidth: 1.5 } : null]}>
           <View style={[s.row, { flexShrink: 1 }]}>
@@ -334,7 +334,7 @@ function CoinsTab({ gid }: { gid: string }) {
     setLast(null);
     qc.invalidateQueries({ queryKey: key });
   };
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   return (
     <>
@@ -411,7 +411,7 @@ function FoundationTab({ gid }: { gid: string }) {
   const q = useQuery({ queryKey: ['foundation', gid], queryFn: () => api.get<FoundationStaffView>(`/groups/${gid}/foundation`) });
   const [form, setForm] = useState<{ sd: string; st: string; ed: string; et: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const v = q.data;
   const hasAttempts = v.students.some((x) => x.attempts > 0);

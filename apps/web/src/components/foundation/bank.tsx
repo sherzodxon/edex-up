@@ -9,7 +9,7 @@ import { ask, toast } from '../feedback';
 import { QuestionEditor } from '../exam/question-form';
 import { RichView } from '../exam/rich';
 import { StatCard } from '../stat-card';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, PageHeader, Select, Spinner } from '../ui';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, PageHeader, Select, Skeleton } from '../ui';
 
 const t = uz.foundation;
 const SECTION_ICON = { LITERACY: Monitor, PROGRAMMING: Code2, CYBER: ShieldCheck } as const;
@@ -22,7 +22,7 @@ export function FoundationBankPage() {
     if (!courseId && courses.data?.[0]) setCourseId(courses.data[0].id);
   }, [courses.data, courseId]);
 
-  if (courses.isLoading) return <Spinner />;
+  if (courses.isLoading) return <Skeleton />;
   if (!courses.data) return <ErrorText>{courses.error?.message}</ErrorText>;
   return (
     <>
@@ -55,7 +55,7 @@ function Bank({ courseId }: { courseId: string }) {
   const [section, setSection] = useState<FoundationSection | 'ALL'>('ALL');
   const [editing, setEditing] = useState<FoundationBankQuestion | 'new' | null>(null);
 
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const b = q.data;
   const items = section === 'ALL' ? b.items : b.items.filter((x) => x.section === section);

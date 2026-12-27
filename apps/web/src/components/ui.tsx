@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronLeft, Eye, EyeOff, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Inbox, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Children, isValidElement, useEffect, useRef, useState } from 'react';
 import { uz } from '@edex/shared';
 import { LogoMark } from './brand/LogoMark';
+import { BookLoader } from './loaders';
 import { DateInput, isPickerType, ListSelect } from './pickers';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -339,12 +340,13 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 
 export function Spinner({ full }: { full?: boolean }) {
   return (
-    <div role="status" className={cx('flex items-center justify-center gap-2 p-6 text-sm text-sand-500', full && 'min-h-dvh')}>
-      <LoaderCircle className="size-5 animate-spin text-brand-600" aria-hidden />
+    <div role="status" className={cx('sk-in flex flex-col items-center justify-center gap-4 p-6 text-sm text-sand-500', full && 'min-h-dvh')}>
+      <BookLoader />
       {uz.common.loading}
     </div>
   );
 }
+export { DotsLoader, Skeleton } from './loaders';
 
 export function Badge({ tone = 'slate', children }: { tone?: 'green' | 'amber' | 'red' | 'slate' | 'brand'; children: React.ReactNode }) {
   const tones = {

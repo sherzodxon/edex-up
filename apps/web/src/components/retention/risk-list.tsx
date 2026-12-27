@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Pills } from '../report-parts';
 import { StatCard } from '../stat-card';
-import { Badge, Button, cx, EmptyState, ErrorText, PersonAvatar, Spinner } from '../ui';
+import { Badge, Button, cx, EmptyState, ErrorText, PersonAvatar, Skeleton } from '../ui';
 import { ContactModal, LastContactLine } from './contact-modal';
 import { LeaveModal } from './leave-modal';
 
@@ -46,7 +46,7 @@ export function RiskList() {
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">{t.riskHint}</p>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && !all.length && <EmptyState icon={HeartPulse} text={t.riskEmpty} />}
       {all.length > 0 && (
         <>

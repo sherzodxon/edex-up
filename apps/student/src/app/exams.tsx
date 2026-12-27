@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { formatDateTimeTashkent, uz, type ExamSummary } from '@edex/shared';
 import { api } from '../api';
 import { TONE } from '../exam-tone';
-import { Badge, Card, Empty, ErrorBox, Loading, Screen, s } from '../ui';
+import { Badge, Card, Empty, ErrorBox, Skeleton, Screen, s } from '../ui';
 
 const t = uz.exam;
 type Row = ExamSummary & { results: { finalPercent: number | null }[] };
@@ -14,7 +14,7 @@ export default function Exams() {
   return (
     <Screen>
       <Stack.Screen options={{ title: t.titles }} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {q.data?.length === 0 && <Empty icon="clipboard-outline" text={uz.common.empty} />}
       {q.data?.map((e) => (

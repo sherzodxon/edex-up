@@ -5,7 +5,7 @@ import { CalendarCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { currentMonth, formatDateOnly, uz, type DisciplineReport, type PendingKind } from '@edex/shared';
-import { Badge, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Badge, EmptyState, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 
 const t = uz.discipline;
@@ -29,7 +29,7 @@ export default function DisciplinePage() {
         actions={<Input type="month" className="sm:max-w-44" aria-label={uz.finance.month} value={month} onChange={(e) => setMonth(e.target.value)} />}
       />
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       {q.data && !rows.length && <EmptyState icon={CalendarCheck} text={t.noLessons} />}
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">

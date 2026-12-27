@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { dayOf, formatDateOnly, todayTashkent, uz, type MyGroup } from '@edex/shared';
 import { api } from '../../api';
 import { c } from '../../theme';
-import { Card, Empty, ErrorBox, Loading, Screen, s, Title } from '../../ui';
+import { Card, Empty, ErrorBox, Skeleton, Screen, s, Title } from '../../ui';
 
 /** Guruhlarim: har biri — dars jadvali va kontentga kirish. */
 export default function Groups() {
@@ -14,7 +14,7 @@ export default function Groups() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Screen>
         <Title>{uz.studentApp.groups}</Title>
-        {q.isLoading && <Loading />}
+        {q.isLoading && <Skeleton />}
         <ErrorBox error={q.error} />
         {q.data?.length === 0 && <Empty icon="people-outline" text={uz.student.noGroups} />}
         {q.data?.map(({ group: g }) => (

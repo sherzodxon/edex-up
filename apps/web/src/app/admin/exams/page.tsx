@@ -8,7 +8,7 @@ import { currentMonth, formatDateTimeTashkent, toQuery, uz, type MonthControlRow
 import { api, downloadFile } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { ExamStatusBadge, pct } from '@/components/exam/status';
-import { Badge, Button, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Button, cx, EmptyState, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 
 const t = uz.exam;
 
@@ -89,7 +89,7 @@ export default function AdminExamsPage() {
           </tbody>
         </table>
         {(list.isLoading || list.data?.length === 0) && (
-          list.isLoading ? <Spinner /> : <EmptyState bare small icon={ClipboardList} text={uz.common.empty} />
+          list.isLoading ? <Skeleton kind="rows" /> : <EmptyState bare small icon={ClipboardList} text={uz.common.empty} />
         )}
       </div>
     </>

@@ -9,7 +9,7 @@ import { fullName } from '@/lib/options';
 import { toast } from '../feedback';
 import { EntityForm } from '../entity-form';
 import { AssignmentForm, AssignmentMeta, Materials, StudentSubmit, SubmissionView } from './assignment-parts';
-import { Badge, Button, Card, EmptyState, ErrorText, Modal, Spinner } from '../ui';
+import { Badge, Button, Card, EmptyState, ErrorText, Modal, Skeleton } from '../ui';
 import { Chips, PERCENTS } from './journal';
 import { confirmDelete, useLms } from './use-lms';
 
@@ -24,7 +24,7 @@ function SimilarityModal({ groupId, a, onClose }: { groupId: string; a: Assignme
     <Modal title={uz.task.similarityTitle} onClose={onClose}>
       <p className="mb-3 text-xs text-ink-muted">{uz.task.similarityHint}</p>
       <ErrorText>{pairs.error?.message}</ErrorText>
-      {pairs.isLoading && <Spinner />}
+      {pairs.isLoading && <Skeleton kind="rows" />}
       {pairs.data?.length === 0 && <EmptyState icon={Copy} text={uz.task.similarityNone} bare small />}
       <ul className="divide-y divide-sand-100">
         {pairs.data?.map((p) => (
@@ -74,7 +74,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
         </Button>
       </div>
       <ErrorText>{rows.error?.message}</ErrorText>
-      {rows.isLoading && <Spinner />}
+      {rows.isLoading && <Skeleton kind="rows" />}
       <ul className="divide-y divide-sand-100">
         {order.flat().map(({ student, submission: s }) => (
           <li key={student.id} className="space-y-2 py-4 text-sm">
@@ -152,7 +152,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
         </div>
       )}
       <ErrorText>{list.error?.message}</ErrorText>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <Skeleton />}
       {list.data?.length === 0 && <EmptyState icon={ClipboardList} text={t.noAssignments} />}
 
       {list.data?.map((a) => {

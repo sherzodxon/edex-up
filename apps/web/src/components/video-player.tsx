@@ -3,7 +3,7 @@
 import { Gauge, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { uz } from '@edex/shared';
-import { cx } from './ui';
+import { cx, DotsLoader } from './ui';
 
 const t = uz.video;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -219,7 +219,7 @@ export function VideoPlayer({ src, title }: { src: string; title?: string }) {
           className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand-600/90 text-white shadow-[0_10px_40px_-10px_rgba(51,117,0,0.9)] transition-transform hover:scale-105"
         >
           {waiting && playing ? (
-            <span className="size-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            <DotsLoader className="size-7 scale-150" />
           ) : (
             <Play className="ml-1 size-7 fill-white" aria-hidden />
           )}

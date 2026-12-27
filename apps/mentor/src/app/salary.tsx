@@ -6,7 +6,7 @@ import { currentMonth, formatDateTimeTashkent, formatSum, uz, type SalaryRow } f
 import { api } from '../api';
 import { c } from '../theme';
 import { StatCard } from '../stat';
-import { Card, Empty, ErrorBox, Loading, MonthStepper, monthName, Screen, Segmented, s } from '../ui';
+import { Card, Empty, ErrorBox, Skeleton, MonthStepper, monthName, Screen, Segmented, s } from '../ui';
 
 const t = uz.salary;
 type Tab = 'base' | 'BONUS' | 'FINE';
@@ -22,7 +22,7 @@ export default function Salary() {
     <Screen>
       <Stack.Screen options={{ title: t.title }} />
       <MonthStepper value={month} onChange={setMonth} max={currentMonth()} />
-      {q.isLoading && <Loading />}
+      {q.isLoading && <Skeleton kind="detail" />}
       <ErrorBox error={q.error} />
       {row && (
         <>

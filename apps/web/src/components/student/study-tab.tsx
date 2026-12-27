@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { scoreTone } from '../lms/my-scores';
 import { Section } from '../report-parts';
 import { shareTone, StatCard } from '../stat-card';
-import { Badge, cx, EmptyState, ErrorText, Input, Spinner } from '../ui';
+import { Badge, cx, EmptyState, ErrorText, Input, Skeleton } from '../ui';
 
 const t = uz.studentPage;
 const ATTENDANCE = { PRESENT: 'green', LATE: 'amber', ABSENT: 'red' } as const;
@@ -45,7 +45,7 @@ export function StudyTab({ data }: { data: StudentOverview }) {
           <Input type="month" aria-label={uz.finance.month} className="w-44" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
         <ErrorText>{q.error?.message}</ErrorText>
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <Skeleton kind="stats" />}
         {q.data && !days.length && <EmptyState small icon={CalendarCheck} text={t.noLessons} />}
         {days.length > 0 && (
           <>

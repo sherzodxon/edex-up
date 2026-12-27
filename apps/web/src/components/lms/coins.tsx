@@ -5,7 +5,7 @@ import { uz, type AwardResult, type CoinRule, type CoinStudent } from '@edex/sha
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Gem } from 'lucide-react';
-import { Button, Card, cx, ErrorText, SelectRow, Spinner } from '../ui';
+import { Button, Card, cx, ErrorText, SelectRow, Skeleton } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.coins;
@@ -54,7 +54,7 @@ export function Coins({ groupId }: { groupId: string }) {
     }
   }
 
-  if (data.isLoading) return <Spinner />;
+  if (data.isLoading) return <Skeleton />;
   if (!data.data) return <ErrorText>{data.error?.message}</ErrorText>;
   const { rules, students } = data.data;
 

@@ -49,7 +49,7 @@ function Login() {
 
 function Gate() {
   const { user, booting } = useAuth();
-  if (booting) return <Loading />;
+  if (booting) return <Loading full />;
   if (!user)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50 }}>
@@ -76,7 +76,7 @@ export default function RootLayout() {
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
   // shrift yuklanmasa (xato) ham ilova tizim shrifti bilan ochiladi
   const [fontsReady, fontError] = useFonts(FONTS);
-  if (!fontsReady && !fontError) return <Loading />;
+  if (!fontsReady && !fontError) return <Loading full />;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={qc}>

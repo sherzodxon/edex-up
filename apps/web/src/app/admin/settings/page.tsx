@@ -7,7 +7,7 @@ import { toast } from '@/components/feedback';
 import { InstallCard } from '@/components/install-card';
 import { PasswordCard } from '@/components/password-card';
 import { TourCard } from '@/components/tour';
-import { Button, Card, ErrorText, Field, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -60,7 +60,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title={t.title} />
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="form" />}
       <div className="grid max-w-3xl gap-4 md:grid-cols-2">
         {q.data && isDirector(user) && <SupportForm initial={q.data} />}
         <PasswordCard />

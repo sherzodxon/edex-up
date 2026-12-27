@@ -18,7 +18,7 @@ import { ContactsTab } from '@/components/student/contacts-tab';
 import { StudentFinanceTab } from '@/components/student/finance-tab';
 import { studentFields, studentStatusTone, studentToForm } from '@/components/student/form';
 import { StudyTab } from '@/components/student/study-tab';
-import { BackLink, Badge, Button, Card, cx, ErrorText, PersonAvatar, Spinner } from '@/components/ui';
+import { BackLink, Badge, Button, Card, cx, ErrorText, PersonAvatar, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
@@ -60,7 +60,7 @@ export default function StudentPage() {
       <>
         <BackLink {...back} />
         <ErrorText>{q.error?.message}</ErrorText>
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <Skeleton kind="detail" />}
       </>
     );
   const s = d.student;

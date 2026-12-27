@@ -8,7 +8,7 @@ import { api, mediaUrl } from '../../api';
 import { pickAvatar } from '../../avatar';
 import { useAuth } from '../../auth';
 import { c } from '../../theme';
-import { Avatar, Card, ErrorBox, Loading, Screen, s, Title, type IconName } from '../../ui';
+import { Avatar, Card, ErrorBox, Skeleton, Screen, s, Title, type IconName } from '../../ui';
 
 const t = uz.profile;
 
@@ -35,7 +35,11 @@ export default function Profile() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MyProfile>('/me') });
   const refresh = () => ['me', 'home'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
-  if (me.isLoading) return <Loading />;
+  if (me.isLoading) return (
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <Screen><Skeleton kind="detail" /></Screen>
+      </SafeAreaView>
+    );
   if (!me.data) return <ErrorBox error={me.error} />;
   const { user, avatarPath } = me.data;
 

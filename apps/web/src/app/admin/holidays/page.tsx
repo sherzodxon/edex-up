@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { currentMonth, formatDateOnly, todayTashkent, uz, weekdayOf, type HolidayRow } from '@edex/shared';
-import { Button, Card, cx, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, Card, cx, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { promptDialog, toast } from '@/components/feedback';
 
@@ -36,7 +36,7 @@ export default function HolidaysPage() {
       <p className="-mt-2 mb-4 text-sm text-ink-muted">{t.hint}</p>
       <ErrorText>{list.error?.message}</ErrorText>
       {list.isLoading ? (
-        <Spinner />
+        <Skeleton />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>

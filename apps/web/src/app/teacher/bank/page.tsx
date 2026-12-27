@@ -8,7 +8,7 @@ import { api, downloadFile } from '@/lib/api';
 import type { BankRow } from '@/components/exam/bank-picker';
 import { ExcelImport } from '@/components/exam/excel-import';
 import { RichView } from '@/components/exam/rich';
-import { BackLink, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { BackLink, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { ask } from '@/components/feedback';
 
 const t = uz.exam;
@@ -52,7 +52,7 @@ export default function BankPage() {
         }}
       />
       <ErrorText>{error ?? list.error?.message}</ErrorText>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <Skeleton />}
       {list.data?.items.length === 0 && <EmptyState icon={Library} text={t.bankEmpty} />}
       <div className="space-y-2">
         {list.data?.items.map((b) => (

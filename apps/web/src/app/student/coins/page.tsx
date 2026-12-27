@@ -5,7 +5,7 @@ import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrder
 import { Coins, History, ShoppingBag, Store } from 'lucide-react';
 import { ShopCard } from '@/components/shop-card';
 import { StatCard } from '@/components/stat-card';
-import { Badge, Card, cx, EmptyState, ErrorText, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Card, cx, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { confirmDialog, toast } from '@/components/feedback';
 
@@ -45,7 +45,7 @@ export default function MyCoinsPage() {
       />
 
       <h2 className="mb-2 font-semibold">{uz.nav.shop}</h2>
-      {items.isLoading && <Spinner />}
+      {items.isLoading && <Skeleton kind="cards" />}
       {items.data?.length === 0 && <EmptyState icon={Store} text={s.noItems} />}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {items.data?.map((i) => (

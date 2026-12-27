@@ -10,7 +10,7 @@ import { EntityForm } from '../entity-form';
 import { promptDialog, toast } from '../feedback';
 import { StudentFinanceView } from '../finance-views';
 import { ReceiptButton } from '../receipt-modal';
-import { Button, ErrorText, Spinner } from '../ui';
+import { Button, ErrorText, Skeleton } from '../ui';
 
 const t = uz.finance;
 
@@ -33,7 +33,7 @@ export function StudentFinanceTab({ student, onPay, onReceipt }: { student: Stud
 
   return (
     <>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       <ErrorText>{q.error?.message}</ErrorText>
       {q.data && (
         <StudentFinanceView

@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatDateTimeTashkent, toQuery, uz, type FaceEventRow, type Paginated } from '@edex/shared';
-import { Badge, Button, EmptyState, ErrorText, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -37,7 +37,7 @@ export default function FaceEventsPage() {
         ))}
       </Select>
       <ErrorText>{q.error?.message}</ErrorText>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton />}
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
         <table className="w-full sm:min-w-[640px] text-left text-sm">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">

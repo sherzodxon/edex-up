@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { currentMonth, uz, type SalaryRow } from '@edex/shared';
 import { SalaryCard } from '@/components/finance-views';
-import { ErrorText, Input, PageHeader, Spinner } from '@/components/ui';
+import { ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 
 export default function MySalary() {
@@ -21,7 +21,7 @@ export default function MySalary() {
         actions={<Input type="month" aria-label={uz.finance.month} className="w-44" value={month} onChange={(e) => setMonth(e.target.value)} />}
       />
       <p className="mb-4 text-sm text-ink-muted">{uz.finance.salaryNote}</p>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <Skeleton kind="stats" />}
       <ErrorText>{q.error?.message}</ErrorText>
       <div className="max-w-md">{q.data && <SalaryCard row={q.data} />}</div>
     </>
