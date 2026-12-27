@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, ChevronLeft, ChevronRight, KeyRound, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
+import { Ban, ChevronRight, KeyRound, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ZodTypeAny } from 'zod';
@@ -8,6 +8,7 @@ import { toQuery, uz, type Paginated } from '@edex/shared';
 import { api } from '@/lib/api';
 import { useDebounced } from '@/lib/use-debounced';
 import { EntityForm, type FieldDef, type FormValues, type Option } from './entity-form';
+import { Pagination } from './pagination';
 import { PasswordModal, type IssuedPassword } from './password-modal';
 import { Badge, Button, EmptyState, Input, Modal, PageHeader, Select, Skeleton } from './ui';
 import { ask, promptDialog, toast } from '@/components/feedback';
@@ -122,7 +123,6 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
   }
 
   const data = list.data;
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   /** Qator amallari (jadvalda ixcham, «Batafsil» oynasida matn bilan) */
   const actions = (row: T) => (
@@ -289,21 +289,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         {list.error && <p className="p-6 text-center text-sm text-alert-600">{list.error.message}</p>}
       </div>
 
-      {data && data.total > 0 && (
-        <div className="mt-3 flex items-center justify-between text-sm text-sand-500">
-          <span>{uz.common.pageOf(page, pages, data.total)}</span>
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft className="size-4" aria-hidden />
-              {uz.common.prev}
-            </Button>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              {uz.common.next}
-              <ChevronRight className="size-4" aria-hidden />
-            </Button>
-          </div>
-        </div>
-      )}
+      {data && <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
 
       {viewing && (
         <Modal title={uz.common.details} onClose={() => setViewing(null)}>

@@ -1,8 +1,10 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatDateTimeTashkent, uz, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatDateTimeTashkent, uz, type CoinTx, type MyCoins, type Paginated, type ShopItem, type ShopOrderRow } from '@edex/shared';
+import { useState } from 'react';
 import { Coins, History, ShoppingBag, Store } from 'lucide-react';
+import { Pagination, usePaged } from '@/components/pagination';
 import { ShopCard } from '@/components/shop-card';
 import { StatCard } from '@/components/stat-card';
 import { Badge, Card, cx, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
@@ -18,6 +20,9 @@ export default function MyCoinsPage() {
   const coins = useQuery({ queryKey: ['/student/coins'], queryFn: () => api.get<MyCoins>('/student/coins') });
   const items = useQuery({ queryKey: ['/student/shop/items'], queryFn: () => api.get<ShopItem[]>('/student/shop/items') });
   const orders = useQuery({ queryKey: ['/student/shop/orders'], queryFn: () => api.get<ShopOrderRow[]>('/student/shop/orders') });
+  const [page, setPage] = useState(1);
+  const history = useQuery({ queryKey: ['/student/coins', 'history', page], queryFn: () => api.get<Paginated<CoinTx>>(`/student/coins/history?page=${page}`), placeholderData: keepPreviousData });
+  const { rows: orderRows, pager } = usePaged(orders.data ?? [], '', 20);
   const balance = coins.data?.balance ?? 0;
 
   async function buy(item: ShopItem) {
@@ -58,7 +63,7 @@ export default function MyCoinsPage() {
           <h3 className="mb-2 font-semibold">{s.myOrders}</h3>
           {orders.data?.length === 0 && <EmptyState bare small icon={ShoppingBag} text={s.noOrders} />}
           <ul className="divide-y divide-sand-100 text-sm">
-            {orders.data?.map((o) => (
+            {orderRows.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 py-2">
                 <span>
                   {o.itemName} · {t.coin(o.price)}
@@ -68,12 +73,13 @@ export default function MyCoinsPage() {
               </li>
             ))}
           </ul>
+          <Pagination {...pager} />
         </Card>
         <Card>
           <h3 className="mb-2 font-semibold">{t.history}</h3>
-          {coins.data?.history.length === 0 && <EmptyState bare small icon={History} text={t.noHistory} />}
+          {history.data?.total === 0 && <EmptyState bare small icon={History} text={t.noHistory} />}
           <ul className="divide-y divide-sand-100 text-sm">
-            {coins.data?.history.map((h) => (
+            {history.data?.items.map((h) => (
               <li key={h.id} className={cx('flex items-center justify-between gap-2 py-2', h.voidedAt && 'text-sand-400 line-through')}>
                 <span>
                   {h.reason}
@@ -86,6 +92,7 @@ export default function MyCoinsPage() {
               </li>
             ))}
           </ul>
+          {history.data && <Pagination page={page} pageSize={history.data.pageSize} total={history.data.total} onPage={setPage} />}
         </Card>
       </div>
     </>

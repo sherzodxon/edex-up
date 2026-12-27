@@ -1,9 +1,10 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Library, Trash2 } from 'lucide-react';
+import { Download, FileSpreadsheet, Library, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toQuery, uz, type Paginated } from '@edex/shared';
+import { Pagination } from '@/components/pagination';
 import { api, downloadFile } from '@/lib/api';
 import type { BankRow } from '@/components/exam/bank-picker';
 import { ExcelImport } from '@/components/exam/excel-import';
@@ -24,7 +25,6 @@ export default function BankPage() {
     queryFn: () => api.get<Paginated<BankRow>>(`/teacher/bank${toQuery({ q, page, pageSize: PAGE })}`),
     placeholderData: keepPreviousData,
   });
-  const pages = list.data ? Math.max(1, Math.ceil(list.data.total / PAGE)) : 1;
   const fail = (e: Error) => setError(e.message);
 
   return (
@@ -80,21 +80,7 @@ export default function BankPage() {
           </Card>
         ))}
       </div>
-      {list.data && list.data.total > PAGE && (
-        <div className="mt-3 flex items-center justify-between text-sm text-sand-500">
-          <span>{uz.common.pageOf(page, pages, list.data.total)}</span>
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft className="size-4" aria-hidden />
-              {uz.common.prev}
-            </Button>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              {uz.common.next}
-              <ChevronRight className="size-4" aria-hidden />
-            </Button>
-          </div>
-        </div>
-      )}
+      {list.data && <Pagination page={page} pageSize={PAGE} total={list.data.total} onPage={setPage} />}
       {importing && (
         <ExcelImport
           commitUrl="/teacher/bank/import"

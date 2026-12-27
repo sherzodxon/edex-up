@@ -9,6 +9,7 @@ import { Pills } from '@/components/report-parts';
 import { ContactModal, LastContactLine } from '@/components/retention/contact-modal';
 import { StatCard } from '@/components/stat-card';
 import { Badge, Button, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -42,6 +43,7 @@ export default function DebtorsPage() {
   const due = all.filter(isDue).length;
   const fresh = all.filter(isNew).length;
   const rows = filter === 'due' ? all.filter(isDue) : filter === 'new' ? all.filter(isNew) : all;
+  const { rows: paged, pager } = usePaged(rows, filter);
 
   return (
     <>
@@ -85,7 +87,7 @@ export default function DebtorsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-100">
-                  {rows.map((d) => (
+                  {paged.map((d) => (
                     <tr key={d.student.id} className="hover:bg-sand-50">
                       <td className="px-4 py-3">
                         <Link href={`/admin/students/${d.student.id}?tab=finance`} className="font-medium text-brand-700 hover:underline">
@@ -114,6 +116,7 @@ export default function DebtorsPage() {
               </table>
             </div>
           )}
+          <Pagination {...pager} />
         </div>
       )}
       {contact && <ContactModal studentId={contact.student.id} name={fullName(contact.student)} onClose={() => setContact(null)} />}

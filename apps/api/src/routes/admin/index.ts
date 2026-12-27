@@ -1,8 +1,8 @@
 import { Router, type Request } from 'express';
-import { prisma, type Role } from '@edex/db';
-import { adminCan, isDirector, addDays, addMonths, currentMonth, monthQuerySchema, monthRange, passwordSheetSchema, searchQuerySchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
+import { prisma, type Prisma, type Role } from '@edex/db';
+import { adminCan, isDirector, addDays, addMonths, currentMonth, listQuerySchema, monthQuerySchema, monthRange, passwordSheetSchema, searchQuerySchema, statPeopleQuerySchema, statsQuerySchema, todayTashkent, uz, type GradeLogRow, type PendingKind, type TeacherDiscipline } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { HttpError, notFound } from '../../lib/http';
+import { HttpError, notFound, paged } from '../../lib/http';
 import { generatePassword, hashPassword } from '../../lib/password';
 import { dashboardStats, statPeople } from '../../services/dashboard';
 import { lessonsPending } from '../../services/discipline';
@@ -131,20 +131,27 @@ adminRouter.get('/grade-log', async (req, res) => {
   const { month = currentMonth() } = monthQuerySchema.parse(req.query);
   const groupId = typeof req.query.groupId === 'string' && req.query.groupId ? req.query.groupId : undefined;
   const { start, end } = monthRange(month);
-  const rows = await prisma.auditLog.findMany({
-    where: { entity: 'Grade', createdAt: { gte: start, lt: end }, ...(groupId && { entityId: groupId }) },
-    orderBy: { createdAt: 'desc' },
-    take: 500,
-    select: { id: true, action: true, entityId: true, meta: true, createdAt: true, actor: { select: { firstName: true, lastName: true, role: true } } },
-  });
+  const where: Prisma.AuditLogWhereInput = { entity: 'Grade', createdAt: { gte: start, lt: end }, ...(groupId && { entityId: groupId }) };
+  const { items: rows, ...page } = await paged(
+    listQuerySchema.parse(req.query),
+    (p) =>
+      prisma.auditLog.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, action: true, entityId: true, meta: true, createdAt: true, actor: { select: { firstName: true, lastName: true, role: true } } },
+        ...p,
+      }),
+    () => prisma.auditLog.count({ where }),
+  );
   type Meta = { studentId?: string; date?: string; title?: string; from?: number | null; to?: number | null };
   const metas = rows.map((r) => (r.meta ?? {}) as Meta);
   const [students, groups] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: [...new Set(metas.map((m) => m.studentId!).filter(Boolean))] } }, select: { id: true, firstName: true, lastName: true } }),
     prisma.group.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.entityId!).filter(Boolean))] } }, select: { id: true, name: true } }),
   ]);
-  res.json(
-    rows.map((r, i): GradeLogRow => ({
+  res.json({
+    ...page,
+    items: rows.map((r, i): GradeLogRow => ({
       id: r.id,
       at: r.createdAt.toISOString(),
       kind: r.action === 'grade.set' ? 'GRADE' : 'HOMEWORK',
@@ -156,7 +163,7 @@ adminRouter.get('/grade-log', async (req, res) => {
       from: metas[i].from ?? null,
       to: metas[i].to ?? null,
     })),
-  );
+  });
 });
 
 /** Umumiy qidiruv: o'quvchi, guruh, ustoz, ochiq lid */

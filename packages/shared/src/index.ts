@@ -17,6 +17,7 @@ export * from './utils/vocab';
 export * from './utils/links';
 export * from './utils/reopen';
 export * from './utils/waiting';
+export * from './utils/paging';
 export * from './utils/leads';
 export * from './utils/retention';
 export * from './utils/schedule';

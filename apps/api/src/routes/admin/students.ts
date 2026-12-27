@@ -25,7 +25,7 @@ studentsRouter.get('/', async (req, res) => {
   res.json(
     await paged(
       q,
-      async (p) => (await prisma.user.findMany({ where, select: studentSelect, orderBy: { createdAt: 'desc' }, ...p })).map((u) => withPhoto(u, req.auth!.userId)),
+      async (p) => (await prisma.user.findMany({ where, select: studentSelect, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...p })).map((u) => withPhoto(u, req.auth!.userId)),
       () => prisma.user.count({ where }),
     ),
   );

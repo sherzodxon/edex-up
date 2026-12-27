@@ -165,7 +165,7 @@ faceAdminRouter.get('/events', async (req, res) => {
             device: { select: { name: true } },
             student: { select: personSelect },
           },
-          orderBy: { occurredAt: 'desc' },
+          orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
           ...p,
         }),
       () => prisma.faceEvent.count({ where }),

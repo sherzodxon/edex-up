@@ -3,14 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCheck, ChevronLeft, Megaphone, MessageCircle, MessageSquarePlus, MessagesSquare, Phone, Send, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { formatDateTimeTashkent, formatPhone, splitLinks, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CHAT_PAGE, formatDateTimeTashkent, formatPhone, mergeMessages, splitLinks, uz, type ChatContacts, type ChatListItem, type ChatMessageRow, type ChatReceipt } from '@edex/shared';
 import { textAttrs } from '@/lib/bidi';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 import { AnnounceModal } from './announce-modal';
-import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, Modal, PageHeader, Skeleton } from './ui';
+import { Badge, Button, Card, cx, DotsLoader, EmptyState, ErrorText, Input, Modal, PageHeader, Skeleton } from './ui';
 import { ask, toast } from '@/components/feedback';
 
 const t = uz.chat;
@@ -54,28 +54,60 @@ function MessageImage({ path, onLoad }: { path: string; onLoad: () => void }) {
 function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBack: () => void; admin: boolean; onAnnounce: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const key = ['/chats', chat.id, 'messages'];
+  const url = `/chats/${chat.id}/messages`;
   const msgs = useQuery({
-    queryKey: ['/chats', chat.id, 'messages'],
-    queryFn: () => api.get<ChatMessageRow[]>(`/chats/${chat.id}/messages`),
+    queryKey: key,
+    queryFn: async () => {
+      const latest = await api.get<ChatMessageRow[]>(url);
+      return mergeMessages(qc.getQueryData<ChatMessageRow[]>(key) ?? [], latest);
+    },
     refetchInterval: POLL_MS,
   });
+  // yuqoriga aylantirilganda eski xabarlar yuklanadi, ko'rinib turgan joy siljimaydi
+  const [ended, setEnded] = useState(false);
+  const fromBottom = useRef<number | null>(null);
+  const older = useMutation({
+    mutationFn: (before: string) => api.get<ChatMessageRow[]>(`${url}?before=${encodeURIComponent(before)}`),
+    onSuccess: (rows) => {
+      if (rows.length < CHAT_PAGE) setEnded(true);
+      if (box.current) fromBottom.current = box.current.scrollHeight - box.current.scrollTop;
+      qc.setQueryData<ChatMessageRow[]>(key, (now = []) => [...rows, ...now]);
+    },
+  });
+  const hasOlder = !ended && (msgs.data?.length ?? 0) >= CHAT_PAGE;
+  // foydalanuvchi eski xabarlarni o'qiyotgan bo'lsa yangi xabar uni pastga tushirib yubormaydi
+  const atEnd = useRef(true);
+  const onScroll = () => {
+    const el = box.current!;
+    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (el.scrollTop < 150 && hasOlder && !older.isPending) older.mutate(msgs.data![0].createdAt);
+  };
   const send = useMutation({
     mutationFn: (body: string) => api.post(`/chats/${chat.id}/messages`, { text: body }),
     onSuccess: () => {
       setText('');
+      atEnd.current = true;
       qc.invalidateQueries({ queryKey: ['/chats'] });
     },
   });
   const toEnd = () => {
-    end.current?.scrollIntoView({ block: 'end' }); // yangi Chrome Promise qaytaradi — cleanup bo'lib qolmasin
+    if (box.current && atEnd.current) box.current.scrollTop = box.current.scrollHeight;
   };
-  useEffect(toEnd, [msgs.data?.length]);
+  useEffect(toEnd, [msgs.data?.at(-1)?.id]);
+  useLayoutEffect(() => {
+    if (box.current && fromBottom.current !== null) box.current.scrollTop = box.current.scrollHeight - fromBottom.current;
+    fromBottom.current = null;
+  }, [msgs.data]);
   const removeAnnouncement = (id: string) =>
     ask(t.confirmDeleteAnnouncement, () =>
       api
         .delete(`/chats/announcements/${id}`)
-        .then(() => qc.invalidateQueries({ queryKey: ['/chats'] }))
+        .then(() => {
+          qc.setQueryData<ChatMessageRow[]>(key, (now) => now?.filter((m) => m.announcementId !== id));
+          return qc.invalidateQueries({ queryKey: ['/chats'] });
+        })
         .catch(toast.error),
     );
 
@@ -104,7 +136,10 @@ function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBac
           </a>
         )}
       </div>
-      <div className="flex-1 space-y-2 overflow-y-auto p-4">
+      <div ref={box} onScroll={onScroll} className="flex-1 space-y-2 overflow-y-auto p-4">
+        {hasOlder && (
+          <div className="flex h-6 items-center justify-center text-ink-muted">{older.isPending && <DotsLoader />}</div>
+        )}
         {msgs.isLoading && <Skeleton kind="chat" />}
         {msgs.data?.length === 0 && <EmptyState bare small icon={MessageCircle} text={t.empty} />}
         {msgs.data?.map((m) => (
@@ -135,7 +170,6 @@ function Thread({ chat, onBack, admin, onAnnounce }: { chat: ChatListItem; onBac
             </div>
           </div>
         ))}
-        <div ref={end} />
       </div>
       <form
         className="flex gap-2 border-t border-sand-200 p-3"

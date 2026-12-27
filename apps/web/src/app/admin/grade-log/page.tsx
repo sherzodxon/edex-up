@@ -1,9 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FilePenLine, MoveRight } from 'lucide-react';
 import { useState } from 'react';
-import { currentMonth, formatDateOnly, formatDateTimeTashkent, toQuery, uz, type GradeLogRow } from '@edex/shared';
+import { currentMonth, formatDateOnly, formatDateTimeTashkent, toQuery, uz, type GradeLogRow, type Paginated } from '@edex/shared';
+import { Pagination } from '@/components/pagination';
 import { Badge, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
@@ -15,10 +16,12 @@ const val = (r: GradeLogRow, v: number | null) => (v === null ? '—' : r.kind =
 export default function GradeLogPage() {
   const [month, setMonth] = useState(currentMonth());
   const [groupId, setGroupId] = useState('');
+  const [page, setPage] = useState(1);
   const groups = useAll<{ id: string; name: string }>('/admin/groups');
   const q = useQuery({
-    queryKey: ['/admin/grade-log', month, groupId],
-    queryFn: () => api.get<GradeLogRow[]>(`/admin/grade-log${toQuery({ month, groupId })}`),
+    queryKey: ['/admin/grade-log', month, groupId, page],
+    queryFn: () => api.get<Paginated<GradeLogRow>>(`/admin/grade-log${toQuery({ month, groupId, page })}`),
+    placeholderData: keepPreviousData,
     enabled: !!month,
   });
 
@@ -28,7 +31,7 @@ export default function GradeLogPage() {
         title={t.title}
         actions={
           <div className="flex gap-2">
-            <Select className="sm:max-w-52" aria-label={t.group} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+            <Select className="sm:max-w-52" aria-label={t.group} value={groupId} onChange={(e) => { setGroupId(e.target.value); setPage(1); }}>
               <option value="">{t.allGroups}</option>
               {groups.data?.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -36,14 +39,14 @@ export default function GradeLogPage() {
                 </option>
               ))}
             </Select>
-            <Input type="month" className="sm:max-w-44" aria-label={uz.finance.month} value={month} onChange={(e) => setMonth(e.target.value)} />
+            <Input type="month" className="sm:max-w-44" aria-label={uz.finance.month} value={month} onChange={(e) => { setMonth(e.target.value); setPage(1); }} />
           </div>
         }
       />
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Skeleton />}
-      {q.data && !q.data.length && <EmptyState icon={FilePenLine} text={t.empty} />}
-      {!!q.data?.length && (
+      {q.data && !q.data.items.length && <EmptyState icon={FilePenLine} text={t.empty} />}
+      {!!q.data?.items.length && (
         <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
           <table className="w-full text-left text-sm sm:min-w-[820px]">
             <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
@@ -55,7 +58,7 @@ export default function GradeLogPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-sand-100">
-              {q.data.map((r) => (
+              {q.data.items.map((r) => (
                 <tr key={r.id}>
                   <td className="px-4 py-3">
                     <div className="font-medium">{r.student ? fullName(r.student) : '—'}</div>
@@ -81,6 +84,7 @@ export default function GradeLogPage() {
           </table>
         </div>
       )}
+      {q.data && <Pagination page={page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />}
     </>
   );
 }

@@ -19,7 +19,7 @@ const tashkentHour = () => (new Date().getUTCHours() + 5) % 24;
 
 export default function Home() {
   const q = useQuery({ queryKey: ['home'], queryFn: () => api.get<TeacherHome>('/teacher/home'), refetchInterval: 60_000 });
-  const notif = useQuery({ queryKey: ['notifications'], queryFn: () => api.get<NotificationList>('/me/notifications'), refetchInterval: 30_000 });
+  const notif = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => api.get<NotificationList>('/me/notifications'), refetchInterval: 30_000 });
   const unreadNotif = notif.data?.unread ?? 0;
   const [hidden, setHidden] = useState(true);
   const [filter, setFilter] = useState<'all' | 'today'>('all');

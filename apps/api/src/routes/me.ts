@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises';
 import { Router } from 'express';
 import { prisma } from '@edex/db';
 import {
+  listQuerySchema,
   notificationReadSchema,
   notificationSettingsSchema,
   passwordChangeSchema,
@@ -12,7 +13,7 @@ import {
   uz,
 } from '@edex/shared';
 import { audit } from '../lib/audit';
-import { HttpError, notFound } from '../lib/http';
+import { HttpError, notFound, paged } from '../lib/http';
 import { hashPassword, verifyPassword } from '../lib/password';
 import { authUserSelect } from '../lib/selects';
 import { signMedia } from '../lib/tokens';
@@ -125,16 +126,21 @@ meRouter.get('/today-topics', async (req, res) => {
 
 meRouter.get('/notifications', async (req, res) => {
   const userId = req.auth!.userId;
-  const [items, unread] = await Promise.all([
-    prisma.notification.findMany({
-      where: { userId },
-      select: { id: true, kind: true, title: true, body: true, data: true, readAt: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    }),
+  const [list, unread] = await Promise.all([
+    paged(
+      listQuerySchema.parse(req.query),
+      (p) =>
+        prisma.notification.findMany({
+          where: { userId },
+          select: { id: true, kind: true, title: true, body: true, data: true, readAt: true, createdAt: true },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          ...p,
+        }),
+      () => prisma.notification.count({ where: { userId } }),
+    ),
     prisma.notification.count({ where: { userId, readAt: null } }),
   ]);
-  res.json({ items, unread });
+  res.json({ ...list, unread });
 });
 
 meRouter.post('/notifications/read', async (req, res) => {

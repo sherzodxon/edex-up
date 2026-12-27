@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { announcementSchema, directChatSchema, messageCreateSchema, messagesQuerySchema, uz } from '@edex/shared';
+import { announcementSchema, CHAT_PAGE, directChatSchema, messageCreateSchema, messagesQuerySchema, uz } from '@edex/shared';
 import { audit } from '../lib/audit';
 import { HttpError, notFound, param } from '../lib/http';
 import { personSelect } from '../lib/selects';
@@ -75,7 +75,7 @@ chatRouter.get('/:id/messages', async (req, res) => {
     where: { chatId: chat.id, ...(before && { createdAt: { lt: new Date(before) } }) },
     select: { id: true, text: true, createdAt: true, senderId: true, announcementId: true, imageId: true, sender: { select: personSelect } },
     orderBy: { createdAt: 'desc' },
-    take: 50,
+    take: CHAT_PAGE,
   });
   await markRead(me(req), chat.id);
   const receipt = await readReceipts(chat, me(req).userId);

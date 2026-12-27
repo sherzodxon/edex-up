@@ -75,7 +75,7 @@ financeRouter.get('/payments', async (req, res) => {
   const [list, sum] = await Promise.all([
     paged(
       q,
-      (p) => prisma.payment.findMany({ where, select: paymentSelect, orderBy: { paidAt: 'desc' }, ...p }),
+      (p) => prisma.payment.findMany({ where, select: paymentSelect, orderBy: [{ paidAt: 'desc' }, { id: 'desc' }], ...p }),
       () => prisma.payment.count({ where }),
     ),
     prisma.payment.aggregate({ where: { ...where, ...notVoided }, _sum: { amount: true } }),
@@ -149,7 +149,7 @@ financeRouter.get('/charges', async (req, res) => {
   const [list, sum] = await Promise.all([
     paged(
       q,
-      (p) => prisma.charge.findMany({ where, select: chargeSelect, orderBy: [{ month: 'desc' }, { groupName: 'asc' }], ...p }),
+      (p) => prisma.charge.findMany({ where, select: chargeSelect, orderBy: [{ month: 'desc' }, { groupName: 'asc' }, { id: 'asc' }], ...p }),
       () => prisma.charge.count({ where }),
     ),
     prisma.charge.aggregate({ where: { ...where, ...notVoided }, _sum: { amount: true } }),
@@ -318,7 +318,7 @@ financeRouter.get('/expenses', async (req, res) => {
     ...(q.q && { note: { contains: q.q, mode: 'insensitive' } }),
   };
   const [list, sum] = await Promise.all([
-    paged(q, (p) => prisma.expense.findMany({ where, orderBy: { spentAt: 'desc' }, ...p }), () => prisma.expense.count({ where })),
+    paged(q, (p) => prisma.expense.findMany({ where, orderBy: [{ spentAt: 'desc' }, { id: 'desc' }], ...p }), () => prisma.expense.count({ where })),
     prisma.expense.aggregate({ where: { ...where, ...notVoided }, _sum: { amount: true } }),
   ]);
   res.json({ ...list, sum: sumOf(sum) });

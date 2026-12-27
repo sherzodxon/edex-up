@@ -709,3 +709,10 @@ packages/
   Kurs rejasi keyin kiritilsa ular rejadan keyinga tushadi (admin sahifasida ogohlantirish, `ownPlanGroups`).
 - «Ko'rdi» reja darslarida ham: matnli dars ochilganda, videolisi video ochilganda (`markViewed`). `ContentView` guruh bo'yicha ham alohida.
 - Mentor'da mavzu va konspekt tahrirlanadi; termin, video, fayldan yuklash va tartib — faqat web.
+
+## Sahifalash (2026-12-28)
+- Web: raqamli `Pagination` (`components/pagination.tsx`) — ro'yxatdan keyingi qo'shni element qilib qo'yiladi, bitta sahifaga sig'sa ko'rinmaydi. To'liq yuklanadigan ro'yxatga `usePaged(items, filtr)`.
+- Ilovalar: `src/feed.tsx` (ikkalasida bir xil nusxa) — `useFeed` + `Feed`, pastga yaqinlashganda keyingi sahifa yuklanadi.
+- API: vaqt o'tishi bilan o'sadigan ro'yxat `paged()` bilan (standart 20 ta), `take: 100` kabi jim chegara qo'yilmaydi. Tartib oxirida doim `id` bo'lsin —
+  aks holda vaqti bir xil yozuvlar (ommaviy yozuv) sahifalar orasida takrorlanadi yoki tushib qoladi.
+- Chat: yuqoriga aylantirilganda eski 50 ta xabar (`before`). So'rov yangilanganda ular `mergeMessages` bilan saqlanadi (`@edex/shared` `utils/paging.ts`, testlar shu yerda).
