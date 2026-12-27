@@ -42,7 +42,7 @@ function GroupPicker({ courseId, value, onPick }: { courseId: string | null; val
   return (
     <div className="space-y-2">
       <Input placeholder={t.groupSearch} aria-label={t.groupSearch} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div role="radiogroup" aria-label={t.convertGroup} className="scrollbar-thin grid max-h-64 gap-2 overflow-y-auto p-0.5">
+      <div role="radiogroup" aria-label={t.convertGroup} className="grid max-h-64 gap-2 overflow-y-auto p-0.5">
         {list.map((g) => {
           const full = g.capacity !== null && g.students >= g.capacity;
           return (

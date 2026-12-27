@@ -35,7 +35,7 @@ export function BankPicker({ examId, onDone, onClose }: { examId: string; onDone
         <Input placeholder={uz.common.search} value={q} onChange={(e) => setQ(e.target.value)} />
         {list.isLoading && <Skeleton kind="rows" />}
         {list.data?.items.length === 0 && <EmptyState text={t.bankEmpty} />}
-        <ul className="max-h-[55dvh] space-y-2 overflow-y-auto">
+        <ul className="-mx-1 max-h-[55dvh] space-y-2 overflow-y-auto p-1">
           {list.data?.items.map((b) => (
             <li key={b.id}>
               <SelectRow

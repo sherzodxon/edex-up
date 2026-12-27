@@ -690,4 +690,10 @@ packages/
 - Test yechishda ekranda bitta savol (web va ilova `Solver`): faqat «Oldingi / Keyingi» bilan yuriladi. EdexTest kabi (foydalanuvchi qarori): savol tanlab o'tilmaydi, javobsiz «Keyingi» ishlamaydi, «Yakunlash» faqat oxirgi savolda; sahifa yangilansa birinchi javobsiz savoldan.
   Savol va variantlar tartibi har o'quvchida har xil — serverda (`buildOrder`, Foundation'da urinish snapshot'i).
 - Loaderlar: web `components/loaders.tsx`, ilovalarda `src/loaders.tsx` (ikkalasida bir xil nusxa). Sahifa va ro'yxat — kontent shaklidagi `Skeleton kind=…`;
-  shakli noma'lum joyda va ilova ochilayotganda — varaqlanayotgan kitob (`Spinner` / `Loading`); tugma ichida — `DotsLoader` / `Dots`. `animate-spin`, `ActivityIndicator` ishlatilmaydi.
+  shakli noma'lum joyda va ilova ochilayotganda — ingichka chiziq (`Spinner` / `Loading`); tugma ichida — `DotsLoader` / `Dots`. `animate-spin`, `ActivityIndicator` ishlatilmaydi.
+
+## Jurnal tugmalari, scroll, surib ko'chirish (2026-12-28)
+- Davomat, baho va foiz belgilangach faqat tanlangan tugma qoladi, bosilsa hamma variant qayta ochiladi: web `useCollapse` (`components/lms/journal.tsx`), Mentor — davomat.
+- Scroll uslubi butun web uchun bitta joyda — `globals.css` (`::-webkit-scrollbar`), alohida klass yozilmaydi; `tablist` qatorida chiziq ko'rinmaydi.
+- `ring` li qatorlar `overflow-y-auto` ichida bo'lsa ro'yxatga `-mx-1 p-1` beriladi, aks holda cheti kesiladi.
+- Guruh sahifasidagi «Darsni ko'chirish» — shu guruhning hafta jadvali (`WeekCalendar`, `Modal full`). Surib tanlangan sana va vaqt qayta yozilmaydi; darsni bosib (telefonda ham) forma ochiladi.

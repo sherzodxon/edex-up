@@ -114,7 +114,7 @@ export function TimeGrid<T extends Item>({ label, rows, items, lane, scrollKey, 
 
   return (
     <DndContext id="time-grid" sensors={sensors} onDragStart={() => void (dragging.current = true)} onDragMove={onMove} onDragEnd={onEnd} onDragCancel={stop}>
-      <div ref={box} className="scrollbar-thin relative max-h-[max(24rem,calc(100dvh-var(--grid-top,19rem)))] overflow-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200 max-sm:hidden">
+      <div ref={box} className="relative max-h-[max(24rem,calc(100dvh-var(--grid-top,19rem)))] overflow-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200 max-sm:hidden">
         <div style={{ width: HEAD + (to - from) * PX }}>
           <div className="sticky top-0 z-30 flex h-10 border-b border-sand-200 bg-white">
             <div className="sticky left-0 z-10 grid shrink-0 place-items-center border-r border-sand-200 bg-white text-xs font-medium text-ink-muted" style={{ width: HEAD }}>

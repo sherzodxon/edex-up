@@ -170,7 +170,7 @@ export function LeadBoard({ stages, leads, onMove, onOpen, onWon, onLost }: Boar
         ))}
       </div>
 
-      <div className="scrollbar-thin flex gap-3 sm:-mx-4 sm:overflow-x-auto sm:px-4 sm:pt-0.5 sm:pb-4 md:-mx-6 md:px-6">
+      <div className="flex gap-3 sm:-mx-4 sm:overflow-x-auto sm:px-4 sm:pt-0.5 sm:pb-4 md:-mx-6 md:px-6">
         {stages.map((s) => (
           <Column key={s.id} stage={s} ids={cols[s.id] ?? []} hidden={s.id !== shown}>
             {(cols[s.id] ?? []).map((id) => {
@@ -205,7 +205,7 @@ function Column({ stage, ids, hidden, children }: { stage: LeadStageRow; ids: st
         <span className="rounded-full bg-white px-2 py-0.5 font-mono text-xs tabular-nums ring-1 ring-sand-200">{ids.length}</span>
       </header>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul className="scrollbar-thin flex min-h-28 flex-col gap-2 sm:max-h-[calc(100dvh-18rem)] sm:overflow-y-auto sm:p-0.5">
+        <ul className="flex min-h-28 flex-col gap-2 sm:max-h-[calc(100dvh-18rem)] sm:overflow-y-auto sm:p-0.5">
           {children}
           {!ids.length && <li className="grid min-h-24 flex-1 place-items-center rounded-xl border-2 border-dashed border-sand-200 text-xs text-sand-500">{t.emptyStage}</li>}
         </ul>

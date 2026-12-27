@@ -167,7 +167,7 @@ export default function CoursePlanPage() {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[300px_1fr]">
-        <Card className="scrollbar-thin space-y-4 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <Card className="space-y-4 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
           {months.map((m) => {
             const inMonth = lessons.filter((l) => l.month === m);
             return (

@@ -62,6 +62,7 @@ const ST: { key: AttendanceStatus; icon: IconName; color: string; bg: string }[]
 function AttendanceTab({ gid }: { gid: string }) {
   const qc = useQueryClient();
   const [date, setDate] = useState(todayTashkent());
+  const [open, setOpen] = useState<string | null>(null);
   const key = ['attendance', gid, date];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<AttendanceDay>(`/groups/${gid}/attendance?date=${date}`) });
   const mark = async (studentId: string, status: AttendanceStatus) => {
@@ -97,12 +98,17 @@ function AttendanceTab({ gid }: { gid: string }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {ST.map((x) => {
+            {ST.filter((x) => !status || open === student.id || x.key === status).map((x) => {
               const on = status === x.key;
               return (
                 <Pressable
                   key={x.key}
-                  onPress={() => mark(student.id, x.key)}
+                  onPress={() => {
+                    // belgilangach faqat bitta tugma qoladi; bosilsa uchalasi qayta ochiladi
+                    if (status && open !== student.id) return setOpen(student.id);
+                    setOpen(null);
+                    if (!on) void mark(student.id, x.key);
+                  }}
                   accessibilityLabel={uz.attendanceStatus[x.key]}
                   accessibilityState={{ selected: on }}
                   style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? x.color : c.sand200, backgroundColor: on ? x.bg : c.white }}

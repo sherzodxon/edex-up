@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Children, isValidElement, useEffect, useRef, useState } from 'react';
 import { uz } from '@edex/shared';
 import { LogoMark } from './brand/LogoMark';
-import { BookLoader } from './loaders';
+import { LineLoader } from './loaders';
 import { DateInput, isPickerType, ListSelect } from './pickers';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -290,7 +290,7 @@ export function Field({
   );
 }
 
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide, full }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; /** keng jadval uchun */ full?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -313,8 +313,8 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         aria-modal="true"
         aria-label={title}
         className={cx(
-          'scrollbar-thin max-h-[94dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:rounded-[2rem] sm:p-8',
-          wide ? 'sm:max-w-4xl' : 'sm:max-w-xl',
+          'max-h-[94dvh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] shadow-2xl sm:rounded-[2rem] sm:p-8',
+          full ? 'sm:max-w-7xl' : wide ? 'sm:max-w-4xl' : 'sm:max-w-xl',
         )}
         onClick={(e) => e.stopPropagation()}
         onScroll={(e) => e.target === e.currentTarget && setScrolled(e.currentTarget.scrollTop > 4)}
@@ -340,9 +340,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 
 export function Spinner({ full }: { full?: boolean }) {
   return (
-    <div role="status" className={cx('sk-in flex flex-col items-center justify-center gap-4 p-6 text-sm text-sand-500', full && 'min-h-dvh')}>
-      <BookLoader />
-      {uz.common.loading}
+    <div role="status" className={cx('sk-in flex items-center justify-center p-8', full && 'min-h-dvh')}>
+      <LineLoader />
+      <span className="sr-only">{uz.common.loading}</span>
     </div>
   );
 }

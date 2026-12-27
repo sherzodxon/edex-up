@@ -249,7 +249,7 @@ export function ListSelect({ value, onChange, disabled, className, children, id,
                 />
               </div>
             )}
-            <ul ref={list} role="listbox" tabIndex={-1} aria-label={ariaLabel} className="scrollbar-thin overflow-y-auto p-1" style={{ maxHeight: pos.maxH }}>
+            <ul ref={list} role="listbox" tabIndex={-1} aria-label={ariaLabel} className="overflow-y-auto p-1" style={{ maxHeight: pos.maxH }}>
               {shown.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{uz.common.nothingFound}</li>}
               {shown.map((o, i) => (
                 <li

@@ -1370,6 +1370,7 @@ export const uz = {
   journal: {
     tab: 'Dars jurnali',
     today: 'Bugun',
+    change: "o'zgartirish uchun bosing",
     weekdays: ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Yak'],
     restPresent: (n: number) => `Qolgan ${n} kishi keldi`,
     restDone: (title: string, n: number) => `«${title.length > 24 ? `${title.slice(0, 24)}…` : title}» — ${n} kishiga 100%`,
@@ -1630,6 +1631,7 @@ export const uz = {
     phoneHelp: "Ko'chirish uchun darsni bosing. Faqat shu bitta dars o'zgaradi.",
     empty: "Bu haftada dars yo'q",
     was: 'Hozir',
+    becomes: 'Yangi vaqt',
     restore: 'Asl vaqtiga qaytarish',
     restoreYes: 'Qaytarish',
     locked: {

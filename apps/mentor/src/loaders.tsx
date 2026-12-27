@@ -1,5 +1,5 @@
 /**
- * Yuklanish ko'rinishlari (ikkala ilovada bir xil nusxa): varaqlanayotgan kitob, tugmadagi nuqtalar va kontent shaklidagi placeholder.
+ * Yuklanish ko'rinishlari (ikkala ilovada bir xil nusxa): ingichka chiziq, tugmadagi nuqtalar va kontent shaklidagi placeholder.
  * «Harakatni kamaytirish» yoqilgan bo'lsa — harakatsiz.
  */
 import { useEffect, useRef } from 'react';
@@ -15,7 +15,7 @@ function useLoop(duration: number, delay = 0, yoyo = false) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const step = (toValue: number, ms: number) => Animated.timing(v, { toValue, duration: ms, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence(yoyo ? [step(1, duration), step(0, duration)] : [step(1, duration), Animated.delay(500)]));
+    const loop = Animated.loop(Animated.sequence(yoyo ? [step(1, duration), step(0, duration)] : [step(1, duration), Animated.delay(150)]));
     const id = setTimeout(() => !reduceMotion && loop.start(), delay);
     return () => {
       clearTimeout(id);
@@ -25,33 +25,17 @@ function useLoop(duration: number, delay = 0, yoyo = false) {
   return v;
 }
 
-function Page({ delay }: { delay: number }) {
-  const v = useLoop(1100, delay);
-  const rotateY = v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-180deg'] });
-  return (
-    <Animated.View
-      style={{
-        position: 'absolute', top: 3, bottom: 4, left: 28, width: 24, borderTopRightRadius: 3, borderBottomRightRadius: 3,
-        backgroundColor: c.white, borderWidth: 0.5, borderColor: c.sand300, transformOrigin: 'left', transform: [{ perspective: 300 }, { rotateY }],
-      }}
-    />
-  );
-}
-
 /** Asosiy loader; `full` — ekran markazida (ilova ochilayotganda) */
 export function Loading({ full }: { full?: boolean }) {
+  const translateX = useLoop(1000).interpolate({ inputRange: [0, 1], outputRange: [-30, 72] });
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={uz.common.loading}
       style={[{ alignItems: 'center', justifyContent: 'center', paddingVertical: 32 }, full && { flex: 1, backgroundColor: c.sand50 }]}
     >
-      <View style={{ width: 56, height: 36, borderRadius: 6, backgroundColor: c.brand600 }}>
-        <View style={{ position: 'absolute', top: 3, bottom: 4, left: 4, right: 4, borderRadius: 3, backgroundColor: c.white }} />
-        <View style={{ position: 'absolute', top: 3, bottom: 4, left: 27.5, width: 1, backgroundColor: c.sand300 }} />
-        <Page delay={0} />
-        <Page delay={220} />
-        <Page delay={440} />
+      <View style={{ width: 72, height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: c.sand200 }}>
+        <Animated.View style={{ width: 30, height: 3, borderRadius: 2, backgroundColor: c.brand500, transform: [{ translateX }] }} />
       </View>
     </View>
   );

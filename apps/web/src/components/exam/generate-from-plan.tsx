@@ -68,7 +68,7 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
         <ErrorText>{q.error?.message}</ErrorText>
         {q.data && !topics.length && <EmptyState text={t.genNone} />}
         {topics.length > 0 && (
-          <div className="scrollbar-thin max-h-80 space-y-1.5 overflow-y-auto p-px pr-1">
+          <div className="max-h-80 space-y-1.5 overflow-y-auto p-px pr-1">
             {topics.map((x) => (
               <SelectRow
                 key={x.id}

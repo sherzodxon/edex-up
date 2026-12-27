@@ -284,7 +284,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
             </button>
           </div>
         )}
-        <nav className="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3">
           <Link
             href={`/${role.toLowerCase()}/notifications`}
             data-tour="notifications"
