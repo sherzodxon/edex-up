@@ -146,8 +146,11 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
 
   const total = view.questions.length;
   const answered = view.questions.filter((q) => answers[q.id]).length;
-  // ekranda bitta savol; sahifa yangilansa yoki test qayta ochilsa — birinchi javobsiz savoldan davom etadi
-  const [index, setIndex] = useState(() => Math.max(0, view.questions.findIndex((q) => !answers[q.id])));
+  // ekranda bitta savol, faqat oldinga-orqaga yuriladi (EdexTest kabi: javobsiz «Keyingi» yo'q, yakunlash — oxirgi savolda); sahifa yangilansa yoki test qayta ochilsa — birinchi javobsiz savoldan davom etadi
+  const [index, setIndex] = useState(() => {
+    const i = view.questions.findIndex((q) => !answers[q.id]);
+    return i < 0 ? view.questions.length - 1 : i;
+  });
   const q = view.questions[index];
   function go(i: number) {
     setIndex(i);
@@ -171,30 +174,15 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
           {save === 'offline' ? t.offline : save === 'saving' ? t.saving : t.saved}
         </span>
         <Badge tone={leaves ? 'amber' : 'slate'}>{t.leaveCounter(leaves, MAX_LEAVES)}</Badge>
-        <Button onClick={() => setConfirming(true)}>{t.submit}</Button>
       </div>
       <ErrorText>{error}</ErrorText>
 
-      {total > 1 && (
-        <nav aria-label={t.questionNav} className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto p-1">
-          {view.questions.map((x, i) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-label={t.questionState(i + 1, !!answers[x.id])}
-              aria-current={i === index ? 'step' : undefined}
-              onClick={() => go(i)}
-              className={cx(
-                'grid size-9 place-items-center rounded-lg text-sm font-semibold tabular-nums',
-                answers[x.id] ? 'bg-brand-600 text-white' : 'bg-white text-ink-muted hover:bg-sand-50',
-                i === index ? 'ring-2 ring-ink ring-offset-2' : answers[x.id] ? 'ring-1 ring-brand-600' : 'ring-1 ring-sand-200',
-              )}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </nav>
-      )}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold tabular-nums">{t.questionOf(index + 1, total)}</p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-sand-200" aria-hidden>
+          <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${(answered / total) * 100}%` }} />
+        </div>
+      </div>
 
       {q && (
         <Card key={q.id} className="font-test space-y-3">
@@ -239,12 +227,12 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
           {t.prevQuestion}
         </Button>
         {index < total - 1 ? (
-          <Button keepLabel onClick={() => go(index + 1)}>
+          <Button keepLabel disabled={!answers[q?.id]} onClick={() => go(index + 1)}>
             {t.nextQuestion}
             <ChevronRight className="size-4" aria-hidden />
           </Button>
         ) : (
-          <Button onClick={() => setConfirming(true)}>{t.submit}</Button>
+          <Button disabled={!answers[q?.id]} onClick={() => setConfirming(true)}>{t.submit}</Button>
         )}
       </div>
 

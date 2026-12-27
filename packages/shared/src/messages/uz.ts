@@ -1919,8 +1919,6 @@ export const uz = {
     timeLeft: 'Qolgan vaqt',
     answered: (a: number, n: number) => `${a} / ${n} javob`,
     questionOf: (i: number, n: number) => `${i}-savol, jami ${n} ta`,
-    questionNav: 'Savollar',
-    questionState: (i: number, answered: boolean) => `${i}-savol, ${answered ? 'javob berilgan' : 'javobsiz'}`,
     prevQuestion: 'Oldingi',
     nextQuestion: 'Keyingi',
     saved: 'Saqlandi',
