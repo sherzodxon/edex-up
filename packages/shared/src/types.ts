@@ -387,8 +387,8 @@ export type TaskAiResult = {
   suggestions: string[];
   /** mezonlar usuli: aniq xatolar (fayl:qator, qanday tuzatish) */
   issues?: TaskAiIssue[];
-  /** faqat ustozga: mezon bo'yicha taklif (o'quvchida score yo'q) */
-  criteria?: { criterionId: string; score?: number; comment: string }[];
+  /** mezon bo'yicha izoh; `score`, `maxPoints` — faqat ustozga. Nom va maks. ball tekshiruv paytidagisi: vazifa keyin tahrirlansa ham o'zgarmaydi (eski yozuvlarda yo'q) */
+  criteria?: { criterionId: string; name?: string; maxPoints?: number; score?: number; comment: string }[];
   /** faqat ustozga: taklif qilingan foiz */
   percent?: number;
 };

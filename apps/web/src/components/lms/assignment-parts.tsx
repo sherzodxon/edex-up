@@ -522,10 +522,10 @@ function AiResultBody({ s, result, names }: { s: MySubmission; result: NonNullab
             return (
               <li key={c.criterionId} className="flex gap-2">
                 <span className="min-w-0 flex-1">
-                  <b className="text-ink">{k?.name ?? t.criterionName}</b>
+                  <b className="text-ink">{c.name ?? k?.name ?? t.criterionName}</b>
                   {c.comment && <span className="text-ink-muted"> — {c.comment}</span>}
                 </span>
-                {c.score !== undefined && <span className="shrink-0 font-mono text-ink">{`${c.score}/${k?.maxPoints ?? '?'}`}</span>}
+                {c.score !== undefined && <span className="shrink-0 font-mono text-ink">{`${c.score}/${c.maxPoints ?? k?.maxPoints ?? '?'}`}</span>}
               </li>
   );
               })}

@@ -143,7 +143,7 @@ export function parseTaskReview(res: AiResponse, criteria: TaskCriterion[]): Tas
     weaknesses: d.issues.map((i) => i.message),
     suggestions: d.suggestions,
     issues: d.issues,
-    criteria: criteria.map((c) => byId.get(c.id)!),
+    criteria: criteria.map((c) => ({ ...byId.get(c.id)!, name: c.name, maxPoints: c.maxPoints })),
     percent: max ? Math.round((got / max) * 100) : 0,
   };
 }
@@ -159,5 +159,5 @@ const withoutScore = (text: string) =>
 export const hideScores = ({ percent: _p, criteria, ...r }: TaskAiResult): TaskAiResult => ({
   ...r,
   summary: withoutScore(r.summary),
-  criteria: criteria?.map(({ score: _s, ...c }) => ({ ...c, comment: withoutScore(c.comment) })),
+  criteria: criteria?.map(({ score: _s, maxPoints: _m, ...c }) => ({ ...c, comment: withoutScore(c.comment) })),
 });
