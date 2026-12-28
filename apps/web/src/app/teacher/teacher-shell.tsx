@@ -1,11 +1,16 @@
 'use client';
 
-import { canDo, uz } from '@edex/shared';
+import { useQuery } from '@tanstack/react-query';
+import { canDo, uz, type GroupDetail } from '@edex/shared';
 import { RoleShell } from '@/components/shell';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 export default function TeacherLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  // «Foundation savollari» — faqat Foundation guruhi bor ustozga
+  const groups = useQuery({ queryKey: ['/teacher/groups'], queryFn: () => api.get<Omit<GroupDetail, 'students'>[]>('/teacher/groups'), enabled: user?.role === 'TEACHER' });
+  const foundation = !!groups.data?.some((g) => g.course?.isFoundation);
   // yordamchi ustoz — ruxsati yo'q bo'limlar menyuda ko'rinmaydi
   const nav = [
     { href: '/teacher', label: uz.nav.myGroups },
@@ -14,7 +19,7 @@ export default function TeacherLayout({ children }: { children: React.ReactNode 
       ? [
           { href: '/teacher/exams', label: uz.exam.titles },
           { href: '/teacher/bank', label: uz.exam.bank },
-          { href: '/teacher/foundation', label: uz.foundation.bank },
+          ...(foundation ? [{ href: '/teacher/foundation', label: uz.foundation.bank }] : []),
         ]
       : []),
     { href: '/teacher/salary', label: uz.nav.mySalary },

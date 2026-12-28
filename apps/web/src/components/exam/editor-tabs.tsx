@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Download, FileArchive, FileSpreadsheet, Image as ImageIcon, Library, ListChecks, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, Download, FileArchive, FileSpreadsheet, Image as ImageIcon, Library, ListChecks, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   EXAM_KINDS,
@@ -44,6 +44,48 @@ function useAction(onChange: (d: ExamDetail) => void) {
     }
   }
   return { error, busy, run };
+}
+
+/** Rejalashtirish uchun nima qolgani (serverdagi tekshiruv bilan bir xil). tab — qayerda to'ldiriladi */
+export function examSteps(e: ExamDetail): { label: string; done: boolean; tab: 'settings' | 'questions' | 'project' }[] {
+  if (e.kind === 'OFFLINE') return [{ label: t.stepScale, done: !!e.offlineScale, tab: 'settings' }];
+  const n = e.questions.length;
+  return [
+    ...(e.kind !== 'PROJECT' ? [{ label: t.stepQuestions(n, e.limit.min), done: n >= e.limit.min && n > 0 && (e.limit.max === null || n <= e.limit.max), tab: 'questions' as const }] : []),
+    ...(e.kind !== 'TEST'
+      ? [
+          { label: t.stepTask, done: !!e.projectTask?.trim(), tab: 'project' as const },
+          { label: t.stepCriteria, done: e.criteria.length > 0, tab: 'project' as const },
+          { label: t.stepTemplate, done: !!(e.mockupFile || e.referenceFile), tab: 'project' as const },
+        ]
+      : []),
+    { label: t.stepTimes, done: !!(e.startsAt && e.endsAt), tab: 'settings' },
+  ];
+}
+
+export function ExamSteps({ exam, onOpen }: { exam: ExamDetail; onOpen: (tab: 'settings' | 'questions' | 'project') => void }) {
+  if (!exam.editable || !['NOT_CREATED', 'DRAFT'].includes(exam.status)) return null;
+  const steps = [...examSteps(exam), { label: t.stepSchedule, done: false, tab: 'settings' as const }];
+  const next = steps.findIndex((x) => !x.done);
+  return (
+    <Card className="mb-4">
+      <h2 className="mb-2 font-semibold">{t.steps}</h2>
+      <ol className="space-y-1">
+        {steps.map((x, i) => (
+          <li key={x.label}>
+            <button type="button" onClick={() => onOpen(x.tab)} className={cx('flex min-h-9 w-full items-center gap-2.5 rounded-lg text-left text-sm hover:text-brand-700', x.done ? 'text-ink-muted' : i === next && 'font-semibold')}>
+              {x.done ? (
+                <CheckCircle2 className="size-5 shrink-0 text-brand-600" aria-hidden />
+              ) : (
+                <span className={cx('grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-1', i === next ? 'bg-brand-600 text-white ring-brand-600' : 'text-ink-muted ring-sand-300')}>{i + 1}</span>
+              )}
+              {x.label}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
 }
 
 export function LockedNote({ exam }: { exam: ExamDetail }) {
@@ -140,7 +182,8 @@ export function SettingsTab({ exam, onChange }: Props) {
               {uz.common.save}
             </Button>
             {exam.status !== 'SCHEDULED' && (
-              <Button disabled={a.busy} onClick={async () => (await save()) && a.run(() => api.post<ExamDetail>(`${base}/schedule`))}>
+              // vaqt va shkala shu formada — ular saqlashda tekshiriladi; qolgani tayyor bo'lsin
+              <Button disabled={a.busy || (f.kind === exam.kind && examSteps(exam).some((x) => !x.done && x.tab !== 'settings'))} onClick={async () => (await save()) && a.run(() => api.post<ExamDetail>(`${base}/schedule`))}>
                 {t.schedule}
               </Button>
             )}
@@ -238,10 +281,12 @@ export function QuestionsTab({ exam, onChange }: Props) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Badge tone={bad ? 'amber' : 'green'}>{t.count(n, exam.limit.min, exam.limit.max)}</Badge>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
           <Button
             size="sm"
             variant="ghost"
+            keepLabel
+            disabled={!n}
             onClick={() => downloadFile(`/teacher/exams/${exam.id}/excel/export`, 'savollar.xlsx').catch(toast.error)}
           >
             <Download className="size-4" aria-hidden />
@@ -249,19 +294,19 @@ export function QuestionsTab({ exam, onChange }: Props) {
           </Button>
           {exam.editable && (
             <>
-              <Button size="sm" variant="secondary" onClick={() => setModal('excel')}>
+              <Button size="sm" variant="secondary" keepLabel onClick={() => setModal('excel')}>
                 <FileSpreadsheet className="size-4" aria-hidden />
                 {t.importExcel}
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setModal('bank')}>
+              <Button size="sm" variant="secondary" keepLabel onClick={() => setModal('bank')}>
                 <Library className="size-4" aria-hidden />
                 {t.fromBank}
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setModal('plan')}>
+              <Button size="sm" variant={n ? 'secondary' : 'primary'} keepLabel onClick={() => setModal('plan')}>
                 <ListChecks className="size-4" aria-hidden />
                 {t.fromTopics}
               </Button>
-              <Button size="sm" onClick={() => setEditing('new')}>
+              <Button size="sm" variant={n ? 'primary' : 'secondary'} keepLabel onClick={() => setEditing('new')}>
                 <Plus className="size-4" aria-hidden />
                 {t.addQuestion}
               </Button>
@@ -272,7 +317,7 @@ export function QuestionsTab({ exam, onChange }: Props) {
       <ErrorText>{a.error}</ErrorText>
       {note && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{note}</p>}
       <TopicSummary questions={exam.questions} />
-      {n === 0 && <EmptyState text={uz.common.empty} />}
+      {n === 0 && <EmptyState icon={ListChecks} text={t.noQuestions} hint={exam.editable ? t.noQuestionsHint : undefined} />}
       {exam.questions.map((q, i) => (
         <QuestionCard key={q.id} q={q} i={i} n={n} exam={exam} a={a} onEdit={() => setEditing(q)} />
       ))}

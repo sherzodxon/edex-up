@@ -1,7 +1,8 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CalendarClock, CalendarX2, Lock, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, CalendarX2, Lock, NotebookPen, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { addDays, formatDateOnly, moveClash, todayTashkent, uz, weekdayOf, type MoveTo, type WeekLesson, type WeekView } from '@edex/shared';
 import { api } from '@/lib/api';
@@ -9,7 +10,7 @@ import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { ask, toast } from '../feedback';
 import { MoveWeekLesson, restoreDialog } from '../lesson-moves';
-import { Button, cx, EmptyState, ErrorText, Skeleton } from '../ui';
+import { Button, cx, EmptyState, ErrorText, Modal, Skeleton } from '../ui';
 import { courseTones, type Tone } from './model';
 import { TimeGrid } from './time-grid';
 
@@ -24,11 +25,12 @@ function clashText(l: WeekLesson, to: MoveTo, view: WeekView) {
 }
 
 /** Kun × soat, aniq sanalar bilan: dars boshqa kunga surilsa — faqat o'sha bitta dars ko'chadi (`LessonMove`). */
-export function WeekCalendar({ path, fits = () => true, tone }: { path: string; fits?: (l: WeekLesson) => boolean; tone?: (courseId?: string) => Tone }) {
+export function WeekCalendar({ path, fits = () => true, tone, groupHref }: { path: string; /** berilsa: dars bosilganda avval «Jurnal / Ko'chirish» tanlovi chiqadi */ groupHref?: string; fits?: (l: WeekLesson) => boolean; tone?: (courseId?: string) => Tone }) {
   const qc = useQueryClient();
   const today = todayTashkent();
   const monday = addDays(today, 1 - weekdayOf(today));
   const [from, setFrom] = useState(monday);
+  const [chosen, setChosen] = useState<WeekLesson | null>(null);
   const [picked, setPicked] = useState<{ lesson: WeekLesson; to?: MoveTo } | null>(null);
   const q = useQuery({ queryKey: [path, from], queryFn: () => api.get<WeekView>(`${path}?date=${from}`), placeholderData: keepPreviousData });
   const restore = useMutation({
@@ -49,6 +51,10 @@ export function WeekCalendar({ path, fits = () => true, tone }: { path: string; 
   const holiday = (d: string) => view?.holidays.find((h) => h.date === d);
 
   function open(l: WeekLesson, to?: MoveTo) {
+    if (groupHref && !to) return setChosen(l);
+    move(l, to);
+  }
+  function move(l: WeekLesson, to?: MoveTo) {
     if (l.locked) return toast.info(t.locked[l.locked]);
     // ko'chirilgan dars o'z joyiga surilsa — ko'chirish bekor bo'ladi
     if (to && l.moveId && to.date === l.fromDate && to.startTime === l.oldStart && to.endTime === l.oldEnd) return askRestore(l);
@@ -127,10 +133,44 @@ export function WeekCalendar({ path, fits = () => true, tone }: { path: string; 
           {items.length > 0 && (
             <p className="mt-3 text-xs text-ink-muted">
               <span className="max-sm:hidden">{t.help}</span>
-              <span className="sm:hidden">{t.phoneHelp}</span>
+              <span className="sm:hidden">{groupHref ? t.phoneHelpOpen : t.phoneHelp}</span>
             </p>
           )}
         </div>
+      )}
+      {chosen && groupHref && (
+        <Modal title={chosen.groupName} onClose={() => setChosen(null)}>
+          <p className="mb-4 text-sm text-ink-muted">
+            {uz.weekdays[weekdayOf(chosen.date)]}, {formatDateOnly(chosen.date)} · <span className="font-mono">{chosen.startTime}–{chosen.endTime}</span>
+          </p>
+          <div className="grid gap-2">
+            <Link
+              href={chosen.date <= today ? `${groupHref}/${chosen.groupId}?tab=journal&date=${chosen.date}` : `${groupHref}/${chosen.groupId}`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+            >
+              <NotebookPen className="size-4" aria-hidden />
+              {chosen.date <= today ? t.openJournal : t.openGroup}
+            </Link>
+            {chosen.locked ? (
+              <p className="flex items-start gap-2 rounded-xl bg-sand-100 p-3 text-sm text-ink-muted">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {t.locked[chosen.locked]}
+              </p>
+            ) : (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  setChosen(null);
+                  move(chosen);
+                }}
+              >
+                <CalendarClock className="size-4" aria-hidden />
+                {uz.lessonMove.button}
+              </Button>
+            )}
+          </div>
+        </Modal>
       )}
       {picked && view && (
         <MoveWeekLesson lesson={picked.lesson} to={picked.to} rooms={view.rooms} onRestore={picked.lesson.moveId ? () => askRestore(picked.lesson) : undefined} onClose={() => setPicked(null)} />

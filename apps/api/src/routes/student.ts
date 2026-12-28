@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { audit } from '../lib/audit';
 import { personSelect, slotsInclude, studentSelect } from '../lib/selects';
-import { listQuerySchema, shopOrderCreateSchema, uz } from '@edex/shared';
+import { addDays, dateOf, listQuerySchema, shopOrderCreateSchema, submissionsClosed, todayTashkent, uz, type StudentTodo } from '@edex/shared';
 import { HttpError, paged } from '../lib/http';
 import { coinBalance, coinTxSelect, lockStudent, shopItemView } from '../services/coins';
 import { studentFinance } from '../services/finance';
@@ -34,6 +34,38 @@ studentRouter.get('/groups', async (req, res) => {
     orderBy: { joinedAt: 'asc' },
   });
   res.json(items);
+});
+
+/** Bosh sahifa: topshirilmagan vazifalar (muddati o'tganiga 2 haftadan oshmagan) va oxirgi 5 ta baho. */
+studentRouter.get('/todo', async (req, res) => {
+  const studentId = req.auth!.userId;
+  const group = { status: 'ACTIVE' as const, students: { some: { studentId, leftAt: null } } };
+  const today = todayTashkent();
+  const since = new Date(addDays(today, -14));
+  const sel = { select: { id: true, name: true } };
+  const [assignments, homeworks, grades] = await Promise.all([
+    prisma.assignment.findMany({
+      where: { group, checkMode: { not: 'IN_CLASS' }, submissions: { none: { studentId } }, OR: [{ dueAt: null }, { dueAt: { gte: since } }] },
+      select: { id: true, title: true, dueAt: true, acceptLate: true, group: sel },
+    }),
+    prisma.homework.findMany({
+      where: { group, date: { gte: new Date(today) }, results: { none: { studentId } } },
+      select: { id: true, title: true, date: true, group: sel },
+    }),
+    prisma.lessonGrade.findMany({ where: { studentId, group }, select: { date: true, score: true, group: sel }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 5 }),
+  ]);
+  const of = (g: { id: string; name: string }) => ({ groupId: g.id, groupName: g.name });
+  const tasks: StudentTodo['tasks'] = [
+    ...assignments.filter((a) => !submissionsClosed(a)).map((a) => ({ id: a.id, title: a.title, ...of(a.group), dueAt: a.dueAt?.toISOString() ?? null, checkDate: null })),
+    ...homeworks.map((h) => ({ id: h.id, title: h.title, ...of(h.group), dueAt: null, checkDate: dateOf(h.date) })),
+  ];
+  // eng yaqin muddat tepada, muddatsizlari oxirida
+  const at = (x: StudentTodo['tasks'][number]) => x.dueAt ?? x.checkDate ?? '9999';
+  const body: StudentTodo = {
+    tasks: tasks.sort((a, b) => at(a).localeCompare(at(b))),
+    grades: grades.map((g) => ({ ...of(g.group), date: dateOf(g.date), score: g.score })),
+  };
+  res.json(body);
 });
 
 /** O'quvchi o'z balansini, hisoblangan oyliklarini va to'lovlarini ko'radi. */

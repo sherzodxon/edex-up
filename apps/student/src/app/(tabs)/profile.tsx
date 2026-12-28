@@ -56,7 +56,7 @@ export default function Profile() {
           </View>
           <View style={{ flexShrink: 1 }}>
             <Text style={s.h2} numberOfLines={1}>
-              {user.lastName} {user.firstName}
+              {user.firstName} {user.lastName}
             </Text>
             <Text style={s.muted}>{user.phone ? formatPhone(user.phone) : `@${user.username}`}</Text>
           </View>

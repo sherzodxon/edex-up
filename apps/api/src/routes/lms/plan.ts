@@ -104,7 +104,10 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
   const text = i < 0 ? undefined : (await lessonTexts([groupId], [report.itemId]))(groupId, report.itemId);
   const topic = { title: plan.items[i]?.title ?? report.itemTitle, content: text?.content ?? '', terms: text?.terms ?? [] };
   const next = report.status === 'PARTIAL' ? plan.items[i + 1] : plan.items.find((x, j) => j > i);
-  const slots = await prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } });
+  const [slots, holidays] = await Promise.all([
+    prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } }),
+    prisma.holiday.findMany({ where: { date: { gt: date } }, select: { date: true } }),
+  ]);
   const advice = await withAiQuota(req.auth!.userId, 'PLAN_ADVICE', report.id, () => lessonAdvice({
     reportId: report.id,
     course: plan.course?.name ?? '',
@@ -113,7 +116,7 @@ planRouter.post('/reports/:date/advice', staffOnly, async (req, res) => {
     note: report.note,
     leftover: report.leftover,
     next: next?.title ?? null,
-    minutes: nextLessonMinutes(slots, dateOf(date)),
+    minutes: nextLessonMinutes(slots, dateOf(date), new Set(holidays.map((h) => dateOf(h.date)))),
   })).catch((e) => {
     if (e instanceof HttpError) throw e;
     alertError('plan advice', e);

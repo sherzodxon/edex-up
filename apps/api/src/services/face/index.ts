@@ -48,6 +48,7 @@ export async function processFaceEvent(p: { deviceId: string | null; personId: s
  */
 export async function autoMarkPresent(studentId: string, at: Date, source: 'FACE' | 'GEO'): Promise<string[] | null> {
   const { date } = tashkentMoment(at);
+  if (await prisma.holiday.findUnique({ where: { date: new Date(date) } })) return null;
   const dayStart = new Date(`${date}T00:00:00+05:00`);
   const memberships = await prisma.groupStudent.findMany({
     where: { studentId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], group: { status: 'ACTIVE' } },

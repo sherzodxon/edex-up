@@ -419,6 +419,8 @@ export type Assignment = {
   /** ustoz materiallari: havola (url) yoki rasm (imagePath) */
   attachments: { id: string; url: string | null; title: string | null; imagePath: string | null }[];
   _count: { submissions: number };
+  /** Faqat ustoz uchun: baholanmagan topshiriqlar soni */
+  toGrade?: number;
   /** Faqat o'quvchi uchun: o'zining topshirig'i (0 yoki 1 ta) */
   submissions?: MySubmission[];
 };
@@ -750,6 +752,19 @@ export type MyScores = {
   homeworks: { id: string; date: string; title: string; percent: number | null }[];
 };
 
+/** Ustoz: o'quvchining oylik o'rtachalari (baho 1–5, uy vazifasi foizi) */
+export type GroupScoreRow = { student: Person; grade: number | null; grades: number; homework: number | null; homeworks: number };
+
+/** Ustoz: baholanmagan topshiriqlari bor vazifa */
+export type ToGradeRow = { id: string; title: string; groupId: string; groupName: string; count: number };
+
+/** O'quvchi bosh sahifasi: qilinadigan vazifalar va oxirgi baholar */
+export type StudentTodo = {
+  /** checkDate — darsda tekshiriladigan vazifa kuni; aks holda platformada topshiriladi (dueAt) */
+  tasks: { id: string; title: string; groupId: string; groupName: string; dueAt: string | null; checkDate: string | null }[];
+  grades: { groupId: string; groupName: string; date: string; score: number }[];
+};
+
 export type HomeworkDay = {
   date: string;
   students: Person[];
@@ -869,7 +884,7 @@ export type ExamQuestionRow = {
 };
 
 /** Imtihon uchun tanlanadigan o'tilgan mavzu (guruh rejasi bo'yicha) */
-export type ExamPlanTopic = { id: string; title: string; kind: 'plan' | 'extra'; dates: string[]; terms: number; hasContent: boolean; inMonth: boolean };
+export type ExamPlanTopic = { id: string; title: string; kind: 'plan' | 'extra' | 'unit'; dates: string[]; terms: number; hasContent: boolean; inMonth: boolean };
 export type ExamGenerateResult = { exam: ExamDetail; added: number; skippedTopics: string[] };
 
 export type ExamCriterionRow = { id: string; name: string; description: string | null; maxPoints: number };

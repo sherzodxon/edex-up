@@ -13,7 +13,7 @@ export async function markAttendance(
   p: {
     groupId: string;
     date: string;
-    records: { studentId: string; status: AttendanceStatus }[];
+    records: { studentId: string; status: AttendanceStatus | null }[];
     actorId: string | null;
     source: 'MANUAL' | 'FACE' | 'GEO';
     onlyIfEmpty?: boolean;
@@ -28,14 +28,19 @@ export async function markAttendance(
 
   for (const r of p.records) {
     const prev = prevBy.get(r.studentId) ?? null;
-    if (prev && (p.onlyIfEmpty || prev.status === r.status)) continue;
+    if (prev ? p.onlyIfEmpty || prev.status === r.status : !r.status) continue;
     const change = attendanceCoinChange(prev, r.status, rules);
 
     if (change.voidTxId)
       await tx.coinTransaction.updateMany({
         where: { id: change.voidTxId, voidedAt: null },
-        data: { voidedAt: now, voidReason: uz.attendanceStatus[r.status] },
+        data: { voidedAt: now, voidReason: r.status ? uz.attendanceStatus[r.status] : uz.attendance.cleared },
       });
+    if (!r.status) {
+      await tx.attendance.delete({ where: { id: prev!.id } });
+      written.push(r.studentId);
+      continue;
+    }
     const coinTx = change.create
       ? await tx.coinTransaction.create({
           data: {

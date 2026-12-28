@@ -56,8 +56,11 @@ function useCollapse(done: boolean) {
   return { box, collapsed, expand: () => toggle(true), close: () => toggle(false) };
 }
 
+const chipTone = (share: number) =>
+  share >= 0.8 ? 'bg-brand-600 text-white ring-brand-600' : share >= 0.6 ? 'bg-amber-500 text-white ring-amber-500' : 'bg-alert-500 text-white ring-alert-500';
+
 /** Bittadan bosiladigan tugmalar qatori (baho, foiz). Ochiq holatda tanlangani qayta bosilsa — o'chadi. */
-export function Chips({ label, values, value, suffix = '', disabled, onPick }: { label: string; values: number[]; value: number | null; suffix?: string; disabled?: boolean; onPick: (v: number | null) => void }) {
+export function Chips({ label, values, value, suffix = '', max, disabled, onPick }: { label: string; values: number[]; value: number | null; suffix?: string; /** eng yuqori qiymat: past baho sariq va qizil ko'rinadi */ max: number; disabled?: boolean; onPick: (v: number | null) => void }) {
   const { box, collapsed, expand, close } = useCollapse(value !== null);
   // ro'yxatda yo'q qiymat (masalan 80%) ham yig'ilgan holatda ko'rinadi
   const shown = collapsed ? [value!] : values;
@@ -81,7 +84,7 @@ export function Chips({ label, values, value, suffix = '', disabled, onPick }: {
             className={cx(
               'h-10 min-w-10 rounded-xl px-1.5 font-mono text-sm font-semibold ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
               !collapsed && 'flex-1',
-              on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-ink-soft ring-sand-200 hover:bg-sand-100',
+              on ? chipTone(v / max) : 'bg-white text-ink-soft ring-sand-200 hover:bg-sand-100',
             )}
           >
             {v}
@@ -94,7 +97,7 @@ export function Chips({ label, values, value, suffix = '', disabled, onPick }: {
 }
 
 /** Davomat: belgilanmaganda uchta tugma, keyin faqat belgilangani */
-function MarkButtons({ label, status, disabled, onMark }: { label: string; status?: AttendanceStatus | null; disabled: boolean; onMark: (s: AttendanceStatus) => void }) {
+function MarkButtons({ label, status, disabled, onMark }: { label: string; status?: AttendanceStatus | null; disabled: boolean; onMark: (s: AttendanceStatus | null) => void }) {
   const { box, collapsed, expand, close } = useCollapse(!!status);
   return (
     <div ref={box} role="group" aria-label={label} className="flex shrink-0 justify-end gap-1 lg:w-32">
@@ -105,12 +108,13 @@ function MarkButtons({ label, status, disabled, onMark }: { label: string; statu
           aria-pressed={status === key}
           aria-expanded={collapsed ? false : undefined}
           aria-label={uz.attendanceStatus[key]}
-          title={collapsed && !disabled ? `${uz.attendanceStatus[key]} · ${t.change}` : uz.attendanceStatus[key]}
+          title={disabled ? uz.attendanceStatus[key] : `${uz.attendanceStatus[key]}${collapsed ? ` · ${t.change}` : status === key ? ` · ${uz.attendance.clear}` : ''}`}
           disabled={disabled}
           onClick={() => {
             if (collapsed) return expand();
             close();
-            if (status !== key) onMark(key);
+            // tanlangani qayta bosilsa — belgi olib tashlanadi (adashib bosilgan bo'lsa)
+            onMark(status === key ? null : key);
           }}
           className={cx(
             'grid size-10 place-items-center rounded-xl ring-1 transition active:scale-95 disabled:cursor-not-allowed',
@@ -194,10 +198,10 @@ export function Journal({ groupId }: { groupId: string }) {
     if (path === paths.att) void qc.invalidateQueries({ queryKey: ['lms', groupId, `/attendance/month?month=${date.slice(0, 7)}`] });
   }
 
-  const mark = (ids: string[], status: AttendanceStatus) =>
+  const mark = (ids: string[], status: AttendanceStatus | null) =>
     save<AttendanceDay>(
       paths.att,
-      (d) => ({ ...d, students: d.students.map((x) => (ids.includes(x.student.id) ? { ...x, status, source: 'MANUAL' } : x)) }),
+      (d) => ({ ...d, students: d.students.map((x) => (ids.includes(x.student.id) ? { ...x, status, source: status && 'MANUAL' } : x)) }),
       () => api.put(`/groups/${groupId}/attendance`, { date, records: ids.map((studentId) => ({ studentId, status })) }),
     );
   const grade = (studentId: string, score: number | null) =>
@@ -293,7 +297,7 @@ export function Journal({ groupId }: { groupId: string }) {
       {!loading && students.length > 0 && (
         <>
           {editable && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {can.att && unmarked.length > 0 && (
                 <Button size="sm" keepLabel onClick={() => void mark(unmarked, 'PRESENT')}>
                   <CheckCheck className="size-4" aria-hidden />
@@ -309,6 +313,10 @@ export function Journal({ groupId }: { groupId: string }) {
                   </Button>
                 ) : null;
               })}
+              <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                <Check className="size-3.5 text-brand-600" aria-hidden />
+                {t.saved}
+              </span>
             </div>
           )}
 
@@ -344,9 +352,12 @@ export function Journal({ groupId }: { groupId: string }) {
                   <div className={cx('grid gap-2 lg:flex lg:gap-6', absent && 'max-lg:hidden lg:invisible')}>
                     {can.grade && (
                       <div className="flex items-center gap-2">
-                        <Star className="size-4 shrink-0 text-amber-500" aria-label={uz.grades.tab} />
+                        <span className="inline-flex w-14 shrink-0 items-center gap-1 text-xs text-ink-muted">
+                          <Star className="size-3.5 text-amber-500" aria-hidden />
+                          {uz.grades.tab}
+                        </span>
                         <div className="flex-1 lg:w-54">
-                          <Chips key={date} label={`${uz.grades.tab}: ${fullName(s)}`} values={SCORES} value={scores.get(s.id) ?? null} disabled={!editable} onPick={(v) => void grade(s.id, v)} />
+                          <Chips key={date} label={`${uz.grades.tab}: ${fullName(s)}`} values={SCORES} max={5} value={scores.get(s.id) ?? null} disabled={!editable} onPick={(v) => void grade(s.id, v)} />
                         </div>
                       </div>
                     )}
@@ -355,7 +366,7 @@ export function Journal({ groupId }: { groupId: string }) {
                         <div className="mb-1 truncate text-xs text-ink-muted lg:max-w-60" title={h.title}>
                           {h.title}
                         </div>
-                        <Chips label={`${h.title}: ${fullName(s)}`} values={PERCENTS} value={h.results[s.id] ?? null} suffix="%" disabled={!editable} onPick={(v) => void setPercent(h.id, [s.id], v)} />
+                        <Chips label={`${h.title}: ${fullName(s)}`} values={PERCENTS} max={100} value={h.results[s.id] ?? null} suffix="%" disabled={!editable} onPick={(v) => void setPercent(h.id, [s.id], v)} />
                       </div>
                     ))}
                   </div>
@@ -363,7 +374,8 @@ export function Journal({ groupId }: { groupId: string }) {
               );
             })}
           </ul>
-          {can.give && date === today && <QuickHomework groupId={groupId} />}
+          {/* vazifa oxirgi darsdan keyin ham, keyingi darsgacha berilishi mumkin */}
+          {can.give && (date === today || date === days.at(-1)) && <QuickHomework groupId={groupId} />}
         </>
       )}
 

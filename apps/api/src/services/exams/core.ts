@@ -130,7 +130,7 @@ export async function examRosters(exams: RosterExam[]) {
   const rows = await prisma.groupStudent.findMany({
     where: { groupId: { in: [...new Set(exams.map((e) => e.groupId))] } },
     select: { groupId: true, joinedAt: true, leftAt: true, student: { select: personSelect } },
-    orderBy: { student: { lastName: 'asc' } },
+    orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
   });
   const byGroup = groupBy(rows, (r) => r.groupId);
   return exams.map((e) => {

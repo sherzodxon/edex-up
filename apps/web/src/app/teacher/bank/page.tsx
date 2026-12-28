@@ -53,7 +53,7 @@ export default function BankPage() {
       />
       <ErrorText>{error ?? list.error?.message}</ErrorText>
       {list.isLoading && <Skeleton />}
-      {list.data?.items.length === 0 && <EmptyState icon={Library} text={t.bankEmpty} />}
+      {list.data?.items.length === 0 && <EmptyState icon={Library} text={t.bankEmpty} hint={t.bankEmptyHint} />}
       <div className="space-y-2">
         {list.data?.items.map((b) => (
           <Card key={b.id} className="space-y-2">

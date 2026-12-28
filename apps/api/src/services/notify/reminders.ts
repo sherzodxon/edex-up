@@ -21,6 +21,7 @@ export function dueReminders<T extends { weekday: number; startTime: string }>(s
 /** Har daqiqada: dars eslatmasi ustoz va guruh o'quvchilariga (har slot uchun kuniga bir marta). */
 export async function runLessonReminders(now = new Date()) {
   const { date } = tashkentMoment(now);
+  if (await prisma.holiday.findUnique({ where: { date: new Date(date) } })) return;
   const rows = await prisma.scheduleSlot.findMany({
     where: { ...slotsOnDay(date), group: { status: 'ACTIVE' } },
     include: {

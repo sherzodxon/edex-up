@@ -21,7 +21,7 @@ coinsRouter.get('/', async (req, res) => {
     prisma.groupStudent.findMany({
       where: { groupId, leftAt: null },
       select: { student: { select: personSelect } },
-      orderBy: { student: { lastName: 'asc' } },
+      orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
     }),
   ]);
   const balances = await coinBalances(members.map((m) => m.student.id));

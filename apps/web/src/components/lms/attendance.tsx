@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   currentMonth,
   formatDateOnly,
+  todayTashkent,
   uz,
   type AttendanceMonth,
   type AttendanceStatus,
@@ -21,6 +22,13 @@ const TONE: Record<AttendanceStatus, string> = {
 };
 const ICON: Record<AttendanceStatus, LucideIcon> = { PRESENT: Check, LATE: Clock, ABSENT: X };
 
+/** Tor ekranda oy boshidan emas, oxirgi o'tgan darsdan ochiladi */
+const showToday = (table: HTMLTableElement | null) => {
+  const box = table?.parentElement;
+  const last = [...(table?.querySelectorAll<HTMLElement>('th[data-past]') ?? [])].at(-1);
+  if (box && last) box.scrollLeft = last.offsetLeft + last.offsetWidth - box.clientWidth + 8;
+};
+
 /** Oylik jadval: o'quvchilar × dars kunlari (belgilash — «Dars jurnali»da). */
 export function Attendance({ groupId }: { groupId: string }) {
   const [month, setMonth] = useState(currentMonth());
@@ -34,12 +42,12 @@ export function Attendance({ groupId }: { groupId: string }) {
       <ErrorText>{grid.error?.message}</ErrorText>
       {grid.data && (
         <div className="overflow-x-auto">
-          <table className="text-xs">
+          <table className="text-xs" ref={showToday}>
             <thead>
               <tr className="text-sand-500">
                 <th className="sticky left-0 bg-white py-1 pr-3 text-left font-medium" />
                 {grid.data.dates.map((d) => (
-                  <th key={d} className="px-1 py-1 font-medium" title={formatDateOnly(d)}>
+                  <th key={d} data-past={d <= todayTashkent() || undefined} className="px-1 py-1 font-medium" title={formatDateOnly(d)}>
                     {d.slice(8)}
                   </th>
                 ))}

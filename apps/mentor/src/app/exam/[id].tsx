@@ -37,9 +37,9 @@ export default function ExamScreen() {
         <Card key={r.student.id} style={{ gap: 10 }}>
           <View style={s.rowBetween}>
           <View style={[s.row, { flexShrink: 1 }]}>
-            <Avatar name={`${r.student.lastName} ${r.student.firstName}`} size={40} />
+            <Avatar name={`${r.student.firstName} ${r.student.lastName}`} size={40} />
             <View style={{ flexShrink: 1 }}>
-              <Text style={s.name}>{`${r.student.lastName} ${r.student.firstName}`}</Text>
+              <Text style={s.name}>{`${r.student.firstName} ${r.student.lastName}`}</Text>
               <Text style={[s.muted, { fontSize: 12 }]}>
                 {[
                   r.attempt?.finished ? `${t.testPart}: ${pct(r.attempt.score)}` : null,

@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent, lessonsOn, weekQuerySchema } from '@edex/shared';
+import { addDays, canEditDate, currentMonth, EDIT_WINDOW_DAYS, listQuerySchema, monthQuerySchema, PENDING_LOOKBACK_DAYS, todayTashkent, lessonsOn, weekQuerySchema, type ToGradeRow } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { signMedia } from '../lib/tokens';
 import { salaries } from '../services/finance';
 import { unreadTotal } from '../services/chat';
-import { teacherGroupsWhere } from '../services/assistants';
+import { allows, permsOf, teacherGroupsWhere } from '../services/assistants';
 import { lessonsPending } from '../services/discipline';
 import { weekView } from '../services/lesson-moves';
 import { teacherRatings } from '../services/rating';
@@ -32,7 +32,7 @@ teacherRouter.get('/groups/:id', async (req, res) => {
       slots: slotsInclude(),
       students: {
         where: { leftAt: null },
-        orderBy: { joinedAt: 'asc' },
+        orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
         select: { studentId: true, joinedAt: true, discountPercent: true, student: { select: { ...personSelect, phone: true } } },
       },
     },
@@ -47,6 +47,21 @@ teacherRouter.get('/pending', async (req, res) => {
   const today = todayTashkent();
   const items = await lessonsPending(teacherGroupsWhere(req.auth!.userId), addDays(today, -PENDING_LOOKBACK_DAYS), today);
   res.json({ items: items.map((i) => ({ ...i, editable: canEditDate(i.date, today, false) })), editWindowDays: EDIT_WINDOW_DAYS });
+});
+
+/** Baholanmagan topshiriqlar bor vazifalar (eng ko'pi tepada) */
+teacherRouter.get('/to-grade', async (req, res) => {
+  const uid = req.auth!.userId;
+  if (!allows(await permsOf(uid), 'LESSONS')) return void res.json([]);
+  const counts = await prisma.submission.groupBy({
+    by: ['assignmentId'],
+    where: { grade: null, assignment: { checkMode: { not: 'IN_CLASS' }, group: { ...teacherGroupsWhere(uid), status: 'ACTIVE' } } },
+    _count: { _all: true },
+  });
+  const by = new Map(counts.map((c) => [c.assignmentId, c._count._all]));
+  const rows = await prisma.assignment.findMany({ where: { id: { in: [...by.keys()] } }, select: { id: true, title: true, group: { select: { id: true, name: true } } } });
+  const body: ToGradeRow[] = rows.map((a) => ({ id: a.id, title: a.title, groupId: a.group.id, groupName: a.group.name, count: by.get(a.id)! })).sort((a, b) => b.count - a.count);
+  res.json(body);
 });
 
 /** Hafta jadvali: o'z va yordamchi bo'lgan guruhlari */
@@ -65,7 +80,7 @@ teacherRouter.get('/home', async (req, res) => {
   const uid = req.auth!.userId;
   const month = currentMonth();
   const today = todayTashkent();
-  const [user, groups, [salary], ratings, unread] = await Promise.all([
+  const [user, groups, [salary], ratings, unread, holiday] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: uid }, select: { ...personSelect, avatarFileId: true } }),
     prisma.group.findMany({
       where: { ...teacherGroupsWhere(uid), status: 'ACTIVE' },
@@ -75,13 +90,14 @@ teacherRouter.get('/home', async (req, res) => {
     salaries(month, uid),
     teacherRatings(month),
     unreadTotal(req.auth!),
+    prisma.holiday.findUnique({ where: { date: new Date(today) } }),
   ]);
   const { avatarFileId, ...person } = user;
-  const withToday = groups.map((g) => ({ ...g, isToday: lessonsOn(g.slots, today).length > 0 }));
+  const withToday = groups.map((g) => ({ ...g, isToday: !holiday && lessonsOn(g.slots, today).length > 0 }));
   res.json({
     user: person,
     avatarPath: avatarPath(avatarFileId, uid),
-    todayLessons: groups.reduce((n, g) => n + lessonsOn(g.slots, today).length, 0),
+    todayLessons: holiday ? 0 : groups.reduce((n, g) => n + lessonsOn(g.slots, today).length, 0),
     rating: ratings.get(uid) ?? { score: null, rank: null, total: 0 },
     salary: { month, total: salary?.total ?? 0 },
     unreadChats: unread,
@@ -127,6 +143,6 @@ teacherRouter.get('/students', async (req, res) => {
         balance: (p.get(r.student.id) ?? 0) - (c.get(r.student.id) ?? 0),
       };
     })
-    .sort((a, b) => a.student.lastName.localeCompare(b.student.lastName));
+    .sort((a, b) => a.student.firstName.localeCompare(b.student.firstName) || a.student.lastName.localeCompare(b.student.lastName));
   res.json(rows);
 });

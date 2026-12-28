@@ -12,6 +12,7 @@ import {
   monthRange,
   todayTashkent,
   uz,
+  type GroupScoreRow,
   type MyScores,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
@@ -26,11 +27,12 @@ export const gradesRouter = Router({ mergeParams: true });
 
 const dayEnd = (date: string) => new Date(`${date}T23:59:59.999+05:00`);
 const dayStart = (date: string) => new Date(`${date}T00:00:00+05:00`);
+const monthDates = (month: string) => ({ gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) });
 const membersOn = (groupId: string, date: string) =>
   prisma.groupStudent.findMany({
     where: { groupId, joinedAt: { lte: dayEnd(date) }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart(date) } }] },
     select: { student: { select: personSelect } },
-    orderBy: { student: { lastName: 'asc' } },
+    orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
   });
 
 async function assertMember(groupId: string, studentId: string, date: string) {
@@ -98,13 +100,11 @@ gradesRouter.put('/grades', staffOnly, async (req, res) => {
   res.status(204).end();
 });
 
-/** O'quvchi: shu oydagi o'z baholari va uy vazifalari (bugungacha, guruhga qo'shilgan kundan). */
-gradesRouter.get('/my-scores', memberOnly, async (req, res) => {
-  const groupId = param(req, 'gid');
-  const studentId = req.auth!.userId;
-  const { month } = attendanceMonthQuerySchema.parse(req.query);
-  const member = await prisma.groupStudent.findUniqueOrThrow({ where: { groupId_studentId: { groupId, studentId } }, select: { joinedAt: true } });
-  const date = { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) };
+/** Bitta o'quvchining oylik baholari va uy vazifalari (bugungacha, guruhga qo'shilgan kundan). */
+async function scoresOf(groupId: string, studentId: string, month: string): Promise<MyScores> {
+  const member = await prisma.groupStudent.findUnique({ where: { groupId_studentId: { groupId, studentId } }, select: { joinedAt: true } });
+  if (!member) throw notFound();
+  const date = monthDates(month);
   const [grades, homeworks] = await Promise.all([
     prisma.lessonGrade.findMany({ where: { groupId, studentId, date }, select: { date: true, score: true } }),
     prisma.homework.findMany({
@@ -114,11 +114,47 @@ gradesRouter.get('/my-scores', memberOnly, async (req, res) => {
     }),
   ]);
   const day = (d: Date) => d.toISOString().slice(0, 10);
-  const body: MyScores = {
+  return {
     grades: grades.map((g) => ({ date: day(g.date), score: g.score })),
     homeworks: homeworks.map((h) => ({ id: h.id, date: day(h.date), title: h.title, percent: h.results[0]?.percent ?? null })),
   };
+}
+
+/** O'quvchi: o'z baholari */
+gradesRouter.get('/my-scores', memberOnly, async (req, res) => {
+  const { month } = attendanceMonthQuerySchema.parse(req.query);
+  res.json(await scoresOf(param(req, 'gid'), req.auth!.userId, month));
+});
+
+/** Ustoz: guruhdagi hamma o'quvchining oylik o'rtachalari */
+gradesRouter.get('/scores', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { month } = attendanceMonthQuerySchema.parse(req.query);
+  const date = monthDates(month);
+  const [members, grades, homeworks] = await Promise.all([
+    prisma.groupStudent.findMany({
+      where: { groupId, leftAt: null },
+      select: { student: { select: personSelect } },
+      orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
+    }),
+    prisma.lessonGrade.groupBy({ by: ['studentId'], where: { groupId, date }, _avg: { score: true }, _count: true }),
+    prisma.homeworkResult.groupBy({ by: ['studentId'], where: { homework: { groupId, date } }, _avg: { percent: true }, _count: true }),
+  ]);
+  const g = new Map(grades.map((x) => [x.studentId, x]));
+  const h = new Map(homeworks.map((x) => [x.studentId, x]));
+  const body: GroupScoreRow[] = members.map(({ student }) => ({
+    student,
+    grade: g.get(student.id)?._avg.score ?? null,
+    grades: g.get(student.id)?._count ?? 0,
+    homework: h.get(student.id)?._avg.percent ?? null,
+    homeworks: h.get(student.id)?._count ?? 0,
+  }));
   res.json(body);
+});
+
+gradesRouter.get('/scores/:sid', staffOnly, async (req, res) => {
+  const { month } = attendanceMonthQuerySchema.parse(req.query);
+  res.json(await scoresOf(param(req, 'gid'), param(req, 'sid'), month));
 });
 
 // ----- Uy vazifasi -----

@@ -33,12 +33,27 @@ const run = (facts: [string, DayFacts][], now = { date: '2026-12-09', minute: 23
 describe('belgilanmagan darslar', () => {
   it("hech narsa qilinmagan dars — davomat, baho, vazifa; dars yo'q kun chiqmaydi", () => {
     const r = run([['2026-12-09', full]]);
-    expect(r).toEqual([{ groupId: 'g1', groupName: 'DS-1', teacherId: 't1', date: '2026-12-07', startTime: '14:00', missing: ['ATTENDANCE', 'GRADES', 'HOMEWORK_GIVEN'] }]);
+    expect(r).toEqual([{ groupId: 'g1', groupName: 'DS-1', teacherId: 't1', date: '2026-12-07', startTime: '14:00', missing: ['ATTENDANCE', 'GRADES'] }]);
   });
 
   it("hamma kelmagan — faqat davomat bor, boshqasi so'ralmaydi", () => {
     const allAbsent: DayFacts = { attendance: { total: 3, present: 0 }, grades: 0, homeworkGiven: false, homeworkCheck: { total: 1, withResults: 0 } };
     expect(run([['2026-12-07', allAbsent], ['2026-12-09', full]])).toEqual([]);
+  });
+
+  it("vazifa keyingi dars kunigacha berilsa bo'ladi", () => {
+    const none: DayFacts = { ...full, homeworkGiven: false };
+    const given: DayFacts = { attendance: { total: 0, present: 0 }, grades: 0, homeworkGiven: true, homeworkCheck: { total: 0, withResults: 0 } };
+    const tue = { date: '2026-12-08', minute: 600 };
+    expect(run([['2026-12-07', none]], tue).map((x) => x.missing)).toEqual([['HOMEWORK_GIVEN']]);
+    // ertasiga berildi
+    expect(run([['2026-12-07', none], ['2026-12-08', given]], tue)).toEqual([]);
+    // keyingi dars kuni berilgani oldingi darsga hisoblanmaydi, lekin endi so'ralmaydi ham; hisobotda (all) qoladi
+    const wed = { groups: [g], from: '2026-12-07', to: '2026-12-09', now: { date: '2026-12-09', minute: 23 * 60 }, facts: new Map([['g1|2026-12-07', none], ['g1|2026-12-09', full]]) };
+    expect(pendingLessons({ ...wed, holidays: new Set() })).toEqual([]);
+    expect(pendingLessons({ ...wed, holidays: new Set(), all: true }).map((x) => x.missing)).toEqual([[], ['HOMEWORK_GIVEN']]);
+    // 09.12 dam olish kuni bo'lsa hali berish mumkin
+    expect(pendingLessons({ ...wed, holidays: new Set(['2026-12-09']) }).map((x) => x.missing)).toEqual([]);
   });
 
   it("tekshirilmagan uy vazifasi", () => {

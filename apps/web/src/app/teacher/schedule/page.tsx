@@ -9,7 +9,7 @@ export default function TeacherSchedulePage() {
     // bu yerda filtrlar yo'q: jadvalga ko'proq joy
     <div style={{ '--grid-top': '12.5rem' } as React.CSSProperties}>
       <PageHeader title={uz.nav.schedule} />
-      <WeekCalendar path="/teacher/schedule/week" />
+      <WeekCalendar path="/teacher/schedule/week" groupHref="/teacher/groups" />
     </div>
   );
 }

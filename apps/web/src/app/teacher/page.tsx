@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { InstallCard } from '@/components/install-card';
-import { TodayTopics } from '@/components/plan/today-card';
+import { TodayLessons } from '@/components/today-lessons';
+import { ToGrade } from '@/components/to-grade';
 import { MyTasks } from '@/components/staff-tasks';
 import { PendingLessons } from '@/components/pending-lessons';
 import { SlotList } from '@/components/week-grid';
@@ -24,9 +25,10 @@ export default function TeacherGroups() {
   return (
     <>
       <InstallCard banner />
+      <TodayLessons groups={groups.data ?? []} />
       <MyTasks />
       <PendingLessons hrefBase="/teacher/groups" />
-      <TodayTopics hrefBase="/teacher/groups" />
+      <ToGrade />
       <PageHeader title={uz.nav.myGroups} />
       <ErrorText>{groups.error?.message}</ErrorText>
       {groups.isLoading && <Skeleton kind="cards" />}

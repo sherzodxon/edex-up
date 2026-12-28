@@ -448,7 +448,7 @@ export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boole
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium">{d.course.name}</span>
             <span className="flex items-center gap-3">
-              <span className="font-mono text-ink-muted">{t.progress(d.done, d.total)}</span>
+              {d.total > 0 && <span className="font-mono text-ink-muted">{t.progress(d.done, d.total)}</span>}
               {!ctx.own && (
                 <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
                   <Plus className="size-3.5" aria-hidden />

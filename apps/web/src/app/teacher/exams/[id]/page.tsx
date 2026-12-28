@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { formatMonth, uz, type ExamDetail } from '@edex/shared';
 import { api } from '@/lib/api';
-import { LockedNote, ProjectTab, QuestionsTab, SettingsTab } from '@/components/exam/editor-tabs';
+import { ExamSteps, LockedNote, ProjectTab, QuestionsTab, SettingsTab } from '@/components/exam/editor-tabs';
 import { ResultsView } from '@/components/exam/results';
 import { ExamStatusBadge } from '@/components/exam/status';
 import { BackLink, cx, ErrorText, PageHeader, Skeleton } from '@/components/ui';
@@ -39,6 +39,7 @@ export default function TeacherExamPage() {
     <>
       <BackLink href="/teacher/exams" label={t.titles} />
       <PageHeader title={`${exam.group.name} · ${formatMonth(exam.month)}`} actions={<ExamStatusBadge status={exam.status} />} />
+      <ExamSteps exam={exam} onOpen={setTab} />
       <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-sand-100 p-1">
         {tabs.map(([k, label]) => (
           <button

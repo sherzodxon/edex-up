@@ -31,11 +31,12 @@ export default function Home() {
   const coins = useQuery({ queryKey: ['coins'], queryFn: () => api.get<MyCoins>('/student/coins') });
   const finance = useQuery({ queryKey: ['finance'], queryFn: () => api.get<StudentFinance>('/student/finance') });
   const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.get<ExamRow[]>('/student/exams') });
+  const holidays = useQuery({ queryKey: ['holidays'], queryFn: () => api.get<string[]>('/me/holidays') });
   const refreshing = groups.isRefetching || coins.isRefetching;
-  const refresh = () => [me, groups, coins, finance, exams].forEach((q) => q.refetch());
+  const refresh = () => [me, groups, coins, finance, exams, holidays].forEach((q) => q.refetch());
 
   const day = todayTashkent();
-  const today = (groups.data ?? [])
+  const today = (holidays.data?.includes(day) ? [] : (groups.data ?? []))
     .flatMap(({ group: g }) => lessonsOn(g.slots, day).map((x) => ({ g, x })))
     .sort((a, b) => a.x.startTime.localeCompare(b.x.startTime));
   const upcoming = exams.data?.find((e) => e.status === 'SCHEDULED' || e.status === 'ACTIVE');
@@ -89,8 +90,8 @@ export default function Home() {
 
         <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 4 }]}>{t.todayLessons.toUpperCase()}</Text>
         <ErrorBox error={groups.error} />
-        {groups.data && today.length === 0 && <Empty icon="sunny-outline" text={t.noLessonsToday} />}
-        {today.map(({ g, x }) => (
+        {groups.data && !holidays.isLoading && today.length === 0 && <Empty icon="sunny-outline" text={t.noLessonsToday} />}
+        {!holidays.isLoading && today.map(({ g, x }) => (
           <Card key={x.id} onPress={() => router.push(`/group/${g.id}`)} style={s.row}>
             <View style={{ alignItems: 'center', minWidth: 56 }}>
               <Text style={{ fontSize: 18, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{x.startTime}</Text>

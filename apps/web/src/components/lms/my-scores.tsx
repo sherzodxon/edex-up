@@ -12,10 +12,10 @@ const avg = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0
 /** Past natija ko'zga tashlansin: yashil — yaxshi, sariq — o'rta, qizil — past */
 export const scoreTone = (share: number) => (share >= 0.8 ? 'bg-brand-50 text-brand-700' : share >= 0.6 ? 'bg-amber-50 text-amber-700' : 'bg-alert-50 text-alert-600');
 
-/** O'quvchi: darsdagi baholari va uy vazifasi natijalari, kunlar bo'yicha (yangisi tepada). */
-export function MyScores({ groupId }: { groupId: string }) {
-  const [month, setMonth] = useState(currentMonth());
-  const q = useLms<Scores>(groupId, `/my-scores?month=${month}`, !!month);
+/** O'quvchining darsdagi baholari va uy vazifasi natijalari, kunlar bo'yicha (yangisi tepada). */
+export function MyScores({ groupId, studentId, initialMonth }: { groupId: string; /** ustoz ko'rayotgan o'quvchi */ studentId?: string; initialMonth?: string }) {
+  const [month, setMonth] = useState(initialMonth ?? currentMonth());
+  const q = useLms<Scores>(groupId, `/${studentId ? `scores/${studentId}` : 'my-scores'}?month=${month}`, !!month);
   const { grades = [], homeworks = [] } = q.data ?? {};
   const days = [...new Set([...grades, ...homeworks].map((x) => x.date))].sort().reverse();
   const grade = avg(grades.map((g) => g.score));
