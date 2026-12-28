@@ -774,3 +774,11 @@ packages/
 - Hisobot `/admin/coin-history` (`services/coin-report.ts`): jami kartalar filtr bo'yicha, Excel (oy yoki o'quvchi shart), «Reyting» tabi — davrda yig'ilgan coin, xaridlarsiz, teng natija — bir xil o'rin.
   Guruh filtri — o'quvchining hozirgi guruhi.
 - `CrudPage`: `summary(data)` — ro'yxat ustidagi jami, `subheader` — tablar, `headerActions` filtrlarni oladigan funksiya bo'lishi mumkin.
+
+## Mobil ilovalar tekshiruvi (2026-12-28)
+- Sessiya (`api.ts`, `auth.tsx`, ikkala ilovada bir xil): `refreshSession` null — sessiya tugagan; aloqa yo'q yoki server xatosi — xato tashlaydi va token saqlanib qoladi
+  (ilova ochilganda «Qayta urinish», kirish oynasi emas). Chiqish `endSession` orqali: token serverga body'da yuboriladi (cookie'ga tayanilmaydi). Chiqqanda so'rovlar keshi tozalanadi.
+- Ekran ma'lumotni faqat boshqa ekran keshidan (`getQueryData`) olmasin: bildirishnomadan to'g'ridan-to'g'ri ochilganda kesh bo'sh bo'ladi — `useQuery` ishlatilsin.
+- Matn maydoni bor pastki oyna (`Modal`) `KeyboardAvoidingView` ichida bo'lsin. `placeholderTextColor` doim yoziladi.
+- Guruh ekrani `?tab=` oladi (Mentor'da `&date=` ham: «Belgilanmagan darslar» aynan o'sha darsni ochadi). `Segmented` tanlanganini o'zi ko'rinadigan joyga suradi.
+- O'quvchi ilovasi: bosh sahifada qo'ng'iroqcha, «Vazifalarim» va «Oxirgi baholar»; guruhda «Baholar» tabi (`src/scores.tsx`); do'konda mahsulot rasmi.

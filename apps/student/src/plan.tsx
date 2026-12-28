@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, type TextStyle, View } from 'react-native';
 import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
@@ -229,49 +229,51 @@ function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
   ];
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
-      <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
-        <Text style={s.h2}>{t.reportTitle}</Text>
-        <Text style={s.muted}>{item.title}</Text>
-        {dates.length > 1 && !report && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {dates.map((d) => (
-              <Pressable key={d} onPress={() => setDate(d)} style={[s.segItem, d === date && s.segOn]} accessibilityState={{ selected: d === date }}>
-                <Text style={[{ fontFamily: MONO, color: c.ink }, d === date && { color: c.white }]}>{formatDateOnly(d)}</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
+        <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
+          <Text style={s.h2}>{t.reportTitle}</Text>
+          <Text style={s.muted}>{item.title}</Text>
+          {dates.length > 1 && !report && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {dates.map((d) => (
+                <Pressable key={d} onPress={() => setDate(d)} style={[s.segItem, d === date && s.segOn]} accessibilityState={{ selected: d === date }}>
+                  <Text style={[{ fontFamily: MONO, color: c.ink }, d === date && { color: c.white }]}>{formatDateOnly(d)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {options.map((o) => {
+            const on = status === o.v;
+            return (
+              <Pressable
+                key={o.v}
+                onPress={() => setStatus(o.v)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                style={[st.radio, on && { borderColor: c.brand500, backgroundColor: c.brand50, borderWidth: 2 }]}
+              >
+                <Ionicons name={o.icon} size={22} color={on ? c.brand600 : c.inkMuted} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: 'Onest_600SemiBold', color: c.ink, fontSize: 15 }}>{o.label}</Text>
+                  <Text style={[s.muted, { fontSize: 12 }]}>{o.hint}</Text>
+                </View>
               </Pressable>
-            ))}
-          </View>
-        )}
-        {options.map((o) => {
-          const on = status === o.v;
-          return (
-            <Pressable
-              key={o.v}
-              onPress={() => setStatus(o.v)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              style={[st.radio, on && { borderColor: c.brand500, backgroundColor: c.brand50, borderWidth: 2 }]}
-            >
-              <Ionicons name={o.icon} size={22} color={on ? c.brand600 : c.inkMuted} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: 'Onest_600SemiBold', color: c.ink, fontSize: 15 }}>{o.label}</Text>
-                <Text style={[s.muted, { fontSize: 12 }]}>{o.hint}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-        <Text style={s.label}>{t.note}</Text>
-        <TextInput style={[s.input, st.area]} value={note} onChangeText={setNote} multiline />
-        {status === 'PARTIAL' && (
-          <>
-            <Text style={s.label}>{t.leftover}</Text>
-            <TextInput style={[s.input, st.area]} value={leftover} onChangeText={setLeftover} multiline />
-          </>
-        )}
-        <ErrorBox error={error} />
-        <Btn label={busy ? uz.common.loading : uz.common.save} onPress={save} disabled={busy || !date || (status === 'PARTIAL' && !leftover.trim())} />
-      </ScrollView>
+            );
+          })}
+          <Text style={s.label}>{t.note}</Text>
+          <TextInput style={[s.input, st.area]} value={note} onChangeText={setNote} multiline />
+          {status === 'PARTIAL' && (
+            <>
+              <Text style={s.label}>{t.leftover}</Text>
+              <TextInput style={[s.input, st.area]} value={leftover} onChangeText={setLeftover} multiline />
+            </>
+          )}
+          <ErrorBox error={error} />
+          <Btn label={busy ? uz.common.loading : uz.common.save} onPress={save} disabled={busy || !date || (status === 'PARTIAL' && !leftover.trim())} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -379,18 +381,20 @@ function LessonSheet({ gid, item, text, onClose, onSaved }: { gid: string; item:
   };
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
-      <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
-        <Text style={s.h2}>{t.editTitle}</Text>
-        <Text style={s.muted}>{t.editHint}</Text>
-        <Text style={s.label}>{t.lessonTitle}</Text>
-        <TextInput style={s.input} value={title} onChangeText={setTitle} maxLength={200} />
-        <Text style={s.label}>{t.content}</Text>
-        <TextInput style={[s.input, { minHeight: 200, textAlignVertical: 'top' }]} multiline value={content} onChangeText={setContent} />
-        <ErrorBox error={error} />
-        <Btn label={busy ? uz.common.loading : uz.common.save} disabled={busy || !title.trim()} onPress={save} />
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
+        <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
+          <Text style={s.h2}>{t.editTitle}</Text>
+          <Text style={s.muted}>{t.editHint}</Text>
+          <Text style={s.label}>{t.lessonTitle}</Text>
+          <TextInput style={s.input} value={title} onChangeText={setTitle} maxLength={200} />
+          <Text style={s.label}>{t.content}</Text>
+          <TextInput style={[s.input, { minHeight: 200, textAlignVertical: 'top' }]} multiline value={content} onChangeText={setContent} />
+          <ErrorBox error={error} />
+          <Btn label={busy ? uz.common.loading : uz.common.save} disabled={busy || !title.trim()} onPress={save} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

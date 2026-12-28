@@ -12,9 +12,9 @@ import { Avatar, Card, ErrorBox, Skeleton, Screen, s, Title, type IconName } fro
 
 const t = uz.profile;
 
-function Item({ icon, color, label, value, onPress }: { icon: IconName; color: string; label: string; value?: string; onPress: () => void }) {
+function Item({ icon, color, label, value, onPress }: { icon: IconName; color: string; label: string; value?: string; onPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.rowBetween, { paddingVertical: 10 }, pressed && { opacity: 0.6 }]}>
+    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => [s.rowBetween, { paddingVertical: 10 }, pressed && { opacity: 0.6 }]}>
       <View style={s.row}>
         <View style={{ backgroundColor: color, borderRadius: 12, padding: 8 }}>
           <Ionicons name={icon} size={20} color={c.white} />
@@ -23,7 +23,7 @@ function Item({ icon, color, label, value, onPress }: { icon: IconName; color: s
       </View>
       <View style={s.row}>
         {value && <Text style={s.muted}>{value}</Text>}
-        <Ionicons name="chevron-forward" size={18} color={c.sand400} />
+        {onPress && <Ionicons name="chevron-forward" size={18} color={c.sand400} />}
       </View>
     </Pressable>
   );
@@ -75,7 +75,7 @@ export default function Profile() {
 
         <Text style={[s.muted, { fontFamily: 'Onest_700Bold', marginTop: 8 }]}>{t.settings.toUpperCase()}</Text>
         <Card>
-          <Item icon="location" color="#2aa5c9" label={t.branch} value={t.branchName} onPress={() => undefined} />
+          <Item icon="location" color="#2aa5c9" label={t.branch} value={t.branchName} />
           <Item icon="lock-closed" color={c.inkMuted} label={t.password} onPress={() => router.push('/password')} />
           <Item icon="log-out" color={c.alert600} label={uz.common.logout} onPress={logout} />
         </Card>

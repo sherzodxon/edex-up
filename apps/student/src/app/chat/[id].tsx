@@ -22,7 +22,9 @@ export default function ChatThread() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const [text, setText] = useState('');
-  const chat = (qc.getQueryData<ChatListItem[]>(['chats']) ?? []).find((x) => x.id === id);
+  // bildirishnomadan to'g'ridan-to'g'ri kirilganda ro'yxat keshda bo'lmaydi
+  const chats = useQuery({ queryKey: ['chats'], queryFn: () => api.get<ChatListItem[]>('/chats') });
+  const chat = chats.data?.find((x) => x.id === id);
   const msgs = useQuery({
     queryKey: ['chat', id],
     queryFn: async () => {
@@ -125,7 +127,7 @@ export default function ChatThread() {
       />
       <ErrorBox error={send.error} />
       <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderTopWidth: 1, borderColor: c.sand200, backgroundColor: c.white }}>
-        <TextInput style={[s.input, { flex: 1, paddingVertical: 12 }]} placeholder={uz.chat.placeholder} value={text} onChangeText={setText} multiline />
+        <TextInput style={[s.input, { flex: 1, paddingVertical: 12 }]} placeholder={uz.chat.placeholder} placeholderTextColor={c.inkMuted} value={text} onChangeText={setText} multiline />
         <Pressable
           onPress={() => text.trim() && send.mutate(text.trim())}
           disabled={send.isPending || !text.trim()}

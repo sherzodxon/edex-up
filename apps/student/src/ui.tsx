@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { addMonths, uz } from '@edex/shared';
 import { Dots } from './loaders';
@@ -96,12 +97,29 @@ export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | 
 }
 
 export function Segmented<K extends string>({ items, value, onChange }: { items: { key: K; label: string; icon?: IconName }[]; value: K; onChange: (k: K) => void }) {
+  // tanlangani ekrandan tashqarida qolmasin (masalan, tab boshqa tugmadan ochilganda)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const xs = useRef<Partial<Record<K, number>>>({});
+  const show = (animated: boolean) => {
+    const x = xs.current[value];
+    if (x !== undefined) scroll.current?.scrollTo({ x: Math.max(0, x - 48), animated });
+  };
+  useEffect(() => show(true), [value]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.seg}>
+    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.seg}>
       {items.map((it) => {
         const on = it.key === value;
         return (
-          <Pressable key={it.key} onPress={() => onChange(it.key)} style={[s.segItem, on && s.segOn]} accessibilityState={{ selected: on }}>
+          <Pressable
+            key={it.key}
+            onLayout={(e) => {
+              xs.current[it.key] = e.nativeEvent.layout.x;
+              if (on) show(false);
+            }}
+            onPress={() => onChange(it.key)}
+            style={[s.segItem, on && s.segOn]}
+            accessibilityState={{ selected: on }}
+          >
             {it.icon && <Ionicons name={it.icon} size={18} color={on ? c.white : c.ink} />}
             <Text style={[s.segText, on && { color: c.white }]}>{it.label}</Text>
           </Pressable>

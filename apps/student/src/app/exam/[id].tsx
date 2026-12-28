@@ -35,7 +35,7 @@ function ProjectLink({ examId, initial, onUpdate }: { examId: string; initial: s
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{uz.exam.orLink}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <TextInput style={[s.input, { flex: 1 }]} value={url} onChangeText={setUrl} placeholder={uz.exam.linkPlaceholder} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+        <TextInput style={[s.input, { flex: 1 }]} value={url} onChangeText={setUrl} placeholder={uz.exam.linkPlaceholder} placeholderTextColor={c.inkMuted} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
         <IconBtn icon="send" label={uz.exam.sendLink} busy={busy} disabled={!url.trim()} onPress={send} />
       </View>
       <Text style={[s.muted, { fontSize: 12 }]}>{uz.exam.linkNoAi}</Text>

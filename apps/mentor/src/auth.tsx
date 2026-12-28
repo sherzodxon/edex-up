@@ -1,12 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { AuthResponse, AuthUser } from '@edex/shared';
 import { uz } from '@edex/shared';
-import { api, clearSession, refreshSession, saveSession, setOnLogout } from './api';
+import { api, clearSession, endSession, refreshSession, saveSession, setOnLogout } from './api';
 import { listenTaps, registerPush, unregisterPush } from './push';
 
 type Auth = {
   user: AuthUser | null;
   booting: boolean;
+  /** Ilova ochilganda server bilan aloqa bo'lmadi — kirish oynasi emas, qayta urinish ko'rsatiladi */
+  offline: boolean;
+  retry: () => void;
   login: (login: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -15,18 +19,32 @@ const Ctx = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [booting, setBooting] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const qc = useQueryClient();
+
+  const boot = useCallback(() => {
+    setBooting(true);
+    setOffline(false);
+    refreshSession()
+      .then((d) => setUser(d?.user.role === 'TEACHER' ? d.user : null))
+      .catch(() => setOffline(true))
+      .finally(() => setBooting(false));
+  }, []);
+
+  // keyingi foydalanuvchi oldingisining ma'lumotini ko'rmasin
+  const reset = useCallback(() => {
+    setUser(null);
+    qc.clear();
+  }, [qc]);
 
   useEffect(() => {
     setOnLogout(() => {
-      clearSession();
-      setUser(null);
+      void clearSession();
+      reset();
     });
-    refreshSession().then((d) => {
-      setUser(d?.user.role === 'TEACHER' ? d.user : null);
-      setBooting(false);
-    });
+    boot();
     return listenTaps();
-  }, []);
+  }, [boot, reset]);
 
   // Kirgandan keyin push tokenini ro'yxatdan o'tkazish
   useEffect(() => {
@@ -35,19 +53,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (login: string, password: string) => {
     const data = await api.post<AuthResponse>('/auth/login', { login, password, deviceName: uz.mentor.appName });
-    if (data.user.role !== 'TEACHER') throw new Error(uz.mentor.onlyTeachers);
+    if (data.user.role !== 'TEACHER') {
+      await api.post('/auth/logout', { refreshToken: data.refreshToken }).catch(() => undefined);
+      throw new Error(uz.mentor.onlyTeachers);
+    }
     await saveSession(data);
     setUser(data.user);
   }, []);
 
   const logout = useCallback(async () => {
     await unregisterPush();
-    await api.post('/auth/logout').catch(() => undefined);
-    await clearSession();
-    setUser(null);
-  }, []);
+    await endSession();
+    reset();
+  }, [reset]);
 
-  return <Ctx.Provider value={{ user, booting, login, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, booting, offline, retry: boot, login, logout }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {
