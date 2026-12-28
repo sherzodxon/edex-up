@@ -482,6 +482,8 @@ packages/
 - Reja qayta import qilinsa ustoz o'zgartirishlari, videolari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
   nomi mos kelmaganiniki o'chadi, tasdiqda soni aytiladi.
 - `StoredFile`ga yangi bog'lanish qo'shilsa `sweepOrphanFiles` shartiga ham qo'shilsin, aks holda fayl o'chib ketadi.
+- Web yuklash holati komponentda emas, `lib/uploads.ts` da (kalit — endpoint): tab yoki sahifa almashsa ham davom etadi. Katta fayl — `FileButton background`:
+  jarayon `UploadHost` kartasida, natija toast'da, sayt yopilsa brauzer ogohlantiradi. Sahifa yangilansa yuklash uziladi (davom ettirish yo'q).
 - Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi (yuklash va ogohlantirish — web).
 
 ## Konspektni AI bilan boyitish va vazifa muddati (2026-12-24)

@@ -2116,6 +2116,11 @@ export const uz = {
     watch: "Ko'rish",
     hide: 'Yopish',
     uploading: (pct: number) => `Yuklanmoqda... ${pct}%`,
+    uploadSaving: 'Saqlanmoqda…',
+    uploadsTitle: 'Yuklanayotgan fayllar',
+    uploadsHide: "Yig'ish",
+    uploadKeepOpen: "Boshqa bo'limlarga o'tishingiz mumkin. Yuklash tugaguncha saytni yopmang va yangilamang.",
+    uploadDone: (name: string) => `${name} yuklandi`,
     videoHint: 'MP4 yoki WebM',
     // vazifalar
     newAssignment: 'Yangi vazifa',

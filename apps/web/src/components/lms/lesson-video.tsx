@@ -49,6 +49,7 @@ function VideoButtons({ video, endpoint, onDone }: { video: FileMeta | null; end
         endpoint={endpoint}
         maxBytes={MAX_VIDEO_BYTES}
         onDone={onDone}
+        background
       />
       {video && (
         <Button size="sm" variant="ghost" onClick={() => confirmDelete(endpoint, onDone, uz.lms.confirmRemoveVideo)}>
