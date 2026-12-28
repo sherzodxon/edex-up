@@ -10,6 +10,7 @@ import { aiEnabled } from '../../services/exams/ai-config';
 import { registerLeave, saveAnswers, startAttempt, submitAttempt } from '../../services/exams/attempts';
 import { examRoster, summarySelect } from '../../services/exams/core';
 import { refreshResult } from '../../services/exams/results';
+import { studentWindow } from '../../services/exams/rules';
 import { readZip, ZipError } from '../../services/exams/zip';
 import { studentView } from '../../services/exams/views';
 import { storage, sweepLater } from '../../services/storage';
@@ -28,14 +29,14 @@ async function assertParticipant(examId: string, studentId: string) {
 
 studentExamsRouter.get('/', async (req, res) => {
   const groups = (await prisma.groupStudent.findMany({ where: { studentId: sid(req), leftAt: null }, select: { groupId: true } })).map((g) => g.groupId);
-  res.json(
-    await prisma.monthlyExam.findMany({
-      where: { groupId: { in: groups }, status: { in: ['SCHEDULED', 'ACTIVE', 'GRADING', 'FINISHED'] } },
-      select: { ...summarySelect, results: { where: { studentId: sid(req) }, select: { finalPercent: true } } },
-      orderBy: [{ month: 'desc' }],
-      take: 24,
-    }),
-  );
+  const exams = await prisma.monthlyExam.findMany({
+    where: { groupId: { in: groups }, status: { in: ['SCHEDULED', 'ACTIVE', 'GRADING', 'FINISHED'] } },
+    select: { ...summarySelect, results: { where: { studentId: sid(req) }, select: { finalPercent: true } }, retakes: { where: { studentId: sid(req) } } },
+    orderBy: [{ month: 'desc' }],
+    take: 24,
+  });
+  const now = new Date();
+  res.json(exams.map(({ retakes, ...e }) => ({ ...e, ...studentWindow(e, retakes, now) })));
 });
 
 studentExamsRouter.get('/:id', async (req, res) => {

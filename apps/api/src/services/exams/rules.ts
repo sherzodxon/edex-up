@@ -95,6 +95,13 @@ export function activeRetake(retakes: Retake[], now: Date, forSubmit = false) {
   );
 }
 
+/** O'quvchiga ko'rinadigan holat va vaqt: ishlatilmagan qayta topshirish bo'lsa — o'shaniki (guruh imtihoni yakunlangan bo'lsa ham). */
+export function studentWindow<S extends string>(exam: { status: S; startsAt: Date | null; endsAt: Date | null }, retakes: Retake[], now: Date) {
+  const r = activeRetake(retakes, now) ?? retakes.find((x) => x.status === 'SCHEDULED' && x.startsAt > now);
+  if (!r) return { status: exam.status, startsAt: exam.startsAt, endsAt: exam.endsAt };
+  return { status: r.startsAt <= now ? ('ACTIVE' as const) : ('SCHEDULED' as const), startsAt: r.startsAt, endsAt: r.endsAt };
+}
+
 /**
  * Javob qabul qilinadimi: qayta topshirish oynasi bo'lsa — o'sha bo'yicha; aks holda imtihon vaqti + 2 daqiqa grace.
  * Muddatdan keyin javob qabul qilinmaydi.

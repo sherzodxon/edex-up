@@ -552,6 +552,7 @@ packages/
 - Qayta ochish: ko'pi bilan 2 marta (`MAX_REOPENS`, `reopenError`, `@edex/shared` `utils/reopen.ts`, testlar shu yerda): 1-qayta ochish — ustoz yoki admin, 2-si — faqat admin.
   Ustoz faqat qoidabuzarlikdan keyin ochadi; qatnashmaganga — admin. Qolgan vaqt, savollar va javoblar saqlanadi, chiqishlar soni noldan.
   API: `POST /teacher/exams/:id/retakes`, `POST /groups/:gid/foundation/students/:sid/reopen` (`FoundationAttempt.reopens`).
+- O'quvchiga oylik imtihon holati va vaqti qayta ochilgani bo'yicha ko'rinadi (`studentWindow`, `services/exams/rules.ts`): guruh imtihoni yakunlangan bo'lsa ham «O'tmoqda» yoki «Rejalashtirilgan».
 - Foundation'ning 12 soatlik qayta topshirishi qoladi, lekin qoidabuzarlik bilan yopilgan urinishga berilmaydi — uni faqat ustoz/admin ochadi.
 - O'quvchiga kelajakdagi dars mavzusi, matni, termini va videosi API'dan ham ketmaydi (`lockedItem`, `services/plan/core.ts`) — faqat raqami va sanasi, qulf bilan.
 - Statistika raqami oddiy kartada yozilmaydi: web `components/stat-card.tsx` (`StatCard`, `shareTone`), ilovalarda `src/stat.tsx` (ikkalasida bir xil, faqat shrift farq qiladi).
