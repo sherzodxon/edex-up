@@ -29,6 +29,7 @@ export function hrefFor(user: AuthUser, d: NotificationData | null): string {
       return `/${base}/chat${d.id ? `?id=${d.id}` : ''}`;
     case 'group':
     case 'foundation':
+      if (d.id === 'me') return '/student/foundation'; // guruhsiz imtihon
       return d.id ? `/${base}/groups/${d.id}${d.tab ? `?tab=${d.tab}` : ''}` : `/${base}`;
     case 'salary':
       return '/teacher/salary';
@@ -41,7 +42,7 @@ export function hrefFor(user: AuthUser, d: NotificationData | null): string {
     case 'tasks':
       return role === 'ADMIN' && canOpen(user, '/admin/tasks') ? '/admin/tasks' : `/${base}`;
     case 'leads':
-      return '/admin/leads';
+      return `/admin/leads${d.id ? `?open=${d.id}` : ''}`;
     case 'exam':
       return role === 'ADMIN' ? '/admin/exams' : d.id ? `/${base}/exams/${d.id}` : `/${base}/exams`;
   }

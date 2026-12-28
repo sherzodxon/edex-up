@@ -6,10 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   formatDateTimeTashkent,
   formatSum,
+  showPersonalFoundation,
   lessonsOn,
   todayTashkent,
   uz,
   type ExamSummary,
+  type FoundationStudentView,
   type MyCoins,
   type MyGroup,
   type MyProfile,
@@ -28,6 +30,37 @@ import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 const t = uz.studentApp;
 type ExamRow = ExamSummary & { results: { finalPercent: number | null }[] };
 
+/** Guruhsiz ochilgan Foundation imtihoni */
+function FoundationCard({ v }: { v: FoundationStudentView }) {
+  const f = uz.foundation;
+  const r = v.current ? null : v.result;
+  const can = v.canStart;
+  return (
+    <Card onPress={() => router.push('/foundation/me')} style={[s.rowBetween, { borderColor: c.brand500 }]}>
+      <View style={[s.row, { flexShrink: 1 }]}>
+        <View style={{ backgroundColor: c.brand50, borderRadius: 12, padding: 8 }}>
+          <Ionicons name="compass" size={22} color={c.brand700} />
+        </View>
+        <View style={{ flexShrink: 1 }}>
+          <Text style={s.name}>{f.title}</Text>
+          <Text style={s.muted}>
+            {v.current
+              ? f.inProgress
+              : r
+                ? `${f.yourResult}: ${r.total ?? 0}%`
+                : can && !can.ok && can.reason === 'notOpen'
+                  ? f.opensAt(formatDateTimeTashkent(v.exam!.startsAt))
+                  : can && !can.ok
+                    ? f.errClosed
+                    : f.openUntil(formatDateTimeTashkent(v.exam!.endsAt))}
+          </Text>
+        </View>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={c.inkMuted} />
+    </Card>
+  );
+}
+
 export default function Home() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<MyProfile>('/me') });
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api.get<MyGroup[]>('/student/groups') });
@@ -36,10 +69,11 @@ export default function Home() {
   const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.get<ExamRow[]>('/student/exams') });
   const holidays = useQuery({ queryKey: ['holidays'], queryFn: () => api.get<string[]>('/me/holidays') });
   const todo = useQuery({ queryKey: ['todo'], queryFn: () => api.get<StudentTodo>('/student/todo') });
+  const foundation = useQuery({ queryKey: ['lms', 'me', '/foundation'], queryFn: () => api.get<FoundationStudentView>('/student/foundation') });
   const notif = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => api.get<NotificationList>('/me/notifications'), refetchInterval: 30_000 });
   const unread = notif.data?.unread ?? 0;
   const refreshing = groups.isRefetching || coins.isRefetching;
-  const refresh = () => [me, groups, coins, finance, exams, holidays, todo, notif].forEach((q) => q.refetch());
+  const refresh = () => [me, groups, coins, finance, exams, holidays, todo, foundation, notif].forEach((q) => q.refetch());
 
   const day = todayTashkent();
   const today = (holidays.data?.includes(day) ? [] : (groups.data ?? []))
@@ -86,6 +120,7 @@ export default function Home() {
           />
         </View>
 
+        {foundation.data && groups.data && showPersonalFoundation(foundation.data, groups.data.length > 0) && <FoundationCard v={foundation.data} />}
         <CheckInCard />
         <TodayTopics />
 

@@ -6,6 +6,7 @@ import {
   currentMonth,
   dayOf,
   formatDateOnly,
+  formatDateTimeTashkent,
   formatPhone,
   leadFunnel,
   lessonsOn,
@@ -15,6 +16,7 @@ import {
   sessionDates,
   todayTashkent,
   uz,
+  type FoundationTrack,
   type LeadDetail,
   type LeadEventKind,
   type LeadGroupOption,
@@ -27,6 +29,7 @@ import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { generatePassword, hashPassword } from '../lib/password';
 import { movesSelect, personSelect } from '../lib/selects';
+import { notifyPersonalExam, openPersonalExam, studentFoundation } from './foundation';
 import { joinGroup } from './members';
 import { adminIds, notifyLater } from './notify';
 import { createStudent } from './users';
@@ -44,7 +47,7 @@ export const leadSelect = {
   parentPhone: true,
   birthDate: true,
   courseId: true,
-  course: { select: { id: true, name: true } },
+  course: { select: { id: true, name: true, isFoundation: true, foundationTrack: true } },
   source: true,
   school: true,
   district: true,
@@ -58,7 +61,12 @@ export const leadSelect = {
   lostReason: true,
   lostNote: true,
   closedAt: true,
-  student: { select: personSelect },
+  student: {
+    select: {
+      ...personSelect,
+      foundationExam: { select: { endsAt: true, attempts: { select: { finished: true, total: true, verdict: true }, orderBy: { number: 'desc' } } } },
+    },
+  },
   createdAt: true,
 } satisfies Prisma.LeadSelect;
 
@@ -164,7 +172,7 @@ export async function leadDetail(id: string): Promise<LeadDetail> {
     lead.student ?? prisma.user.findFirst({ where: { phone: lead.phone, role: 'STUDENT' }, select: personSelect }),
     prisma.lead.findMany({ where: { phone: lead.phone, id: { not: id } }, select: { id: true, firstName: true, lastName: true, status: true }, take: 10 }),
   ]);
-  return serialize({ ...lead, existingStudent, samePhone });
+  return serialize({ ...lead, existingStudent, samePhone, foundation: await studentFoundation(existingStudent?.id) });
 }
 
 /** Prisma Date'lari javobda ISO satr bo'ladi (JSON), tipni shunga moslaydi. */
@@ -187,7 +195,7 @@ export async function leadGroups(where: Prisma.GroupWhereInput = {}): Promise<Le
         courseId: true,
         startDate: true,
         endDate: true,
-        course: { select: { name: true } },
+        course: { select: { name: true, isFoundation: true, foundationTrack: true } },
         teacher: { select: { firstName: true, lastName: true } },
         room: { select: { capacity: true } },
         slots: { select: { weekday: true, startTime: true, endTime: true, moves: movesSelect }, orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }] },
@@ -208,6 +216,8 @@ export async function leadGroups(where: Prisma.GroupWhereInput = {}): Promise<Le
       name: g.name,
       courseId: g.courseId,
       course: g.course?.name ?? null,
+      isFoundation: !!g.course?.isFoundation,
+      track: g.course && !g.course.isFoundation ? (g.course.foundationTrack as FoundationTrack | null) : null,
       teacher: g.teacher ? `${g.teacher.firstName} ${g.teacher.lastName}` : null,
       students: g._count.students,
       capacity: g.room?.capacity ?? null,
@@ -228,7 +238,42 @@ export async function setTrial(id: string, actorId: string, d: { groupId: string
   });
 }
 
-type ConvertInput = { groupId: string; joinedAt?: string; studentId?: string; firstName: string; lastName: string; phone: string };
+type PersonInput = { studentId?: string; firstName: string; lastName: string; phone: string };
+type ConvertInput = PersonInput & { groupId: string; joinedAt?: string };
+
+/** Lidning akkaunti: tanlangan mavjud o'quvchi yoki yangisi. */
+async function leadStudent(tx: Tx, lead: Awaited<ReturnType<typeof openLead>>, actorId: string, d: PersonInput, password: string, passwordHash: string) {
+  if (d.studentId) {
+    // faqat shu lidning o'zi (qaytgan o'quvchi) yoki raqamidagi o'quvchi: boshqa odam tasodifan qo'shilib ketmasin
+    const u = await tx.user.findFirst({ where: { id: d.studentId, role: 'STUDENT', ...(d.studentId !== lead.studentId && { phone: lead.phone }) }, select: { id: true } });
+    if (!u) throw notFound();
+    await tx.user.update({ where: { id: u.id }, data: { isActive: true } });
+    return u.id;
+  }
+  const taken = await tx.user.findUnique({ where: { phone: d.phone }, select: { role: true, firstName: true, lastName: true } });
+  if (taken) throw new HttpError(409, taken.role === 'STUDENT' ? e.phoneTaken(`${taken.firstName} ${taken.lastName}`) : e.phoneUsed);
+  const { firstName, lastName, phone } = d;
+  const { parentName, parentPhone, birthDate } = lead;
+  return (await createStudent(tx, actorId, { firstName, lastName, phone, parentName, parentPhone, birthDate: birthDate && dayOf(birthDate), status: 'ACTIVE' }, password, passwordHash)).id;
+}
+
+/** Guruhsiz Foundation imtihoni: akkaunt ochiladi, lid doskada qoladi. Vaqtni o'zgartirish ham shu yerda. */
+export async function openLeadExam(id: string, actorId: string, d: PersonInput & { startsAt: string; endsAt: string }) {
+  const password = generatePassword();
+  const passwordHash = d.studentId ? '' : await hashPassword(password);
+  const { exam, student } = await prisma.$transaction(async (tx) => {
+    const lead = await openLead(tx, id);
+    const studentId = await leadStudent(tx, lead, actorId, d, password, passwordHash);
+    const exam = await openPersonalExam(tx, studentId, new Date(d.startsAt), new Date(d.endsAt), actorId);
+    if (lead.studentId !== studentId) await tx.lead.update({ where: { id }, data: { studentId } });
+    await logLead(tx, id, actorId, 'FOUNDATION', uz.leads.foundation.openedText(formatDateTimeTashkent(exam.startsAt), formatDateTimeTashkent(exam.endsAt)));
+    await audit(tx, actorId, 'lead.foundation', 'Lead', id, { studentId, startsAt: d.startsAt, endsAt: d.endsAt, existing: !!d.studentId });
+    return { exam, student: await tx.user.findUniqueOrThrow({ where: { id: studentId }, select: { id: true, phone: true } }) };
+  });
+  notifyPersonalExam(exam, student.id);
+  await resyncStudentParents(student.id);
+  return { studentId: student.id, login: student.phone, password: d.studentId ? undefined : password };
+}
 
 /** Lid → o'quvchi (yangi akkaunt yoki shu raqamli mavjudi) + guruh. Hammasi bitta tranzaksiyada. */
 export async function convertLead(id: string, actorId: string, d: ConvertInput) {
@@ -241,20 +286,7 @@ export async function convertLead(id: string, actorId: string, d: ConvertInput) 
     const group = await tx.group.findUnique({ where: { id: d.groupId }, select: { name: true, status: true } });
     if (group?.status !== 'ACTIVE') throw new HttpError(400, e.groupInactive);
 
-    let studentId = d.studentId;
-    if (studentId) {
-      // faqat shu lidning o'zi (qaytgan o'quvchi) yoki raqamidagi o'quvchi: boshqa odam tasodifan qo'shilib ketmasin
-      const u = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT', ...(studentId !== lead.studentId && { phone: lead.phone }) }, select: { id: true } });
-      if (!u) throw notFound();
-      // ketgan yoki muzlatilgan o'quvchi qaytdi
-      await tx.user.update({ where: { id: studentId }, data: { isActive: true, studentProfile: { upsert: { create: {}, update: { status: 'ACTIVE' } } } } });
-    } else {
-      const taken = await tx.user.findUnique({ where: { phone: d.phone }, select: { role: true, firstName: true, lastName: true } });
-      if (taken) throw new HttpError(409, taken.role === 'STUDENT' ? e.phoneTaken(`${taken.firstName} ${taken.lastName}`) : e.phoneUsed);
-      const { parentName, parentPhone, birthDate } = lead;
-      studentId = (await createStudent(tx, actorId, { ...d, parentName, parentPhone, birthDate: birthDate && dayOf(birthDate), status: 'ACTIVE' }, password, passwordHash)).id;
-    }
-
+    const studentId = await leadStudent(tx, lead, actorId, d, password, passwordHash);
     await joinGroup(tx, { groupId: d.groupId, studentId, joinedAt });
     await tx.lead.update({ where: { id }, data: { status: 'WON', closedAt: new Date(), studentId } });
     await logLead(tx, id, actorId, 'WON', group.name, { fromStageId: lead.stageId });

@@ -63,7 +63,7 @@ export default function LeadsPage() {
   const [links, setLinks] = useState(false);
   const [editStages, setEditStages] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [converting, setConverting] = useState<string | null>(null);
+  const [converting, setConverting] = useState<{ id: string; foundation?: boolean } | null>(null);
   const [losing, setLosing] = useState<Pick<LeadRow, 'id' | 'firstName' | 'lastName'> | null>(null);
   const [issued, setIssued] = useState<Converted | null>(null);
 
@@ -204,7 +204,7 @@ export default function LeadsPage() {
             leads={leads}
             onMove={(id, stageId, beforeId) => move.mutate({ id, stageId, beforeId })}
             onOpen={setOpenId}
-            onWon={(l) => setConverting(l.id)}
+            onWon={(l) => setConverting({ id: l.id })}
             onLost={setLosing}
           />
         )
@@ -271,13 +271,14 @@ export default function LeadsPage() {
           onOpen={setOpenId}
           onClose={() => setOpenId(null)}
           onMove={(id, stageId) => move.mutate({ id, stageId, beforeId: board.data?.leads.find((l) => l.stageId === stageId)?.id ?? null })}
-          onConvert={(l) => setConverting(l.id)}
+          onConvert={(l, foundation) => setConverting({ id: l.id, foundation })}
           onLose={setLosing}
         />
       )}
       {converting && (
         <ConvertModal
-          leadId={converting}
+          leadId={converting.id}
+          foundation={converting.foundation}
           onClose={() => setConverting(null)}
           onDone={(r) => {
             closeAll();

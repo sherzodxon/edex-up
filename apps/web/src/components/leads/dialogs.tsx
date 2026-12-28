@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CalendarDays, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, Lock, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import {
   addDays,
@@ -12,6 +12,7 @@ import {
   todayTashkent,
   uz,
   weekdayOf,
+  type FoundationTrack,
   type LeadDetail,
   type LeadGroupOption,
   type LeadLostReason,
@@ -30,14 +31,14 @@ const t = uz.leads;
 const useGroups = () => useQuery({ queryKey: [LEADS_KEY, 'groups'], queryFn: () => api.get<LeadGroupOption[]>(`${LEADS_KEY}/groups`) });
 
 /** Guruh tanlash: lidning kursi bo'yicha guruhlar tepada, ustoz, kunlar va joy soni bilan. */
-function GroupPicker({ courseId, value, onPick }: { courseId: string | null; value?: string; onPick: (g: LeadGroupOption) => void }) {
+function GroupPicker({ courseId, value, onPick, foundation, allowed }: { courseId: string | null; value?: string; onPick: (g: LeadGroupOption) => void; /** faqat Foundation guruhlari */ foundation?: boolean; /** Foundation bo'yicha ochiq yo'nalishlar (berilsa, yopiqlari belgilanadi) */ allowed?: FoundationTrack[] }) {
   const groups = useGroups();
   const [q, setQ] = useState('');
   if (groups.isLoading) return <Skeleton kind="rows" />;
   if (groups.error) return <ErrorText>{groups.error.message}</ErrorText>;
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const list = (groups.data ?? [])
-    .filter((g) => words.every((w) => `${g.name} ${g.teacher ?? ''} ${g.course ?? ''}`.toLowerCase().includes(w)))
+    .filter((g) => (!foundation || g.isFoundation) && words.every((w) => `${g.name} ${g.teacher ?? ''} ${g.course ?? ''}`.toLowerCase().includes(w)))
     .sort((a, b) => Number(b.courseId === courseId) - Number(a.courseId === courseId));
   return (
     <div className="space-y-2">
@@ -58,6 +59,12 @@ function GroupPicker({ courseId, value, onPick }: { courseId: string | null; val
                 </span>
               </span>
               <span className="mt-1 block text-xs text-sand-500">{g.slots.map((s) => `${uz.weekdaysShort[s.weekday]} ${s.startTime}`).join(', ') || t.noDates}</span>
+              {allowed && g.track && !allowed.includes(g.track) && (
+                <span className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700">
+                  <Lock className="size-3.5" aria-hidden />
+                  {t.foundation.locked}
+                </span>
+              )}
             </Choice>
           );
         })}
@@ -117,58 +124,75 @@ export function TrialModal({ lead, onClose, onSaved }: { lead: LeadDetail; onClo
 export type Converted = { studentId: string; login: string; password?: string };
 
 /** Lid → o'quvchi. Bir oynada: ma'lumot tekshiriladi, guruh va sana tanlanadi. */
-export function ConvertModal({ leadId, onClose, onDone }: { leadId: string; onClose: () => void; onDone: (r: Converted) => void }) {
+export function ConvertModal({ leadId, foundation, onClose, onDone }: { leadId: string; foundation?: boolean; onClose: () => void; onDone: (r: Converted) => void }) {
   const lead = useQuery({ queryKey: [LEADS_KEY, leadId], queryFn: () => api.get<LeadDetail>(`${LEADS_KEY}/${leadId}`) });
   return (
     <Modal title={t.convert} onClose={onClose}>
-      {lead.data ? <ConvertForm lead={lead.data} onClose={onClose} onDone={onDone} /> : lead.error ? <ErrorText>{lead.error.message}</ErrorText> : <Skeleton kind="rows" />}
+      {lead.data ? <ConvertForm lead={lead.data} foundation={foundation} onClose={onClose} onDone={onDone} /> : lead.error ? <ErrorText>{lead.error.message}</ErrorText> : <Skeleton kind="rows" />}
     </Modal>
   );
 }
 
-function ConvertForm({ lead, onClose, onDone }: { lead: LeadDetail; onClose: () => void; onDone: (r: Converted) => void }) {
+type FieldErrors = Record<string, string[] | undefined>;
+
+/** Lidning akkaunti: shu raqamli (yoki bog'langan) o'quvchi yoki yangisi. */
+export function usePerson(lead: LeadDetail) {
+  const [v, setV] = useState({ firstName: lead.firstName, lastName: lead.lastName, phone: lead.phone });
+  const [useExisting, setUseExisting] = useState(!!lead.existingStudent);
+  const existing = useExisting ? lead.existingStudent : null;
+  const person = existing ? { firstName: existing.firstName, lastName: existing.lastName, phone: lead.phone, studentId: existing.id } : v;
+  return { v, setV, useExisting, setUseExisting, existing, person };
+}
+
+export function PersonFields({ p, lead, errors, useLabel, hint }: { p: ReturnType<typeof usePerson>; lead: LeadDetail; errors: FieldErrors; useLabel: string; hint: string }) {
+  const set = (k: keyof typeof p.v) => (e: React.ChangeEvent<HTMLInputElement>) => p.setV((s) => ({ ...s, [k]: e.target.value }));
+  return (
+    <>
+      {lead.existingStudent && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+          <p className="font-medium">{t.existing(fullName(lead.existingStudent))}</p>
+          <Toggle label={useLabel} description={t.useExistingHint} checked={p.useExisting} onChange={p.setUseExisting} />
+        </div>
+      )}
+      {!p.existing && (
+        <>
+          <p className="text-sm text-ink-muted">{hint}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={uz.fields.firstName} error={errors.firstName?.[0]}><Input value={p.v.firstName} onChange={set('firstName')} /></Field>
+            <Field label={uz.fields.lastName} error={errors.lastName?.[0]}><Input value={p.v.lastName} onChange={set('lastName')} /></Field>
+            <Field label={uz.fields.phone} error={errors.phone?.[0]}><Input type="tel" value={p.v.phone} onChange={set('phone')} /></Field>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function ConvertForm({ lead, foundation, onClose, onDone }: { lead: LeadDetail; foundation?: boolean; onClose: () => void; onDone: (r: Converted) => void }) {
   const today = todayTashkent();
   const trial = lead.trialDate?.slice(0, 10);
-  const [v, setV] = useState({ firstName: lead.firstName, lastName: lead.lastName, phone: lead.phone, joinedAt: trial && trial >= addDays(today, -31) ? trial : today });
-  const [groupId, setGroupId] = useState(lead.trialGroup?.id);
-  const [useExisting, setUseExisting] = useState(!!lead.existingStudent);
-  const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
-  const existing = useExisting ? lead.existingStudent : null;
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
+  const p = usePerson(lead);
+  const [joinedAt, setJoinedAt] = useState(trial && trial >= addDays(today, -31) ? trial : today);
+  const [groupId, setGroupId] = useState(foundation ? undefined : lead.trialGroup?.id);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const save = useMutation({ mutationFn: (d: unknown) => api.post<Converted>(`${LEADS_KEY}/${lead.id}/convert`, d), onSuccess: onDone });
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const person = existing ? { firstName: existing.firstName, lastName: existing.lastName, phone: lead.phone, studentId: existing.id } : { firstName: v.firstName, lastName: v.lastName, phone: v.phone };
-    const parsed = leadConvertSchema.safeParse({ ...person, groupId, joinedAt: v.joinedAt || undefined });
+    const parsed = leadConvertSchema.safeParse({ ...p.person, groupId, joinedAt: joinedAt || undefined });
     setErrors(parsed.success ? {} : parsed.error.flatten().fieldErrors);
     if (parsed.success) save.mutate(parsed.data);
   }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      {lead.existingStudent && (
-        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-          <p className="font-medium">{t.existing(fullName(lead.existingStudent))}</p>
-          <Toggle label={t.useExisting} description={t.useExistingHint} checked={useExisting} onChange={setUseExisting} />
-        </div>
-      )}
-      {!existing && (
-        <>
-          <p className="text-sm text-ink-muted">{t.convertHint}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={uz.fields.firstName} error={errors.firstName?.[0]}><Input value={v.firstName} onChange={set('firstName')} /></Field>
-            <Field label={uz.fields.lastName} error={errors.lastName?.[0]}><Input value={v.lastName} onChange={set('lastName')} /></Field>
-            <Field label={uz.fields.phone} error={errors.phone?.[0]}><Input type="tel" value={v.phone} onChange={set('phone')} /></Field>
-          </div>
-        </>
-      )}
+      <PersonFields p={p} lead={lead} errors={errors} useLabel={t.useExisting} hint={t.convertHint} />
       <div>
         <p className="mb-1 text-sm font-medium text-ink-soft">{t.convertGroup}</p>
-        <GroupPicker courseId={lead.courseId} value={groupId} onPick={(g) => setGroupId(g.id)} />
+        <GroupPicker courseId={lead.courseId} value={groupId} onPick={(g) => setGroupId(g.id)} foundation={foundation} allowed={p.existing ? lead.foundation.allowed : []} />
         {errors.groupId && <p className="mt-1 text-xs text-alert-600">{errors.groupId[0]}</p>}
       </div>
-      <Field label={t.joinedAt} hint={t.joinedAtHint} error={errors.joinedAt?.[0]}><Input type="date" value={v.joinedAt} onChange={set('joinedAt')} /></Field>
+      <Field label={t.joinedAt} hint={t.joinedAtHint} error={errors.joinedAt?.[0]}><Input type="date" value={joinedAt} onChange={(e) => setJoinedAt(e.target.value)} /></Field>
       <ErrorText>{save.error?.message}</ErrorText>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>{uz.common.cancel}</Button>

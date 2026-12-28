@@ -66,10 +66,12 @@ function Result({ r, attempts }: { r: FoundationResult; attempts: FoundationResu
 export default function FoundationScreen() {
   const { gid } = useLocalSearchParams<{ gid: string }>();
   const qc = useQueryClient();
+  // `me` — guruhsiz imtihon (lid oynasidan ochilgan)
+  const base = gid === 'me' ? '/student/foundation' : `/groups/${gid}/foundation`;
   const key = ['lms', gid, '/foundation'];
   const q = useQuery({
     queryKey: key,
-    queryFn: () => api.get<FoundationStudentView>(`/groups/${gid}/foundation`),
+    queryFn: () => api.get<FoundationStudentView>(base),
     // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
     refetchInterval: (x) => {
       const d = x.state.data;
@@ -89,7 +91,7 @@ export default function FoundationScreen() {
   async function start() {
     setBusy(true);
     try {
-      set(await api.post<FoundationStudentView>(`/groups/${gid}/foundation/start`));
+      set(await api.post<FoundationStudentView>(`${base}/start`));
     } catch (e) {
       toast.error(e);
     } finally {
@@ -106,7 +108,7 @@ export default function FoundationScreen() {
       {v.current && (
         <Solver<FoundationStudentView>
           view={{ serverNow: v.serverNow, deadline: v.current.deadline, questions: v.current.questions, answers: v.current.answers, attempt: { leaves: v.current.leaves } }}
-          base={`/groups/${gid}/foundation`}
+          base={base}
           onUpdate={set}
         />
       )}

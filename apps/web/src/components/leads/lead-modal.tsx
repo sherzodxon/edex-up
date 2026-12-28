@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, Globe, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, Undo2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, Compass, Globe, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, Undo2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -21,6 +21,7 @@ import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { Badge, Button, cx, ErrorText, Field, InfoRow, Modal, Select, Skeleton, Textarea } from '../ui';
 import { TrialModal } from './dialogs';
+import { FoundationPanel } from './foundation-panel';
 import { leadFields, leadForm, leadName, LEADS_KEY } from './fields';
 
 const t = uz.leads;
@@ -35,6 +36,7 @@ const EVENT_ICON: Record<LeadEventKind, LucideIcon> = {
   LOST: UserX,
   REOPENED: RotateCcw,
   RETURNED: Undo2,
+  FOUNDATION: Compass,
 };
 
 export function EventIcon({ kind }: { kind: LeadEventKind }) {
@@ -54,7 +56,8 @@ type Props = {
   onOpen: (id: string) => void;
   onClose: () => void;
   onMove: (id: string, stageId: string) => void;
-  onConvert: (l: LeadDetail) => void;
+  /** foundation — faqat Foundation guruhlari ko'rsatilsin */
+  onConvert: (l: LeadDetail, foundation?: boolean) => void;
   onLose: (l: LeadDetail) => void;
 };
 
@@ -178,6 +181,8 @@ export function LeadModal({ id, stages, courses, staff, onOpen, onClose, onMove,
               </div>
             )}
           </div>
+
+          <FoundationPanel lead={l} onSaved={saved} onRefresh={() => void refresh()} onToGroup={() => onConvert(l, true)} />
 
           <div>
             <InfoRow label={t.course} value={l.course?.name} />

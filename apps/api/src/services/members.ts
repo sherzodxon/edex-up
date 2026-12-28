@@ -6,6 +6,7 @@ import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect, studying } from '../lib/selects';
 import { rebill } from './charges';
+import { assertFoundation } from './foundation';
 import { notifyLater } from './notify';
 import { coinsLater, syncPaymentCoins } from './payment-coins';
 import { assertGroupSlotsFree } from './schedule';
@@ -18,6 +19,7 @@ export async function joinGroup(tx: Tx, d: { groupId: string; studentId: string;
   const key = { groupId: d.groupId, studentId: d.studentId };
   const old = await tx.groupStudent.findUnique({ where: { groupId_studentId: key }, select: { leftAt: true } });
   if (old && !old.leftAt) throw new HttpError(409, uz.leads.errors.alreadyInGroup);
+  await assertFoundation(tx, d.groupId, d.studentId);
   const data = { joinedAt: d.joinedAt, leftAt: null, status: 'PENDING' as const, activatedAt: null, ...(d.discountPercent !== undefined && { discountPercent: d.discountPercent }) };
   await tx.groupStudent.upsert({ where: { groupId_studentId: key }, create: { ...key, ...data }, update: data });
   // muzlatilgan holda chiqib ketgan bo'lsa, eski muzlatish qaytgan kunidan tugaydi

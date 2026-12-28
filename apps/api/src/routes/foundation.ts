@@ -24,6 +24,7 @@ import {
   studentView,
   submitAttempt,
   toQuestionData,
+  type ExamKey,
 } from '../services/foundation';
 import { storage } from '../services/storage';
 
@@ -91,7 +92,7 @@ export const groupFoundationRouter = Router({ mergeParams: true });
 const gid = (req: Request) => param(req, 'gid');
 
 groupFoundationRouter.get('/', need('EXAMS'), async (req, res) => {
-  res.json(req.groupAccess === 'staff' ? await staffView(gid(req)) : await studentView(gid(req), me(req).userId));
+  res.json(req.groupAccess === 'staff' ? await staffView(gid(req)) : await studentView({ groupId: gid(req) }, me(req).userId));
 });
 
 groupFoundationRouter.put('/', staffOnly, need('EXAMS'), async (req, res) => {
@@ -109,26 +110,37 @@ groupFoundationRouter.delete('/', staffOnly, need('EXAMS'), async (req, res) => 
 
 /** Qoidabuzarlik bilan yopilgan testni qayta ochish: ustoz — bir marta, keyingisi admin (`reopenError`). */
 groupFoundationRouter.post('/students/:sid/reopen', staffOnly, need('EXAMS'), async (req, res) => {
-  await reopenAttempt(gid(req), param(req, 'sid'), me(req));
+  await reopenAttempt({ groupId: gid(req) }, param(req, 'sid'), me(req));
   res.json(await staffView(gid(req)));
 });
 
-groupFoundationRouter.post('/start', memberOnly, async (req, res) => {
-  await startAttempt(gid(req), me(req).userId);
-  res.json(await studentView(gid(req), me(req).userId));
-});
+/** Urinish yo'llari — guruh testi va guruhsiz imtihon uchun bitta */
+function attemptRoutes(router: Router, keyOf: (req: Request) => ExamKey) {
+  const view = (req: Request) => studentView(keyOf(req), me(req).userId);
+  router.post('/start', async (req, res) => {
+    await startAttempt(keyOf(req), me(req).userId);
+    res.json(await view(req));
+  });
+  router.put('/answers', async (req, res) => {
+    await saveAnswers(keyOf(req), me(req).userId, answerSaveSchema.parse(req.body).answers);
+    res.status(204).end();
+  });
+  router.post('/submit', async (req, res) => {
+    const d = attemptSubmitSchema.parse(req.body);
+    await submitAttempt(keyOf(req), me(req).userId, d.answers, d.reason);
+    res.json(await view(req));
+  });
+  router.post('/leave', async (req, res) => {
+    res.json(await registerLeave(keyOf(req), me(req).userId));
+  });
+}
 
-groupFoundationRouter.put('/answers', memberOnly, async (req, res) => {
-  await saveAnswers(gid(req), me(req).userId, answerSaveSchema.parse(req.body).answers);
-  res.status(204).end();
-});
+groupFoundationRouter.use(memberOnly);
+attemptRoutes(groupFoundationRouter, (req) => ({ groupId: gid(req) }));
 
-groupFoundationRouter.post('/submit', memberOnly, async (req, res) => {
-  const d = attemptSubmitSchema.parse(req.body);
-  await submitAttempt(gid(req), me(req).userId, d.answers, d.reason);
-  res.json(await studentView(gid(req), me(req).userId));
+/** /student/foundation — guruhsiz imtihon (lid oynasidan ochiladi) */
+export const personalFoundationRouter = Router();
+personalFoundationRouter.get('/', async (req, res) => {
+  res.json(await studentView({ studentId: me(req).userId }, me(req).userId));
 });
-
-groupFoundationRouter.post('/leave', memberOnly, async (req, res) => {
-  res.json(await registerLeave(gid(req), me(req).userId));
-});
+attemptRoutes(personalFoundationRouter, (req) => ({ studentId: me(req).userId }));

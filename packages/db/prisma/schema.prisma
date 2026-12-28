@@ -126,6 +126,7 @@ model User {
   pushDevices        PushDevice[]
   examAttempts       ExamAttempt[]
   foundationAttempts FoundationAttempt[] @relation("FoundationAttempts")
+  foundationExam     FoundationExam?
   examRetakes        ExamRetake[]        @relation("RetakeStudent")
   projectSubmissions ProjectSubmission[]
   examResults        ExamResult[]
@@ -205,6 +206,8 @@ model Course {
   monthlyPrice Int
   /// Foundation: 12 dars (savodxonlik, dasturlash, kiber) + yo'nalish testi (oylik imtihon o'rniga)
   isFoundation Boolean    @default(false)
+  /// guruhiga faqat Foundation'dan shu yo'nalishga o'tganlar qo'shiladi (PROGRAMMING | CYBER); null — shart yo'q
+  foundationTrack FoundationSection?
   /// o'rgatiladigan til: en | ru | de | ar (talaffuz uchun), kompyuter kursida null
   language     String?
   isActive     Boolean    @default(true)
@@ -217,6 +220,7 @@ model Course {
   chat                Chat?
   questionLimitRules  QuestionLimitRule[]
   foundationQuestions FoundationQuestion[]
+  foundationExams     FoundationExam[]
   leads               Lead[]
 }
 
@@ -1720,11 +1724,16 @@ model FoundationQuestion {
   @@index([courseId, section])
 }
 
-/// Guruhning yakuniy testi (bitta). Oyna ichida o'quvchi o'zi boshlaydi, har urinish 40 daqiqa.
+/// Guruhning yakuniy testi (bitta) yoki guruhsiz, bitta odamga ochilgan imtihon (studentId + savollar olinadigan courseId).
+/// Oyna ichida o'quvchi o'zi boshlaydi, har urinish 40 daqiqa.
 model FoundationExam {
   id          String   @id @default(cuid())
-  groupId     String   @unique
-  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId     String?  @unique
+  group       Group?   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId   String?  @unique
+  student     User?    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
   startsAt    DateTime
   endsAt      DateTime
   durationMin Int      @default(40)

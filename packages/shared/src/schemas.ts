@@ -31,6 +31,7 @@ import {
 import { uz } from './messages/uz';
 import { addDays } from './utils/discipline';
 import { todayTashkent } from './utils/format';
+import { FOUNDATION_TRACKS } from './utils/foundation';
 import { periodDays, presetPeriod, type Period } from './utils/period';
 import { normalizePhone } from './utils/phone';
 
@@ -260,6 +261,8 @@ export const courseCreateSchema = z.object({
   monthlyPrice: money,
   language: z.enum(COURSE_LANGUAGES).nullish(),
   isFoundation: z.boolean().default(false),
+  /** guruhiga faqat Foundation'dan shu yo'nalishga o'tganlar qo'shiladi */
+  foundationTrack: z.enum(FOUNDATION_TRACKS).nullish(),
   isActive: z.boolean().default(true),
 });
 export const courseUpdateSchema = patchOf(courseCreateSchema);
@@ -705,6 +708,8 @@ export const videoRemindSchema = z.object({ itemId: id });
 
 // ---------- Foundation yo'nalish testi ----------
 export const foundationWindowSchema = z.object({ startsAt: isoDateTime, endsAt: isoDateTime });
+/** Guruhsiz Foundation imtihoni: akkaunt bo'lmasa ochiladi (yoki `studentId` — mavjudi) */
+export const leadFoundationSchema = leadConvertSchema.omit({ groupId: true, joinedAt: true }).extend({ startsAt: isoDateTime, endsAt: isoDateTime });
 /** content/options formati `readQuestion` (@edex/shared/exam) bilan serverda tekshiriladi */
 export const foundationQuestionSchema = z.object({
   section: z.enum(['LITERACY', 'PROGRAMMING', 'CYBER']),
