@@ -472,15 +472,17 @@ packages/
 - Matn formulasiz saqlanadi (`fromText` emas): koddagi `$` va `[[` formula bo'lib ketmasin.
 - Savollar to'g'ridan-to'g'ri imtihonga (qoralama) tushadi, ustoz tekshiradi. Model `AI_MODELS.questions` (`AI_QUESTIONS_MODEL`), sarf `AiReviewJob` kind EXAM_QUESTIONS → «AI xarajatlari».
 
-## Kurs rejasi darslariga video (2026-12-24)
-- Har dars o'z videosiga ega: `PlanLesson.videoFileId` (admin yuklaydi, kursning barcha guruhlari ko'radi) va `GroupExtraLesson.videoFileId` (ustoz, faqat shu guruh).
-  Umumiy qism `services/lesson-video.ts` (`receiveVideo`, `videoLink`).
-- API: `POST|DELETE /admin/plan-lessons/:id/video`, `GET .../video-url`; `POST|DELETE /groups/:gid/plan/extras/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url`
-  (o'quvchi — faqat o'tilgan va bugungi dars, kelajakdagisi 404).
-- Reja qayta import qilinsa video, ustoz o'zgartirishlari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
-  nomi mos kelmaganining videosi va o'zgartirishlari o'chadi, tasdiqda soni aytiladi.
+## O'tilgan dars videosi (2026-12-28, foydalanuvchi qarori)
+- Kurs rejasida video yo'q. Ustoz darsni o'tgach aynan shu darsga, faqat o'z guruhi uchun yuklaydi: `GroupLessonEdit.videoFileId` (reja darsi) yoki
+  `GroupExtraLesson.videoFileId` (qo'shimcha dars). Hali o'tilmagan darsga yuklash 409 (`assertPassed`). Umumiy qism `services/lesson-video.ts`.
+- API: `POST|DELETE /groups/:gid/plan/{lessons|extras}/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url` (o'quvchi — kelajakdagisi 404).
+- «Ko'rdi» — o'quvchi videoni ijro etganda (`POST .../plan/:itemId/watched`), sahifa ochilganda emas. Yangi video yuklansa belgilar noldan (`resetViews`).
+- Ko'rmaganlarni ogohlantirish: `POST /groups/:gid/views/remind {itemId}` (LESSONS ruxsati) — bir darsga bir o'quvchiga kuniga bir marta. Web: dars ichida «Ko'rdi n/t» → «Ogohlantirish».
+- Videosi bor, lekin matni o'zgarmagan dars «O'zgartirilgan» hisoblanmaydi (`textEdited`); «Kurs rejasidagidek qilish» videoni o'chirmaydi.
+- Reja qayta import qilinsa ustoz o'zgartirishlari, videolari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
+  nomi mos kelmaganiniki o'chadi, tasdiqda soni aytiladi.
 - `StoredFile`ga yangi bog'lanish qo'shilsa `sweepOrphanFiles` shartiga ham qo'shilsin, aks holda fayl o'chib ketadi.
-- Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi.
+- Ilovalar: o'quvchida pleyer (`GroupPlanView` `renderVideo`), Mentor'da faqat belgi (yuklash va ogohlantirish — web).
 
 ## Konspektni AI bilan boyitish va vazifa muddati (2026-12-24)
 - Ixtiyoriy tugma dars muharririda (`lesson-editor.tsx`, `enrichUrl`): `POST /admin/courses/:id/plan/enrich` (admin) va `POST /groups/:gid/plan/enrich` (ustoz, qo'shimcha dars).
@@ -703,12 +705,12 @@ packages/
 ## Darslar rejadan, ustoz tahriri, guruh rejasi (2026-12-28)
 - Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. Eski `Lesson` yozuvlari «Eski darslar» tabida (faqat bo'lsa, `GroupInfo.oldLessons`); yangisi yaratilmaydi.
   Ular qo'shimcha darsga aylantirilmaydi: qo'shimcha dars jadval kunini egallaydi va o'tilgan mavzularni surib yuborardi.
-- `GroupLessonEdit` (guruh + reja darsi): ustoz mavzu, konspekt, termin va videoni faqat o'z guruhi uchun o'zgartiradi. Faqat rejadan farq qilgan maydon saqlanadi
-  (null — rejadagidek, admin yangilasa u ham yangilanadi). API `PUT|DELETE /groups/:gid/plan/lessons/:id`, `POST|DELETE .../video`. DELETE — kurs rejasidagi holatga qaytarish.
+- `GroupLessonEdit` (guruh + reja darsi): ustoz mavzu, konspekt va terminni faqat o'z guruhi uchun o'zgartiradi, o'tilgan darsga video yuklaydi. Faqat rejadan farq qilgan maydon saqlanadi
+  (null — rejadagidek, admin yangilasa u ham yangilanadi). API `PUT|DELETE /groups/:gid/plan/lessons/:id`. DELETE — matnni kurs rejasidagi holatga qaytarish.
 - Bitta reja darsining matni guruhlarda har xil bo'lishi mumkin: serverda matn faqat `lessonTexts` orqali olinadi, `PlanLesson.content` to'g'ridan-to'g'ri o'qilmaydi.
 - Kursda reja bo'lmasa ustoz guruh rejasini tuzadi — bu `GroupExtraLesson` yozuvlari (`position`): `POST .../plan/parse`, `.../extras/import` (oxiriga qo'shadi), `.../extras/reorder`.
   Kurs rejasi keyin kiritilsa ular rejadan keyinga tushadi (admin sahifasida ogohlantirish, `ownPlanGroups`).
-- «Ko'rdi» reja darslarida ham: matnli dars ochilganda, videolisi video ochilganda (`markViewed`). `ContentView` guruh bo'yicha ham alohida.
+- «Ko'rdi» reja darslarida ham: matnli dars ochilganda, videolisi video ijro etilganda (`markViewed`). `ContentView` guruh bo'yicha ham alohida.
 - Mentor'da mavzu va konspekt tahrirlanadi; termin, video, fayldan yuklash va tartib — faqat web.
 
 ## Sahifalash (2026-12-28)

@@ -1,4 +1,4 @@
-import { prisma } from '@edex/db';
+import { prisma, Prisma } from '@edex/db';
 import {
   dateOf,
   layoutPlan,
@@ -25,7 +25,10 @@ export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const 
 
 export const videoInclude = { videoFile: { select: { id: true, originalName: true, size: true } } } as const;
 
-type HeadDb = { id: string; month: number; position: number; title: string; videoFile: FileMeta | null; updatedAt: Date };
+/** Matni o'zgartirilgan (faqat videosi borlar emas) */
+export const textEdited = { OR: [{ title: { not: null } }, { content: { not: null } }, { terms: { not: Prisma.DbNull } }] } satisfies Prisma.GroupLessonEditWhereInput;
+
+type HeadDb = { id: string; month: number; position: number; title: string; updatedAt: Date };
 type TextDb = { content: string; terms: unknown };
 
 const toHead = (l: HeadDb): Omit<PlanLessonRow, keyof PlanLessonText> => ({
@@ -33,7 +36,6 @@ const toHead = (l: HeadDb): Omit<PlanLessonRow, keyof PlanLessonText> => ({
   month: l.month,
   position: l.position,
   title: l.title,
-  videoFile: l.videoFile,
   updatedAt: l.updatedAt.toISOString(),
 });
 export const toText = (l: TextDb): PlanLessonText => ({ content: l.content, terms: Array.isArray(l.terms) ? (l.terms as PlanLessonRow['terms']) : [] });
@@ -108,17 +110,19 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promi
   });
   const courseIds = [...new Set(groups.flatMap((g) => (g.course ? [g.course.id] : [])))];
   const omit = { content: true, terms: true } as const;
-  const [lessons, extras, reports, holidays, edits] = await Promise.all([
-    prisma.planLesson.findMany({ where: { courseId: { in: courseIds } }, orderBy: planOrder, include: videoInclude, omit }),
+  const [lessons, extras, reports, holidays, edits, edited] = await Promise.all([
+    prisma.planLesson.findMany({ where: { courseId: { in: courseIds } }, orderBy: planOrder, omit }),
     prisma.groupExtraLesson.findMany({ where: { groupId: { in: groupIds } }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], include: videoInclude, omit }),
     prisma.groupLessonReport.findMany({ where: { groupId: { in: groupIds } }, orderBy: { date: 'asc' }, include: reportInclude }),
     prisma.holiday.findMany({ select: { date: true } }),
     prisma.groupLessonEdit.findMany({ where: { groupId: { in: groupIds } }, select: { groupId: true, lessonId: true, title: true, ...videoInclude } }),
+    prisma.groupLessonEdit.findMany({ where: { groupId: { in: groupIds }, ...textEdited }, select: { groupId: true, lessonId: true } }),
   ]);
   const lessonsOf = groupBy(lessons, (l) => l.courseId);
   const extrasOf = groupBy(extras, (e) => e.groupId);
   const reportsOf = groupBy(reports, (r) => r.groupId);
-  const editsOf = groupBy(edits, (e) => e.groupId);
+  const changed = new Set(edited.map((e) => `${e.groupId}:${e.lessonId}`));
+  const editsOf = groupBy(edits.map((e) => ({ ...e, edited: changed.has(`${e.groupId}:${e.lessonId}`) })), (e) => e.groupId);
   const days = new Set(holidays.map((h) => dateOf(h.date)));
   return new Map(
     groups.map((g) => [
@@ -133,8 +137,8 @@ type LessonDb = Omit<HeadDb, 'month' | 'position'>;
 function buildPlan(
   group: { startDate: Date; endDate: Date | null; course: { id: string; name: string } | null; slots: Parameters<typeof sessionDates>[0] },
   lessons: (LessonDb & { month: number; position: number })[],
-  extras: (LessonDb & { afterLessonId: string | null })[],
-  edits: { lessonId: string; title: string | null; videoFile: FileMeta | null }[],
+  extras: (LessonDb & { afterLessonId: string | null; videoFile: FileMeta | null })[],
+  edits: { lessonId: string; title: string | null; videoFile: FileMeta | null; edited: boolean }[],
   reports: ReportDb[],
   holidays: Set<string>,
   opts: PlanOpts,
@@ -149,15 +153,15 @@ function buildPlan(
   const seq = mergeExtras(
     lessons.map((l) => {
       const e = editOf.get(l.id);
-      const head = toHead({ ...l, title: e?.title ?? l.title, videoFile: e?.videoFile ?? l.videoFile });
-      return { ...head, kind: 'plan' as const, afterLessonId: null, edited: !!e, ownVideo: !!e?.videoFile };
+      const head = toHead({ ...l, title: e?.title ?? l.title });
+      return { ...head, kind: 'plan' as const, afterLessonId: null, edited: !!e?.edited, videoFile: e?.videoFile ?? null };
     }),
     extras.map((e) => ({
       ...toHead({ ...e, month: (e.afterLessonId && monthOf.get(e.afterLessonId)) || lastMonth, position: 0 }),
       kind: 'extra' as const,
       afterLessonId: e.afterLessonId,
       edited: false,
-      ownVideo: !!e.videoFile,
+      videoFile: e.videoFile,
     })),
   );
   const rows = reports.map(toReport);
@@ -190,7 +194,7 @@ function buildPlan(
 const studentItem = <T extends GroupPlanItem>(x: T): T => ({ ...x, reports: [], carry: null, edited: false });
 
 /** O'quvchi uchun kelajakdagi dars: faqat o'rni va sanasi — mavzu nomi, konspekt, terminlar va video ketmaydi. */
-const lockedItem = (x: GroupPlanItem): GroupPlanItem => ({ ...studentItem(x), title: uz.plan.lockedLesson, videoFile: null, ownVideo: false });
+const lockedItem = (x: GroupPlanItem): GroupPlanItem => ({ ...studentItem(x), title: uz.plan.lockedLesson, videoFile: null });
 
 /** Ustoz (o'z guruhlari) yoki o'quvchi (a'zo guruhlari) uchun bugungi mavzular. */
 export async function todayTopics(userId: string, role: string): Promise<TodayTopic[]> {

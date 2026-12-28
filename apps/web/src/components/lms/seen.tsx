@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Eye, Phone } from 'lucide-react';
+import { BellRing, Eye, Phone } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatDateTimeTashkent, formatPhone, uz, type ContentViewKind, type ContentViews } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
+import { toast } from '../feedback';
 import { Badge, Button, cx, Modal, PersonAvatar } from '../ui';
 
 const t = uz.views;
@@ -32,8 +33,20 @@ export function useReportViews(groupId: string, kind: ContentViewKind, ids: stri
 }
 
 /** "Ko'rdi 5/12" tugmasi → kim ko'rdi / ko'rmadi (telefon bilan). */
-export function SeenButton({ views, itemId, title }: { views: ContentViews | undefined; itemId: string; title: string }) {
+export function SeenButton({ views, itemId, title, remindUrl }: { views: ContentViews | undefined; itemId: string; title: string; /** ko'rmaganlarga eslatma yuborish endpoint'i */ remindUrl?: string }) {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function remind() {
+    setBusy(true);
+    try {
+      const { sent } = await api.post<{ sent: number }>(remindUrl!, { itemId });
+      (sent ? toast.success : toast.info)(t.reminded(sent));
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!views) return null;
   const seen = new Map((views.items[itemId] ?? []).map((v) => [v.studentId, v.at]));
   const total = views.students.length;
@@ -61,15 +74,18 @@ export function SeenButton({ views, itemId, title }: { views: ContentViews | und
                   <li key={s.id} className="flex items-center gap-2.5">
                     <PersonAvatar name={fullName(s)} size={32} />
                     <span className="min-w-0 flex-1 truncate text-sm">{fullName(s)}</span>
-                    <a href={`tel:${s.phone}`} title={formatPhone(s.phone)}>
-                      <Button size="sm" variant="secondary">
-                        <Phone className="size-3.5" aria-hidden />
-                        {t.call}
-                      </Button>
+                    <a href={`tel:${s.phone}`} title={`${t.call}: ${formatPhone(s.phone)}`} aria-label={`${t.call}: ${fullName(s)}`} className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-brand-700 ring-1 ring-sand-200 hover:bg-sand-50">
+                      <Phone className="size-4" aria-hidden />
                     </a>
                   </li>
                 ))}
               </ul>
+              {remindUrl && notSeen.length > 0 && (
+                <Button size="sm" className="mt-3 w-full" disabled={busy} onClick={remind}>
+                  <BellRing className="size-3.5" aria-hidden />
+                  {t.remind(notSeen.length)}
+                </Button>
+              )}
             </section>
             <section>
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">

@@ -74,7 +74,7 @@ function Ctl({ label, onClick, children }: { label: string; onClick: () => void;
  * EdEx video pleyeri: brend ko'rinishi, 10 soniya o'tkazish, tezlik, to'liq ekran, klaviatura.
  * Yuklab olish va PiP yo'q; o'ng tugma menyusi o'chirilgan.
  */
-export function VideoPlayer({ src, title }: { src: string; title?: string }) {
+export function VideoPlayer({ src, title, onPlay }: { src: string; title?: string; onPlay?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -188,6 +188,7 @@ export function VideoPlayer({ src, title }: { src: string; title?: string }) {
         onPlay={() => {
           setPlaying(true);
           poke();
+          onPlay?.();
         }}
         onPause={() => {
           setPlaying(false);

@@ -662,6 +662,7 @@ export const projectLinkSchema = z.object({
 export const CONTENT_VIEW_KINDS = ['LESSON', 'ASSIGNMENT'] as const;
 export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
 export const contentViewSchema = z.object({ kind: z.enum(CONTENT_VIEW_KINDS), itemIds: z.array(id).min(1).max(200) });
+export const videoRemindSchema = z.object({ itemId: id });
 
 // ---------- Foundation yo'nalish testi ----------
 export const foundationWindowSchema = z.object({ startsAt: isoDateTime, endsAt: isoDateTime });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatBytes, uz, type FileMeta, type VideoLink } from '@edex/shared';
 import { api } from '@/lib/api';
 import { Button, ErrorText, Spinner } from '../ui';
@@ -11,7 +11,8 @@ import { confirmDelete } from './use-lms';
 const MAX_VIDEO_BYTES = 1024 * 1024 * 1024;
 
 /** Yuklab olish tugmasi yo'q, o'ng tugma menyusi o'chirilgan; havola (`endpoint` — `.../video-url`) qisqa muddatli. */
-export function LessonVideo({ endpoint }: { endpoint: string }) {
+export function LessonVideo({ endpoint, onFirstPlay }: { endpoint: string; onFirstPlay?: () => void }) {
+  const played = useRef(false);
   const [src, setSrc] = useState<string>();
   const [error, setError] = useState<string>();
   useEffect(() => {
@@ -25,7 +26,14 @@ export function LessonVideo({ endpoint }: { endpoint: string }) {
   if (!src) return <Spinner />;
   return (
     <>
-      <VideoPlayer src={src} />
+      <VideoPlayer
+        src={src}
+        onPlay={() => {
+          if (played.current) return;
+          played.current = true;
+          onFirstPlay?.();
+        }}
+      />
       <p className="mt-1.5 text-xs text-ink-muted">{uz.video.hint}</p>
     </>
   );
@@ -51,14 +59,15 @@ export function VideoButtons({ video, endpoint, onDone }: { video: FileMeta | nu
   );
 }
 
-/** Kurs rejasi darsi uchun video bo'limi (admin va qo'shimcha darsda ustoz). */
-export function VideoPanel({ video, endpoint, hint, onDone }: { video: FileMeta | null; endpoint: string; hint: string; onDone: () => unknown }) {
+/** O'tilgan darsning videosi: ustoz darsdan keyin yuklaydi. `children` — «Ko'rdi n/t». */
+export function VideoPanel({ video, endpoint, onDone, children }: { video: FileMeta | null; endpoint: string; onDone: () => unknown; children?: React.ReactNode }) {
   return (
-    <section className="mb-5 rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
+    <section className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
       <h3 className="text-sm font-semibold text-ink-soft">{uz.plan.video}</h3>
-      <p className="text-xs break-words text-ink-muted">{video ? `${video.originalName} · ${formatBytes(video.size)}` : hint}</p>
+      <p className="text-xs break-words text-ink-muted">{video ? `${video.originalName} · ${formatBytes(video.size)}` : uz.plan.videoHint}</p>
       <div className="mt-3 flex flex-wrap items-start gap-2">
         <VideoButtons video={video} endpoint={endpoint} onDone={onDone} />
+        {children}
       </div>
     </section>
   );
