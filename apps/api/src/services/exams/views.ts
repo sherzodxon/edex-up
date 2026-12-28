@@ -4,7 +4,7 @@ import { loadExamQuestions } from './attempts';
 import { examDetail, examRoster, imagePath } from './core';
 import { computeResults } from './results';
 import { retakeInfo } from './retakes';
-import { activeRetake, acceptError, reviewOpen, type Order } from './rules';
+import { activeRetake, acceptError, reviewOpen, studentWindow, type Order } from './rules';
 
 /** Ustoz va admin uchun natijalar jadvali. */
 export async function examResults(examId: string, uid: string) {
@@ -114,10 +114,8 @@ export async function studentView(examId: string, studentId: string, now = new D
     id: exam.id,
     title: exam.title,
     kind: exam.kind,
-    status: exam.status,
+    ...studentWindow(exam, retakes, now),
     group: exam.group,
-    startsAt: exam.startsAt,
-    endsAt: exam.endsAt,
     deadline,
     serverNow: now,
     canAnswer,

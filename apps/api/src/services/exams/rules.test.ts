@@ -16,6 +16,7 @@ import {
   retakeEligibility,
   reviewOpen,
   studentResult,
+  studentWindow,
   timesError,
   validAnswers,
 } from './rules';
@@ -53,6 +54,16 @@ describe('javob qabul qilish va grace', () => {
     expect(activeRetake([r], t('2026-11-12T05:21:00Z'))).toBeNull();
     expect(activeRetake([r], t('2026-11-12T05:21:00Z'), true)).toBe(r);
     expect(activeRetake([{ ...r, status: 'CANCELLED' }], t('2026-11-12T05:10:00Z'))).toBeNull();
+  });
+  it("o'quvchiga qayta topshirish holati va vaqti ko'rinadi", () => {
+    const r = { id: 'r', startsAt: t('2026-11-12T05:00:00Z'), endsAt: t('2026-11-12T05:20:00Z'), status: 'SCHEDULED' as const };
+    const done = { status: 'FINISHED', startsAt: t('2026-11-10T05:00:00Z'), endsAt: t('2026-11-10T06:00:00Z') };
+    const win = { startsAt: r.startsAt, endsAt: r.endsAt };
+    expect(studentWindow(done, [r], t('2026-11-12T05:10:00Z'))).toEqual({ status: 'ACTIVE', ...win });
+    expect(studentWindow(done, [r], new Date(r.startsAt.getTime() - 1))).toEqual({ status: 'SCHEDULED', ...win });
+    // muddati o'tgan, ishlatilgan yoki yo'q — guruh imtihoniniki
+    expect(studentWindow(done, [r], t('2026-11-12T06:00:00Z'))).toEqual(done);
+    expect(studentWindow(done, [{ ...r, status: 'USED' }], t('2026-11-12T05:10:00Z'))).toEqual(done);
   });
 });
 
