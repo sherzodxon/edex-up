@@ -745,7 +745,8 @@ packages/
 - Admin bosh sahifasi tartibi: O'quvchilar → Sotuv → O'quv jarayoni → grafiklar → Moliya (eng pastda).
 
 ## Admin menyusi (2026-12-28)
-- Bo'limlar `lib/admin-pages.ts` da: ketma-ket turgan bir bo'lim (`section`) sahifalari menyuda bitta tugma bo'ladi. Desktopda yonidan panel ochiladi, telefonda o'z joyida.
+- Bo'limlar `lib/admin-pages.ts` da: ketma-ket turgan bir bo'lim (`section`) sahifalari menyuda bitta tugma bo'ladi. Desktopda sichqoncha ustiga kelganda yonida ixcham oyna ochiladi
+  (klaviatura va sensorli ekranda — bosilganda), telefonda o'z joyida.
   Kunlik ishlar (Lidlar, O'quvchilar, Guruhlar, Dars jadvali, Vazifalar, Chat) bo'limsiz turadi. Yangi sahifa mavjud bo'limga qo'shilsin.
 
 ## Faollashtirish va muzlatish (2026-12-28)
