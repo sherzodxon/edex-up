@@ -1,12 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, FileSpreadsheet, FileText, Pencil, Plus, Sparkles, Trash2, Upload, Video } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileSpreadsheet, FileText, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { ApiError, matchLessons, uz, type CoursePlan, type EnrichedLesson, type PlanLessonDraft, type PlanLessonRow } from '@edex/shared';
 import { AiLoader } from '@/components/ai-motion';
-import { VideoPanel } from '@/components/lms/lesson-video';
 import { LessonEditor } from '@/components/plan/lesson-editor';
 import { LessonView } from '@/components/plan/lesson-view';
 import { downloadPlanTemplate } from '@/components/plan/template';
@@ -72,11 +71,9 @@ export default function CoursePlanPage() {
       const drafts = await uploadFile<PlanLessonDraft[]>('/admin/plan/parse', f);
       const kept = new Set(matchLessons(lessons, drafts));
       const gone = lessons.filter((_, i) => !kept.has(i));
-      const videos = gone.filter((l) => l.videoFile).length;
       const edits = gone.filter((l) => l.edits).length;
-      const lost = videos + edits > 0;
-      const message = [t.importConfirm(drafts.length), videos ? t.importVideosLost(videos) : '', edits ? t.importEditsLost(edits) : ''].filter(Boolean).join(' ');
-      if (await confirmDialog({ message, tone: lost ? 'danger' : undefined, confirmLabel: t.import })) {
+      const message = [t.importConfirm(drafts.length), edits ? t.importEditsLost(edits) : ''].filter(Boolean).join(' ');
+      if (await confirmDialog({ message, tone: edits ? 'danger' : undefined, confirmLabel: t.import })) {
         await api.put(`/admin/courses/${id}/plan`, drafts);
         setSelected(null);
         await refresh();
@@ -145,7 +142,7 @@ export default function CoursePlanPage() {
         }
       />
       <p className="-mt-2 mb-4 text-sm text-ink-muted">
-        {lessons.length ? t.videosN(lessons.filter((l) => l.videoFile).length, lessons.length) : t.lessonsN(0)} · {t.importHint}
+        {t.lessonsN(lessons.length)} · {t.importHint}
       </p>
 
       {plan.data.ownPlanGroups.length > 0 && (
@@ -197,7 +194,6 @@ export default function CoursePlanPage() {
                       >
                         <span className="w-6 shrink-0 font-mono text-xs text-ink-muted">{numberOf.get(l.id)}</span>
                         <span className="truncate">{l.title}</span>
-                        {l.videoFile && <Video className="ml-auto size-3.5 shrink-0 text-brand-600" role="img" aria-label={t.hasVideo} />}
                       </button>
                       <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                         <Button variant="ghost" size="sm" className="size-7 px-0" aria-label={t.moveUp} disabled={i === 0} onClick={() => move.mutate({ l, dir: -1 })}>
@@ -251,10 +247,8 @@ export default function CoursePlanPage() {
                   {uz.common.delete}
                 </Button>
               </div>
-              <VideoPanel key={current.id} video={current.videoFile} endpoint={`/admin/plan-lessons/${current.id}/video`} hint={t.videoHint} onDone={refresh} />
               <LessonView
                 lesson={current}
-                videoUrl={`/admin/plan-lessons/${current.id}/video-url`}
                 meta={
                   <>
                     <span>{t.month(current.month)}</span>·<span>{t.lesson(numberOf.get(current.id)!)}</span>

@@ -858,7 +858,7 @@ export type StaffTaskRow = {
   assignee: Person;
   createdBy: Person | null;
 };
-export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation' | 'leads' | 'tasks'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' };
+export type NotificationData = { screen: 'chat' | 'group' | 'salary' | 'coins' | 'orders' | 'finance' | 'exam' | 'foundation' | 'leads' | 'tasks'; id?: string; /** web: guruh sahifasida ochiladigan bo'lim */ tab?: 'grades' | 'plan' };
 export type NotificationRow = {
   id: string;
   kind: NotificationKind;
@@ -996,7 +996,6 @@ export type PlanLessonRow = {
   title: string;
   content: string;
   terms: { term: string; definition: string }[];
-  videoFile: FileMeta | null;
   updatedAt: string;
 };
 /** Darsning og'ir qismi: guruh rejasida faqat dars ochilganda yuklanadi */
@@ -1034,8 +1033,8 @@ export type GroupPlanItem = Omit<PlanLessonRow, keyof PlanLessonText> & {
   carry: string | null;
   /** ustoz kurs rejasidagi darsni shu guruh uchun o'zgartirgan (faqat staff'ga) */
   edited: boolean;
-  /** video shu guruhniki (kurs rejasiniki emas) */
-  ownVideo: boolean;
+  /** o'tilgan darsning videosi: ustoz darsdan keyin yuklaydi, faqat shu guruh ko'radi */
+  videoFile: FileMeta | null;
 };
 export type GroupPlan = {
   course: { id: string; name: string } | null;

@@ -1,12 +1,15 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { contentViewSchema, type ContentViewKind } from '@edex/shared';
-import { param } from '../../lib/http';
+import { contentViewSchema, todayTashkent, uz, videoRemindSchema, type ContentViewKind } from '@edex/shared';
+import { audit } from '../../lib/audit';
+import { notFound, param } from '../../lib/http';
+import { notify } from '../../services/notify';
+import { groupPlan } from '../../services/plan/core';
 import { memberOnly, staffOnly } from './access';
 
 /**
  * /groups/:gid/views — o'quvchi darsni/vazifani ko'rganini qayd etadi, ustoz kim ko'rmaganini ko'radi (qo'ng'iroq qilish uchun telefon bilan).
- * Kurs rejasi darsi — ochilganda serverda (`plan/:itemId`, videolisi — `plan/:itemId/video-url`). Eski matnli dars va vazifa — ilova ro'yxatni ko'rsatganda.
+ * Kurs rejasi darsi — ochilganda serverda (`plan/:itemId`), videolisi — ijro etilganda (`plan/:itemId/watched`). Eski matnli dars va vazifa — ilova ro'yxatni ko'rsatganda.
  */
 export const viewsRouter = Router({ mergeParams: true });
 
@@ -31,6 +34,29 @@ viewsRouter.post('/', memberOnly, async (req, res) => {
   const d = contentViewSchema.parse(req.body);
   await recordViews(param(req, 'gid'), req.auth!.userId, d.kind, d.itemIds);
   res.status(204).end();
+});
+
+/** Dars videosini ko'rmagan faol o'quvchilarga eslatma: bir dars uchun bir o'quvchiga kuniga bir marta. */
+viewsRouter.post('/remind', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { itemId } = videoRemindSchema.parse(req.body);
+  const item = (await groupPlan(groupId)).items.find((x) => x.id === itemId && x.videoFile && x.state !== 'upcoming');
+  if (!item) throw notFound();
+  const [group, members, views] = await Promise.all([
+    prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { name: true } }),
+    prisma.groupStudent.findMany({ where: { groupId, leftAt: null }, select: { studentId: true } }),
+    prisma.contentView.findMany({ where: { kind: 'LESSON', groupId, itemId }, select: { studentId: true } }),
+  ]);
+  const seen = new Set(views.map((v) => v.studentId));
+  const sent = await notify(members.map((m) => m.studentId).filter((id) => !seen.has(id)), {
+    kind: 'LESSON',
+    title: uz.notify.videoRemindTitle(group.name),
+    body: uz.notify.videoRemindBody(item.title),
+    data: { screen: 'group', id: groupId, tab: 'plan' },
+    dedupeKey: `video:${groupId}:${itemId}:${todayTashkent()}`,
+  });
+  await audit(prisma, req.auth!.userId, 'plan.videoRemind', 'Group', groupId, { itemId, sent });
+  res.json({ sent });
 });
 
 viewsRouter.get('/', staffOnly, async (req, res) => {

@@ -33,7 +33,7 @@ type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'founda
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
-function Video({ endpoint, title }: { endpoint: string; title: string }) {
+function Video({ endpoint, title, onFirstPlay }: { endpoint: string; title: string; onFirstPlay?: () => void }) {
   const [uri, setUri] = useState<string | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -44,7 +44,7 @@ function Video({ endpoint, title }: { endpoint: string; title: string }) {
   }, [endpoint]);
   if (error) return <ErrorBox error={error} />;
   if (!uri) return <Loading />;
-  return <LessonVideo uri={uri} title={title} />;
+  return <LessonVideo uri={uri} title={title} onFirstPlay={onFirstPlay} />;
 }
 
 function Lessons({ groupId }: { groupId: string }) {
@@ -297,7 +297,7 @@ export default function GroupScreen() {
             {g.data.teacher ? ` · ${g.data.teacher.firstName} ${g.data.teacher.lastName}` : ''}
           </Text>
           <Segmented items={tabs} value={active} onChange={setTab} />
-          {active === 'plan' && <GroupPlanView gid={id} staff={false} renderVideo={(x) => <Video key={x.videoFile!.id} endpoint={`/groups/${id}/plan/${x.id}/video-url`} title={x.title} />} />}
+          {active === 'plan' && <GroupPlanView gid={id} staff={false} renderVideo={(x) => <Video key={x.videoFile!.id} endpoint={`/groups/${id}/plan/${x.id}/video-url`} title={x.title} onFirstPlay={() => void api.post(`/groups/${id}/plan/${x.id}/watched`).catch(() => undefined)} />} />}
           {active === 'lessons' && <Lessons groupId={id} />}
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}

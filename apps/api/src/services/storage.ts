@@ -116,7 +116,6 @@ export async function sweepOrphanFiles() {
   const orphans = await prisma.storedFile.findMany({
     where: {
       lessonVideo: { is: null },
-      planLessonVideo: { is: null },
       extraLessonVideo: { is: null },
       lessonEditVideo: { is: null },
       submission: { is: null },

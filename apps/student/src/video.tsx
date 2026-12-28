@@ -40,7 +40,7 @@ function Round({ icon, size = 26, onPress, label, big }: { icon: React.Component
   );
 }
 
-export function LessonVideo({ uri, title }: { uri: string; title: string }) {
+export function LessonVideo({ uri, title, onFirstPlay }: { uri: string; title: string; onFirstPlay?: () => void }) {
   const player = useVideoPlayer({ uri }, (p) => {
     p.timeUpdateEventInterval = 0.5;
   });
@@ -56,6 +56,13 @@ export function LessonVideo({ uri, title }: { uri: string; title: string }) {
     setTime(e.currentTime);
     if (player.duration) setDuration(player.duration);
   });
+
+  const played = useRef(false);
+  useEffect(() => {
+    if (!isPlaying || played.current) return;
+    played.current = true;
+    onFirstPlay?.();
+  }, [isPlaying, onFirstPlay]);
 
   // o'ynayotganda boshqaruv 3 soniyadan keyin yashirinadi
   useEffect(() => {

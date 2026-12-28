@@ -7,7 +7,7 @@ import { ApiError, canDo, formatDateOnly, todayTashkent, uz, type ContentViews, 
 import { api, downloadFile, uploadFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Skeleton, Textarea } from '../ui';
-import { VideoPanel } from '../lms/lesson-video';
+import { LessonVideo, VideoPanel } from '../lms/lesson-video';
 import { SeenButton, useViews } from '../lms/seen';
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
@@ -336,7 +336,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
         <div className="space-y-5 border-t border-sand-200 px-5 py-5">
           {staff && (
             <div className="flex flex-wrap items-center justify-end gap-1">
-              {item.state !== 'upcoming' && (
+              {item.state !== 'upcoming' && !item.videoFile && (
                 <span className="mr-auto">
                   <SeenButton views={ctx.views} itemId={item.id} title={item.title} />
                 </span>
@@ -369,6 +369,11 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
               )}
             </div>
           )}
+          {staff && (item.state !== 'upcoming' || item.videoFile) && (
+            <VideoPanel video={item.videoFile} endpoint={`${url}/video`} onDone={ctx.refresh}>
+              {item.videoFile && <SeenButton views={ctx.views} itemId={item.id} title={item.title} remindUrl={`/groups/${ctx.groupId}/views/remind`} />}
+            </VideoPanel>
+          )}
           {staff && item.carry && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-amber-900">
               <span className="font-semibold">{t.carry}: </span>
@@ -377,19 +382,19 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
           )}
           <LessonView
             lesson={{ ...item, content: text.data?.content ?? '', terms: text.data?.terms ?? [] }}
-            videoUrl={`${key}/${item.id}/video-url`}
+            video={
+              item.videoFile && (
+                <LessonVideo
+                  key={item.videoFile.id}
+                  endpoint={`${key}/${item.id}/video-url`}
+                  onFirstPlay={staff ? undefined : () => void api.post(`${key}/${item.id}/watched`).catch(() => undefined)}
+                />
+              )
+            }
             meta={extra ? t.extraHint : undefined}
           />
           {text.isLoading && <Skeleton kind="text" />}
           {!text.data && <ErrorText>{text.error?.message}</ErrorText>}
-          {staff && (
-            <VideoPanel
-              video={item.ownVideo ? item.videoFile : null}
-              endpoint={`${url}/video`}
-              hint={item.kind === 'plan' && item.videoFile ? t.videoHintOwn : t.videoHintExtra}
-              onDone={ctx.refresh}
-            />
-          )}
           {staff && (
             <section className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -435,7 +440,7 @@ export function GroupPlanTab({ groupId, staff }: { groupId: string; staff: boole
     plan: d,
     own: !d.items.some((x) => x.kind === 'plan'),
     views: views.data,
-    refresh: () => Promise.all([qc.invalidateQueries({ queryKey: [key] }), qc.invalidateQueries({ queryKey: ['/me/today-topics'] })]),
+    refresh: () => Promise.all([qc.invalidateQueries({ queryKey: [key] }), qc.invalidateQueries({ queryKey: ['/me/today-topics'] }), qc.invalidateQueries({ queryKey: ['lms', groupId, 'views'] })]),
   };
   const opened = open ?? d.items.find((x) => x.state === 'today')?.id ?? null;
   const months = [...new Set(d.items.map((x) => x.month))];

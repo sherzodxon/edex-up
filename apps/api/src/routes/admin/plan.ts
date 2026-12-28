@@ -21,10 +21,9 @@ import {
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
-import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { enrichForCourse } from '../../services/plan/enrich';
-import { groupPlans, planOrder, toRow, videoInclude } from '../../services/plan/core';
+import { groupPlans, planOrder, textEdited, toRow } from '../../services/plan/core';
 import { parsePlanFile, sendPlanTemplate } from '../../services/plan/import';
 import { sweepLater } from '../../services/storage';
 import { alertError } from '../../lib/alert';
@@ -38,7 +37,7 @@ const json = (terms: unknown) => terms as Prisma.InputJsonValue;
 planAdminRouter.get('/courses/:id/plan', async (req, res) => {
   const course = await prisma.course.findUnique({ where: { id: param(req, 'id') }, select: { id: true, name: true, type: true } });
   if (!course) throw notFound();
-  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: { ...videoInclude, edits: { select: { id: true } } } });
+  const lessons = await prisma.planLesson.findMany({ where: { courseId: course.id }, orderBy: planOrder, include: { edits: { select: { id: true } } } });
   // reja kiritilsa bu guruhlarning o'z darslari uning oxiriga tushadi — admin oldindan bilsin
   const own = lessons.length
     ? []
@@ -58,7 +57,7 @@ planAdminRouter.post('/courses/:id/plan/lessons', async (req, res) => {
   if (!(await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }))) throw notFound();
   const last = await prisma.planLesson.aggregate({ where: { courseId }, _max: { position: true } });
   const row = await prisma.$transaction(async (tx) => {
-    const l = await tx.planLesson.create({ data: { ...data, terms: json(data.terms), courseId, position: (last._max.position ?? 0) + 1 }, include: videoInclude });
+    const l = await tx.planLesson.create({ data: { ...data, terms: json(data.terms), courseId, position: (last._max.position ?? 0) + 1 } });
     await audit(tx, req.auth!.userId, 'plan.create', 'PlanLesson', l.id, { courseId, title: l.title });
     return l;
   });
@@ -69,7 +68,7 @@ planAdminRouter.patch('/plan-lessons/:id', async (req, res) => {
   const id = param(req, 'id');
   const data = patchOf(planLessonSchema).parse(req.body);
   const row = await prisma.$transaction(async (tx) => {
-    const l = await tx.planLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined }, include: videoInclude }).catch(() => {
+    const l = await tx.planLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined } }).catch(() => {
       throw notFound();
     });
     await audit(tx, req.auth!.userId, 'plan.update', 'PlanLesson', id, { fields: Object.keys(data) });
@@ -88,40 +87,6 @@ planAdminRouter.delete('/plan-lessons/:id', async (req, res) => {
   });
   sweepLater();
   res.status(204).end();
-});
-
-/** Dars videosi — kursning barcha guruhlari o'z dars kunida ko'radi (`/groups/:gid/plan/:itemId/video-url`). */
-planAdminRouter.post('/plan-lessons/:id/video', async (req, res) => {
-  const id = param(req, 'id');
-  const lesson = await prisma.planLesson.findUnique({ where: { id }, select: { title: true } });
-  if (!lesson) throw notFound();
-  const data = await receiveVideo(req, res, lesson.title);
-  const row = await prisma.$transaction(async (tx) => {
-    const file = await tx.storedFile.create({ data });
-    const l = await tx.planLesson.update({ where: { id }, data: { videoFileId: file.id }, include: videoInclude });
-    await audit(tx, req.auth!.userId, 'plan.video', 'PlanLesson', id, { size: data.size });
-    return l;
-  });
-  sweepLater(); // eski video
-  res.json(toRow(row));
-});
-
-planAdminRouter.delete('/plan-lessons/:id/video', async (req, res) => {
-  const id = param(req, 'id');
-  await prisma.$transaction(async (tx) => {
-    await tx.planLesson.update({ where: { id }, data: { videoFileId: null } }).catch(() => {
-      throw notFound();
-    });
-    await audit(tx, req.auth!.userId, 'plan.videoRemove', 'PlanLesson', id);
-  });
-  sweepLater();
-  res.status(204).end();
-});
-
-planAdminRouter.get('/plan-lessons/:id/video-url', async (req, res) => {
-  const lesson = await prisma.planLesson.findUnique({ where: { id: param(req, 'id') }, select: { videoFileId: true } });
-  if (!lesson?.videoFileId) throw notFound();
-  res.json(await videoLink(lesson.videoFileId, req.auth!.userId));
 });
 
 /** Konspektni AI bilan boyitish: natija saqlanmaydi, admin ko'rib chiqib saqlaydi. Kalitsiz 409. */
@@ -155,7 +120,7 @@ planAdminRouter.post('/plan/parse', async (req, res) => {
 });
 
 /**
- * Rejani to'liq almashtirish (import tasdiqlangach). Nomi mos darslarning videosi, guruhlardagi o'zgartirishlari,
+ * Rejani to'liq almashtirish (import tasdiqlangach). Nomi mos darslarning guruhlardagi o'zgartirishlari va videolari,
  * qo'shimcha darslar o'rni va hisobotlari yangi darsga ko'chadi (`matchLessons`).
  */
 planAdminRouter.put('/courses/:id/plan', async (req, res) => {
@@ -163,11 +128,9 @@ planAdminRouter.put('/courses/:id/plan', async (req, res) => {
   const lessons = planImportSchema.parse(req.body);
   if (!(await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } }))) throw notFound();
   await prisma.$transaction(async (tx) => {
-    const old = await tx.planLesson.findMany({ where: { courseId }, orderBy: planOrder, select: { id: true, title: true, videoFileId: true } });
+    const old = await tx.planLesson.findMany({ where: { courseId }, orderBy: planOrder, select: { id: true, title: true } });
     const from = matchLessons(old, lessons).map((i) => (i === null ? null : old[i]));
-    const rows = lessons.map((l, i) => ({ ...l, id: randomUUID(), terms: json(l.terms), courseId, position: i + 1, videoFileId: from[i]?.videoFileId ?? null }));
-    // videoFileId @unique: yangi darsga berishdan oldin eskisidan olinadi
-    await tx.planLesson.updateMany({ where: { courseId }, data: { videoFileId: null } });
+    const rows = lessons.map((l, i) => ({ ...l, id: randomUUID(), terms: json(l.terms), courseId, position: i + 1 }));
     await tx.planLesson.createMany({ data: rows });
     const pairs = rows.flatMap((r, i) => (from[i] ? [{ old: from[i].id, new: r.id }] : []));
     const [olds, news] = [pairs.map((p) => p.old), pairs.map((p) => p.new)];
@@ -244,7 +207,7 @@ planAdminRouter.get('/plan/monitor', async (_req, res) => {
   const [reps, extras, edits] = await Promise.all([
     prisma.groupLessonReport.findMany({ orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp } }),
     prisma.groupExtraLesson.findMany({ orderBy: { createdAt: 'desc' }, take: 30, include: { author, group: grp } }),
-    prisma.groupLessonEdit.findMany({ orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp, lesson: { select: { title: true } } } }),
+    prisma.groupLessonEdit.findMany({ where: textEdited, orderBy: { updatedAt: 'desc' }, take: 30, include: { author, group: grp, lesson: { select: { title: true } } } }),
   ]);
   const activity: PlanActivity[] = [
     ...reps.map((r) => ({

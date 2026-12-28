@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { prisma, Prisma } from '@edex/db';
 import { dateOf, extraLessonSchema, lessonEditSchema, lessonReportSchema, patchOf, planEnrichSchema, planImportSchema, planReorderSchema, todayTashkent, uz, type PlanTerm } from '@edex/shared';
 import { audit } from '../../lib/audit';
@@ -6,11 +6,11 @@ import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
 import { lessonAdvice, nextLessonMinutes } from '../../services/plan/advice';
 import { enrichForCourse } from '../../services/plan/enrich';
-import { groupPlan, lessonTexts, reportInclude, toReport, toRow, toText, videoInclude } from '../../services/plan/core';
+import { groupPlan, lessonTexts, reportInclude, toReport, toRow, toText } from '../../services/plan/core';
 import { receiveVideo, videoLink } from '../../services/lesson-video';
 import { sweepLater } from '../../services/storage';
 import { parsePlanFile, sendPlanTemplate } from '../../services/plan/import';
-import { staffOnly } from './access';
+import { memberOnly, staffOnly } from './access';
 import { markViewed } from './views';
 import { alertError } from '../../lib/alert';
 import { withAiQuota } from '../../services/ai-quota';
@@ -39,20 +39,37 @@ planRouter.get('/:itemId', async (req, res) => {
   const item = plan.items.find((x) => x.id === param(req, 'itemId') && (staff || x.state !== 'upcoming'));
   const text = item && (await lessonTexts([groupId], [item.id]))(groupId, item.id);
   if (!text) throw notFound();
-  // o'quvchi matnli darsni ochdi — ustoz "ko'rdi" deb ko'radi (videoli dars — video ochilganda)
+  // o'quvchi matnli darsni ochdi — ustoz "ko'rdi" deb ko'radi (videoli dars — `/watched`)
   if (!staff && !item.videoFile) await markViewed(groupId, req.auth!.userId, 'LESSON', [item.id]);
   res.json(text);
 });
 
-/** Dars videosi: staff — istalgan dars, o'quvchi — faqat o'tilgan va bugungi darslar (`onlyPassed`). */
-planRouter.get('/:itemId/video-url', async (req, res) => {
-  const groupId = param(req, 'gid');
-  const plan = await groupPlan(groupId, { onlyPassed: req.groupAccess !== 'staff' });
+/** Videosi bor dars: staff — istalgani, o'quvchi — faqat o'tilgan va bugungi darslar (`onlyPassed`). */
+async function videoItem(req: Request) {
+  const plan = await groupPlan(param(req, 'gid'), { onlyPassed: req.groupAccess !== 'staff' });
   const item = plan.items.find((x) => x.id === param(req, 'itemId'));
   if (!item?.videoFile) throw notFound();
-  if (req.groupAccess === 'member') await markViewed(groupId, req.auth!.userId, 'LESSON', [item.id]);
-  res.json(await videoLink(item.videoFile.id, req.auth!.userId));
+  return { id: item.id, fileId: item.videoFile.id };
+}
+
+planRouter.get('/:itemId/video-url', async (req, res) => {
+  res.json(await videoLink((await videoItem(req)).fileId, req.auth!.userId));
 });
+
+/** O'quvchi videoni ijro etdi. Dars sahifasini ochishning o'zi «ko'rdi» emas. */
+planRouter.post('/:itemId/watched', memberOnly, async (req, res) => {
+  await markViewed(param(req, 'gid'), req.auth!.userId, 'LESSON', [(await videoItem(req)).id]);
+  res.status(204).end();
+});
+
+/** Video faqat o'tilgan (yoki bugungi) darsga yuklanadi. */
+async function assertPassed(groupId: string, itemId: string) {
+  const item = (await groupPlan(groupId)).items.find((x) => x.id === itemId);
+  if (!item) throw notFound();
+  if (item.state === 'upcoming') throw new HttpError(409, uz.plan.videoAfterLesson);
+}
+/** Yangi video — «ko'rdi» belgilari noldan (avval matnni o'qigan yoki eski videoni ko'rganlar ham ko'rsin). */
+const resetViews = (tx: Prisma.TransactionClient, groupId: string, itemId: string) => tx.contentView.deleteMany({ where: { kind: 'LESSON', groupId, itemId } });
 
 // ---------- Dars hisoboti ----------
 planRouter.put('/reports/:date', staffOnly, async (req, res) => {
@@ -159,28 +176,30 @@ planRouter.put('/lessons/:id', staffOnly, async (req, res) => {
   res.status(204).end();
 });
 
-/** Kurs rejasidagi holatga qaytarish (guruhning videosi ham o'chadi). */
+/** Matnni kurs rejasidagi holatga qaytarish; dars videosi qoladi. */
 planRouter.delete('/lessons/:id', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const lessonId = param(req, 'id');
   await prisma.$transaction(async (tx) => {
-    const { count } = await tx.groupLessonEdit.deleteMany({ where: { groupId, lessonId } });
+    const { count } = await tx.groupLessonEdit.updateMany({ where: { groupId, lessonId }, data: { title: null, content: null, terms: Prisma.DbNull } });
     if (!count) throw notFound();
+    await tx.groupLessonEdit.deleteMany({ where: { groupId, lessonId, videoFileId: null } });
     await audit(tx, req.auth!.userId, 'plan.lesson.reset', 'PlanLesson', lessonId, { groupId });
   });
-  sweepLater();
   res.status(204).end();
 });
 
-/** Guruhning o'z videosi: kurs rejasidagi video o'rniga ko'rinadi. */
+/** O'tilgan darsning videosi: faqat shu guruh ko'radi. */
 planRouter.post('/lessons/:id/video', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const lesson = await courseLesson(groupId, param(req, 'id'));
+  await assertPassed(groupId, lesson.id);
   const data = await receiveVideo(req, res, lesson.title);
   await prisma.$transaction(async (tx) => {
     const file = await tx.storedFile.create({ data });
     const set = { videoFileId: file.id, authorId: req.auth!.userId };
     await tx.groupLessonEdit.upsert({ where: { groupId_lessonId: { groupId, lessonId: lesson.id } }, create: { ...set, groupId, lessonId: lesson.id }, update: set });
+    await resetViews(tx, groupId, lesson.id);
     await audit(tx, req.auth!.userId, 'plan.lesson.video', 'PlanLesson', lesson.id, { groupId, size: data.size });
   });
   sweepLater(); // eski video
@@ -250,7 +269,7 @@ planRouter.post('/extras', staffOnly, async (req, res) => {
   const data = extraLessonSchema.parse(req.body);
   await checkAnchor(groupId, data.afterLessonId);
   const row = await prisma.$transaction(async (tx) => {
-    const e = await tx.groupExtraLesson.create({ data: { ...data, terms: json(data.terms), groupId, position: await nextExtra(tx, groupId), authorId: req.auth!.userId }, include: videoInclude });
+    const e = await tx.groupExtraLesson.create({ data: { ...data, terms: json(data.terms), groupId, position: await nextExtra(tx, groupId), authorId: req.auth!.userId } });
     await audit(tx, req.auth!.userId, 'plan.extra.create', 'GroupExtraLesson', e.id, { groupId, title: e.title });
     return e;
   });
@@ -285,7 +304,7 @@ planRouter.patch('/extras/:id', staffOnly, async (req, res) => {
   await ownExtra(groupId, id);
   await checkAnchor(groupId, data.afterLessonId);
   const row = await prisma.$transaction(async (tx) => {
-    const e = await tx.groupExtraLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined }, include: videoInclude });
+    const e = await tx.groupExtraLesson.update({ where: { id }, data: { ...data, terms: data.terms ? json(data.terms) : undefined } });
     await audit(tx, req.auth!.userId, 'plan.extra.update', 'GroupExtraLesson', id, { groupId, fields: Object.keys(data) });
     return e;
   });
@@ -308,16 +327,17 @@ planRouter.post('/extras/:id/video', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const id = param(req, 'id');
   await ownExtra(groupId, id);
+  await assertPassed(groupId, id);
   const { title } = await prisma.groupExtraLesson.findUniqueOrThrow({ where: { id }, select: { title: true } });
   const data = await receiveVideo(req, res, title);
-  const row = await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const file = await tx.storedFile.create({ data });
-    const e = await tx.groupExtraLesson.update({ where: { id }, data: { videoFileId: file.id }, include: videoInclude });
+    await tx.groupExtraLesson.update({ where: { id }, data: { videoFileId: file.id } });
+    await resetViews(tx, groupId, id);
     await audit(tx, req.auth!.userId, 'plan.extra.video', 'GroupExtraLesson', id, { groupId, size: data.size });
-    return e;
   });
   sweepLater(); // eski video
-  res.json(toRow({ ...row, month: 0, position: 0 }));
+  res.status(204).end();
 });
 
 planRouter.delete('/extras/:id/video', staffOnly, async (req, res) => {
