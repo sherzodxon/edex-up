@@ -25,6 +25,7 @@ import type { z } from 'zod';
 import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect, studentSelect } from '../lib/selects';
+import { returnToLeads } from './leads';
 import { assertUserRole, withPhoto } from './users';
 
 const LEFT_LIMIT = 200;
@@ -42,13 +43,29 @@ export async function leaveStudent(studentId: string, actorId: string, d: z.infe
     const profile = await tx.studentProfile.findUnique({ where: { userId: studentId }, select: { status: true } });
     if (d.fromCenter && profile?.status === 'LEFT') throw new HttpError(409, uz.retention.alreadyLeft);
     const where = { studentId, leftAt: null, ...(!d.fromCenter && { groupId: d.groupId! }) };
-    const groups = await tx.groupStudent.findMany({ where, select: { group: { select: { id: true, name: true } } } });
+    const groups = await tx.groupStudent.findMany({ where, select: { group: { select: { id: true, name: true, courseId: true } } } });
     if (!groups.length && !d.fromCenter) throw notFound();
     await tx.groupStudent.updateMany({ where, data: { leftAt: new Date() } });
     if (d.fromCenter) await tx.studentProfile.upsert({ where: { userId: studentId }, create: { userId: studentId, status: 'LEFT' }, update: { status: 'LEFT' } });
     const row = { studentId, actorId, reason: d.reason, note: d.note || null, fromCenter: d.fromCenter };
     await tx.studentLeave.createMany({ data: groups.length ? groups.map(({ group }) => ({ ...row, groupId: group.id, groupName: group.name })) : [row] });
-    await audit(tx, actorId, 'student.leave', 'User', studentId, { reason: d.reason, fromCenter: d.fromCenter, groups: groups.map((g) => g.group.id) });
+    if (d.toLead) await returnToLeads(tx, studentId, actorId, groups[0]?.group.courseId ?? null, leaveText(d.reason, d.note, groups.map((g) => g.group.name)));
+    await audit(tx, actorId, 'student.leave', 'User', studentId, { reason: d.reason, fromCenter: d.fromCenter, toLead: d.toLead, groups: groups.map((g) => g.group.id) });
+  });
+}
+
+const leaveText = (reason: LeaveReason, note: string | null | undefined, groups: string[]) => [groups.join(', '), uz.retention.reasons[reason], note].filter(Boolean).join(' · ');
+
+/** Guruhdan avvalroq chiqqan o'quvchini lidlarga qaytarish: kurs va sabab oxirgi ketishidan olinadi. */
+export async function studentToLead(studentId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const [user] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${studentId} AND role = 'STUDENT' FOR UPDATE`;
+    if (!user) throw notFound();
+    if (await tx.groupStudent.count({ where: { studentId, ...activeMembership } })) throw new HttpError(409, uz.leads.errors.stillStudying);
+    const last = await tx.studentLeave.findFirst({ where: { studentId }, orderBy: { createdAt: 'desc' }, include: { group: { select: { courseId: true } } } });
+    const id = await returnToLeads(tx, studentId, actorId, last?.group?.courseId ?? null, last && leaveText(last.reason as LeaveReason, last.note, last.groupName ? [last.groupName] : []));
+    await audit(tx, actorId, 'student.toLead', 'User', studentId, { leadId: id });
+    return { leadId: id };
   });
 }
 

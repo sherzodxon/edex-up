@@ -5,6 +5,7 @@ import {
   leadConvertSchema,
   leadCreateSchema,
   leadFormSchema,
+  leadHistoryQuerySchema,
   leadLoseSchema,
   leadMoveSchema,
   leadNoteSchema,
@@ -13,6 +14,7 @@ import {
   leadTrialSchema,
   leadUpdateSchema,
   formatPhone,
+  monthRange,
   uz,
   type LeadBoard,
 } from '@edex/shared';
@@ -35,27 +37,50 @@ leadsRouter.get('/', async (_req, res) => {
   res.json({ stages, leads: toRows(leads) } satisfies LeadBoard);
 });
 
+const leadSearch = (q?: string) =>
+  (q?.split(/\s+/).filter(Boolean) ?? []).map((w): Prisma.LeadWhereInput => {
+    const digits = w.replace(/\D/g, '');
+    return {
+      OR: [
+        { firstName: { contains: w, mode: 'insensitive' } },
+        { lastName: { contains: w, mode: 'insensitive' } },
+        ...(digits ? [{ phone: { contains: digits } }] : []),
+      ],
+    };
+  });
+
 leadsRouter.get('/closed', async (req, res) => {
   const q = leadClosedQuerySchema.parse(req.query);
-  const words = q.q?.split(/\s+/).filter(Boolean) ?? [];
-  const where: Prisma.LeadWhereInput = {
-    status: q.status,
-    AND: words.map((w) => {
-      const digits = w.replace(/\D/g, '');
-      return {
-        OR: [
-          { firstName: { contains: w, mode: 'insensitive' as const } },
-          { lastName: { contains: w, mode: 'insensitive' as const } },
-          ...(digits ? [{ phone: { contains: digits } }] : []),
-        ],
-      };
-    }),
-  };
+  const where = { status: q.status, AND: leadSearch(q.q) };
   res.json(
     await paged(
       q,
       (p) => prisma.lead.findMany({ where, select: leadSelect, orderBy: [{ closedAt: 'desc' }, { id: 'desc' }], ...p }),
       () => prisma.lead.count({ where }),
+    ),
+  );
+});
+
+/** Tarix: barcha lidlar bo'yicha kim, qachon, nima qilgani (yopilganlari ham) */
+leadsRouter.get('/history', async (req, res) => {
+  const q = leadHistoryQuerySchema.parse(req.query);
+  const range = q.month && monthRange(q.month);
+  const where: Prisma.LeadEventWhereInput = {
+    kind: q.kind,
+    ...(range && { createdAt: { gte: range.start, lt: range.end } }),
+    ...(q.q && { lead: { AND: leadSearch(q.q) } }),
+  };
+  res.json(
+    await paged(
+      q,
+      (p) =>
+        prisma.leadEvent.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { id: true, kind: true, text: true, createdAt: true, actor: { select: personSelect }, lead: { select: { id: true, firstName: true, lastName: true, phone: true, status: true } } },
+          ...p,
+        }),
+      () => prisma.leadEvent.count({ where }),
     ),
   );
 });

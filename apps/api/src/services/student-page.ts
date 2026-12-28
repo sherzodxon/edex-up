@@ -17,7 +17,7 @@ export async function studentOverview(studentId: string, viewerId: string): Prom
     prisma.groupStudent.findMany({
       where: { studentId },
       orderBy: { joinedAt: 'desc' },
-      select: { joinedAt: true, leftAt: true, discountPercent: true, group: { select: { id: true, name: true, course: { select: { name: true } }, teacher: { select: personSelect } } } },
+      select: { joinedAt: true, leftAt: true, discountPercent: true, group: { select: { id: true, name: true, status: true, course: { select: { name: true } }, teacher: { select: personSelect } } } },
     }),
     studentBalance(studentId),
     coinBalance(prisma, studentId),
@@ -52,6 +52,7 @@ export async function studentOverview(studentId: string, viewerId: string): Prom
         teacher: nameOf(m.group.teacher),
         joinedAt: m.joinedAt.toISOString(),
         leftAt: m.leftAt?.toISOString() ?? null,
+        active: !m.leftAt && m.group.status === 'ACTIVE',
         discountPercent: m.discountPercent,
       })),
     balance,

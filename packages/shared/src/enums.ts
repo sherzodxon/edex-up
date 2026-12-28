@@ -63,9 +63,9 @@ export type FinishReason = (typeof FINISH_REASONS)[number];
 /** Lid qayerdan keldi */
 export const LEAD_SOURCES = ['INSTAGRAM', 'TELEGRAM', 'FRIEND', 'WALK_IN', 'CALL', 'BANNER', 'SITE', 'OTHER'] as const;
 export const LEAD_LOST_REASONS = ['PRICE', 'TIME', 'LOCATION', 'OTHER_CENTER', 'NO_ANSWER', 'CHANGED_MIND', 'WRONG_NUMBER', 'OTHER'] as const;
-export const LEAD_EVENT_KINDS = ['CREATED', 'APPLIED', 'NOTE', 'MOVED', 'ASSIGNED', 'TRIAL', 'WON', 'LOST', 'REOPENED'] as const;
+export const LEAD_EVENT_KINDS = ['CREATED', 'APPLIED', 'NOTE', 'MOVED', 'ASSIGNED', 'TRIAL', 'WON', 'LOST', 'REOPENED', 'RETURNED'] as const;
 /** Nega ketdi. TRANSFER va FINISHED yo'qotish hisoblanmaydi (`isLost`) */
-export const LEAVE_REASONS = ['PRICE', 'TIME', 'LOCATION', 'OTHER_CENTER', 'NO_INTEREST', 'NO_RESULT', 'TEACHER', 'HEALTH', 'MOVED', 'NO_ANSWER', 'FINISHED', 'TRANSFER', 'OTHER'] as const;
+export const LEAVE_REASONS = ['PRICE', 'TIME', 'LOCATION', 'OTHER_CENTER', 'NO_INTEREST', 'NO_RESULT', 'EXAM_FAILED', 'TEACHER', 'HEALTH', 'MOVED', 'NO_ANSWER', 'FINISHED', 'TRANSFER', 'OTHER'] as const;
 export type LeaveReason = (typeof LEAVE_REASONS)[number];
 /** O'quvchi yoki ota-onasi bilan suhbat natijasi */
 export const CONTACT_RESULTS = ['TALKED', 'PROMISED', 'NO_ANSWER', 'WRONG_NUMBER'] as const;

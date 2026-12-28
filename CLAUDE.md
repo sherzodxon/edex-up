@@ -733,3 +733,11 @@ packages/
 - Til kursi vazifasi: standart — matn va rasm; Zip, GitHub va Flag ko'rinmaydi. Imtihon savollari unit lug'atidan ham tuziladi (`plan-topics` da `kind: 'unit'`, faqat TERMS usuli).
 - Imtihon qadamlari (`examSteps`, web `editor-tabs.tsx`) serverdagi `/schedule` tekshiruvini takrorlaydi — biri o'zgarsa ikkinchisi ham o'zgartirilsin.
 - O'quvchilar ro'yxati ustoz tomonida ism bo'yicha tartiblanadi va hamma joyda «Ism Familiya» ko'rinadi.
+
+## Lidlar tarixi va lidga qaytarish (2026-12-28)
+- «Tarix» tabi (`/admin/leads?tab=HISTORY`, `components/leads/history.tsx`): barcha lidlar bo'yicha `LeadEvent` lentasi. API `GET /admin/leads/history?q&kind&month`.
+- Lidlarga qaytarish — `returnToLeads` (`services/leads.ts`): YANGI lid ochiladi (birinchi ustun, `studentId` bilan, hodisa `RETURNED`), eskisi WON bo'lib qoladi — o'tgan oylar hisoboti o'zgarmaydi.
+  Doskada ochiq lidi bo'lsa ikkinchisi ochilmaydi. Ochiq lidda `student` bor — «Qaytgan o'quvchi» belgisi; guruhga qo'shilsa o'sha akkaunt ishlatiladi.
+- Ikki joydan: ketish oynasidagi toggle (`toLead`, `POST /admin/students/:id/leave`) va o'quvchi sahifasidagi tugma (`POST /admin/students/:id/to-lead`, faol guruhi bo'lmasa).
+- Lidda familiya ixtiyoriy, shuning uchun guruhga qo'shishda ham ixtiyoriy (`leadConvertSchema`).
+- Admin bosh sahifasi tartibi: O'quvchilar → Moliya → Sotuv → O'quv jarayoni.

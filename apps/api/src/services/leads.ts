@@ -85,6 +85,29 @@ export async function openLead(tx: Tx, id: string) {
   return lead;
 }
 
+/**
+ * O'quvchi lidlarga qaytadi: yangi lid ochiladi, eskisi «O'quvchi bo'ldi»da qoladi (o'tgan oylar hisoboti o'zgarmaydi).
+ * Doskada ochiq lidi bo'lsa ikkinchisi ochilmaydi, qaytgani o'shaning tarixiga yoziladi.
+ */
+export async function returnToLeads(tx: Tx, studentId: string, actorId: string, courseId: string | null, text: string | null) {
+  await lockBoard(tx);
+  const { studentProfile: p, ...u } = await tx.user.findUniqueOrThrow({
+    where: { id: studentId },
+    select: { firstName: true, lastName: true, phone: true, studentProfile: { select: { parentName: true, parentPhone: true, birthDate: true } } },
+  });
+  const phone = u.phone ?? p?.parentPhone ?? '';
+  const [stage] = await stageList(tx);
+  const old = await tx.lead.findFirst({
+    where: { status: 'OPEN', OR: [{ studentId }, { phone, firstName: { equals: u.firstName, mode: 'insensitive' } }] },
+    select: { id: true },
+  });
+  const { id } = old
+    ? await tx.lead.update({ where: { id: old.id }, data: { studentId }, select: { id: true } })
+    : await tx.lead.create({ data: { ...u, ...p, phone, courseId, studentId, stageId: stage.id, position: await topPosition(tx, stage.id) }, select: { id: true } });
+  await logLead(tx, id, actorId, 'RETURNED', text, old ? {} : { toStageId: stage.id });
+  return id;
+}
+
 export async function moveLead(id: string, actorId: string, stageId: string, beforeId: string | null) {
   await prisma.$transaction(async (tx) => {
     await lockBoard(tx);
@@ -137,7 +160,7 @@ export async function leadDetail(id: string): Promise<LeadDetail> {
   });
   if (!lead) throw notFound();
   const [existingStudent, samePhone] = await Promise.all([
-    prisma.user.findFirst({ where: { phone: lead.phone, role: 'STUDENT' }, select: personSelect }),
+    lead.student ?? prisma.user.findFirst({ where: { phone: lead.phone, role: 'STUDENT' }, select: personSelect }),
     prisma.lead.findMany({ where: { phone: lead.phone, id: { not: id } }, select: { id: true, firstName: true, lastName: true, status: true }, take: 10 }),
   ]);
   return serialize({ ...lead, existingStudent, samePhone });
@@ -219,8 +242,8 @@ export async function convertLead(id: string, actorId: string, d: ConvertInput) 
 
     let studentId = d.studentId;
     if (studentId) {
-      // faqat shu lidning raqamidagi o'quvchi: boshqa odam tasodifan qo'shilib ketmasin
-      const u = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT', phone: lead.phone }, select: { id: true } });
+      // faqat shu lidning o'zi (qaytgan o'quvchi) yoki raqamidagi o'quvchi: boshqa odam tasodifan qo'shilib ketmasin
+      const u = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT', ...(studentId !== lead.studentId && { phone: lead.phone }) }, select: { id: true } });
       if (!u) throw notFound();
       if (await tx.groupStudent.findFirst({ where: { groupId: d.groupId, studentId, leftAt: null } })) throw new HttpError(409, e.alreadyInGroup);
       // ketgan yoki muzlatilgan o'quvchi qaytdi

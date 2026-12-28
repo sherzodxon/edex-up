@@ -102,9 +102,12 @@ export type LeadRow = {
   createdAt: string;
 };
 export type LeadBoard = { stages: LeadStageRow[]; leads: LeadRow[] };
+export type LeadEventRow = { id: string; kind: LeadEventKind; text: string | null; createdAt: string; actor: PersonName | null };
+/** Umumiy tarix (barcha lidlar bo'yicha) */
+export type LeadHistoryRow = LeadEventRow & { lead: { id: string; firstName: string; lastName: string; phone: string; status: LeadStatus } };
 export type LeadDetail = LeadRow & {
-  events: { id: string; kind: LeadEventKind; text: string | null; createdAt: string; actor: PersonName | null }[];
-  /** shu raqamli o'quvchi bazada bor */
+  events: LeadEventRow[];
+  /** lid shu o'quvchidan qaytgan yoki shu raqamli o'quvchi bazada bor */
   existingStudent: PersonName | null;
   /** shu raqamli boshqa lidlar (aka-uka yoki takror) */
   samePhone: { id: string; firstName: string; lastName: string; status: LeadStatus }[];
@@ -553,7 +556,7 @@ export type RiskRow = Person & {
 export type StudentOverview = {
   student: StudentRow;
   /** hozirgilari oldin, keyin chiqib ketganlari */
-  groups: { group: GroupRef; course: string | null; teacher: string | null; joinedAt: string; leftAt: string | null; discountPercent: number }[];
+  groups: { group: GroupRef; course: string | null; teacher: string | null; joinedAt: string; leftAt: string | null; /** hozir shu guruhda o'qiyapti */ active: boolean; discountPercent: number }[];
   balance: number;
   coins: number;
   risk: { score: number; reasons: RiskReason[] } | null;

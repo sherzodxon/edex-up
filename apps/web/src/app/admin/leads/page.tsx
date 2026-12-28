@@ -21,6 +21,7 @@ import { toast } from '@/components/feedback';
 import { LeadBoard } from '@/components/leads/board';
 import { ConvertModal, LoseModal, StagesModal, type Converted } from '@/components/leads/dialogs';
 import { leadFields, leadName, LEADS_KEY, sourceOptions } from '@/components/leads/fields';
+import { LeadHistory } from '@/components/leads/history';
 import { LinksModal } from '@/components/leads/links-modal';
 import { LeadModal, lostBadge } from '@/components/leads/lead-modal';
 import { PasswordModal } from '@/components/password-modal';
@@ -37,6 +38,7 @@ const TABS = [
   { key: 'OPEN', label: t.board },
   { key: 'WON', label: t.won },
   { key: 'LOST', label: t.lost },
+  { key: 'HISTORY', label: t.history },
   { key: 'REPORT', label: t.report },
 ] as const;
 const BOARD = [LEADS_KEY, 'board'];
@@ -181,6 +183,8 @@ export default function LeadsPage() {
 
       {tab === 'REPORT' ? (
         <LeadReportView />
+      ) : tab === 'HISTORY' ? (
+        <LeadHistory q={q} onOpen={setOpenId} />
       ) : tab === 'OPEN' ? (
         board.error ? (
           <ErrorText>{board.error.message}</ErrorText>

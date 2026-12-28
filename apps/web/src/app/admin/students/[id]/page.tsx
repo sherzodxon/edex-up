@@ -1,13 +1,14 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, Gem, LogOut, Pencil, PhoneCall, Send, Wallet } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Banknote, Gem, LogOut, Pencil, PhoneCall, Send, Undo2, Wallet } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { adminCan, formatDateOnly, formatSum, paymentCreateSchema, RISK_HIGH, studentUpdateSchema, uz, type PaymentRow, type StudentOverview } from '@edex/shared';
 import { EntityForm } from '@/components/entity-form';
 import { FacePhotoModal } from '@/components/face-photo-modal';
 import { toast } from '@/components/feedback';
+import { LEADS_KEY } from '@/components/leads/fields';
 import { ParentTelegramModal } from '@/components/parent-telegram-modal';
 import { ReceiptModal } from '@/components/receipt-modal';
 import { CallLink, ContactModal } from '@/components/retention/contact-modal';
@@ -45,6 +46,14 @@ export default function StudentPage() {
   }, []);
   const q = useQuery({ queryKey: ['/admin/students', id, 'overview'], queryFn: () => api.get<StudentOverview>(`/admin/students/${id}/overview`) });
   const close = () => setDialog(null);
+  const toLead = useMutation({
+    mutationFn: () => api.post(`/admin/students/${id}/to-lead`),
+    onSuccess: () => {
+      toast.success(uz.retention.toLeadDone);
+      void qc.invalidateQueries({ queryKey: [LEADS_KEY] });
+    },
+    onError: toast.error,
+  });
   const refresh = () => {
     for (const key of ['/admin/students', '/admin/finance', '/admin/finance/students', '/admin/finance/debtors', '/admin/finance/payments']) void qc.invalidateQueries({ queryKey: [key] });
   };
@@ -112,6 +121,12 @@ export default function StudentPage() {
                   {uz.parents.button}
                 </Button>
               </>
+            )}
+            {edit && !d.groups.some((g) => g.active) && (
+              <Button size="sm" variant="secondary" title={uz.retention.toLeadHint} disabled={toLead.isPending || toLead.isSuccess} onClick={() => toLead.mutate()}>
+                <Undo2 className="size-4" aria-hidden />
+                {uz.retention.toLead}
+              </Button>
             )}
             {edit && status !== 'LEFT' && (
               <Button size="sm" variant="danger" onClick={() => setDialog('leave')}>

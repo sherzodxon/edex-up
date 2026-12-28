@@ -8,7 +8,7 @@ import { generatePassword, hashPassword } from '../../lib/password';
 import { studentSelect } from '../../lib/selects';
 import { botEnabled, botUsername, esc, sendMessage } from '../../services/telegram/api';
 import { createLinkCode, resyncStudentParents } from '../../services/telegram/links';
-import { addContact, leaveStudent, studentContacts } from '../../services/retention';
+import { addContact, leaveStudent, studentContacts, studentToLead } from '../../services/retention';
 import { studentActivity, studentOverview } from '../../services/student-page';
 import { assertIdentity, assertUserRole, createStudent, revokeAllSessions, withPhoto } from '../../services/users';
 
@@ -98,6 +98,11 @@ studentsRouter.post('/:id/leave', async (req, res) => {
   await leaveStudent(id, req.auth!.userId, studentLeaveSchema.parse(req.body));
   await resyncStudentParents(id);
   res.status(204).end();
+});
+
+/** Lidlar doskasiga qaytarish (guruhda o'qimayotgan o'quvchi) */
+studentsRouter.post('/:id/to-lead', async (req, res) => {
+  res.status(201).json(await studentToLead(req.params.id, req.auth!.userId));
 });
 
 studentsRouter.get('/:id/contacts', async (req, res) => {

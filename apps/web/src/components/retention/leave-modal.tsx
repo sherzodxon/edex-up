@@ -6,6 +6,7 @@ import { LEAVE_REASONS, studentLeaveSchema, uz, type LeaveReason, type Person } 
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { toast } from '../feedback';
+import { LEADS_KEY } from '../leads/fields';
 import { Button, Choice, Field, Modal, Textarea, Toggle } from '../ui';
 
 const t = uz.retention;
@@ -14,6 +15,7 @@ const t = uz.retention;
 export function LeaveModal({ student, groupId, onClose, onDone }: { student: Person; groupId?: string; onClose: () => void; onDone: () => void }) {
   const qc = useQueryClient();
   const [fromCenter, setFromCenter] = useState(!groupId);
+  const [toLead, setToLead] = useState(false);
   const [reason, setReason] = useState<LeaveReason>();
   const [note, setNote] = useState('');
   const [error, setError] = useState<string>();
@@ -21,13 +23,13 @@ export function LeaveModal({ student, groupId, onClose, onDone }: { student: Per
     mutationFn: (d: unknown) => api.post(`/admin/students/${student.id}/leave`, d),
     onSuccess: () => {
       toast.success(t.leaveSaved);
-      void qc.invalidateQueries({ queryKey: ['/admin/retention'] });
+      for (const key of ['/admin/retention', LEADS_KEY]) void qc.invalidateQueries({ queryKey: [key] });
       onDone();
     },
     onError: toast.error,
   });
   function submit() {
-    const parsed = studentLeaveSchema.safeParse({ groupId, fromCenter, reason, note: note.trim() || null });
+    const parsed = studentLeaveSchema.safeParse({ groupId, fromCenter, toLead: toLead && reason !== 'TRANSFER', reason, note: note.trim() || null });
     setError(parsed.success ? undefined : parsed.error.issues[0].message);
     if (parsed.success) save.mutate(parsed.data);
   }
@@ -41,8 +43,9 @@ export function LeaveModal({ student, groupId, onClose, onDone }: { student: Per
           <Choice key={r} selected={r === reason} onPick={() => setReason(r)}>{t.reasons[r]}</Choice>
         ))}
       </div>
-      {groupId && (
-        <div className="mb-4 rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
+      <div className="mb-4 divide-y divide-sand-200 rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
+        {reason !== 'TRANSFER' && <Toggle label={t.toLead} description={t.toLeadHint} checked={toLead} onChange={setToLead} />}
+        {groupId && (
           <Toggle
             label={t.fromCenter}
             description={t.fromCenterHint}
@@ -52,8 +55,8 @@ export function LeaveModal({ student, groupId, onClose, onDone }: { student: Per
               if (v && reason === 'TRANSFER') setReason(undefined);
             }}
           />
-        </div>
-      )}
+        )}
+      </div>
       <Field label={t.note} error={error}>
         <Textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
       </Field>
