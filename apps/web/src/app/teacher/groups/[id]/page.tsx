@@ -35,12 +35,12 @@ export default function TeacherGroupDetail() {
         <ol className="divide-y divide-sand-100">
           {g.students.map((m, i) => (
             <li key={m.studentId} className="flex justify-between gap-2 py-2 text-sm">
-              <span>
+              <span className="min-w-0">
                 <span className="mr-2 text-sand-400">{i + 1}.</span>
                 <span className="font-medium">{fullName(m.student)}</span>
               </span>
               {m.student.phone && (
-                <a href={`tel:${m.student.phone}`} aria-label={`${uz.journal.call}: ${fullName(m.student)}`} className="inline-flex items-center gap-1.5 text-brand-700 hover:underline">
+                <a href={`tel:${m.student.phone}`} aria-label={`${uz.journal.call}: ${fullName(m.student)}`} className="inline-flex shrink-0 items-center gap-1.5 self-start whitespace-nowrap text-brand-700 hover:underline">
                   <Phone className="size-3.5" aria-hidden />
                   {formatPhone(m.student.phone)}
                 </a>

@@ -193,7 +193,7 @@ export function Solver<V>({ view, base, storeKey, onUpdate }: { view: SolverView
           {q.imagePath && (
             <img src={`/api${q.imagePath}`} alt="" className="max-h-64 rounded-xl ring-1 ring-sand-200" />
           )}
-          <div role="radiogroup" aria-label={t.questionOf(index + 1, total)} className="grid gap-2 sm:grid-cols-2">
+          <div role="radiogroup" aria-label={t.questionOf(index + 1, total)} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {q.options.map((o, j) => (
               <button
                 key={o.id}
@@ -291,7 +291,7 @@ export function TestOutcome({ view }: { view: StudentExamView }) {
                   <span className="text-sm font-semibold">{i + 1}.</span>
                   <RichView content={q.content} className="text-sm" />
                 </div>
-                <ul className="grid gap-1.5 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {q.options.map((o, j) => (
                     <li
                       key={o.id}

@@ -35,8 +35,8 @@ export default function Personal() {
         {rows.map(([k, v]) => (
           <View key={k} style={[s.rowBetween, { paddingVertical: 8 }]}>
             <Text style={s.muted}>{k}</Text>
-            <View style={s.row}>
-              <Text style={[s.name, { maxWidth: 200 }]} numberOfLines={1}>
+            <View style={[s.row, { flexShrink: 1 }]}>
+              <Text style={[s.name, { textAlign: 'right' }]}>
                 {v}
               </Text>
               <Ionicons name="lock-closed-outline" size={16} color={c.sand400} />

@@ -811,3 +811,9 @@ packages/
 - O'quvchi: `/student/foundation` (GET, start, answers, submit, leave); web `/student/foundation`, ilova `/foundation/me`; bosh sahifadagi karta — `showPersonalFoundation`.
 - Faqat imtihon uchun ochilgan akkaunt (guruhga hech qo'shilmagan) o'quvchilar soniga kirmaydi: yangi statistika so'rovida `notCandidate` / `candidateSql` ishlatilsin.
 - Foundation guruhi o'chirilsa undagi natijalar ham o'chadi: bunday o'quvchiga lid orqali guruhsiz imtihon ochiladi.
+
+## Uzun matn va tor ekran (2026-12-28)
+- Tekshiruv o'lchami — 320 px, uzun havola, bo'shliqsiz kod, keng formula va uzun ism bilan. Web'da `body` da `overflow-wrap: break-word`, `.grid` ning standart ustuni `minmax(0, 1fr)`
+  (globals.css) — `grid-cols-1` yozish endi shart emas. Flex ichidagi uzun matnga `min-w-0` baribir kerak.
+- Formula sig'masa o'z ichida gorizontal suriladi (web `RichView`, ilova `RichText`), ekranni yoymaydi. Ilovada formulasiz qator bitta ichma-ich `Text` — har bo'lakka alohida `View`/`Text` berilsa qalin so'zdan keyin qator uziladi.
+- Ilovalarda ism yonida tugmalar bo'lsa qator `flexWrap: 'wrap'`, ism `flexGrow: 1, flexBasis: 170` — tor ekranda tugmalar pastga tushadi. Pastki menyu yozuvi qisqa bo'lsin (`uz.nav.home` — «Asosiy»).

@@ -27,7 +27,7 @@ function Bars({ r }: { r: FoundationResult }) {
         <View key={k} style={{ gap: 4 }}>
           <View style={s.rowBetween}>
             <Text style={s.muted}>{t.section[k]}</Text>
-            <Text style={[s.name, { fontVariant: ['tabular-nums'] }]}>{pct(v)}</Text>
+            <Text style={[s.name, { flexShrink: 0, fontVariant: ['tabular-nums'] }]}>{pct(v)}</Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: c.sand100, overflow: 'hidden' }}>
             <View style={{ width: `${v ?? 0}%`, height: '100%', borderRadius: 4, backgroundColor: (v ?? 0) >= 70 ? c.brand600 : c.sand200 }} />

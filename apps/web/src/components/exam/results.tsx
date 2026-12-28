@@ -266,7 +266,7 @@ export function ResultsView({ examId, admin }: { examId: string; admin?: boolean
       </div>
       <ErrorText>{error}</ErrorText>
 
-      <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
+      <div className="relative overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-sand-200 bg-sand-50 text-xs text-sand-500 uppercase">
             <tr>

@@ -25,7 +25,7 @@ export default function Exams() {
           </View>
           <View style={s.rowBetween}>
             <Text style={s.muted}>{e.startsAt ? formatDateTimeTashkent(e.startsAt) : t.kind[e.kind]}</Text>
-            {e.status === 'FINISHED' && e.results[0]?.finalPercent != null && <Text style={s.name}>{`${e.results[0].finalPercent}%`}</Text>}
+            {e.status === 'FINISHED' && e.results[0]?.finalPercent != null && <Text style={[s.name, { flexShrink: 0 }]}>{`${e.results[0].finalPercent}%`}</Text>}
           </View>
         </Card>
       ))}

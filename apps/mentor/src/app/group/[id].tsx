@@ -90,15 +90,16 @@ function AttendanceTab({ gid, day }: { gid: string; day?: string }) {
       {q.isLoading && <Skeleton />}
       <ErrorBox error={q.error} />
       {list.map(({ student, status, source }) => (
-        <Card key={student.id} style={s.rowBetween}>
-          <View style={[s.row, { flexShrink: 1 }]}>
+        // tor ekranda ism siqilmaydi — tugmalar keyingi qatorga tushadi
+        <Card key={student.id} style={[s.rowBetween, { flexWrap: 'wrap' }]}>
+          <View style={[s.row, { flexGrow: 1, flexShrink: 1, flexBasis: 170 }]}>
             <Avatar name={name(student)} size={40} />
             <View style={{ flexShrink: 1 }}>
               <Text style={s.name}>{name(student)}</Text>
               {source !== 'MANUAL' && source && <Text style={[s.muted, { fontSize: 12 }]}>{source === 'FACE' ? uz.face.faceBadge : uz.checkin.geoBadge}</Text>}
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginLeft: 'auto' }}>
             {ST.filter((x) => !status || open === student.id || x.key === status).map((x) => {
               const on = status === x.key;
               return (
@@ -549,8 +550,8 @@ export default function GroupScreen() {
             ),
         }}
       />
-      <View style={s.rowBetween}>
-        <Text style={[s.muted, { flexShrink: 1 }]}>{group?.course?.name}</Text>
+      <View style={[s.rowBetween, { flexWrap: 'wrap' }]}>
+        <Text style={[s.muted, { flexGrow: 1, flexShrink: 1, flexBasis: 170 }]}>{group?.course?.name}</Text>
         {canMove && <MoveLessonButton gid={id} />}
       </View>
       <LessonMoves gid={id} canManage={canMove} />

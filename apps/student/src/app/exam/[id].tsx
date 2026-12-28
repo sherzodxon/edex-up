@@ -123,7 +123,7 @@ export default function ExamScreen() {
             <Card key={x.id} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Ionicons name={r?.isCorrect ? 'checkmark-circle' : 'close-circle'} size={22} color={r?.isCorrect ? c.brand600 : c.alert600} />
-                <Text style={s.name}>{`${i + 1}.`}</Text>
+                <Text style={[s.name, { flexShrink: 0 }]}>{`${i + 1}.`}</Text>
                 <RichText content={x.content} size={15} />
               </View>
               {x.options.map((o, j) => {
@@ -173,7 +173,7 @@ export default function ExamScreen() {
             <View key={cr.name} style={{ paddingVertical: 4 }}>
               <View style={s.rowBetween}>
                 <Text style={s.name}>{cr.name}</Text>
-                <Text style={s.name}>{`${cr.score ?? uz.common.none} / ${cr.maxPoints}`}</Text>
+                <Text style={[s.name, { flexShrink: 0 }]}>{`${cr.score ?? uz.common.none} / ${cr.maxPoints}`}</Text>
               </View>
               {cr.comment && <Text style={[s.muted, { fontSize: 13 }]}>{cr.comment}</Text>}
             </View>

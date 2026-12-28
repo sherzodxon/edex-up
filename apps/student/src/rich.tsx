@@ -1,8 +1,8 @@
 import { createElement, useMemo, useState } from 'react';
-import { Platform, Text, View, type TextStyle } from 'react-native';
+import { Platform, ScrollView, Text, View, type TextStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { hasArabic, textDir } from '@edex/shared';
-import { emptyContent, parseContent, renderLatex } from '@edex/shared/exam';
+import { emptyContent, parseContent, renderLatex, type TextSegment } from '@edex/shared/exam';
 import { arabicStyle, mixed } from './arabic';
 import { c } from './theme';
 
@@ -52,27 +52,40 @@ export function RichText({ content, size = 16, style }: { content: unknown; size
         const line = block.map((seg) => (seg.type === 'math' ? '' : seg.text)).join('');
         const rtl = textDir(line) === 'rtl';
         const mark = rtl ? '\u200f' : hasArabic(line) ? '\u200e' : '';
+        const span = (seg: TextSegment, text: string, key: string | number) => (
+          <Text
+            key={key}
+            style={[
+              // test matni — Delius (web bilan bir xil)
+              { fontSize: size, color: c.ink, lineHeight: size * 1.45, fontFamily: 'Delius_400Regular', maxWidth: '100%' },
+              seg.bold && { fontFamily: 'Onest_700Bold' },
+              seg.italic && { fontStyle: 'italic' },
+              arabicStyle(text, size, seg.bold),
+              seg.underline && { textDecorationLine: 'underline' },
+              style,
+            ]}
+          >
+            {mixed(text, size, seg.bold)}
+          </Text>
+        );
+        // formulasiz qator — bitta Text: qalin so'zdan keyin matn uzilmasdan davom etadi
+        if (block.every((seg) => seg.type !== 'math'))
+          return (
+            <Text key={i} style={{ fontFamily: 'Delius_400Regular', fontSize: size, lineHeight: size * 1.45, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }}>
+              {mark}
+              {block.map((seg, j) => span(seg, seg.text, j))}
+            </Text>
+          );
+        // formulali qator: matn so'zlarga bo'linadi — formula atrofida qator tabiiy ko'chadi, sig'magan formula suriladi
         return (
           <View key={i} style={{ flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center' }}>
             {block.map((seg, j) =>
               seg.type === 'math' ? (
-                <MathView key={j} latex={seg.latex} size={size} />
+                <ScrollView key={j} horizontal bounces={false} persistentScrollbar style={{ maxWidth: '100%', flexGrow: 0 }} contentContainerStyle={{ paddingVertical: 4 }}>
+                  <MathView latex={seg.latex} size={size} />
+                </ScrollView>
               ) : (
-                <Text
-                  key={j}
-                  style={[
-                    // test matni — Delius (web bilan bir xil)
-                    { fontSize: size, color: c.ink, lineHeight: size * 1.45, fontFamily: 'Delius_400Regular' },
-                    seg.bold && { fontFamily: 'Onest_700Bold' },
-                    seg.italic && { fontStyle: 'italic' },
-                    arabicStyle(seg.text, size, seg.bold),
-                    seg.underline && { textDecorationLine: 'underline' },
-                    style,
-                  ]}
-                >
-                  {mark}
-                  {mixed(seg.text, size, seg.bold)}
-                </Text>
+                (seg.text.match(/\s*\S+\s*|\s+/g) ?? []).map((word, k) => span(seg, word, `${j}-${k}`))
               ),
             )}
           </View>
