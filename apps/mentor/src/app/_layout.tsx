@@ -1,14 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { uz } from '@edex/shared';
 import { AuthProvider, useAuth } from '../auth';
 import { FeedbackHost } from '../feedback';
 import { FONTS } from '../fonts';
+import { createQueryClient, OfflineBar, useOnline } from '../network';
 import { c } from '../theme';
 import { Btn, Empty, ErrorBox, Loading, Logo, s } from '../ui';
 
@@ -49,11 +50,14 @@ function Login() {
 
 function Gate() {
   const { user, booting, offline, retry } = useAuth();
+  const online = useOnline();
+  // internetsiz ochilgan ilova aloqa qaytishi bilan o'zi davom etadi
+  useEffect(() => (offline ? onlineManager.subscribe((on) => on && retry()) : undefined), [offline, retry]);
   if (booting) return <Loading full />;
   if (offline)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50, justifyContent: 'center', padding: 20 }}>
-        <Empty icon="cloud-offline-outline" text={uz.errors.network} />
+        <Empty icon="cloud-offline-outline" text={online ? uz.errors.network : uz.common.offline} />
         <Btn label={uz.common.retry} icon="refresh" onPress={retry} />
       </SafeAreaView>
     );
@@ -80,7 +84,7 @@ function Gate() {
 }
 
 export default function RootLayout() {
-  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  const [qc] = useState(createQueryClient);
   // shrift yuklanmasa (xato) ham ilova tizim shrifti bilan ochiladi
   const [fontsReady, fontError] = useFonts(FONTS);
   if (!fontsReady && !fontError) return <Loading full />;
@@ -89,7 +93,10 @@ export default function RootLayout() {
       <QueryClientProvider client={qc}>
         <AuthProvider>
           <StatusBar style="dark" />
-          <Gate />
+          <View style={{ flex: 1 }}>
+            <Gate />
+          </View>
+          <OfflineBar />
           <FeedbackHost />
         </AuthProvider>
       </QueryClientProvider>

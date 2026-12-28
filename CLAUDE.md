@@ -796,3 +796,7 @@ packages/
   bazada saqlanmaydi, to'lov oyga biriktirilmaydi. Qarzdorlar eng eski qarzidan boshlab tartiblanadi.
 - `StudentLeave.teacherId` — ketgan paytdagi ustoz (guruh ustozi almashsa ham o'zgarmaydi); «Ustozlar» hisobotidagi ketganlar soni ham shundan.
 - Ketganlar hisobotida qolish foizi = hozir o'qiyotganlar / (hozir o'qiyotganlar + davrda ketganlar), kursni tugatganlar kirmaydi. O'qigan muddati — birinchi `joinedAt` dan ketguncha.
+
+## Ilovalarda internet holati (2026-12-28)
+- `src/network.tsx` (ikkala ilovada bir xil nusxa, `expo-network`): `createQueryClient` (`networkMode: 'always'` — so'rov jim kutib qolmaydi), `useOnline`, `OfflineBar` (ekran pastida).
+  Aloqa qaytganda ekrandagi so'rovlar o'zi yangilanadi, internetsiz ochilgan ilova o'zi davom etadi. O'zgartirish amallari navbatga qo'yilmaydi: xato chiqadi, foydalanuvchi qayta bosadi.

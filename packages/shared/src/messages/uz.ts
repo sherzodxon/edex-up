@@ -16,6 +16,8 @@ export const uz = {
     all: 'Hammasi',
     none: '—',
     loading: 'Yuklanmoqda...',
+    offline: "Internet yo'q",
+    offlineHint: "Internet yo'q. Qaytsa, sahifa o'zi yangilanadi.",
     showPassword: "Parolni ko'rsatish",
     hidePassword: 'Parolni yashirish',
     som: "so'm",
