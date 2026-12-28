@@ -33,6 +33,8 @@ export const groupInclude = {
   room: true,
   assistants: { select: { user: { select: personSelect } } },
   _count: { select: { students: { where: { leftAt: null } } } },
+  // faollashtirilmaganlar (ro'yxatda soni ko'rsatiladi)
+  students: { where: { leftAt: null, status: 'PENDING' }, select: { studentId: true } },
 } satisfies Prisma.GroupInclude;
 
 /** `lessonsOn` uchun: slotning barcha ko'chirilgan darslari */
@@ -67,3 +69,15 @@ export const authUserSelect = {
   teacherProfile: { select: { isAssistant: true, permissions: true } },
   adminProfile: { select: { position: true, permissions: true } },
 } satisfies Prisma.UserSelect;
+
+/** Shu kuni guruhda bo'lgan va muzlatilmagan o'quvchilar (davomat va baho ro'yxati) */
+export const memberOn = (groupId: string, date: string) =>
+  ({
+    groupId,
+    joinedAt: { lte: new Date(`${date}T23:59:59.999+05:00`) },
+    OR: [{ leftAt: null }, { leftAt: { gte: new Date(`${date}T00:00:00+05:00`) } }],
+    student: { freezes: { none: { groupId, fromDate: { lte: new Date(date) }, OR: [{ toDate: null }, { toDate: { gt: new Date(date) } }] } } },
+  }) satisfies Prisma.GroupStudentWhereInput;
+
+/** Hozir darsga keladigan a'zo: chiqmagan va muzlatilmagan (faollashtirilmagani ham keladi — sinov darsi) */
+export const studying = { leftAt: null, status: { not: 'FROZEN' as const } } satisfies Prisma.GroupStudentWhereInput;

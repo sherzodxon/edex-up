@@ -16,11 +16,11 @@ type Me = { userId: string; role: Role };
 /** Shu foydalanuvchi ko'ra oladigan guruhlar (kursi bilan — kurs chatlari shundan) */
 async function myGroups(me: Me) {
   const select = { id: true, courseId: true } as const;
-  if (me.role === 'ADMIN') return prisma.group.findMany({ where: { status: 'ACTIVE' }, select });
+  if (me.role === 'ADMIN') return prisma.group.findMany({ where: { status: { not: 'FINISHED' } }, select });
   if (me.role === 'TEACHER') {
     // yordamchi ustoz — faqat CHAT ruxsati bo'lsa (o'z guruhlari)
     if (!allows(await permsOf(me.userId), 'CHAT')) return [];
-    return prisma.group.findMany({ where: { ...teacherGroupsWhere(me.userId), status: 'ACTIVE' }, select });
+    return prisma.group.findMany({ where: { ...teacherGroupsWhere(me.userId), status: { not: 'FINISHED' } }, select });
   }
   return prisma.group.findMany({ where: { students: { some: { studentId: me.userId, leftAt: null } } }, select });
 }
@@ -31,7 +31,7 @@ const coursesOf = (groups: { courseId: string | null }[]) => [...new Set(groups.
 /** Kurs chati a'zolari: kursning faol guruhlari ustozlari, yordamchilari va o'quvchilari. */
 async function courseMembers(courseId: string) {
   const groups = await prisma.group.findMany({
-    where: { courseId, status: 'ACTIVE' },
+    where: { courseId, status: { not: 'FINISHED' } },
     select: {
       teacher: { select: personSelect },
       assistants: { select: { user: { select: personSelect } } },
@@ -52,7 +52,7 @@ export async function canDirect(me: Me, otherId: string) {
   if (me.role === other.role) return false; // o'quvchi ↔ o'quvchi yo'q
   // ustoz yoki yordamchi (CHAT ruxsati bilan) — o'z guruhining o'quvchisi bilan
   if (!allows(await permsOf(teacherId), 'CHAT')) return false;
-  return !!(await prisma.groupStudent.findFirst({ where: { studentId, leftAt: null, group: { ...teacherGroupsWhere(teacherId), status: 'ACTIVE' } } }));
+  return !!(await prisma.groupStudent.findFirst({ where: { studentId, leftAt: null, group: { ...teacherGroupsWhere(teacherId), status: { not: 'FINISHED' } } } }));
 }
 
 export async function assertChatAccess(me: Me, chatId: string) {

@@ -51,7 +51,7 @@ export async function autoMarkPresent(studentId: string, at: Date, source: 'FACE
   if (await prisma.holiday.findUnique({ where: { date: new Date(date) } })) return null;
   const dayStart = new Date(`${date}T00:00:00+05:00`);
   const memberships = await prisma.groupStudent.findMany({
-    where: { studentId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], group: { status: 'ACTIVE' } },
+    where: { studentId, joinedAt: { lte: at }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart } }], status: { not: 'FROZEN' }, group: { status: 'ACTIVE' } },
     select: { group: { select: { id: true, name: true, slots: { select: { weekday: true, startTime: true, endTime: true, moves: movesSelect } } } } },
   });
   const slots = memberships.flatMap((m) => lessonsOn(m.group.slots, date).map((s) => ({ ...s, groupId: m.group.id })));

@@ -27,6 +27,7 @@ import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { generatePassword, hashPassword } from '../lib/password';
 import { movesSelect, personSelect } from '../lib/selects';
+import { joinGroup } from './members';
 import { adminIds, notifyLater } from './notify';
 import { createStudent } from './users';
 import { resyncStudentParents } from './telegram/links';
@@ -245,7 +246,6 @@ export async function convertLead(id: string, actorId: string, d: ConvertInput) 
       // faqat shu lidning o'zi (qaytgan o'quvchi) yoki raqamidagi o'quvchi: boshqa odam tasodifan qo'shilib ketmasin
       const u = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT', ...(studentId !== lead.studentId && { phone: lead.phone }) }, select: { id: true } });
       if (!u) throw notFound();
-      if (await tx.groupStudent.findFirst({ where: { groupId: d.groupId, studentId, leftAt: null } })) throw new HttpError(409, e.alreadyInGroup);
       // ketgan yoki muzlatilgan o'quvchi qaytdi
       await tx.user.update({ where: { id: studentId }, data: { isActive: true, studentProfile: { upsert: { create: {}, update: { status: 'ACTIVE' } } } } });
     } else {
@@ -255,11 +255,7 @@ export async function convertLead(id: string, actorId: string, d: ConvertInput) 
       studentId = (await createStudent(tx, actorId, { ...d, parentName, parentPhone, birthDate: birthDate && dayOf(birthDate), status: 'ACTIVE' }, password, passwordHash)).id;
     }
 
-    await tx.groupStudent.upsert({
-      where: { groupId_studentId: { groupId: d.groupId, studentId } },
-      create: { groupId: d.groupId, studentId, joinedAt },
-      update: { leftAt: null, joinedAt },
-    });
+    await joinGroup(tx, { groupId: d.groupId, studentId, joinedAt });
     await tx.lead.update({ where: { id }, data: { status: 'WON', closedAt: new Date(), studentId } });
     await logLead(tx, id, actorId, 'WON', group.name, { fromStageId: lead.stageId });
     await audit(tx, actorId, 'lead.convert', 'Lead', id, { studentId, groupId: d.groupId, joinedAt: d.joinedAt ?? null, existing: !!d.studentId });

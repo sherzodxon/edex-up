@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { audit } from '../lib/audit';
-import { personSelect, slotsInclude, studentSelect } from '../lib/selects';
+import { personSelect, slotsInclude, studentSelect, studying } from '../lib/selects';
 import { addDays, dateOf, listQuerySchema, shopOrderCreateSchema, submissionsClosed, todayTashkent, uz, type StudentTodo } from '@edex/shared';
 import { HttpError, paged } from '../lib/http';
 import { coinBalance, coinTxSelect, lockStudent, shopItemView } from '../services/coins';
@@ -20,8 +20,10 @@ studentRouter.get('/groups', async (req, res) => {
     where: { studentId: req.auth!.userId, leftAt: null },
     select: {
       joinedAt: true,
+      status: true,
       group: {
         select: {
+          status: true,
           id: true,
           name: true,
           course: { select: { name: true } },
@@ -33,13 +35,19 @@ studentRouter.get('/groups', async (req, res) => {
     },
     orderBy: { joinedAt: 'asc' },
   });
-  res.json(items);
+  // muzlatilgan (o'zi yoki guruhi): darslari jadvalda ko'rinmaydi, o'tilganlari ochiq qoladi
+  res.json(
+    items.map(({ status, group: { status: groupStatus, ...group }, ...m }) => {
+      const frozen = status === 'FROZEN' || groupStatus === 'FROZEN';
+      return { ...m, frozen, group: { ...group, slots: frozen ? [] : group.slots } };
+    }),
+  );
 });
 
 /** Bosh sahifa: topshirilmagan vazifalar (muddati o'tganiga 2 haftadan oshmagan) va oxirgi 5 ta baho. */
 studentRouter.get('/todo', async (req, res) => {
   const studentId = req.auth!.userId;
-  const group = { status: 'ACTIVE' as const, students: { some: { studentId, leftAt: null } } };
+  const group = { status: 'ACTIVE' as const, students: { some: { studentId, ...studying } } };
   const today = todayTashkent();
   const since = new Date(addDays(today, -14));
   const sel = { select: { id: true, name: true } };

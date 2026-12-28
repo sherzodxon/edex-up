@@ -1,8 +1,8 @@
 /** Admin: oylik hisobotlar. Yig'indilar bazada hisoblanadi. */
 import { Prisma, prisma } from '@edex/db';
-import { addDays, addMonths, currentMonth, dateOf, monthOf, monthRange, periodRange, previousPeriod, todayTashkent, type MonthPlanRow, type MonthReport } from '@edex/shared';
+import { addDays, addMonths, currentMonth, dayOf, monthRange, periodRange, previousPeriod, todayTashkent, type MonthPlanRow, type MonthReport } from '@edex/shared';
 import { movesSelect, personSelect } from '../lib/selects';
-import { activeInMonth, discountLoss, lessonDates, monthlyCharge } from './finance-rules';
+import { discountLoss, lessonDates, monthlyCharge } from './finance-rules';
 import { teacherRatings } from './rating';
 
 const ts = (d: Date) => Prisma.sql`${d.toISOString()}::timestamp`;
@@ -55,26 +55,25 @@ async function discounts(month: string): Promise<MonthReport['discounts']> {
   const [rows, free] = await Promise.all([
     prisma.charge.groupBy({
       by: ['studentId', 'groupId', 'groupName', 'discountPercent'],
-      where: { month, voidedAt: null, kind: { in: ['MONTHLY', 'EXCUSED'] }, discountPercent: { gt: 0 }, studentId: { not: null } },
+      where: { month, voidedAt: null, kind: { in: ['MONTHLY', 'EXCUSED', 'FROZEN'] }, discountPercent: { gt: 0 }, studentId: { not: null } },
       _sum: { amount: true },
     }),
     // To'lovdan ozodlarga hisob yozilmaydi, shuning uchun bugungi a'zolikdan ("Oyni hisoblash" shartlari bilan) hisoblanadi
     prisma.groupStudent.findMany({
-      where: { discountPercent: 100, group: { status: 'ACTIVE' }, student: { isActive: true, studentProfile: { status: 'ACTIVE' } } },
-      select: { studentId: true, groupId: true, joinedAt: true, leftAt: true, student: { select: { charges: { where: { month, kind: 'MONTHLY', voidedAt: null }, select: { groupId: true } } } }, group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true, moves: movesSelect } } } } },
+      where: { discountPercent: 100, status: 'ACTIVE', activatedAt: { lt: new Date(`${addMonths(month, 1)}-01`) }, OR: [{ leftAt: null }, { leftAt: { gte: monthRange(month).start } }], group: { status: 'ACTIVE' }, student: { isActive: true, studentProfile: { status: 'ACTIVE' } } },
+      select: { studentId: true, groupId: true, activatedAt: true, student: { select: { charges: { where: { month, kind: 'MONTHLY', voidedAt: null }, select: { groupId: true } } } }, group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true, moves: movesSelect } } } } },
     }),
   ]);
-  const range = monthRange(month);
   const list = [
     ...rows.map((r) => ({ studentId: r.studentId!, group: r.groupName, percent: r.discountPercent, amount: discountLoss(r._sum.amount ?? 0, r.discountPercent) })),
     ...free
       // shu oyga hisob yozilgan bo'lsa — imtiyoz keyin berilgan
-      .filter((m) => activeInMonth(m, range) && !m.student.charges.some((c) => c.groupId === m.groupId))
+      .filter((m) => !m.student.charges.some((c) => c.groupId === m.groupId))
       .map((m) => ({
         studentId: m.studentId,
         group: m.group.name,
         percent: 100,
-        amount: monthlyCharge({ price: m.group.monthlyPrice, discountPercent: 0, lessons: lessonDates(month, m.group.slots), joinedDate: monthOf(m.joinedAt) === month ? dateOf(m.joinedAt) : null, excusedDates: [] }).amount,
+        amount: monthlyCharge({ price: m.group.monthlyPrice, discountPercent: 0, lessons: lessonDates(month, m.group.slots), joinedDate: dayOf(m.activatedAt!), excusedDates: [] }).amount,
       })),
   ].filter((r) => r.amount > 0);
   const people = new Map((await prisma.user.findMany({ where: { id: { in: list.map((r) => r.studentId) } }, select: personSelect })).map((p) => [p.id, p]));

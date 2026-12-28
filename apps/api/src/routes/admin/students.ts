@@ -20,7 +20,7 @@ studentsRouter.get('/', async (req, res) => {
     role: 'STUDENT',
     AND: personSearch(q.q),
     ...(q.status && { studentProfile: { status: q.status } }),
-    ...(q.groupId && { studentGroups: { some: { groupId: q.groupId, leftAt: null } } }),
+    ...((q.groupId || q.member) && { studentGroups: { some: { groupId: q.groupId, status: q.member, leftAt: null, ...(q.member && { group: { status: { not: 'FINISHED' } } }) } } }),
   };
   res.json(
     await paged(
@@ -72,6 +72,7 @@ studentsRouter.patch('/:id', async (req, res) => {
   };
   const user = await prisma.$transaction(async (tx) => {
     // «Ketgan» holatiga faqat sabab bilan o'tiladi (`/:id/leave`)
+    if (d.status === 'FROZEN' && !(await tx.studentProfile.count({ where: { userId: id, status: 'FROZEN' } }))) throw new HttpError(400, uz.freeze.errors.useGroup);
     if (d.status === 'LEFT' && !(await tx.studentProfile.count({ where: { userId: id, status: 'LEFT' } }))) throw new HttpError(400, uz.retention.useLeave);
     const u = await tx.user.update({
       where: { id },

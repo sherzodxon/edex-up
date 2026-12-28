@@ -1,4 +1,5 @@
 import { prisma, type Prisma } from '@edex/db';
+import { studying } from '../../lib/selects';
 import type { AdminPermission, NotificationData, NotificationKind } from '@edex/shared';
 import { adminsWith } from '../admin-access';
 import { isExpoToken, sendExpoPush } from './expo';
@@ -68,7 +69,7 @@ export const adminIds = async (p: AdminPermission) =>
 /** Guruhning faol o'quvchilariga (fon rejimida). */
 export function notifyGroupStudents(groupId: string, n: NotifyInput) {
   void prisma.groupStudent
-    .findMany({ where: { groupId, leftAt: null }, select: { studentId: true } })
+    .findMany({ where: { groupId, ...studying }, select: { studentId: true } })
     .then((rows) => notify(rows.map((r) => r.studentId), n))
     .catch((e) => console.error('[notify]', n.kind, e));
 }

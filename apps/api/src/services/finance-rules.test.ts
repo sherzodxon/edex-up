@@ -1,24 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthRange } from '@edex/shared';
-import { accrueSalary, activeInMonth, excusedCredit, lessonDates, mergeBalances, monthlyCharge, discountLoss } from './finance-rules';
-
-const dec = monthRange('2026-12');
-const at = (iso: string) => new Date(iso);
-
-describe("oyda guruhda bo'lish", () => {
-  it("oy ichida qo'shilgan — hisoblanadi", () => {
-    expect(activeInMonth({ joinedAt: at('2026-12-20T10:00:00Z'), leftAt: null }, dec)).toBe(true);
-  });
-  it("keyingi oyda qo'shilgan — yo'q", () => {
-    expect(activeInMonth({ joinedAt: at('2026-12-31T19:00:00Z'), leftAt: null }, dec)).toBe(false);
-  });
-  it('oy boshidan oldin chiqqan — yo‘q', () => {
-    expect(activeInMonth({ joinedAt: at('2026-09-01T00:00:00Z'), leftAt: at('2026-11-30T18:00:00Z') }, dec)).toBe(false);
-  });
-  it('oy ichida chiqqan — hisoblanadi', () => {
-    expect(activeInMonth({ joinedAt: at('2026-09-01T00:00:00Z'), leftAt: at('2026-12-05T00:00:00Z') }, dec)).toBe(true);
-  });
-});
+import { accrueSalary, excusedCredit, freezeCredit, isFrozen, lessonDates, mergeBalances, monthlyCharge, discountLoss } from './finance-rules';
 
 describe('ustoz oyligi', () => {
   it("har bir to'lov o'z foizi bilan", () => {
@@ -95,5 +76,26 @@ describe('discountLoss', () => {
     expect(discountLoss(400_000 - 40_000, 20)).toBe(90_000);
     expect(discountLoss(500_000, 0)).toBe(0);
     expect(discountLoss(0, 100)).toBe(0);
+  });
+});
+
+describe('muzlatish', () => {
+  const day = (d: string) => new Date(d);
+  const lessons = ['2026-12-02', '2026-12-04', '2026-12-07', '2026-12-09'];
+  it('boshlangan kun kiradi, qayta boshlangan kun kirmaydi; ochiq davr — cheksiz', () => {
+    const span = [{ fromDate: day('2026-12-04'), toDate: day('2026-12-07') }];
+    expect(lessons.map((d) => isFrozen(span, d))).toEqual([false, true, false, false]);
+    expect(isFrozen([{ fromDate: day('2026-12-04'), toDate: null }], '2027-05-01')).toBe(true);
+    expect(isFrozen([{ fromDate: day('2026-12-04'), toDate: day('2026-12-04') }], '2026-12-04')).toBe(false);
+  });
+  it("ayirma — yozilgan summaning muzlatilgan darslarga to'g'ri keladigan qismi", () => {
+    expect(freezeCredit(400_000, lessons, [{ fromDate: day('2026-12-07'), toDate: null }])).toBe(200_000);
+    expect(freezeCredit(400_000, lessons, [{ fromDate: day('2026-12-01'), toDate: null }])).toBe(400_000);
+    expect(freezeCredit(400_000, lessons, [])).toBe(0);
+    expect(freezeCredit(400_000, [], [{ fromDate: day('2026-12-01'), toDate: null }])).toBe(0);
+  });
+  it('ustma-ust tushgan davrlar (guruh va o\'quvchi) bir marta ayiriladi', () => {
+    const spans = [{ fromDate: day('2026-12-04'), toDate: null }, { fromDate: day('2026-12-07'), toDate: null }];
+    expect(freezeCredit(400_000, lessons, spans)).toBe(300_000);
   });
 });

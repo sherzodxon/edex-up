@@ -1,5 +1,6 @@
 import { prisma, Prisma } from '@edex/db';
 import {
+  addDays,
   dateOf,
   layoutPlan,
   mergeExtras,
@@ -18,10 +19,14 @@ import { aiEnabled } from '../exams/ai-config';
 import { teacherGroupsWhere } from '../assistants';
 import { groupBy } from '../../lib/group-by';
 import { notFound } from '../../lib/http';
-import { movesSelect } from '../../lib/selects';
+import { movesSelect, studying } from '../../lib/selects';
+import { groupOffDays } from '../members';
 
 /** Darslar tartibi: oy, keyin oy ichidagi o'rin. Guruh dars kunlari shu tartibda taqsimlanadi. */
 export const planOrder = [{ month: 'asc' as const }, { position: 'asc' as const }];
+
+/** `sessionDates` ko'pi bilan 3 yil oldinga qaraydi */
+const PLAN_AHEAD_DAYS = 3 * 366;
 
 export const videoInclude = { videoFile: { select: { id: true, originalName: true, size: true } } } as const;
 
@@ -110,7 +115,10 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promi
   });
   const courseIds = [...new Set(groups.flatMap((g) => (g.course ? [g.course.id] : [])))];
   const omit = { content: true, terms: true } as const;
-  const [lessons, extras, reports, holidays, edits, edited] = await Promise.all([
+  const today = todayTashkent();
+  // muzlatilgan guruhda keyingi darslar sanasi noma'lum: ochiq davr oldinga ham yopiq
+  const [frozen, lessons, extras, reports, holidays, edits, edited] = await Promise.all([
+    groupOffDays(groupIds, '2020-01-01', addDays(today, PLAN_AHEAD_DAYS)),
     prisma.planLesson.findMany({ where: { courseId: { in: courseIds } }, orderBy: planOrder, omit }),
     prisma.groupExtraLesson.findMany({ where: { groupId: { in: groupIds } }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], include: videoInclude, omit }),
     prisma.groupLessonReport.findMany({ where: { groupId: { in: groupIds } }, orderBy: { date: 'asc' }, include: reportInclude }),
@@ -127,7 +135,7 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promi
   return new Map(
     groups.map((g) => [
       g.id,
-      buildPlan(g, lessonsOf.get(g.course?.id ?? '') ?? [], extrasOf.get(g.id) ?? [], editsOf.get(g.id) ?? [], reportsOf.get(g.id) ?? [], days, opts),
+      buildPlan(g, lessonsOf.get(g.course?.id ?? '') ?? [], extrasOf.get(g.id) ?? [], editsOf.get(g.id) ?? [], reportsOf.get(g.id) ?? [], frozen.has(g.id) ? new Set([...days, ...frozen.get(g.id)!]) : days, opts),
     ]),
   );
 }
@@ -202,7 +210,7 @@ export async function todayTopics(userId: string, role: string): Promise<TodayTo
     role === 'TEACHER'
       ? { ...teacherGroupsWhere(userId), status: 'ACTIVE' as const }
       : role === 'STUDENT'
-        ? { status: 'ACTIVE' as const, students: { some: { studentId: userId, leftAt: null } } }
+        ? { status: 'ACTIVE' as const, students: { some: { studentId: userId, ...studying } } }
         : null;
   if (!where) return [];
   const groups = await prisma.group.findMany({ where, select: { id: true, name: true, course: { select: { name: true } } }, orderBy: { name: 'asc' } });

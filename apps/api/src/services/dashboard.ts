@@ -35,7 +35,7 @@ const notVoided = { voidedAt: null };
 const within = (r: Range) => ({ gte: r.start, lt: r.end });
 /** @db.Date ustunlari uchun (UTC yarim tun) */
 const days = (p: Period) => ({ gte: new Date(p.from), lte: new Date(p.to) });
-const activeMembership = { leftAt: null, group: { status: 'ACTIVE' as const } };
+const activeMembership = { leftAt: null, group: { status: { not: 'FINISHED' as const } } };
 const activeStudent = { role: 'STUDENT' as const, isActive: true, studentProfile: { status: 'ACTIVE' as const } };
 
 /** Xom SQL uchun: vaqt ustunlari mintaqasiz (UTC), Date parametr esa sessiya mintaqasiga bog'liq bo'lib qoladi */
@@ -49,7 +49,7 @@ const leftSql = (r: Range) => Prisma.sql`
   WHERE gs."leftAt" >= ${ts(r.start)} AND gs."leftAt" < ${ts(r.end)}
     AND NOT EXISTS (
       SELECT 1 FROM "GroupStudent" s JOIN "Group" g ON g.id = s."groupId"
-      WHERE s."studentId" = gs."studentId" AND ((s."leftAt" IS NULL AND g.status = 'ACTIVE') OR s."leftAt" >= ${ts(r.end)}))
+      WHERE s."studentId" = gs."studentId" AND ((s."leftAt" IS NULL AND g.status <> 'FINISHED') OR s."leftAt" >= ${ts(r.end)}))
   GROUP BY gs."studentId"`;
 
 /** Birinchi (bekor qilinmagan) to'lovi shu davrda bo'lganlar */
@@ -88,7 +88,7 @@ async function periodCounts(p: Period) {
 }
 
 type NowCounts = Record<
-  'total' | 'active' | 'frozen' | 'left' | 'noGroup' | 'debtTotal' | 'debtCount' | 'staleLeads' | 'overdueTasks' | 'trialsToday' | 'pendingOrders' | 'charged' | 'members',
+  'total' | 'active' | 'frozen' | 'left' | 'noGroup' | 'debtTotal' | 'debtCount' | 'staleLeads' | 'overdueTasks' | 'trialsToday' | 'pendingOrders' | 'uncharged' | 'pending',
   number
 >;
 
@@ -100,8 +100,8 @@ async function nowCounts() {
       SELECT u.id FROM "User" u JOIN "StudentProfile" p ON p."userId" = u.id
       WHERE u.role = 'STUDENT' AND u."isActive" AND p.status = 'ACTIVE'
     ), member AS (
-      SELECT gs."studentId" AS id FROM "GroupStudent" gs JOIN "Group" g ON g.id = gs."groupId"
-      WHERE gs."leftAt" IS NULL AND g.status = 'ACTIVE'
+      SELECT gs."studentId" AS id, gs.status, g.status AS "group" FROM "GroupStudent" gs JOIN "Group" g ON g.id = gs."groupId"
+      WHERE gs."leftAt" IS NULL AND g.status <> 'FINISHED'
     ), debt AS (
       SELECT -sum(amount) AS amount FROM (
         SELECT "studentId", amount FROM "Payment" WHERE "voidedAt" IS NULL
@@ -121,8 +121,11 @@ async function nowCounts() {
       (SELECT count(*)::int FROM "StaffTask" WHERE "doneAt" IS NULL AND "dueDate" < ${today}::date) AS "overdueTasks",
       (SELECT count(*)::int FROM "Lead" WHERE status = 'OPEN' AND "trialDate" = ${today}::date) AS "trialsToday",
       (SELECT count(*)::int FROM "ShopOrder" WHERE status = 'PENDING') AS "pendingOrders",
-      (SELECT count(*)::int FROM "Charge" WHERE "voidedAt" IS NULL AND kind = 'MONTHLY' AND month = ${currentMonth()}) AS charged,
-      (SELECT count(*)::int FROM member WHERE id IN (SELECT id FROM active)) AS members`;
+      (SELECT count(*)::int FROM "Group" g WHERE g.status = 'ACTIVE' AND g."monthlyPrice" > 0
+        AND EXISTS (SELECT 1 FROM "GroupStudent" gs WHERE gs."groupId" = g.id AND gs."leftAt" IS NULL AND gs.status = 'ACTIVE' AND gs."discountPercent" < 100
+          AND gs."activatedAt" <= ${todayTashkent()}::date AND gs."studentId" IN (SELECT id FROM active))
+        AND NOT EXISTS (SELECT 1 FROM "Charge" c WHERE c."groupId" = g.id AND c."voidedAt" IS NULL AND c.kind = 'MONTHLY' AND c.month = ${currentMonth()})) AS uncharged,
+      (SELECT count(DISTINCT id)::int FROM member WHERE status = 'PENDING' AND "group" = 'ACTIVE') AS pending`;
   return row;
 }
 
@@ -224,7 +227,8 @@ export async function dashboardStats(period: Period): Promise<AdminStats> {
       overdueTasks: now.overdueTasks,
       trialsToday: now.trialsToday,
       pendingOrders: now.pendingOrders,
-      chargesMissing: now.members > 0 && now.charged === 0,
+      pendingMembers: now.pending,
+      chargesMissing: now.uncharged > 0,
       atRisk: risks.filter((r) => r.score >= RISK_HIGH).length,
       promisesDue,
     },

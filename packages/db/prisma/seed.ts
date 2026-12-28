@@ -112,7 +112,7 @@ async function main() {
       data: {
         role: 'STUDENT', phone: `+9989011122${String(i + 1).padStart(2, '0')}`, firstName, lastName, passwordHash: studentHash,
         studentProfile: { create: {} },
-        studentGroups: { create: [{ groupId: i < 5 ? g1.id : g2.id, joinedAt: new Date('2026-09-01T00:00:00+05:00') }] },
+        studentGroups: { create: [{ groupId: i < 5 ? g1.id : g2.id, joinedAt: new Date('2026-09-01T00:00:00+05:00'), status: 'ACTIVE', activatedAt: new Date('2026-09-01') }] },
       },
     });
   }

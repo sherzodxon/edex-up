@@ -6,6 +6,7 @@ import { HttpError, notFound } from '../../lib/http';
 import { movesSelect, personSelect } from '../../lib/selects';
 import { assertGroupAssistant } from '../../services/assistants';
 import { assertSlotFree, assertSlotsFree } from '../../services/schedule';
+import { groupOffDays } from '../../services/members';
 import { scheduleWorkbook } from '../../services/schedule-excel';
 import { upcomingMoves, weekView } from '../../services/lesson-moves';
 import { notifyLater } from '../../services/notify';
@@ -54,11 +55,12 @@ async function scheduleItems(q: ReturnType<typeof scheduleQuerySchema.parse>): P
     orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
   }), prisma.holiday.findMany({ where: { date: { lte: new Date(today) } }, select: { date: true } })]);
   const off = new Set(holidays.map((h) => dayOf(h.date)));
+  const frozen = await groupOffDays([...new Set(slots.map((s) => s.groupId))], '2020-01-01', today);
   const held = new Map<string, number>();
   for (const { group: g } of slots) {
     if (held.has(g.id)) continue;
     const end = g.endDate && dayOf(g.endDate) < today ? dayOf(g.endDate) : today;
-    held.set(g.id, sessionDates(g.slots, dayOf(g.startDate), Infinity, off, end).length);
+    held.set(g.id, sessionDates(g.slots, dayOf(g.startDate), Infinity, new Set([...off, ...(frozen.get(g.id) ?? [])]), end).length);
   }
   return slots.map(({ group: { _count, slots: _s, startDate: _a, endDate: _b, ...group }, ...s }) => ({ ...s, group: { ...group, students: _count.students, held: held.get(group.id)! } })) satisfies ScheduleItem[];
 }

@@ -5,7 +5,10 @@ export const COURSE_TYPES = ['COMPUTER', 'LANGUAGE'] as const;
 export const COURSE_LANGUAGES = ['en', 'ru', 'de', 'ar'] as const;
 export const SPEECH_LOCALE = { en: 'en-US', ru: 'ru-RU', de: 'de-DE', ar: 'ar-SA' } as const;
 export const EXAM_TYPES = ['TEST', 'PROJECT', 'MIXED'] as const;
-export const GROUP_STATUSES = ['ACTIVE', 'FINISHED'] as const;
+export const GROUP_STATUSES = ['ACTIVE', 'FROZEN', 'FINISHED'] as const;
+/** Guruhdagi holat: PENDING — qo'shilgan, hali faollashtirilmagan (oylik hisoblanmaydi) */
+export const MEMBER_STATUSES = ['PENDING', 'ACTIVE', 'FROZEN'] as const;
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
 
 export const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER'] as const;
 /** Hozircha faqat naqd qabul qilinadi; karta/o'tkazma yoqilganda shu ro'yxatga qo'shiladi. */

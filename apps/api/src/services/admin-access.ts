@@ -51,6 +51,10 @@ const RULES: [string, string, AdminRule][] = [
   ['PATCH', '/groups/:id', ['STUDY']],
   ['DELETE', '/groups/:id', ['STUDY']],
   ['POST', '/groups/:id/students', ['STUDY']],
+  ['POST', '/groups/:id/freeze', ['STUDY']],
+  ['POST', '/groups/:id/unfreeze', ['STUDY']],
+  ['POST', '/groups/:id/students/activate', ['STUDY']],
+  ['POST', '/groups/:id/students/freeze', ['STUDY']],
   ['*', '/schedule/**', ['STUDY']],
   ['*', '/plan-lessons/**', ['STUDY']],
   ['*', '/plan/**', ['STUDY']],
@@ -66,6 +70,7 @@ const RULES: [string, string, AdminRule][] = [
   ['GET', '/finance/charges', ['PAYMENTS', 'FINANCE']],
   ['POST', '/finance/charges', ['PAYMENTS', 'FINANCE']],
   ['POST', '/finance/charges/generate', ['PAYMENTS', 'FINANCE']],
+  ['GET', '/finance/groups/:id', ['PAYMENTS', 'FINANCE']], // ustoz ulushi faqat FINANCE'ga
   ['GET', '/finance/debtors', ['PAYMENTS', 'FINANCE']],
   ['GET', '/finance/students/:id', ['PAYMENTS', 'FINANCE', 'STUDENTS']],
   // qolgani (bekor qilish, sababli kun, xarajat, oylik, umumiy hisobot): pulni kamaytiradi yoki sir

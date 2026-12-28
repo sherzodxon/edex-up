@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
+import { studying } from '../../lib/selects';
 import { contentViewSchema, todayTashkent, uz, videoRemindSchema, type ContentViewKind } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { notFound, param } from '../../lib/http';
@@ -44,7 +45,7 @@ viewsRouter.post('/remind', staffOnly, async (req, res) => {
   if (!item) throw notFound();
   const [group, members, views] = await Promise.all([
     prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { name: true } }),
-    prisma.groupStudent.findMany({ where: { groupId, leftAt: null }, select: { studentId: true } }),
+    prisma.groupStudent.findMany({ where: { groupId, ...studying }, select: { studentId: true } }),
     prisma.contentView.findMany({ where: { kind: 'LESSON', groupId, itemId }, select: { studentId: true } }),
   ]);
   const seen = new Set(views.map((v) => v.studentId));
@@ -64,7 +65,7 @@ viewsRouter.get('/', staffOnly, async (req, res) => {
   const kind = (req.query.kind === 'ASSIGNMENT' ? 'ASSIGNMENT' : 'LESSON') as ContentViewKind;
   const [members, views] = await Promise.all([
     prisma.groupStudent.findMany({
-      where: { groupId, leftAt: null },
+      where: { groupId, ...studying },
       select: { student: { select: { id: true, firstName: true, lastName: true, phone: true } } },
       orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
     }),

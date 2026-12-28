@@ -92,6 +92,7 @@ function Attention({ d, onNoGroup }: { d: AdminStats; onNoGroup: () => void }) {
   const a = d.attention;
   const all: { icon: LucideIcon; text: string; href?: string; onClick?: () => void }[] = [];
   if (a.trialsToday) all.push({ icon: CalendarClock, text: t.trialsToday(a.trialsToday), href: '/admin/leads' });
+  if (a.pendingMembers) all.push({ icon: UserCheck, text: t.pendingMembers(a.pendingMembers), href: '/admin/students?member=PENDING' });
   if (a.chargesMissing) all.push({ icon: Receipt, text: t.chargesMissing, href: '/admin/charges' });
   if (a.pendingLessons) all.push({ icon: ClipboardList, text: t.pendingLessons(a.pendingLessons), href: '/admin/discipline' });
   if (a.atRisk) all.push({ icon: HeartPulse, text: t.atRisk(a.atRisk), href: '/admin/retention' });

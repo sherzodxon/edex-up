@@ -81,7 +81,7 @@ packages/
   Balans = to'lovlar − hisoblangan (bekor qilinmaganlar). O'quvchi/guruh/ustoz o'chirilsa yozuv qoladi, ism snapshot'da.
 - Oylik hisoblash: `POST /admin/finance/charges/generate {month}` — faol guruhdagi faol o'quvchilarga, guruh jadvalidagi
   darslar bo'yicha (chegirma bilan), takror bosilsa takrorlanmaydi:
-  - yangi o'quvchi (shu oyda qo'shilgan) — qo'shilgan kundan keyingi darslar (`GroupStudent.joinedAt`, admin kiritadi);
+  - yangi o'quvchi — faollashtirilgan kundan boshlab (`GroupStudent.activatedAt`; «Faollashtirish va muzlatish» bo'limi);
   - sababsiz qoldirilgan dars — to'liq to'lanadi;
   - admin belgilagan sababli kun (`ExcusedAbsence`) — o'sha kundagi dars olinmaydi. Oy hisoblangan bo'lsa manfiy
     `Charge` (kind EXCUSED) yoziladi, bekor qilinsa u ham bekor bo'ladi.
@@ -743,3 +743,23 @@ packages/
 - Lidda familiya ixtiyoriy, shuning uchun guruhga qo'shishda ham ixtiyoriy (`leadConvertSchema`).
 - Doskada surish: saqlash so'rovlari navbat bilan (`useMutation` `scope`) — server `lockBoard` ushlaydi, parallel ketsa sekin bazada tranzaksiya muddati tugardi.
 - Admin bosh sahifasi tartibi: O'quvchilar → Sotuv → O'quv jarayoni → grafiklar → Moliya (eng pastda).
+
+## Admin menyusi (2026-12-28)
+- Bo'limlar `lib/admin-pages.ts` da: ketma-ket turgan bir bo'lim (`section`) sahifalari menyuda bitta tugma bo'ladi. Desktopda yonidan panel ochiladi, telefonda o'z joyida.
+  Kunlik ishlar (Lidlar, O'quvchilar, Guruhlar, Dars jadvali, Vazifalar, Chat) bo'limsiz turadi. Yangi sahifa mavjud bo'limga qo'shilsin.
+
+## Faollashtirish va muzlatish (2026-12-28)
+- `GroupStudent.status`: PENDING (sinov darsida, oylik yo'q) → ACTIVE (`activatedAt` dan oylik) → FROZEN. Guruhga faqat `joinGroup` (`services/members.ts`) orqali qo'shiladi va doim PENDING bo'ladi.
+  Sinovdagi o'quvchi jurnalda bor, muzlatilgani yo'q. Muzlatilgan o'quvchi kira oladi, o'tilgan darslarni ko'radi, jadvali bo'sh.
+- `Freeze`: davr [fromDate, toDate), sabab majburiy; `studentId` null — butun guruh (`Group.status = FROZEN`). Muzlatish sanasi kelajakda bo'lmaydi.
+- `StudentProfile.status = FROZEN` qo'lda qo'yilmaydi: hamma guruhida muzlatilgan bo'lsa o'zi chiqadi (`syncProfiles`).
+- So'rovlarda: hozir darsga keladiganlar — `studying`, sana bo'yicha — `memberOn(groupId, date)` (`lib/selects.ts`); «guruhda bor» — `leftAt: null` va guruh FINISHED emas.
+  Dars sanasini hisoblaydigan yangi kod guruh muzlatilgan kunlarni ham chiqarsin: `groupOffDays`.
+- To'lov — `generateCharges` (`services/charges.ts`): oylik to'liq yoziladi, muzlatilgan darslar alohida `Charge` (kind FROZEN) bilan ayiriladi yoki qaytariladi. Holat o'zgarsa `rebill` —
+  allaqachon hisoblangan oylar moslanadi. Sof qoidalar `finance-rules.ts` (`isFrozen`, `freezeCredit`, testlar shu yerda). Oylik bekor qilinsa uning FROZEN ayirmasi ham bekor bo'ladi.
+- API: `POST /admin/groups/:id/freeze|unfreeze`, `.../students/activate|freeze`. PATCH bilan FROZEN qilinmaydi va undan chiqarilmaydi.
+
+## Guruh moliyasi (2026-12-28)
+- Guruh sahifasi → «Moliya» (`?view=finance`, PAYMENTS yoki FINANCE): jami, har o'quvchi hisobi, to'lov, qo'shimcha hisob, imtiyoz, shu guruhning oyini hisoblash, yozuvlar tarixi.
+  `services/group-finance.ts`, web `components/group/finance.tsx`. Balans faqat shu guruh yozuvlari bo'yicha. Ustoz ulushi — faqat FINANCE.
+- «Oylikni tahrirlash» (`PUT /admin/finance/groups/:id/monthly`, FINANCE, sabab majburiy): yozuv o'zgarmaydi — eski MONTHLY bekor bo'ladi, yangisi yoziladi.

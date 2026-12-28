@@ -4,7 +4,7 @@ import { prisma } from '@edex/db';
 import { coinAwardSchema, dateOf, todayTashkent, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, param } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { personSelect, studying } from '../../lib/selects';
 import { coinBalances } from '../../services/coins';
 import { notifyLater } from '../../services/notify';
 import { cancelParents, later, parentCoin } from '../../services/telegram/parents';
@@ -19,7 +19,7 @@ coinsRouter.get('/', async (req, res) => {
   const [rules, members] = await Promise.all([
     prisma.coinRule.findMany({ where: { isActive: true, kind: 'MANUAL' }, orderBy: [{ amount: 'desc' }, { name: 'asc' }] }),
     prisma.groupStudent.findMany({
-      where: { groupId, leftAt: null },
+      where: { groupId, ...studying },
       select: { student: { select: personSelect } },
       orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
     }),
@@ -33,7 +33,7 @@ coinsRouter.post('/', async (req, res) => {
   const d = coinAwardSchema.parse(req.body);
   const rule = await prisma.coinRule.findFirst({ where: { id: d.ruleId, isActive: true, kind: 'MANUAL' } });
   if (!rule) throw notFound();
-  const members = await prisma.groupStudent.count({ where: { groupId, leftAt: null, studentId: { in: d.studentIds } } });
+  const members = await prisma.groupStudent.count({ where: { groupId, ...studying, studentId: { in: d.studentIds } } });
   if (members !== new Set(d.studentIds).size) throw new HttpError(400, uz.errors.notMember);
 
   const actorId = req.auth!.userId;

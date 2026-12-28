@@ -6,6 +6,7 @@ import {
   formatDateOnly,
   formatDateTashkent,
   formatPhone,
+  MEMBER_STATUSES,
   studentCreateSchema,
   studentUpdateSchema,
   uz,
@@ -21,7 +22,7 @@ import { ContactModal } from '@/components/retention/contact-modal';
 import { LeaveModal } from '@/components/retention/leave-modal';
 import { studentFields, studentStatusOptions, studentStatusTone, studentToForm } from '@/components/student/form';
 import { Badge, Button, PersonAvatar } from '@/components/ui';
-import { fullName, useAll } from '@/lib/options';
+import { enumOptions, fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
 
@@ -70,6 +71,7 @@ export default function StudentsPage() {
       filters={[
         { name: 'groupId', label: f.group, options: (groups.data ?? []).map((g) => ({ value: g.id, label: g.name })) },
         { name: 'status', label: f.status, options: studentStatusOptions },
+        { name: 'member', label: uz.freeze.filter, options: enumOptions(MEMBER_STATUSES, uz.memberStatus) },
       ]}
       toForm={studentToForm}
       columns={[

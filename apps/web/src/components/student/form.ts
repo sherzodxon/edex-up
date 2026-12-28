@@ -4,8 +4,8 @@ import type { FieldDef } from '../entity-form';
 
 const f = uz.fields;
 export const studentStatusOptions = enumOptions(STUDENT_STATUSES, uz.studentStatus);
-/** «Ketgan»ga faqat «Ketdi» tugmasi bilan (sabab majburiy); ketgan o'quvchini shu yerdan qaytarish mumkin */
-const stayOptions = studentStatusOptions.filter((o) => o.value !== 'LEFT');
+/** Holat formada o'zgarmaydi: ketish — «Ketdi», muzlatish — guruh sahifasida (sabab majburiy). Faqat ketgan o'quvchini qaytarish mumkin. */
+const returnOptions = studentStatusOptions.filter((o) => o.value !== 'FROZEN');
 export const studentStatusTone = { ACTIVE: 'green', FROZEN: 'amber', LEFT: 'slate' } as const;
 
 export const studentFields: FieldDef[] = [
@@ -16,8 +16,7 @@ export const studentFields: FieldDef[] = [
   { name: 'birthDate', label: f.birthDate, type: 'date' },
   { name: 'parentName', label: f.parentName },
   { name: 'parentPhone', label: f.parentPhone, type: 'tel' },
-  { name: 'status', label: f.status, type: 'select', options: stayOptions, when: (v) => !v.wasLeft },
-  { name: 'status', label: f.status, type: 'select', options: studentStatusOptions, when: (v) => !!v.wasLeft },
+  { name: 'status', label: f.status, type: 'select', options: returnOptions, when: (v) => !!v.wasLeft },
   { name: 'note', label: f.note, type: 'textarea' },
   { name: 'isActive', label: f.isActive, type: 'checkbox', editOnly: true },
 ];

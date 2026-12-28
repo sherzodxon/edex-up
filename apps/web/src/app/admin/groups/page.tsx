@@ -17,11 +17,14 @@ import {
 } from '@edex/shared';
 import { CrudPage } from '@/components/crud-page';
 import type { FieldDef } from '@/components/entity-form';
+import { groupStatusTone } from '@/components/group/members';
 import { Badge } from '@/components/ui';
 import { enumOptions, fullName, useAll } from '@/lib/options';
 
 const f = uz.fields;
 const statusOptions = enumOptions(GROUP_STATUSES, uz.groupStatus);
+/** Muzlatish — guruh sahifasida, sababi bilan */
+const formStatusOptions = statusOptions.filter((o) => o.value !== 'FROZEN');
 
 export default function GroupsPage() {
   const courses = useAll<Course>('/admin/courses');
@@ -43,11 +46,12 @@ export default function GroupsPage() {
     { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money', hint: f.monthlyPriceHint },
     { name: 'startDate', label: f.startDate, type: 'date' },
     { name: 'endDate', label: f.endDate, type: 'date' },
-    { name: 'status', label: f.status, type: 'select', options: statusOptions },
+    { name: 'status', label: f.status, type: 'select', options: formStatusOptions, when: (v) => v.status !== 'FROZEN' },
   ];
 
   return (
     <CrudPage<GroupRow>
+      iconActions
       title={uz.nav.groups}
       createLabel={uz.admin.newGroup}
       endpoint="/admin/groups"
@@ -75,7 +79,7 @@ export default function GroupsPage() {
         {
           label: f.name,
           render: (g) => (
-            <Link href={`/admin/groups/${g.id}`} className="font-medium text-brand-700 hover:underline">
+            <Link href={`/admin/groups/${g.id}`} className="font-medium whitespace-nowrap text-brand-700 hover:underline">
               {g.name}
             </Link>
           ),
@@ -83,12 +87,18 @@ export default function GroupsPage() {
         { label: f.course, render: (g) => (g.course?.name ?? uz.lms.noCourse) },
         { label: f.teacher, render: (g) => fullName(g.teacher) },
         { label: f.room, render: (g) => g.room?.name ?? uz.common.none },
-        { label: f.studentsCount, render: (g) => g._count.students },
+        { label: f.studentsCount, render: (g) => (
+            <span className="flex flex-wrap items-center gap-1.5">
+              {g._count.students}
+              {!!g.students?.length && <Badge tone="brand">{uz.freeze.pendingShort(g.students.length)}</Badge>}
+            </span>
+          ),
+        },
         { label: f.monthlyPrice, render: (g) => formatSum(g.monthlyPrice), className: 'whitespace-nowrap' },
         { label: f.startDate, render: (g) => formatDateOnly(g.startDate), className: 'whitespace-nowrap' },
         {
           label: f.status,
-          render: (g) => <Badge tone={g.status === 'ACTIVE' ? 'green' : 'slate'}>{uz.groupStatus[g.status]}</Badge>,
+          render: (g) => <Badge tone={groupStatusTone[g.status]}>{uz.groupStatus[g.status]}</Badge>,
         },
       ]}
     />

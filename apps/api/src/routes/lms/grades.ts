@@ -17,7 +17,7 @@ import {
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, param } from '../../lib/http';
-import { personSelect } from '../../lib/selects';
+import { memberOn, personSelect, studying } from '../../lib/selects';
 import { assertEditableDate, memberOnly, staffOnly } from './access';
 import { notifyLater } from '../../services/notify';
 import { applyScoreCoin } from '../../services/score-coins';
@@ -25,12 +25,10 @@ import { applyScoreCoin } from '../../services/score-coins';
 /** /groups/:gid — darsdagi baho, uy vazifasi, guruh reytingi. */
 export const gradesRouter = Router({ mergeParams: true });
 
-const dayEnd = (date: string) => new Date(`${date}T23:59:59.999+05:00`);
-const dayStart = (date: string) => new Date(`${date}T00:00:00+05:00`);
 const monthDates = (month: string) => ({ gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) });
 const membersOn = (groupId: string, date: string) =>
   prisma.groupStudent.findMany({
-    where: { groupId, joinedAt: { lte: dayEnd(date) }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart(date) } }] },
+    where: memberOn(groupId, date),
     select: { student: { select: personSelect } },
     orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
   });
@@ -188,7 +186,7 @@ gradesRouter.post('/homework', staffOnly, async (req, res) => {
   assertEditableDate(req, d.date);
   const hw = await prisma.homework.create({ data: { ...d, date: new Date(d.date), groupId, createdById: req.auth!.userId } });
   await audit(prisma, req.auth!.userId, 'homework.create', 'Homework', hw.id, { groupId, date: d.date });
-  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true, students: { where: { leftAt: null }, select: { studentId: true } } } });
+  const g = await prisma.group.findUnique({ where: { id: groupId }, select: { name: true, students: { where: studying, select: { studentId: true } } } });
   if (g)
     notifyLater(
       g.students.map((s) => s.studentId),

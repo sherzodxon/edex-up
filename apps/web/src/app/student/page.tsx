@@ -4,7 +4,7 @@ import { ArrowRight, UsersRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { addDays, dayOf, lessonsOn, todayTashkent, uz, weekdayOf, type MyGroup } from '@edex/shared';
-import { Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
+import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList, WeekStrip } from '@/components/week-grid';
 import { StudentTodo } from '@/components/student-todo';
@@ -51,7 +51,7 @@ export default function StudentHome() {
           <ErrorText>{groups.error?.message}</ErrorText>
           {groups.data?.length === 0 && <EmptyState icon={UsersRound} text={uz.student.noGroups} />}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {groups.data?.map(({ group: g }) => (
+            {groups.data?.map(({ group: g, frozen }) => (
               <Card key={g.id}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-semibold">{g.name}</h3>
@@ -62,7 +62,7 @@ export default function StudentHome() {
                 <p className="mb-3 text-sm text-sand-500">
                   {(g.course?.name ?? uz.lms.noCourse)} · {f.teacher}: {fullName(g.teacher)}
                 </p>
-                <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
+                {frozen ? <Badge tone="amber">{uz.memberStatus.FROZEN}</Badge> : <SlotList slots={g.slots} fallbackRoom={g.room?.name} />}
               </Card>
             ))}
           </div>

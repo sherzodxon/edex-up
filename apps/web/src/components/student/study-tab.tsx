@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { currentMonth, formatDateOnly, formatDateTashkent, formatMonth, uz, weekdayOf, type StudentActivity, type StudentOverview } from '@edex/shared';
 import { api } from '@/lib/api';
+import { FreezeHistory, memberStatusTone } from '../group/members';
 import { scoreTone } from '../lms/my-scores';
 import { Section } from '../report-parts';
 import { shareTone, StatCard } from '../stat-card';
@@ -112,7 +113,10 @@ export function StudyTab({ data }: { data: StudentOverview }) {
                   <Link href={`/admin/groups/${g.group.id}`} className="min-w-0 truncate font-medium text-brand-700 hover:underline">
                     {g.group.name}
                   </Link>
-                  {g.discountPercent > 0 && !g.leftAt && <Badge tone="brand">{t.discount(g.discountPercent)}</Badge>}
+                  <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {g.active && <Badge tone={memberStatusTone[g.status]}>{uz.memberStatus[g.status]}</Badge>}
+                    {g.discountPercent > 0 && !g.leftAt && <Badge tone="brand">{t.discount(g.discountPercent)}</Badge>}
+                  </span>
                 </div>
                 <div className="text-xs text-ink-muted">{[g.course, g.teacher].filter(Boolean).join(' · ')}</div>
                 <div className="text-xs text-ink-muted">{g.leftAt ? t.leftAt(formatDateTashkent(g.leftAt)) : t.since(formatDateTashkent(g.joinedAt))}</div>
@@ -120,6 +124,11 @@ export function StudyTab({ data }: { data: StudentOverview }) {
             ))}
           </ul>
         </Section>
+        {data.freezes.length > 0 && (
+          <Section title={uz.freeze.history}>
+            <FreezeHistory items={data.freezes} label={(f) => f.group} />
+          </Section>
+        )}
         {data.exams.length + data.foundation.length > 0 && (
           <Section title={t.exams}>
             <ul className="divide-y divide-sand-100 text-sm">

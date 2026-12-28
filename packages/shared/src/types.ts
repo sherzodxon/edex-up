@@ -15,6 +15,7 @@ import type {
   ExamType,
   ExpenseCategory,
   GroupStatus,
+  MemberStatus,
   PaymentMethod,
   Role,
   ShopOrderStatus,
@@ -225,11 +226,16 @@ export type GroupRow = {
   /** yordamchi ustozlar */
   assistants?: { user: Person }[];
   _count: { students: number };
+  /** ro'yxatda — faqat faollashtirilmaganlar */
+  students?: { studentId: string }[];
 };
 
 export type GroupMember = {
   studentId: string;
   joinedAt: string;
+  status: MemberStatus;
+  /** oylik shu kundan hisoblanadi */
+  activatedAt: string | null;
   /** 100 — to'lovdan ozod */
   discountPercent: number;
   /** shu o'quvchi uchun ustoz ulushi; null — ustozning umumiy foizi */
@@ -237,7 +243,9 @@ export type GroupMember = {
   student: Person & { phone: string };
 };
 
-export type GroupDetail = GroupRow & { slots: SlotRow[]; students: GroupMember[] };
+/** Muzlatish davri. student yo'q — butun guruh; to — qayta boshlangan kun, null — hali muzlatilgan */
+export type FreezeRow = { id: string; student: Person | null; group: string; from: string; to: string | null; reason: string; by: string | null };
+export type GroupDetail = Omit<GroupRow, 'students'> & { slots: SlotRow[]; students: GroupMember[]; freezes: FreezeRow[] };
 
 export type ScheduleItem = SlotRow & {
   group: {
@@ -316,7 +324,7 @@ export type AdminStats = {
   groups: { count: number; students: number; seated: number; capacity: number };
   teachers: number;
   /** hozir e'tibor talab qiladigan ishlar */
-  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; chargesMissing: boolean; atRisk: number; promisesDue: number; overdueTasks: number };
+  attention: { pendingLessons: number; staleLeads: number; trialsToday: number; pendingOrders: number; /** guruhda, lekin hali faollashtirilmagan */ pendingMembers: number; chargesMissing: boolean; atRisk: number; promisesDue: number; overdueTasks: number };
   /** faol guruhlardagi o'quvchilar — kurs bo'yicha */
   byCourse: { name: string; type: string; students: number; groups: number }[];
   /** oxirgi 12 oy (eski → yangi): tushum va chiqim (xarajat + ustozlarga to'langan) */
@@ -334,6 +342,8 @@ export type StudentMe = StudentRow;
 
 export type MyGroup = {
   joinedAt: string;
+  /** o'zi yoki guruhi muzlatilgan (jadvali bo'sh keladi) */
+  frozen: boolean;
   group: {
     id: string;
     name: string;
@@ -495,12 +505,35 @@ export type PaymentRow = Voidable & {
   note: string | null;
 };
 
+/** Guruh moliyasi. Balans — faqat shu guruh yozuvlari bo'yicha. teacherShare, teacherPercent — FINANCE ruxsati bo'lsa. */
+export type GroupFinance = {
+  month: string;
+  charged: number;
+  paid: number;
+  debt: number;
+  debtors: number;
+  teacherShare: number | null;
+  rows: {
+    student: Person;
+    current: boolean;
+    status: MemberStatus;
+    activatedAt: string | null;
+    discountPercent: number;
+    teacherPercent: number | null;
+    /** shu oyning asosiy oyligi (ayirmalarsiz); null — hisoblanmagan */
+    monthly: number | null;
+    charged: number;
+    paid: number;
+    balance: number;
+  }[];
+};
+
 /** To'lov cheki. balance — shu paytdagi umumiy balans (o'quvchi o'chirilgan bo'lsa null) */
 export type PaymentReceipt = PaymentRow & { number: number; receivedBy: string | null; balance: number | null };
 
 export type ChargeRow = Voidable & {
   id: string;
-  kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED';
+  kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED' | 'FROZEN';
   studentId: string | null;
   student: Person | null;
   groupName: string;
@@ -556,7 +589,8 @@ export type RiskRow = Person & {
 export type StudentOverview = {
   student: StudentRow;
   /** hozirgilari oldin, keyin chiqib ketganlari */
-  groups: { group: GroupRef; course: string | null; teacher: string | null; joinedAt: string; leftAt: string | null; /** hozir shu guruhda o'qiyapti */ active: boolean; discountPercent: number }[];
+  groups: { group: GroupRef; course: string | null; teacher: string | null; joinedAt: string; leftAt: string | null; /** hozir shu guruhda o'qiyapti */ active: boolean; status: MemberStatus; activatedAt: string | null; discountPercent: number }[];
+  freezes: FreezeRow[];
   balance: number;
   coins: number;
   risk: { score: number; reasons: RiskReason[] } | null;
