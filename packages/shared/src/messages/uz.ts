@@ -6,6 +6,8 @@ export const uz = {
   pwa: { admin: 'EdEx Up Admin', teacher: 'EdEx Up Mentor', student: 'EdEx Up' },
   common: {
     retry: 'Qayta urinish',
+    pageError: "Sahifani ko'rsatib bo'lmadi",
+    pageErrorHint: "Sayt hozir yangilanayotgan bo'lishi mumkin. Bir daqiqadan keyin qayta urinib ko'ring. Takrorlansa, administratorga ayting.",
     save: 'Saqlash',
     cancel: 'Bekor qilish',
     create: "Qo'shish",

@@ -159,6 +159,7 @@ packages/
   Oddiy "ma'lumot yo'q" matni yozilmaydi.
 - Web: brauzer `confirm/alert/prompt` ishlatilmaydi — `components/feedback.tsx`: `ask(matn, onYes)` (o'chirish), `confirmDialog`, `promptDialog`,
   `toast.success/error/info` (tepadan chiqadi). Yangi bildirishnoma ham tepada ko'rinadi (shell). Xavfli tugma — `Button variant="destructive"`.
+- Sahifa yiqilsa — `components/error-page.tsx` (ildiz va har panelning `error.tsx` i): menyu qoladi, «Qayta urinish» sahifani to'liq yuklaydi.
 - Odam rasmi — `PersonAvatar` (profil rasmi, o'quvchida bo'lmasa yuz rasmi; API `photoPath`). Do'kon — rasmli to'r (`components/shop-card.tsx`).
 - Video faqat `components/video-player.tsx` orqali (brend pleyer: 10 s o'tkazish, tezlik, to'liq ekran, klaviatura; yuklab olish yo'q).
 - Admin menyusi bo'limlarga ajratilgan (O'quv markazi, Moliya, Coin va do'kon, Face ID).
