@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from '../auth';
 import { FeedbackHost } from '../feedback';
 import { FONTS } from '../fonts';
 import { c } from '../theme';
-import { Btn, ErrorBox, Loading, Logo, s } from '../ui';
+import { Btn, Empty, ErrorBox, Loading, Logo, s } from '../ui';
 
 function Login() {
   const { login } = useAuth();
@@ -37,7 +37,7 @@ function Login() {
         <Text style={[s.h2, { textAlign: 'center' }]}>{uz.studentApp.appName}</Text>
         <Text style={[s.muted, { textAlign: 'center' }]}>{uz.studentApp.loginTitle}</Text>
         <Text style={s.label}>{uz.studentApp.phone}</Text>
-        <TextInput style={s.input} value={form.login} onChangeText={(v) => setForm({ ...form, login: v })} keyboardType="phone-pad" autoComplete="tel" placeholder="+998 90 123 45 67" autoCapitalize="none" autoCorrect={false} />
+        <TextInput style={s.input} value={form.login} onChangeText={(v) => setForm({ ...form, login: v })} keyboardType="phone-pad" autoComplete="tel" placeholder="+998 90 123 45 67" placeholderTextColor={c.inkMuted} autoCapitalize="none" autoCorrect={false} />
         <Text style={s.label}>{uz.auth.password}</Text>
         <TextInput style={s.input} value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} secureTextEntry onSubmitEditing={submit} />
         <ErrorBox error={error} />
@@ -48,8 +48,15 @@ function Login() {
 }
 
 function Gate() {
-  const { user, booting } = useAuth();
+  const { user, booting, offline, retry } = useAuth();
   if (booting) return <Loading full />;
+  if (offline)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50, justifyContent: 'center', padding: 20 }}>
+        <Empty icon="cloud-offline-outline" text={uz.errors.network} />
+        <Btn label={uz.common.retry} icon="refresh" onPress={retry} />
+      </SafeAreaView>
+    );
   if (!user)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50 }}>

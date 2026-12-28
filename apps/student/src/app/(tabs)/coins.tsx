@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDateTimeTashkent, uz, type CoinTx, type MyCoins, type ShopItem, type ShopOrderRow } from '@edex/shared';
-import { api } from '../../api';
+import { api, mediaUrl } from '../../api';
 import { Feed, useFeed } from '../../feed';
 import { c } from '../../theme';
 import { StatCard } from '../../stat';
@@ -76,6 +76,7 @@ export default function Coins() {
                   const out = i.stock === 0;
                   return (
                     <Card key={i.id}>
+                      {i.imagePath && <Image source={{ uri: mediaUrl(i.imagePath)! }} resizeMode="contain" style={{ height: 140, borderRadius: 14, backgroundColor: c.sand100 }} />}
                       <Text style={s.name}>{i.name}</Text>
                       {i.description && <Text style={s.muted}>{i.description}</Text>}
                       <View style={[s.rowBetween, { marginTop: 6 }]}>

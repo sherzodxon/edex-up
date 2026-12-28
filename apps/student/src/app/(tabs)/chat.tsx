@@ -34,7 +34,7 @@ export default function ChatList() {
       <View style={[s.screenInner, { paddingBottom: 0 }]}>
         <Title>{t.title}</Title>
         <Text style={[s.muted, { marginTop: -8 }]}>{t.unread(unread)}</Text>
-        <TextInput style={s.input} placeholder={t.search} value={q} onChangeText={setQ} />
+        <TextInput style={s.input} placeholder={t.search} placeholderTextColor={c.inkMuted} value={q} onChangeText={setQ} />
         <Segmented
           items={[
             { key: 'chats', label: t.title },

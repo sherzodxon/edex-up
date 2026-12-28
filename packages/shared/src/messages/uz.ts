@@ -5,6 +5,7 @@ export const uz = {
   /** O'rnatiladigan web ilova (PWA) nomlari — har panel alohida */
   pwa: { admin: 'EdEx Up Admin', teacher: 'EdEx Up Mentor', student: 'EdEx Up' },
   common: {
+    retry: 'Qayta urinish',
     save: 'Saqlash',
     cancel: 'Bekor qilish',
     create: "Qo'shish",

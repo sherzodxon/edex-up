@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { createApiClient, type AuthResponse } from '@edex/shared';
+import { ApiError, createApiClient, uz, type AuthResponse } from '@edex/shared';
 
 /** Simulyatorda localhost ishlaydi; telefonda EXPO_PUBLIC_API_URL=http://<kompyuter IP>:4000 */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -36,7 +36,17 @@ export async function clearSession() {
   await store.del(KEY);
 }
 
-/** Refresh token rotatsiyasi: bir vaqtda bitta so'rov, yangi token darhol saqlanadi. */
+/** Chiqish: sessiya serverda ham yopiladi (ilova cookie'ga tayanmaydi). */
+export async function endSession() {
+  const refreshToken = await store.get(KEY).catch(() => null);
+  if (refreshToken) await api.post('/auth/logout', { refreshToken }).catch(() => undefined);
+  await clearSession();
+}
+
+/**
+ * Refresh token rotatsiyasi: bir vaqtda bitta so'rov, yangi token darhol saqlanadi.
+ * null — sessiya yo'q yoki tugagan. Aloqa bo'lmasa yoki server xato bersa — xato (sessiya saqlanib qoladi).
+ */
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshing ??= (async () => {
     const refreshToken = await store.get(KEY).catch(() => null);
@@ -45,17 +55,18 @@ export function refreshSession(): Promise<AuthResponse | null> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
-    }).catch(() => null);
-    if (!res?.ok) {
-      if (res && res.status === 401) await clearSession();
+    }).catch(() => {
+      throw new ApiError(0, uz.errors.network);
+    });
+    if (!res.ok) {
+      if (res.status !== 401) throw new ApiError(res.status, uz.errors.network);
+      await clearSession();
       return null;
     }
     const data = (await res.json()) as AuthResponse;
     await saveSession(data);
     return data;
-  })()
-    .catch(() => null)
-    .finally(() => {
+  })().finally(() => {
     refreshing = null;
   });
   return refreshing;

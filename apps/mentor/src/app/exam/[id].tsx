@@ -30,7 +30,11 @@ export default function ExamScreen() {
             <Badge text={t.status[e.status]} tone={STATUS_TONE[e.status]} />
           </View>
           {e.startsAt && <Text style={s.muted}>{`${formatDateTimeTashkent(e.startsAt)} — ${e.endsAt ? formatDateTimeTashkent(e.endsAt) : ''}`}</Text>}
-          {hasProject && waiting > 0 && <Badge text={t.notifyAiReadyBody(waiting)} tone="amber" />}
+          {hasProject && waiting > 0 && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Badge text={t.notifyAiReadyBody(waiting)} tone="amber" />
+            </View>
+          )}
         </Card>
       )}
       {q.data?.students.map((r) => (

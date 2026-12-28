@@ -21,6 +21,7 @@ import {
   type VideoLink,
 } from '@edex/shared';
 import { GroupPlanView } from '../../plan';
+import { MyScores } from '../../scores';
 import { LessonVideo } from '../../video';
 import { api, mediaUrl, reportViews, uploadFile } from '../../api';
 import { AiNotes, FlagBadge, SubmitParts } from '../../task';
@@ -29,7 +30,7 @@ import { Badge, Btn, Card, Empty, ErrorBox, Loading, Skeleton, MonthStepper, not
 import { toast } from '../../feedback';
 
 const t = uz.lms;
-type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'foundation';
+type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'grades' | 'foundation';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
@@ -271,7 +272,7 @@ function Foundation({ groupId }: { groupId: string }) {
 }
 
 export default function GroupScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: startTab } = useLocalSearchParams<{ id: string; tab?: Tab }>();
   const g = useQuery({ queryKey: ['lms', id, 'info'], queryFn: () => api.get<GroupInfo>(`/groups/${id}`) });
   const type = g.data?.course?.type;
   const tabs = [
@@ -280,9 +281,10 @@ export default function GroupScreen() {
     ...(type !== 'COMPUTER' ? [{ key: 'units' as Tab, label: t.tabUnits, icon: 'layers' as const }] : []),
     { key: 'assignments' as Tab, label: t.tabAssignments, icon: 'document-text' as const },
     { key: 'attendance' as Tab, label: uz.attendance.tab, icon: 'calendar' as const },
+    { key: 'grades' as Tab, label: uz.myScores.tab, icon: 'star' as const },
     ...(g.data?.course?.isFoundation ? [{ key: 'foundation' as Tab, label: uz.foundation.title, icon: 'compass' as const }] : []),
   ];
-  const [tab, setTab] = useState<Tab | null>(null);
+  const [tab, setTab] = useState<Tab | null>(startTab ?? null);
   const active = tab && tabs.some((x) => x.key === tab) ? tab : tabs[0].key;
 
   return (
@@ -302,6 +304,7 @@ export default function GroupScreen() {
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}
           {active === 'attendance' && <Attendance groupId={id} />}
+          {active === 'grades' && <MyScores groupId={id} />}
           {active === 'foundation' && <Foundation groupId={id} />}
         </>
       )}

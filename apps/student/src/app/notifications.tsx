@@ -19,6 +19,10 @@ const ICON: Record<string, IconName> = {
   SALARY: 'wallet-outline',
   SCHEDULE: 'calendar-outline',
   LESSON_REMINDER: 'alarm-outline',
+  LESSON: 'book-outline',
+  ATTENDANCE: 'checkmark-done-outline',
+  EXAM: 'clipboard-outline',
+  TASK: 'alert-circle-outline',
 };
 
 export default function Notifications() {

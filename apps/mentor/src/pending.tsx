@@ -9,7 +9,12 @@ import { Badge, Card, s } from './ui';
 
 const t = uz.discipline;
 
-/** Bosh sahifa: oxirgi 7 kunda belgilanmagan darslar (bo'lmasa ko'rinmaydi). Bosilsa — guruh ekrani. */
+const TAB = { ATTENDANCE: 'attendance', GRADES: 'grades', HOMEWORK_GIVEN: 'homework', HOMEWORK_CHECK: 'homework' } as const;
+/** Birinchi belgilanmagan bo'lim, shu dars kuni bilan; muddati o'tgan darsga vazifa bugungi kun bilan beriladi */
+const target = (i: TeacherPending['items'][number]) =>
+  i.editable ? (`/group/${i.groupId}?tab=${TAB[i.missing[0]]}&date=${i.date}` as const) : (`/group/${i.groupId}?tab=homework` as const);
+
+/** Bosh sahifa: oxirgi 7 kunda belgilanmagan darslar (bo'lmasa ko'rinmaydi). Bosilsa — guruhning o'sha bo'limi. */
 export function PendingLessons() {
   const q = useQuery({ queryKey: ['teacher-pending'], queryFn: () => api.get<TeacherPending>('/teacher/pending'), refetchInterval: 60_000 });
   const all = q.data?.items ?? [];
@@ -27,7 +32,7 @@ export function PendingLessons() {
       {items.map((i) => (
         <Pressable
           key={`${i.groupId}|${i.date}`}
-          onPress={() => router.push(`/group/${i.groupId}`)}
+          onPress={() => router.push(target(i))}
           style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.sand200, gap: 6 }}
         >
           <View style={s.rowBetween}>

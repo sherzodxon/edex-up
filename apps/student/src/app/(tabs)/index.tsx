@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   formatDateTimeTashkent,
@@ -13,11 +13,14 @@ import {
   type MyCoins,
   type MyGroup,
   type MyProfile,
+  type NotificationList,
   type StudentFinance,
+  type StudentTodo,
 } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { TodayTopics } from '../../plan';
+import { Todo } from '../../scores';
 import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
 import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
@@ -32,8 +35,11 @@ export default function Home() {
   const finance = useQuery({ queryKey: ['finance'], queryFn: () => api.get<StudentFinance>('/student/finance') });
   const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.get<ExamRow[]>('/student/exams') });
   const holidays = useQuery({ queryKey: ['holidays'], queryFn: () => api.get<string[]>('/me/holidays') });
+  const todo = useQuery({ queryKey: ['todo'], queryFn: () => api.get<StudentTodo>('/student/todo') });
+  const notif = useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => api.get<NotificationList>('/me/notifications'), refetchInterval: 30_000 });
+  const unread = notif.data?.unread ?? 0;
   const refreshing = groups.isRefetching || coins.isRefetching;
-  const refresh = () => [me, groups, coins, finance, exams, holidays].forEach((q) => q.refetch());
+  const refresh = () => [me, groups, coins, finance, exams, holidays, todo, notif].forEach((q) => q.refetch());
 
   const day = todayTashkent();
   const today = (holidays.data?.includes(day) ? [] : (groups.data ?? []))
@@ -46,14 +52,24 @@ export default function Home() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} style={s.screen} contentContainerStyle={s.screenInner} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        <View style={s.row}>
-          {user && <Avatar name={`${user.firstName} ${user.lastName}`} uri={mediaUrl(me.data?.avatarPath)} size={52} />}
-          <View style={{ flexShrink: 1 }}>
-            <Text style={s.h2} numberOfLines={1}>
-              {user ? t.hello(uz.teacherHome.greeting((new Date().getUTCHours() + 5) % 24), user.firstName) : uz.studentApp.appName}
-            </Text>
-            <Text style={s.muted}>{uz.appName}</Text>
+        <View style={s.rowBetween}>
+          <View style={[s.row, { flexShrink: 1 }]}>
+            {user && <Avatar name={`${user.firstName} ${user.lastName}`} uri={mediaUrl(me.data?.avatarPath)} size={52} />}
+            <View style={{ flexShrink: 1 }}>
+              <Text style={s.h2} numberOfLines={1}>
+                {user ? t.hello(uz.teacherHome.greeting((new Date().getUTCHours() + 5) % 24), user.firstName) : uz.studentApp.appName}
+              </Text>
+              <Text style={s.muted}>{uz.appName}</Text>
+            </View>
           </View>
+          <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel={uz.notify.title} style={[s.card, { padding: 10, borderRadius: 16 }]} hitSlop={6}>
+            <Ionicons name="notifications-outline" size={22} color={c.ink} />
+            {unread > 0 && (
+              <View style={{ position: 'absolute', top: -4, right: -4, backgroundColor: c.alert600, borderRadius: 10, paddingHorizontal: 6 }}>
+                <Text style={{ color: c.white, fontSize: 11, fontFamily: 'Onest_700Bold' }}>{unread}</Text>
+              </View>
+            )}
+          </Pressable>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -105,6 +121,7 @@ export default function Home() {
             </View>
           </Card>
         ))}
+        {todo.data && <Todo data={todo.data} />}
       </ScrollView>
     </SafeAreaView>
   );

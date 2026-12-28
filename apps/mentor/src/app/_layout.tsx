@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from '../auth';
 import { FeedbackHost } from '../feedback';
 import { FONTS } from '../fonts';
 import { c } from '../theme';
-import { Btn, ErrorBox, Loading, Logo, s } from '../ui';
+import { Btn, Empty, ErrorBox, Loading, Logo, s } from '../ui';
 
 function Login() {
   const { login } = useAuth();
@@ -48,8 +48,15 @@ function Login() {
 }
 
 function Gate() {
-  const { user, booting } = useAuth();
+  const { user, booting, offline, retry } = useAuth();
   if (booting) return <Loading full />;
+  if (offline)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50, justifyContent: 'center', padding: 20 }}>
+        <Empty icon="cloud-offline-outline" text={uz.errors.network} />
+        <Btn label={uz.common.retry} icon="refresh" onPress={retry} />
+      </SafeAreaView>
+    );
   if (!user)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.sand50 }}>

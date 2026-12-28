@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import {
   assistantPerms,
   canDo,
@@ -21,10 +21,10 @@ import {
   type FoundationResult,
   type FoundationStaffView,
   type GradeDay,
-  type GroupRow,
   type HomeworkDay,
   type LeaderboardRow,
   type Person,
+  type TeacherHome,
 } from '@edex/shared';
 import { api } from '../../api';
 import { Reopen } from '../../reopen';
@@ -42,12 +42,14 @@ const name = (p: Person) => `${p.firstName} ${p.lastName}`;
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#0f1a0a55' }} onPress={onClose} />
-      <View style={{ backgroundColor: c.sand50, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 10, paddingBottom: 36 }}>
-        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
-        <Text style={s.h2}>{title}</Text>
-        {children}
-      </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={{ flex: 1, backgroundColor: '#0f1a0a55' }} onPress={onClose} />
+        <View style={{ backgroundColor: c.sand50, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 10, paddingBottom: 36 }}>
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
+          <Text style={s.h2}>{title}</Text>
+          {children}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -58,9 +60,9 @@ const ST: { key: AttendanceStatus; icon: IconName; color: string; bg: string }[]
   { key: 'LATE', icon: 'time-outline', color: c.amber600, bg: c.amber50 },
 ];
 
-function AttendanceTab({ gid }: { gid: string }) {
+function AttendanceTab({ gid, day }: { gid: string; day?: string }) {
   const qc = useQueryClient();
-  const [date, setDate] = useState(todayTashkent());
+  const [date, setDate] = useState(day ?? todayTashkent());
   const [open, setOpen] = useState<string | null>(null);
   const key = ['attendance', gid, date];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<AttendanceDay>(`/groups/${gid}/attendance?date=${date}`) });
@@ -81,7 +83,7 @@ function AttendanceTab({ gid }: { gid: string }) {
       <DateStepper value={date} onChange={setDate} max={todayTashkent()} />
       {q.data && (
         <Text style={s.muted}>
-          {uz.attendance.stats(count('PRESENT'), count('LATE'), count('ABSENT'))} · {list.length}
+          {uz.attendance.stats(count('PRESENT'), count('LATE'), count('ABSENT'))}
           {!q.data.isLessonDay ? ` · ${uz.attendance.noLessonToday}` : ''}
         </Text>
       )}
@@ -124,9 +126,9 @@ function AttendanceTab({ gid }: { gid: string }) {
   );
 }
 
-function GradesTab({ gid }: { gid: string }) {
+function GradesTab({ gid, day }: { gid: string; day?: string }) {
   const qc = useQueryClient();
-  const [date, setDate] = useState(todayTashkent());
+  const [date, setDate] = useState(day ?? todayTashkent());
   const [who, setWho] = useState<Person | null>(null);
   const key = ['grades', gid, date];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<GradeDay>(`/groups/${gid}/grades?date=${date}`) });
@@ -175,9 +177,9 @@ function GradesTab({ gid }: { gid: string }) {
   );
 }
 
-function HomeworkTab({ gid }: { gid: string }) {
+function HomeworkTab({ gid, day }: { gid: string; day?: string }) {
   const qc = useQueryClient();
-  const [date, setDate] = useState(todayTashkent());
+  const [date, setDate] = useState(day ?? todayTashkent());
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [pick, setPick] = useState<{ hid: string; student: Person } | null>(null);
@@ -232,7 +234,7 @@ function HomeworkTab({ gid }: { gid: string }) {
       ))}
       {adding && (
         <Sheet title={uz.homework.add(dm)} onClose={() => setAdding(false)}>
-          <TextInput style={s.input} placeholder={uz.homework.title} value={title} onChangeText={setTitle} autoFocus />
+          <TextInput style={s.input} placeholder={uz.homework.title} placeholderTextColor={c.inkMuted} value={title} onChangeText={setTitle} autoFocus />
           <Btn
             label={uz.common.save}
             disabled={!title.trim()}
@@ -407,7 +409,7 @@ function DateTimeRow({ label, date, time, onDate, onTime }: { label: string; dat
         <View style={{ flex: 1 }}>
           <DateStepper value={date} onChange={onDate} />
         </View>
-        <TextInput style={[s.input, { width: 84, textAlign: 'center' }]} value={time} onChangeText={onTime} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} accessibilityLabel={`${label}: ${F.timeLabel}`} />
+        <TextInput style={[s.input, { width: 84, textAlign: 'center' }]} value={time} onChangeText={onTime} placeholder="09:00" placeholderTextColor={c.inkMuted} keyboardType="numbers-and-punctuation" maxLength={5} accessibilityLabel={`${label}: ${F.timeLabel}`} />
       </View>
     </View>
   );
@@ -507,9 +509,10 @@ function FoundationTab({ gid }: { gid: string }) {
 }
 
 export default function GroupScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const qc = useQueryClient();
-  const group = (qc.getQueryData<{ groups: GroupRow[] }>(['home'])?.groups ?? []).find((g) => g.id === id);
+  // tab va date — «Belgilanmagan darslar» dan aynan shu darsga kirish uchun
+  const { id, tab: startTab, date } = useLocalSearchParams<{ id: string; tab?: Tab; date?: string }>();
+  const home = useQuery({ queryKey: ['home'], queryFn: () => api.get<TeacherHome>('/teacher/home') });
+  const group = home.data?.groups.find((g) => g.id === id);
   const { user } = useAuth();
   // yordamchi ustoz — faqat ruxsat berilgan bo'limlar; reyting hammaga
   const items = (
@@ -523,7 +526,7 @@ export default function GroupScreen() {
       ...(group?.course?.isFoundation ? [{ key: 'foundation', label: F.title, icon: 'compass-outline', perm: 'EXAMS' }] : []),
     ] as { key: Tab; label: string; icon: IconName; perm: AssistantPermission | null }[]
   ).filter((x) => !x.perm || canDo(user, x.perm));
-  const [picked, setTab] = useState<Tab | null>(null);
+  const [picked, setTab] = useState<Tab | null>(startTab ?? null);
   const tab = picked && items.some((x) => x.key === picked) ? picked : items[0].key;
   const canCoins = canDo(user, 'COINS');
   const canMove = !assistantPerms(user);
@@ -557,9 +560,9 @@ export default function GroupScreen() {
         onChange={setTab}
       />
       {tab === 'plan' && <GroupPlanView gid={id} staff />}
-      {tab === 'attendance' && <AttendanceTab gid={id} />}
-      {tab === 'grades' && <GradesTab gid={id} />}
-      {tab === 'homework' && <HomeworkTab gid={id} />}
+      {tab === 'attendance' && <AttendanceTab gid={id} day={date} />}
+      {tab === 'grades' && <GradesTab gid={id} day={date} />}
+      {tab === 'homework' && <HomeworkTab gid={id} day={date} />}
       {tab === 'rating' && <RatingTab gid={id} />}
       {tab === 'coins' && <CoinsTab gid={id} />}
       {tab === 'foundation' && <FoundationTab gid={id} />}
