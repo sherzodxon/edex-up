@@ -151,7 +151,7 @@ export function SalaryCard({
           {row.payouts.map((p) => (
             <li key={p.id} className={cx('flex justify-between gap-2', p.voidedAt && 'line-through opacity-60')}>
               <span>
-                {formatDateTimeTashkent(p.paidAt)}
+                {`${formatDateTimeTashkent(p.paidAt)} · ${uz.paymentMethod[p.method]}`}
                 {p.note && ` · ${p.note}`}
               </span>
               <span>{formatSum(p.amount)}</span>

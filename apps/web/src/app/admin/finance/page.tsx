@@ -8,7 +8,7 @@ import {
   EXPENSE_CATEGORIES,
   formatMonth,
   formatSum,
-  ENABLED_PAYMENT_METHODS,
+  PAYMENT_METHODS,
   uz,
   type FinanceSummary,
 } from '@edex/shared';
@@ -141,7 +141,7 @@ export default function FinancePage() {
               <InfoRow label={t.totalDebt} value={<span className="text-alert-600">{formatSum(d.totalDebt)}</span>} />
               <InfoRow label={t.debtorsCount} value={String(d.debtorsCount)} />
               <h3 className="mt-4 mb-1 text-sm font-semibold">{t.byMethod}</h3>
-              {ENABLED_PAYMENT_METHODS.map((m) => (
+              {PAYMENT_METHODS.map((m) => (
                 <InfoRow key={m} label={uz.paymentMethod[m]} value={formatSum(d.byMethod[m] ?? 0)} />
               ))}
               <h3 className="mt-4 mb-1 text-sm font-semibold">{t.byCategory}</h3>

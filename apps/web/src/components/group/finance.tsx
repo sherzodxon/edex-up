@@ -21,7 +21,7 @@ import {
 } from '@edex/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Balance, StudentLink } from '@/lib/finance';
+import { Balance, methodOptions, StudentLink } from '@/lib/finance';
 import { fullName } from '@/lib/options';
 import { EntityForm } from '../entity-form';
 import { confirmDialog, promptDialog, toast } from '../feedback';
@@ -145,7 +145,7 @@ export function GroupFinanceTab({ group: g, onChanged }: { group: GroupDetail; o
           canVoid={money}
           onChanged={refresh}
           name={(p) => p.studentName}
-          meta={(p) => [formatDateTimeTashkent(p.paidAt), p.note]}
+          meta={(p) => [formatDateTimeTashkent(p.paidAt), uz.paymentMethod[p.method], p.note]}
           action={(p) => <ReceiptButton onClick={() => setReceipt(p.id)} />}
         />
         <Ledger<ChargeRow>
@@ -167,10 +167,11 @@ export function GroupFinanceTab({ group: g, onChanged }: { group: GroupDetail; o
           title={`${f.newPayment}: ${fullName(dialog.row.student)}`}
           fields={[
             { name: 'amount', label: f.amount, type: 'money', hint: dialog.row.balance < 0 ? `${f.debt}: ${formatSum(-dialog.row.balance)}` : undefined },
+            { name: 'method', label: f.method, type: 'select', options: methodOptions },
             { name: 'paidAt', label: f.paidAt, type: 'datetime-local', hint: f.nowHint },
             { name: 'note', label: f.note },
           ]}
-          initial={{ amount: dialog.row.balance < 0 ? String(-dialog.row.balance) : '' }}
+          initial={{ method: 'CASH', amount: dialog.row.balance < 0 ? String(-dialog.row.balance) : '' }}
           schema={paymentCreateSchema.omit({ studentId: true, groupId: true })}
           onClose={close}
           onSubmit={async (data) => {

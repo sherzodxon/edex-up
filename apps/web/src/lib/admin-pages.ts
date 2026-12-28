@@ -28,6 +28,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { href: '/admin/debtors', label: uz.nav.debtors, section: S.finance, need: ['PAYMENTS', 'FINANCE'] },
   { href: '/admin/expenses', label: uz.nav.expenses, section: S.finance, need: ['FINANCE'] },
   { href: '/admin/salaries', label: uz.nav.salaries, section: S.finance, need: ['FINANCE'] },
+  { href: '/admin/cash', label: uz.nav.cash, section: S.finance, need: ['FINANCE'] },
   { href: '/admin/finance', label: uz.nav.financeReport, section: S.finance, need: ['FINANCE'] },
   { href: '/admin/coin-rules', label: uz.coins.rules, section: S.coins, need: ['COINS'] },
   { href: '/admin/coin-history', label: uz.coins.transactions, section: S.coins, need: ['COINS'] },

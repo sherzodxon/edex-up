@@ -8,6 +8,7 @@ import { EntityForm } from '@/components/entity-form';
 import { SalaryCard } from '@/components/finance-views';
 import { Button, ErrorText, Input, PageHeader, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { methodOptions } from '@/lib/finance';
 import { fullName } from '@/lib/options';
 import { promptDialog, toast } from '@/components/feedback';
 
@@ -108,9 +109,10 @@ export default function SalariesPage() {
           title={`${t.newPayout}: ${fullName(paying.teacher)}`}
           fields={[
             { name: 'amount', label: t.amount, type: 'money' },
+            { name: 'method', label: t.method, type: 'select', options: methodOptions },
             { name: 'note', label: t.note },
           ]}
-          initial={{ amount: paying.remaining > 0 ? String(paying.remaining) : '' }}
+          initial={{ method: 'CASH', amount: paying.remaining > 0 ? String(paying.remaining) : '' }}
           schema={payoutCreateSchema.omit({ teacherId: true, month: true })}
           onSubmit={async (data) => {
             await api.post('/admin/finance/payouts', { ...(data as object), teacherId: paying.teacher.id, month });

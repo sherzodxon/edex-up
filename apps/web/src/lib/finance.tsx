@@ -5,11 +5,14 @@ import { z } from 'zod';
 import {
   chargeCreateSchema,
   formatSum,
+  PAYMENT_METHODS,
   paymentCreateSchema,
   uz,
   type StudentRow,
 } from '@edex/shared';
-import { useAll } from './options';
+import { enumOptions, useAll } from './options';
+
+export const methodOptions = enumOptions(PAYMENT_METHODS, uz.paymentMethod);
 
 /** Bitta select: "O'quvchi — guruh" juftligi (value "studentId|groupId") → API maydonlari. */
 const membership = z.object({ membership: z.string({ error: uz.errors.required }).min(1, uz.errors.required) }).passthrough();

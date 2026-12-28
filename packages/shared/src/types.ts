@@ -17,6 +17,7 @@ import type {
   ExpenseCategory,
   GroupStatus,
   MemberStatus,
+  CashEntryKind,
   PaymentMethod,
   Role,
   ShopOrderStatus,
@@ -554,6 +555,7 @@ export type ExpenseRow = Voidable & {
   id: string;
   category: ExpenseCategory;
   amount: number;
+  method: PaymentMethod;
   spentAt: string;
   note: string | null;
 };
@@ -563,8 +565,36 @@ export type PayoutRow = Voidable & {
   teacherName: string;
   month: string;
   amount: number;
+  method: PaymentMethod;
   paidAt: string;
   note: string | null;
+};
+
+/** Kassadagi bitta harakat; amount ishorali. entry — qo'lda yozilgan (bekor qilsa bo'ladi) */
+export type CashLine = {
+  id: string;
+  kind: 'PAYMENT' | 'EXPENSE' | 'PAYOUT' | CashEntryKind;
+  amount: number;
+  at: string;
+  title: string;
+  note: string | null;
+  counted: number | null;
+};
+export type CashDay = {
+  date: string;
+  opening: number;
+  income: number;
+  outcome: number;
+  /** sanashda chiqqan farqlar yig'indisi */
+  difference: number;
+  closing: number;
+  /** hozir kassada bo'lishi kerak bo'lgan summa (tanlangan kunga bog'liq emas) */
+  balance: number;
+  /** oxirgi sanash */
+  lastCount: { at: string; by: string | null; difference: number } | null;
+  /** shu kungi to'lovlar turi bo'yicha */
+  byMethod: Record<PaymentMethod, number>;
+  lines: CashLine[];
 };
 
 export type PaginatedSum<T> = Paginated<T> & { sum: number };
