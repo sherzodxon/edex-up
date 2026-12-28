@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinRuleCreateSchema, coinRuleUpdateSchema, passwordSheetSchema, phoneSchema, staffTaskCreateSchema, staffTaskUpdateSchema, submissionPartsSchema } from './schemas';
+import { coinRuleCreateSchema, coinRuleUpdateSchema, passwordSheetSchema, phoneSchema, staffTaskCreateSchema, staffTaskUpdateSchema, submissionPartsSchema, leadConvertSchema, studentLeaveSchema } from './schemas';
 import { uz } from './messages/uz';
 
 describe('zod 4 sxemalar', () => {
@@ -48,5 +48,16 @@ describe('xodim vazifasi', () => {
   });
   it("tahrirlashda muddati o'tgan vazifaning nomini ham saqlash mumkin", () => {
     expect(staffTaskUpdateSchema.parse({ title: 'y', dueDate: '2020-01-01' })).toEqual({ title: 'y', dueDate: '2020-01-01' });
+  });
+});
+
+describe('lid va guruhdan chiqish', () => {
+  it("familiyasiz lid ham guruhga qo'shiladi", () => {
+    expect(leadConvertSchema.parse({ groupId: 'g', firstName: 'Ali', phone: '901234567' })).toMatchObject({ firstName: 'Ali', lastName: '' });
+  });
+  it("lidlarga qaytarish faqat so'ralganda", () => {
+    const d = { groupId: 'g', fromCenter: false, reason: 'EXAM_FAILED' };
+    expect(studentLeaveSchema.parse(d).toLead).toBe(false);
+    expect(studentLeaveSchema.parse({ ...d, toLead: true }).toLead).toBe(true);
   });
 });

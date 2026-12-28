@@ -265,8 +265,9 @@ function CardBody({ lead, lifted }: { lead: LeadRow; lifted?: boolean }) {
         <Phone className="size-3.5" aria-hidden />
         <span className="tabular-nums">{formatPhone(lead.phone)}</span>
       </a>
-      {(lead.course || lead.source) && (
+      {(lead.course || lead.source || lead.student) && (
         <div className="flex flex-wrap gap-1">
+          {lead.student && <Badge tone="amber">{t.returned}</Badge>}
           {lead.course && <Badge tone="brand">{lead.course.name}</Badge>}
           {lead.source && <Badge>{t.sources[lead.source]}</Badge>}
         </div>

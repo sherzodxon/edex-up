@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, Globe, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CircleCheck, CirclePlus, Globe, MessageSquareText, Pencil, Phone, RotateCcw, Send, Trash2, Undo2, UserPlus, UserRound, UserX, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -34,7 +34,17 @@ const EVENT_ICON: Record<LeadEventKind, LucideIcon> = {
   WON: CircleCheck,
   LOST: UserX,
   REOPENED: RotateCcw,
+  RETURNED: Undo2,
 };
+
+export function EventIcon({ kind }: { kind: LeadEventKind }) {
+  const Icon = EVENT_ICON[kind];
+  return (
+    <span className={cx('grid size-8 shrink-0 place-items-center rounded-full', kind === 'NOTE' ? 'bg-brand-600 text-white' : kind === 'LOST' ? 'bg-alert-50 text-alert-600' : 'bg-sand-100 text-ink-muted')}>
+      <Icon className="size-4" aria-hidden />
+    </span>
+  );
+}
 
 type Props = {
   id: string;
@@ -111,7 +121,7 @@ export function LeadModal({ id, stages, courses, staff, onOpen, onClose, onMove,
           </>
         )}
         {l.status === 'LOST' && <Button disabled={reopen.isPending} onClick={() => reopen.mutate()}><RotateCcw className="size-4" aria-hidden />{t.reopen}</Button>}
-        {l.status === 'WON' && l.student && (
+        {l.status !== 'LOST' && l.student && (
           <Link href={`/admin/students/${l.student.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
             {t.openStudent}
             <ArrowRight className="size-4" aria-hidden />
@@ -125,7 +135,7 @@ export function LeadModal({ id, stages, courses, staff, onOpen, onClose, onMove,
           {l.lostNote && ` — ${l.lostNote}`}
         </p>
       )}
-      {open && l.existingStudent && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{t.existing(fullName(l.existingStudent))}</p>}
+      {open && l.existingStudent && !l.student && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{t.existing(fullName(l.existingStudent))}</p>}
       {l.samePhone.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
           {t.samePhone}:
@@ -201,13 +211,10 @@ export function LeadModal({ id, stages, courses, staff, onOpen, onClose, onMove,
           </form>
           <ol className="space-y-3">
             {l.events.map((ev) => {
-              const Icon = EVENT_ICON[ev.kind];
               const isNote = ev.kind === 'NOTE';
               return (
                 <li key={ev.id} className="flex gap-3 text-sm">
-                  <span className={cx('grid size-8 shrink-0 place-items-center rounded-full', isNote ? 'bg-brand-600 text-white' : ev.kind === 'LOST' ? 'bg-alert-50 text-alert-600' : 'bg-sand-100 text-ink-muted')}>
-                    <Icon className="size-4" aria-hidden />
-                  </span>
+                  <EventIcon kind={ev.kind} />
                   <div className={cx('min-w-0 flex-1', isNote && 'rounded-2xl rounded-tl-md bg-brand-50 px-3 py-2')}>
                     {isNote ? (
                       <p {...textAttrs(ev.text ?? '')} className="break-words whitespace-pre-wrap">{ev.text}</p>

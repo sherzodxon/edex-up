@@ -1918,4 +1918,5 @@ model LeadEvent {
 
   @@index([leadId, createdAt])
   @@index([kind, createdAt])
+  @@index([createdAt])
 }

@@ -21,6 +21,7 @@ import {
   FINISH_REASONS,
   CONTACT_RESULTS,
   LEAD_LOST_REASONS,
+  LEAD_EVENT_KINDS,
   LEAD_SOURCES,
   LEAVE_REASONS,
   STAT_PEOPLE_KINDS,
@@ -123,9 +124,9 @@ export const studentCreateSchema = studentBase.extend({ status: z.enum(['ACTIVE'
 export const studentUpdateSchema = patchOf(studentBase).extend({ isActive: z.boolean().optional() });
 
 const longNote = z.string().trim().max(2000);
-/** groupId — faqat shu guruhdan; fromCenter — hamma guruhdan va holati «Ketgan» */
+/** groupId — faqat shu guruhdan; fromCenter — hamma guruhdan va holati «Ketgan»; toLead — lidlar doskasiga ham qaytariladi */
 export const studentLeaveSchema = z
-  .object({ groupId: id.nullish(), fromCenter: z.boolean(), reason: z.enum(LEAVE_REASONS), note: longNote.nullish() })
+  .object({ groupId: id.nullish(), fromCenter: z.boolean(), toLead: z.boolean().default(false), reason: z.enum(LEAVE_REASONS), note: longNote.nullish() })
   .refine((v) => v.fromCenter || !!v.groupId, { message: e.required, path: ['groupId'] })
   .refine((v) => !(v.fromCenter && v.reason === 'TRANSFER'), { message: e.validation, path: ['reason'] })
   .refine((v) => v.reason !== 'OTHER' || !!v.note, { message: e.required, path: ['note'] });
@@ -180,7 +181,8 @@ export const leadConvertSchema = z.object({
   joinedAt: dateString.optional(),
   studentId: id.optional(),
   firstName: text,
-  lastName: text,
+  /** lidda familiya ixtiyoriy — guruhga qo'shishni to'smasin */
+  lastName: z.string().trim().default(''),
   phone: phoneSchema,
 });
 /** To'liq almashtirish: tartib — ro'yxatdagidek, ro'yxatda yo'q ustun o'chiriladi */
@@ -421,6 +423,7 @@ export const weekQuerySchema = z.object({ date: dateString.optional() });
 /** Umumiy qidiruv matni */
 export const searchQuerySchema = z.object({ q: z.string().trim().min(2).max(80) });
 export const monthQuerySchema = z.object({ month: monthString.optional() });
+export const leadHistoryQuerySchema = listQuerySchema.extend({ kind: z.enum(LEAD_EVENT_KINDS).optional(), month: monthString.optional() });
 export const monthParamSchema = z.object({ month: monthString });
 /** To'liq almashtiriladi: yuborilmagan yoki bo'sh maydon — reja yo'q. Int ustuniga sig'adigan chegara */
 export const monthPlanSchema = z.object({

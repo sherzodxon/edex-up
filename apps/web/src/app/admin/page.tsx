@@ -250,6 +250,20 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
   const fill = capacity ? seated / capacity : null;
   return (
     <>
+      <Row title={t.students}>
+        <StatCard
+          icon={UserCheck}
+          label={t.activeStudents}
+          value={d.students.active}
+          share={d.students.total ? d.students.active / d.students.total : 0}
+          hint={t.activeHint(d.students.frozen, d.students.left)}
+          href={to('/admin/students?status=ACTIVE')}
+        />
+        <StatCard icon={UserPlus} label={t.newStudents} value={d.newStudents.value} tone="indigo" delta={d.newStudents} onClick={() => onPeople('NEW')} />
+        <StatCard icon={Banknote} label={t.firstPayments} value={d.firstPayments.value} delta={d.firstPayments} onClick={() => onPeople('FIRST_PAID')} />
+        <StatCard icon={UserMinus} label={t.leftStudents} value={d.leftStudents.value} tone="alert" delta={{ ...d.leftStudents, down: true }} onClick={() => onPeople('LEFT')} />
+      </Row>
+
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <h2 className="-mb-1 text-lg xl:col-span-2">{t.finance}</h2>
         <div className="grid grid-cols-2 gap-3">
@@ -273,20 +287,6 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
           <CashFlowChart data={d.months} />
         </Panel>
       </section>
-
-      <Row title={t.students}>
-        <StatCard
-          icon={UserCheck}
-          label={t.activeStudents}
-          value={d.students.active}
-          share={d.students.total ? d.students.active / d.students.total : 0}
-          hint={t.activeHint(d.students.frozen, d.students.left)}
-          href={to('/admin/students?status=ACTIVE')}
-        />
-        <StatCard icon={UserPlus} label={t.newStudents} value={d.newStudents.value} tone="indigo" delta={d.newStudents} onClick={() => onPeople('NEW')} />
-        <StatCard icon={Banknote} label={t.firstPayments} value={d.firstPayments.value} delta={d.firstPayments} onClick={() => onPeople('FIRST_PAID')} />
-        <StatCard icon={UserMinus} label={t.leftStudents} value={d.leftStudents.value} tone="alert" delta={{ ...d.leftStudents, down: true }} onClick={() => onPeople('LEFT')} />
-      </Row>
 
       <Row title={t.sales}>
         <StatCard icon={Funnel} label={t.leads} value={d.leads.value} tone="indigo" delta={d.leads} href={to('/admin/leads')} />
