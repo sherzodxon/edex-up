@@ -563,6 +563,8 @@ export type DebtorRow = {
   contact: LastContact | null;
   /** va'da holati; va'da bo'lmasa null */
   promise: PromiseState | null;
+  /** qarz qaysi oylardan qolgan, eskidan yangiga */
+  months: { month: string; amount: number }[];
 };
 export type StudentContacts = {
   student: Person & { phone: string | null; parentName: string | null; parentPhone: string | null };
@@ -639,15 +641,22 @@ export type MonthReport = {
     share: number;
   }[];
 };
+export type LeftShare = { id: string; name: string; count: number; staying: number };
 export type LeftReport = {
   /** ketgan va hozir faol guruhda bo'lmaganlar; finished — kursni tugatganlar (lost ichida emas) */
   lost: number;
   fromCenter: number;
   finished: number;
   reasons: { reason: LeaveReason; count: number }[];
-  courses: { name: string; count: number }[];
-  /** yangidan eskiga, ko'pi bilan 200 */
-  rows: { id: string; student: Person & { phone: string | null }; groups: string[]; fromCenter: boolean; reason: LeaveReason; note: string | null; at: string; by: string | null }[];
+  /** hozir o'qiyotganlar (markaz bo'yicha) */
+  staying: number;
+  /** count — ketgan, staying — hozir o'qiyotgan */
+  courses: LeftShare[];
+  teachers: LeftShare[];
+  /** TENURES oraliqlari bo'yicha ketganlar soni */
+  tenure: number[];
+  /** yangidan eskiga, ko'pi bilan 200; days — birinchi guruhiga qo'shilganidan ketguncha */
+  rows: { days: number | null;  id: string; student: Person & { phone: string | null }; groups: string[]; fromCenter: boolean; reason: LeaveReason; note: string | null; at: string; by: string | null }[];
 };
 
 export type StudentFinance = {

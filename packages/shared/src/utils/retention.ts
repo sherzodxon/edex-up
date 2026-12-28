@@ -1,4 +1,5 @@
 import type { LeaveReason } from '../enums';
+import { addMonths } from './money';
 
 /** Ketish xavfi va qarzdor va'dasi qoidalari (sof funksiyalar). */
 
@@ -50,3 +51,33 @@ export const contactIsFresh = (at: string | null | undefined, now = Date.now()) 
 
 /** Boshqa guruhga o'tish va kursni tugatish — yo'qotish emas */
 export const isLost = (r: LeaveReason) => r !== 'TRANSFER' && r !== 'FINISHED';
+
+/** Necha oy oldingi qarz: 0 — shu oy (yoki oldindan yozilgan), 3 — uch oy va undan eski */
+export const DEBT_AGES = [0, 1, 2, 3] as const;
+export type DebtAge = (typeof DEBT_AGES)[number];
+
+export function debtAgeOf(month: string, current: string): DebtAge {
+  if (month >= current) return 0;
+  return month >= addMonths(current, -1) ? 1 : month >= addMonths(current, -2) ? 2 : 3;
+}
+
+/**
+ * Qarz qaysi oylardan qolgani: to'lov eng eski hisobni yopadi, demak qarz eng yangi oylarda qoladi.
+ * `months` — oy bo'yicha sof hisob (ayirmalar bilan), `debt` — musbat umumiy qarz. Natija eskidan yangiga.
+ */
+export function debtByMonth(months: { month: string; amount: number }[], debt: number): { month: string; amount: number }[] {
+  const out: { month: string; amount: number }[] = [];
+  let left = debt;
+  for (const m of [...months].sort((a, b) => b.month.localeCompare(a.month))) {
+    if (left <= 0) break;
+    if (m.amount <= 0) continue;
+    const amount = Math.min(m.amount, left);
+    out.unshift({ month: m.month, amount });
+    left -= amount;
+  }
+  return out;
+}
+
+/** Ketguncha o'qigan muddati, kunda: chegara (shu kungacha) va oxirgisi cheksiz */
+export const TENURES = [30, 90, 180, Infinity] as const;
+export const tenureIndex = (days: number) => TENURES.findIndex((max) => days < max);

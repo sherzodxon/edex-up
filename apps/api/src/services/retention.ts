@@ -10,12 +10,15 @@ import {
   RISK_DAYS,
   RISK_MEDIUM,
   riskOf,
+  TENURES,
+  tenureIndex,
   todayTashkent,
   uz,
   type ContactResult,
   type LastContact,
   type LeaveReason,
   type LeftReport,
+  type LeftShare,
   type RiskRow,
   type StudentContacts,
   type studentContactSchema,
@@ -23,6 +26,7 @@ import {
 } from '@edex/shared';
 import type { z } from 'zod';
 import { audit } from '../lib/audit';
+import { groupBy } from '../lib/group-by';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect, studentSelect } from '../lib/selects';
 import { returnToLeads } from './leads';
@@ -30,6 +34,7 @@ import { syncProfiles } from './members';
 import { assertUserRole, withPhoto } from './users';
 
 const LEFT_LIMIT = 200;
+const DAY_MS = 86_400_000;
 /** Muzlatilgani ham ketmagan hisoblanadi */
 const activeMembership = { leftAt: null, group: { status: { not: 'FINISHED' as const } } };
 const nameOf = (p: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}` : null);
@@ -45,13 +50,13 @@ export async function leaveStudent(studentId: string, actorId: string, d: z.infe
     const profile = await tx.studentProfile.findUnique({ where: { userId: studentId }, select: { status: true } });
     if (d.fromCenter && profile?.status === 'LEFT') throw new HttpError(409, uz.retention.alreadyLeft);
     const where = { studentId, leftAt: null, ...(!d.fromCenter && { groupId: d.groupId! }) };
-    const groups = await tx.groupStudent.findMany({ where, select: { group: { select: { id: true, name: true, courseId: true } } } });
+    const groups = await tx.groupStudent.findMany({ where, select: { group: { select: { id: true, name: true, courseId: true, teacherId: true } } } });
     if (!groups.length && !d.fromCenter) throw notFound();
     await tx.groupStudent.updateMany({ where, data: { leftAt: new Date() } });
     if (d.fromCenter) await tx.studentProfile.upsert({ where: { userId: studentId }, create: { userId: studentId, status: 'LEFT' }, update: { status: 'LEFT' } });
     else await syncProfiles(tx, [studentId]);
     const row = { studentId, actorId, reason: d.reason, note: d.note || null, fromCenter: d.fromCenter };
-    await tx.studentLeave.createMany({ data: groups.length ? groups.map(({ group }) => ({ ...row, groupId: group.id, groupName: group.name })) : [row] });
+    await tx.studentLeave.createMany({ data: groups.length ? groups.map(({ group }) => ({ ...row, groupId: group.id, groupName: group.name, teacherId: group.teacherId })) : [row] });
     if (d.toLead) await returnToLeads(tx, studentId, actorId, groups[0]?.group.courseId ?? null, leaveText(d.reason, d.note, groups.map((g) => g.group.name)));
     await audit(tx, actorId, 'student.leave', 'User', studentId, { reason: d.reason, fromCenter: d.fromCenter, toLead: d.toLead, groups: groups.map((g) => g.group.id) });
   });
@@ -75,44 +80,66 @@ export async function studentToLead(studentId: string, actorId: string) {
 /** Sababi yozilgan ketishlar. Hozir faol guruhda o'qiyotgan (qaytgan, boshqa guruhga o'tgan) o'quvchi kirmaydi. */
 export async function leftReport(months: number): Promise<LeftReport> {
   const { start } = monthRange(addMonths(currentMonth(), 1 - months));
-  const rows = await prisma.studentLeave.findMany({
-    where: { createdAt: { gte: start }, reason: { not: 'TRANSFER' }, student: { studentGroups: { none: activeMembership } } },
-    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-    include: { student: { select: { ...personSelect, phone: true } }, actor: { select: personSelect }, group: { select: { course: { select: { name: true } } } } },
-  });
+  const [rows, members] = await Promise.all([
+    prisma.studentLeave.findMany({
+      where: { createdAt: { gte: start }, reason: { not: 'TRANSFER' }, student: { studentGroups: { none: activeMembership } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      include: { student: { select: { ...personSelect, phone: true } }, actor: { select: personSelect }, teacher: { select: personSelect }, group: { select: { course: { select: { id: true, name: true } } } } },
+    }),
+    prisma.groupStudent.findMany({ where: activeMembership, select: { studentId: true, group: { select: { courseId: true, teacherId: true } } } }),
+  ]);
+  const joined = await prisma.groupStudent.groupBy({ by: ['studentId'], where: { studentId: { in: [...new Set(rows.map((r) => r.studentId))] } }, _min: { joinedAt: true } });
+  const joinedAt = new Map(joined.map((j) => [j.studentId, j._min.joinedAt!]));
   // bitta o'quvchi bir necha guruhdan chiqqan bo'lsa — bir marta, oxirgi sababi bilan
-  const people = new Map<string, LeftReport['rows'][number] & { courses: Set<string> }>();
+  const people = new Map<string, LeftReport['rows'][number] & { courses: Map<string, string>; teachers: Map<string, string> }>();
   for (const r of rows) {
+    const from = joinedAt.get(r.studentId);
     const p = people.get(r.studentId) ?? {
       id: r.id,
       student: r.student,
       groups: [],
-      courses: new Set<string>(),
+      courses: new Map<string, string>(),
+      teachers: new Map<string, string>(),
       fromCenter: r.fromCenter,
       reason: r.reason as LeaveReason,
       note: r.note,
       at: r.createdAt.toISOString(),
       by: nameOf(r.actor),
+      days: from ? Math.max(0, Math.floor((r.createdAt.getTime() - from.getTime()) / DAY_MS)) : null,
     };
     p.fromCenter ||= r.fromCenter;
     if (r.groupName && !p.groups.includes(r.groupName)) p.groups.push(r.groupName);
-    if (r.group?.course) p.courses.add(r.group.course.name);
+    if (r.group?.course) p.courses.set(r.group.course.id, r.group.course.name);
+    if (r.teacher) p.teachers.set(r.teacher.id, nameOf(r.teacher)!);
     people.set(r.studentId, p);
   }
   const all = [...people.values()];
   const lost = all.filter((p) => isLost(p.reason));
-  const tally = <K>(keys: K[]) => {
-    const m = new Map<K, number>();
-    for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
-    return [...m].sort((a, b) => b[1] - a[1]);
+  /** Ketganlar soni ko'pidan, yonida hozir o'qiyotganlari */
+  const shares = (key: 'courses' | 'teachers', idOf: (g: (typeof members)[number]['group']) => string | null): LeftShare[] => {
+    const out = new Map<string, LeftShare>();
+    for (const [id, name] of lost.flatMap((p) => [...p[key]])) {
+      const s = out.get(id) ?? { id, name, count: 0, staying: 0 };
+      s.count++;
+      out.set(id, s);
+    }
+    const staying = groupBy(members, (m) => idOf(m.group) ?? '');
+    for (const s of out.values()) s.staying = new Set(staying.get(s.id)?.map((m) => m.studentId)).size;
+    return [...out.values()].sort((a, b) => b.count - a.count || a.staying - b.staying);
   };
+  const reasons = groupBy(lost, (p) => p.reason);
+  const tenure = TENURES.map(() => 0);
+  for (const p of lost) if (p.days !== null) tenure[tenureIndex(p.days)]++;
   return {
     lost: lost.length,
     fromCenter: lost.filter((p) => p.fromCenter).length,
     finished: all.length - lost.length,
-    reasons: tally(lost.map((p) => p.reason)).map(([reason, count]) => ({ reason, count })),
-    courses: tally(lost.flatMap((p) => [...p.courses])).map(([name, count]) => ({ name, count })),
-    rows: all.slice(0, LEFT_LIMIT).map(({ courses: _c, ...p }) => p),
+    staying: new Set(members.map((m) => m.studentId)).size,
+    reasons: [...reasons].map(([reason, list]) => ({ reason, count: list.length })).sort((a, b) => b.count - a.count),
+    courses: shares('courses', (g) => g.courseId),
+    teachers: shares('teachers', (g) => g.teacherId),
+    tenure,
+    rows: all.slice(0, LEFT_LIMIT).map(({ courses: _c, teachers: _t, ...p }) => p),
   };
 }
 
