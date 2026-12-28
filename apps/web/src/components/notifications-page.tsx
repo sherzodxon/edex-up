@@ -110,7 +110,7 @@ export function NotificationsPage() {
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-semibold">{n.title}</div>
                     <div className="text-sm text-ink-soft">{n.body}</div>
                   </div>

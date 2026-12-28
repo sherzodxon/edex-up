@@ -7,7 +7,7 @@ import { formatPhone, formatSum, uz, type TeacherStudentRow } from '@edex/shared
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
 import { StatCard } from '../../stat';
-import { Avatar, Badge, Card, Empty, ErrorBox, Skeleton, s, Title } from '../../ui';
+import { Avatar, Card, Empty, ErrorBox, Skeleton, s, Title } from '../../ui';
 
 const t = uz.teacherHome;
 
@@ -54,18 +54,20 @@ export default function Students() {
             <View style={[s.row, { flexShrink: 1 }]}>
               <Avatar name={`${item.student.firstName} ${item.student.lastName}`} uri={mediaUrl(item.student.photoPath)} size={44} />
               <View style={{ flexShrink: 1 }}>
-                <Text style={s.name} numberOfLines={1}>
+                <Text style={s.name} numberOfLines={2}>
                   {item.student.firstName} {item.student.lastName}
                 </Text>
-                <Text style={s.muted}>{formatPhone(item.student.phone)}</Text>
+                <Text style={s.muted} numberOfLines={1}>
+                  {formatPhone(item.student.phone)}
+                </Text>
+                <Text style={[s.muted, { color: c.brand700 }]} numberOfLines={1}>
+                  {item.groups.map((g) => g.name).join(', ')}
+                </Text>
               </View>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Badge text={item.groups.map((g) => g.name).join(', ')} />
-              <Text style={{ fontFamily: 'Faustina_700Bold', color: item.balance < 0 ? c.alert600 : c.inkMuted }}>
-                {item.balance < 0 ? `−${formatSum(-item.balance)}` : formatSum(item.balance)}
-              </Text>
-            </View>
+            <Text numberOfLines={1} style={{ flexShrink: 0, fontFamily: 'Faustina_700Bold', color: item.balance < 0 ? c.alert600 : c.inkMuted }}>
+              {item.balance < 0 ? `−${formatSum(-item.balance)}` : formatSum(item.balance)}
+            </Text>
           </Card>
         )}
       />

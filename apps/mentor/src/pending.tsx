@@ -36,10 +36,10 @@ export function PendingLessons() {
           style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.sand200, gap: 6 }}
         >
           <View style={s.rowBetween}>
-            <Text style={{ fontFamily: 'Faustina_600SemiBold', color: c.ink, flexShrink: 1 }} numberOfLines={1}>
+            <Text style={{ fontFamily: 'Faustina_600SemiBold', color: c.ink, flexShrink: 1 }} numberOfLines={2}>
               {i.groupName}
             </Text>
-            <Text style={{ fontFamily: 'JetBrainsMono_500Medium', color: c.inkMuted, fontSize: 12 }}>
+            <Text style={{ fontFamily: 'JetBrainsMono_500Medium', color: c.inkMuted, fontSize: 12, flexShrink: 0 }} numberOfLines={1}>
               {formatDateOnly(i.date)} {i.startTime}
             </Text>
           </View>

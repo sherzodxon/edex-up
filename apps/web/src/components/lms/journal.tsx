@@ -82,8 +82,8 @@ export function Chips({ label, values, value, suffix = '', max, disabled, onPick
               onPick(on ? null : v);
             }}
             className={cx(
-              'h-10 min-w-10 rounded-xl px-1.5 font-mono text-sm font-semibold ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
-              !collapsed && 'flex-1',
+              'h-10 rounded-xl px-1.5 font-mono text-sm font-semibold ring-1 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none',
+              collapsed ? 'min-w-10' : 'min-w-0 flex-1 sm:min-w-10',
               on ? chipTone(v / max) : 'bg-white text-ink-soft ring-sand-200 hover:bg-sand-100',
             )}
           >
@@ -333,7 +333,7 @@ export function Journal({ groupId }: { groupId: string }) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 font-medium">
-                        <span className="truncate">{fullName(s)}</span>
+                        <span className="min-w-0 break-words">{fullName(s)}</span>
                         {m?.source === 'FACE' && <Badge tone="brand">{uz.face.faceBadge}</Badge>}
                         {m?.source === 'GEO' && <Badge tone="brand">{uz.checkin.geoBadge}</Badge>}
                       </div>
@@ -364,7 +364,7 @@ export function Journal({ groupId }: { groupId: string }) {
                     )}
                     {homeworks.map((h) => (
                       <div key={h.id} className="min-w-0 lg:w-60">
-                        <div className="mb-1 truncate text-xs text-ink-muted lg:max-w-60" title={h.title}>
+                        <div className="mb-1 line-clamp-2 text-xs text-ink-muted lg:max-w-60 lg:truncate" title={h.title}>
                           {h.title}
                         </div>
                         <Chips label={`${h.title}: ${fullName(s)}`} values={PERCENTS} max={100} value={h.results[s.id] ?? null} suffix="%" disabled={!editable} onPick={(v) => void setPercent(h.id, [s.id], v)} />

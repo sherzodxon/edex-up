@@ -28,8 +28,8 @@ export default function TabsLayout() {
         // suzib turadigan dumaloq panel (o'quvchi ilovasidagidek)
         tabBarStyle: {
           position: 'absolute',
-          left: 14,
-          right: 14,
+          left: 10,
+          right: 10,
           bottom,
           height: 66,
           paddingTop: 6,
@@ -43,12 +43,14 @@ export default function TabsLayout() {
           shadowOffset: { width: 0, height: 8 },
           elevation: 10,
         },
-        tabBarItemStyle: { borderRadius: 20 },
-        tabBarLabelStyle: { fontFamily: 'Faustina_600SemiBold', fontSize: 11 },
+        tabBarItemStyle: { borderRadius: 20, paddingHorizontal: 0 },
+        // telefon shrifti kattalashtirilsa ham yozuvlar kesilmasin
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { fontFamily: 'Faustina_600SemiBold', fontSize: 10 },
         sceneStyle: { backgroundColor: c.sand50, paddingBottom: bottom + 66 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: uz.nav.dashboard, tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="index" options={{ title: uz.nav.home, tabBarIcon: icon('home') }} />
       <Tabs.Screen name="students" options={{ title: uz.teacherHome.students, tabBarIcon: icon('school') }} />
       <Tabs.Screen
         name="chat"

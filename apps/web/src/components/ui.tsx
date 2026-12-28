@@ -390,7 +390,7 @@ export function InfoRow({ label, value }: { label: string; value: React.ReactNod
   return (
     <div className="flex justify-between gap-4 border-b border-sand-100 py-2 text-sm last:border-0">
       <span className="text-sand-500">{label}</span>
-      <span className="text-right font-medium">{value || uz.common.none}</span>
+      <span className="min-w-0 text-right font-medium break-words">{value || uz.common.none}</span>
     </div>
   );
 }

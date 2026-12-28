@@ -111,13 +111,23 @@ export default function Home() {
           const slot = lessonsOn(g.slots, todayTashkent())[0] ?? g.slots[0];
           return (
             <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
-              <View style={s.rowBetween}>
-                <View style={[s.row, { flexShrink: 1 }]}>
-                  <Avatar name={g.name} size={48} />
-                  <View style={{ flexShrink: 1, gap: 4 }}>
-                    <Text style={s.name} numberOfLines={1}>
-                      {g.name}
+              <View style={s.row}>
+                <Avatar name={g.name} size={48} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={s.name} numberOfLines={2}>
+                    {g.name}
+                  </Text>
+                  {g.course && (
+                    <Text style={s.muted} numberOfLines={1}>
+                      {g.course.name}
                     </Text>
+                  )}
+                  <View style={[s.row, { flexWrap: 'wrap', columnGap: 12, rowGap: 2 }]}>
+                    {slot && (
+                      <Text style={{ fontFamily: 'Faustina_700Bold', color: c.ink }}>
+                        {slot.startTime} – {slot.endTime}
+                      </Text>
+                    )}
                     {g.room && (
                       <View style={[s.row, { gap: 4 }]}>
                         <Ionicons name="business-outline" size={14} color={c.inkMuted} />
@@ -125,14 +135,6 @@ export default function Home() {
                       </View>
                     )}
                   </View>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={s.muted}>{g.course?.name}</Text>
-                  {slot && (
-                    <Text style={{ fontFamily: 'Faustina_700Bold', color: c.ink }}>
-                      {slot.startTime} – {slot.endTime}
-                    </Text>
-                  )}
                 </View>
               </View>
             </Card>

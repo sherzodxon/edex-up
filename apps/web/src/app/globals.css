@@ -64,6 +64,14 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
+  overflow-wrap: break-word; /* uzun havola yoki kod ekrandan chiqmasin */
+}
+
+/* ustuni berilmagan grid telefonda uzun matn bilan yoyilib ketmasin (`grid-cols-*` buni almashtiradi) */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 h1,

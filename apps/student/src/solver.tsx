@@ -156,7 +156,7 @@ export function Solver<V>({ view, base, onUpdate }: { view: SolverView; base: st
       {q && (
         <Card key={q.id} style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={[s.name, { color: c.inkMuted }]}>{`${index + 1}.`}</Text>
+            <Text style={[s.name, { color: c.inkMuted, flexShrink: 0 }]}>{`${index + 1}.`}</Text>
             <RichText content={q.content} />
           </View>
           {q.imagePath && <Image source={{ uri: mediaUrl(q.imagePath)! }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} resizeMode="contain" />}

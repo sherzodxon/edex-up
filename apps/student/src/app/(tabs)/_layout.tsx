@@ -26,8 +26,8 @@ export default function TabsLayout() {
         // suzib turadigan dumaloq panel (Mentor'da ham shunday)
         tabBarStyle: {
           position: 'absolute',
-          left: 14,
-          right: 14,
+          left: 10,
+          right: 10,
           bottom,
           height: 66,
           paddingTop: 6,
@@ -42,11 +42,13 @@ export default function TabsLayout() {
           elevation: 10,
         },
         tabBarItemStyle: { borderRadius: 20, paddingHorizontal: 0 },
+        // telefon shrifti kattalashtirilsa ham yozuvlar kesilmasin
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 10 },
         sceneStyle: { backgroundColor: c.sand50, paddingBottom: bottom + 66 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: uz.nav.dashboard, tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="index" options={{ title: uz.nav.home, tabBarIcon: icon('home') }} />
       <Tabs.Screen name="groups" options={{ title: uz.studentApp.lessons, tabBarIcon: icon('book') }} />
       <Tabs.Screen name="chat" options={{ title: uz.chat.title, tabBarIcon: icon('chatbubble'), tabBarBadge: unread ? unread : undefined }} />
       <Tabs.Screen name="coins" options={{ title: uz.studentApp.coins, tabBarIcon: icon('diamond') }} />

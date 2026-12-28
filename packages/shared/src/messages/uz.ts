@@ -168,6 +168,8 @@ export const uz = {
   },
   nav: {
     dashboard: 'Bosh sahifa',
+    /** ilovalarning pastki menyusi: tor ekranda «Bosh sahifa» sig'maydi */
+    home: 'Asosiy',
     students: "O'quvchilar",
     teachers: 'Ustozlar',
     courses: 'Kurslar',

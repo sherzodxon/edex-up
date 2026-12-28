@@ -17,14 +17,14 @@ const t = uz.exam;
 /** KaTeX HTML (trust: false) — xavfsiz. */
 function MathSpan({ latex }: { latex: string }) {
   const html = useMemo(() => renderLatex(latex, { big: true }), [latex]);
-  return <span className="mx-0.5 inline-block align-middle" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <span className="mx-0.5 inline-block max-w-full overflow-x-auto overflow-y-hidden py-0.5 pr-0.5 align-middle" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** Savol/variant matnini ko'rsatish (o'quvchi va ustoz uchun bir xil). */
 export function RichView({ content, className }: { content: unknown; className?: string }) {
   const c = parseContent(content) ?? emptyContent();
   return (
-    <div className={cx('space-y-1 leading-relaxed', className)}>
+    <div className={cx('min-w-0 space-y-1 leading-relaxed [overflow-wrap:anywhere]', className)}>
       {c.blocks.map((b, i) => (
         <p key={i} className="whitespace-pre-wrap" {...textAttrs(b.map((s) => (s.type === 'math' ? '' : s.text)).join(''))}>
           {b.map((s, j) =>
