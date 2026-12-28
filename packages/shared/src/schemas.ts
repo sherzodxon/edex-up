@@ -683,6 +683,8 @@ export const lessonReportSchema = z
   .refine((r) => r.status === 'DONE' || r.leftover, { message: uz.plan.leftoverRequired, path: ['leftover'] });
 /** «Hozir shu mavzudamiz» */
 export const planPinSchema = z.object({ itemId: id });
+/** Boshqa guruhdagi dars videosini tanlash */
+export const lessonVideoPickSchema = z.object({ fileId: id });
 export const extraLessonSchema = planLessonSchema.omit({ month: true }).extend({ afterLessonId: id.nullable() });
 /** Kurs rejasidagi darsni bitta guruh uchun o'zgartirish */
 export const lessonEditSchema = planLessonSchema.omit({ month: true });

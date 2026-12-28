@@ -478,6 +478,8 @@ packages/
 - API: `POST|DELETE /groups/:gid/plan/{lessons|extras}/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url` (o'quvchi — kelajakdagisi 404).
 - «Ko'rdi» — o'quvchi videoni ijro etganda (`POST .../plan/:itemId/watched`), sahifa ochilganda emas. Yangi video yuklansa belgilar noldan (`resetViews`).
 - Ko'rmaganlarni ogohlantirish: `POST /groups/:gid/views/remind {itemId}` (LESSONS ruxsati) — bir darsga bir o'quvchiga kuniga bir marta. Web: dars ichida «Ko'rdi n/t» → «Ogohlantirish».
+- Bir kursdagi guruhlar bitta videoni ishlata oladi: «Boshqa guruhdan tanlash» (`GET .../plan/lessons/:id/videos`, `PUT .../plan/lessons/:id/video {fileId}`, `components/plan/video-pick.tsx`).
+  Fayl nusxalanmaydi (`GroupLessonEdit.videoFileId` unique emas), oxirgi guruh voz kechganda o'chadi. Ustozga faqat o'z guruhlari videolari, adminga hammasi. Qo'shimcha darslarda yo'q.
 - Videosi bor, lekin matni o'zgarmagan dars «O'zgartirilgan» hisoblanmaydi (`textEdited`); «Kurs rejasidagidek qilish» videoni o'chirmaydi.
 - Reja qayta import qilinsa ustoz o'zgartirishlari, videolari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
   nomi mos kelmaganiniki o'chadi, tasdiqda soni aytiladi.

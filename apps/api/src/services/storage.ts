@@ -117,7 +117,7 @@ export async function sweepOrphanFiles() {
     where: {
       lessonVideo: { is: null },
       extraLessonVideo: { is: null },
-      lessonEditVideo: { is: null },
+      lessonEditVideo: { none: {} },
       submission: { is: null },
       submissionImage: { is: null },
       assignmentAttachment: { is: null },

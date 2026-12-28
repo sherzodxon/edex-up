@@ -1087,6 +1087,8 @@ export type GroupPlan = {
   pinnedId: string | null;
 };
 export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: (GroupPlanItem & Pick<PlanLessonText, 'terms'>) | null; next: GroupPlanItem | null };
+/** Shu mavzuga ustozning boshqa guruhida yuklangan video */
+export type LessonVideoSource = FileMeta & { groups: string[]; uploadedAt: string };
 export type HolidayRow = { date: string; title: string };
 export type PlanMonitorRow = {
   groupId: string;

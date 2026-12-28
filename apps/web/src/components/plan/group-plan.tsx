@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Skeleton, Textarea } from '../ui';
 import { LessonVideo, VideoPanel } from '../lms/lesson-video';
 import { SeenButton, useViews } from '../lms/seen';
+import { VideoPick } from './video-pick';
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
@@ -394,6 +395,7 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
           )}
           {staff && (item.state !== 'upcoming' || item.videoFile) && (
             <VideoPanel video={item.videoFile} endpoint={`${url}/video`} onDone={ctx.refresh}>
+              {item.kind === 'plan' && item.state !== 'upcoming' && <VideoPick url={url} replacing={!!item.videoFile} onDone={ctx.refresh} />}
               {item.videoFile && <SeenButton views={ctx.views} itemId={item.id} title={item.title} remindUrl={`/groups/${ctx.groupId}/views/remind`} />}
             </VideoPanel>
           )}

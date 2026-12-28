@@ -443,7 +443,7 @@ model StoredFile {
 
   lessonVideo             Lesson?
   extraLessonVideo        GroupExtraLesson?     @relation("ExtraLessonVideo")
-  lessonEditVideo         GroupLessonEdit?
+  lessonEditVideo         GroupLessonEdit[]
   submission              Submission?
   facePhotoOf             StudentProfile?
   avatarOf                User?                 @relation("UserAvatar")
@@ -1591,7 +1591,8 @@ model GroupLessonEdit {
   title       String?
   content     String?
   terms       Json?
-  videoFileId String?     @unique
+  /// bitta fayl bir nechta guruhda bo'lishi mumkin (ustoz boshqa guruhidagi videoni tanlagan)
+  videoFileId String?
   videoFile   StoredFile? @relation(fields: [videoFileId], references: [id], onDelete: SetNull)
   authorId    String?
   author      User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -1600,6 +1601,7 @@ model GroupLessonEdit {
 
   @@unique([groupId, lessonId])
   @@index([lessonId])
+  @@index([videoFileId])
 }
 
 enum ContentViewKind {
