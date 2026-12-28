@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { studentContactSchema, studentCreateSchema, studentLeaveSchema } from '../schemas';
-import { contactIsFresh, promiseState, RISK_HIGH, RISK_MEDIUM, riskOf, type RiskSignals } from './retention';
+import { contactIsFresh, debtAgeOf, debtByMonth, promiseState, RISK_HIGH, RISK_MEDIUM, riskOf, tenureIndex, type RiskSignals } from './retention';
 
 const calm: RiskSignals = { lessons: 12, absent: 1, streak: 0, grades: 5, gradeAvg: 4.5, homeworks: 5, homeworkAvg: 90, exam: 80, oldDebt: 0 };
 
@@ -61,4 +61,34 @@ describe('sxemalar', () => {
   it("ketgan o'quvchi yaratilmaydi", () => {
     expect(studentCreateSchema.safeParse({ firstName: 'A', lastName: 'B', phone: '+998901234567', status: 'LEFT' }).success).toBe(false);
   });
+});
+
+describe('debtByMonth', () => {
+  const months = [
+    { month: '2026-10', amount: 500 },
+    { month: '2026-12', amount: 800 },
+    { month: '2026-11', amount: 800 },
+  ];
+  it("to'lov eng eski oyni yopadi — qarz yangi oylarda qoladi", () => {
+    expect(debtByMonth(months, 800)).toEqual([{ month: '2026-12', amount: 800 }]);
+    expect(debtByMonth(months, 1000)).toEqual([
+      { month: '2026-11', amount: 200 },
+      { month: '2026-12', amount: 800 },
+    ]);
+  });
+  it("hech narsa to'lanmagan — hamma oy; yig'indi doim qarzga teng", () => {
+    expect(debtByMonth(months, 2100).map((m) => m.month)).toEqual(['2026-10', '2026-11', '2026-12']);
+    for (const debt of [1, 799, 801, 1601, 2100]) expect(debtByMonth(months, debt).reduce((s, m) => s + m.amount, 0)).toBe(debt);
+  });
+  it("ayirmasi hisobidan katta (manfiy) oy eski qarzni yopadi", () => {
+    expect(debtByMonth([{ month: '2026-11', amount: 800 }, { month: '2026-12', amount: -300 }], 500)).toEqual([{ month: '2026-11', amount: 500 }]);
+  });
+});
+
+it('debtAgeOf: yil almashishida ham oylar soni', () => {
+  expect(['2027-02', '2027-01', '2026-12', '2026-11', '2026-10', '2025-01'].map((m) => debtAgeOf(m, '2027-01'))).toEqual([0, 0, 1, 2, 3, 3]);
+});
+
+it('tenureIndex', () => {
+  expect([0, 29, 30, 89, 90, 179, 180, 900].map(tenureIndex)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
 });

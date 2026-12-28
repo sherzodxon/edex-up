@@ -109,6 +109,7 @@ model User {
   leadEvents         LeadEvent[]
   leaves             StudentLeave[]      @relation("LeaveStudent")
   leavesRecorded     StudentLeave[]      @relation("LeaveActor")
+  leavesFromTeacher  StudentLeave[]      @relation("LeaveTeacher")
   freezes            Freeze[]            @relation("FreezeStudent")
   freezesMade        Freeze[]            @relation("FreezeActor")
   contacts           StudentContact[]    @relation("ContactStudent")
@@ -322,6 +323,9 @@ model StudentLeave {
   groupId    String?
   group      Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
   groupName  String?
+  /// ketgan paytdagi ustoz (guruh ustozi keyin almashsa ham o'zgarmaydi)
+  teacherId  String?
+  teacher    User?    @relation("LeaveTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
   /// markazdan butunlay ketdi (faqat guruhdan emas)
   fromCenter Boolean
   /// LEAVE_REASONS (@edex/shared)

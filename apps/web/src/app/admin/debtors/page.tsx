@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, PhoneCall, PhoneMissed, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { contactIsFresh, formatDateOnly, formatPhone, formatSum, uz, type DebtorRow } from '@edex/shared';
-import { Pills } from '@/components/report-parts';
+import { contactIsFresh, currentMonth, DEBT_AGES, debtAgeOf, formatDateOnly, formatMonth, formatPhone, formatSum, uz, type DebtAge, type DebtorRow } from '@edex/shared';
+import { Pills, Section } from '@/components/report-parts';
 import { ContactModal, LastContactLine } from '@/components/retention/contact-modal';
 import { StatCard } from '@/components/stat-card';
-import { Badge, Button, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
+import { Badge, Button, cx, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
@@ -19,6 +19,43 @@ const promiseTone = { WAITING: 'brand', TODAY: 'amber', BROKEN: 'red', PAID: 'sl
 type Filter = 'all' | 'due' | 'new';
 const isDue = (d: DebtorRow) => d.promise === 'TODAY' || d.promise === 'BROKEN';
 const isNew = (d: DebtorRow) => !contactIsFresh(d.contact?.at);
+
+const AGE_TONE = ['bg-brand-500', 'bg-amber-400', 'bg-amber-600', 'bg-alert-600'] as const;
+const ofAge = (d: DebtorRow, age: DebtAge) => d.months.filter((m) => debtAgeOf(m.month, currentMonth()) === age);
+
+/** Qarz necha oylik: ulushlar chizig'i va bosiladigan davrlar */
+function DebtAges({ rows, total, value, onChange }: { rows: DebtorRow[]; total: number; value: DebtAge | null; onChange: (a: DebtAge | null) => void }) {
+  const ages = DEBT_AGES.map((age) => {
+    const parts = rows.map((d) => ofAge(d, age).reduce((s, m) => s + m.amount, 0)).filter(Boolean);
+    return { age, sum: parts.reduce((s, n) => s + n, 0), people: parts.length };
+  });
+  return (
+    <Section title={t.debtAge} hint={t.debtAgeHint}>
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded bg-sand-100" aria-hidden>
+        {ages.map((a) => a.sum > 0 && <div key={a.age} className={AGE_TONE[a.age]} style={{ width: `${(a.sum / total) * 100}%` }} />)}
+      </div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {ages.map((a) => (
+          <button
+            key={a.age}
+            type="button"
+            aria-pressed={value === a.age}
+            disabled={!a.people}
+            onClick={() => onChange(value === a.age ? null : a.age)}
+            className={cx('rounded-xl p-3 text-left ring-1 transition-colors disabled:opacity-60', value === a.age ? 'bg-brand-50 ring-2 ring-brand-600' : 'ring-sand-200 enabled:hover:bg-sand-50')}
+          >
+            <span className="flex items-center gap-2 text-xs font-medium text-ink-soft">
+              <span className={cx('size-2.5 shrink-0 rounded-full', AGE_TONE[a.age])} aria-hidden />
+              {t.debtAges[a.age]}
+            </span>
+            <span className="mt-1 block text-sm font-semibold tabular-nums sm:text-base">{formatSum(a.sum)}</span>
+            <span className="block text-xs text-ink-muted">{t.people(a.people)}</span>
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
 
 /** Oxirgi suhbat va va'da: jadval ustunida va telefonda ism ostida */
 function ContactCell({ d }: { d: DebtorRow }) {
@@ -33,6 +70,7 @@ function ContactCell({ d }: { d: DebtorRow }) {
 export default function DebtorsPage() {
   const debtors = useQuery({ queryKey: ['/admin/finance/debtors'], queryFn: () => api.get<DebtorRow[]>('/admin/finance/debtors') });
   const [filter, setFilter] = useState<Filter>('all');
+  const [age, setAge] = useState<DebtAge | null>(null);
   const [contact, setContact] = useState<DebtorRow | null>(null);
   // bosh sahifadagi «va'da kuni keldi» havolasi
   useEffect(() => {
@@ -42,8 +80,8 @@ export default function DebtorsPage() {
   const total = all.reduce((s, d) => s - d.balance, 0);
   const due = all.filter(isDue).length;
   const fresh = all.filter(isNew).length;
-  const rows = filter === 'due' ? all.filter(isDue) : filter === 'new' ? all.filter(isNew) : all;
-  const { rows: paged, pager } = usePaged(rows, filter);
+  const rows = all.filter((d) => (filter === 'all' || (filter === 'due' ? isDue(d) : isNew(d))) && (age === null || ofAge(d, age).length > 0));
+  const { rows: paged, pager } = usePaged(rows, `${filter}:${age}`);
 
   return (
     <>
@@ -59,6 +97,7 @@ export default function DebtorsPage() {
             <StatCard icon={CalendarClock} label={r.promisesDue} value={due} tone={due ? 'alert' : 'brand'} hint={r.promisesDueHint} />
             <StatCard icon={PhoneMissed} label={r.notContacted} value={fresh} tone={fresh ? 'indigo' : 'brand'} share={fresh / all.length} hint={r.notContactedHint} />
           </div>
+          <DebtAges rows={all} total={total} value={age} onChange={setAge} />
           <Pills
             label={uz.admin.filterBy}
             value={filter}
@@ -103,7 +142,10 @@ export default function DebtorsPage() {
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap max-xl:hidden">{formatSum(d.charged)}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap max-xl:hidden">{formatSum(d.paid)}</td>
-                      <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-alert-600">{formatSum(-d.balance)}</td>
+                      <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-alert-600">
+                        {formatSum(-d.balance)}
+                        <div className="text-xs font-normal text-ink-muted">{t.debtSince(formatMonth(d.months[0].month))}</div>
+                      </td>
                       <td className="py-3 pr-4 text-right">
                         <Button size="sm" onClick={() => setContact(d)}>
                           <PhoneCall className="size-4" aria-hidden />

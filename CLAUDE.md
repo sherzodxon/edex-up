@@ -790,3 +790,9 @@ packages/
   Orqaga — keyingi mavzular yana kutilayotgan (hisobot yozilgan kunlari qoladi, o'quvchida yana qulflanadi); oldinga — oradagilar sanasiz «o'tilgan».
 - API (staff): `PUT|DELETE /groups/:gid/plan/current` — DELETE oxirgi belgini oladi. Sana — `GroupPlan.nextDate`: bugungi dars (hisobot yozilmagan bo'lsa) yoki keyingisi.
 - Tugma web va Mentor'da, `pinMove` null bo'lmasa ko'rinadi. Reja qayta import qilinsa belgi ham mavzu nomi bo'yicha ko'chadi.
+
+## Qarz yoshi va ketish tahlili (2026-12-28)
+- Qarz yoshi: `DebtorRow.months` — qarz qaysi oylardan qolgani. To'lov eng eski hisobni yopadi deb hisoblanadi (`debtByMonth`, `debtAgeOf`, `@edex/shared` `utils/retention.ts`, testlar shu yerda);
+  bazada saqlanmaydi, to'lov oyga biriktirilmaydi. Qarzdorlar eng eski qarzidan boshlab tartiblanadi.
+- `StudentLeave.teacherId` — ketgan paytdagi ustoz (guruh ustozi almashsa ham o'zgarmaydi); «Ustozlar» hisobotidagi ketganlar soni ham shundan.
+- Ketganlar hisobotida qolish foizi = hozir o'qiyotganlar / (hozir o'qiyotganlar + davrda ketganlar), kursni tugatganlar kirmaydi. O'qigan muddati — birinchi `joinedAt` dan ketguncha.

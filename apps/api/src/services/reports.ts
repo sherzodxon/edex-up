@@ -106,7 +106,7 @@ async function teachers(month: string): Promise<MonthReport['teachers']> {
         WHERE gs."joinedAt" < ${ts(end)} AND (gs."leftAt" IS NULL OR gs."leftAt" >= ${ts(start)}) AND (g."endDate" IS NULL OR g."endDate" >= ${`${month}-01`}::date)
         GROUP BY 1
       ), lost AS (
-        SELECT g."teacherId" AS id, count(DISTINCT l."studentId")::int AS n FROM "StudentLeave" l JOIN "Group" g ON g.id = l."groupId"
+        SELECT l."teacherId" AS id, count(DISTINCT l."studentId")::int AS n FROM "StudentLeave" l
         WHERE l."createdAt" >= ${ts(start)} AND l."createdAt" < ${ts(end)} AND l.reason NOT IN ('TRANSFER', 'FINISHED') GROUP BY 1
       ), exam AS (
         SELECT g."teacherId" AS id, avg(r."finalPercent")::float8 AS avg

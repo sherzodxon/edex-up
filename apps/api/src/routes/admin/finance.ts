@@ -9,6 +9,7 @@ import {
   excusedCreateSchema,
   chargeListQuerySchema,
   currentMonth,
+  debtByMonth,
   EXPENSE_CATEGORIES,
   expenseCreateSchema,
   expenseListQuerySchema,
@@ -26,6 +27,7 @@ import {
   type DebtorRow,
 } from '@edex/shared';
 import { audit } from '../../lib/audit';
+import { groupBy } from '../../lib/group-by';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect, movesSelect } from '../../lib/selects';
 import { generateCharges } from '../../services/charges';
@@ -381,11 +383,23 @@ financeRouter.get('/debtors', async (_req, res) => {
     select: { ...personSelect, phone: true },
   });
   const byId = new Map(students.map((s) => [s.id, s]));
-  const contacts = await debtContacts(students.map((s) => s.id));
+  const ids = students.map((s) => s.id);
+  const [contacts, charges] = await Promise.all([
+    debtContacts(ids),
+    prisma.charge.groupBy({ by: ['studentId', 'month'], where: { ...notVoided, studentId: { in: ids } }, _sum: { amount: true } }),
+  ]);
+  const monthsOf = groupBy(charges, (c) => c.studentId!);
   const rows: DebtorRow[] = balances
     .filter((b) => byId.has(b.studentId))
-    .sort((a, b) => a.balance - b.balance)
-    .map(({ studentId, ...b }) => ({ student: { ...byId.get(studentId)!, phone: byId.get(studentId)!.phone ?? '' }, ...b, ...(contacts.get(studentId) ?? { contact: null, promise: null }) }));
+    .map(({ studentId, ...b }) => ({
+      student: { ...byId.get(studentId)!, phone: byId.get(studentId)!.phone ?? '' },
+      ...b,
+      ...(contacts.get(studentId) ?? { contact: null, promise: null }),
+      months: debtByMonth((monthsOf.get(studentId) ?? []).map((c) => ({ month: c.month, amount: c._sum.amount ?? 0 })), -b.balance),
+    }))
+    .filter((d) => d.months.length > 0) // so'rovlar orasida hisob bekor qilingan bo'lsa
+    // eng eski qarz birinchi, teng bo'lsa — kattasi
+    .sort((a, b) => a.months[0].month.localeCompare(b.months[0].month) || a.balance - b.balance);
   res.json(rows);
 });
 
