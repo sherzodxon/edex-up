@@ -44,6 +44,7 @@ export default function Students() {
       )}
       <ErrorBox error={list.error} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={rows}
         keyExtractor={(r) => r.student.id}
         contentContainerStyle={{ padding: 16, gap: 8 }}

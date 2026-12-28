@@ -28,6 +28,7 @@ export function Feed<T extends { id: string }>({ feed, header, empty, renderItem
 }) {
   return (
     <FlatList
+      showsVerticalScrollIndicator={false}
       style={s.screen}
       contentContainerStyle={s.screenInner}
       keyboardShouldPersistTaps="handled"

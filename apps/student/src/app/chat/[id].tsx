@@ -68,6 +68,7 @@ export default function ChatThread() {
       {msgs.isLoading && <Skeleton kind="chat" />}
       {msgs.data?.length === 0 && <Empty icon="chatbubbles-outline" text={uz.chat.empty} />}
       <FlatList
+        showsVerticalScrollIndicator={false}
         // teskari: oxirgi xabar pastda, eskilari yuqoriga qo'shilganda ekran siljimaydi
         inverted
         data={newestFirst}

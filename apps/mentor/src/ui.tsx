@@ -7,7 +7,7 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   return scroll ? (
-    <ScrollView style={s.screen} contentContainerStyle={s.screenInner} keyboardShouldPersistTaps="handled">
+    <ScrollView showsVerticalScrollIndicator={false} style={s.screen} contentContainerStyle={s.screenInner} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   ) : (

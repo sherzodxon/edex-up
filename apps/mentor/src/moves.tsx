@@ -79,6 +79,7 @@ function MoveSheet({ gid, onClose }: { gid: string; onClose: () => void }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={{ flex: 1, minHeight: 60, backgroundColor: '#0f1a0a55' }} onPress={onClose} accessibilityLabel={uz.common.cancel} />
         <ScrollView
+          showsVerticalScrollIndicator={false}
           style={{ backgroundColor: c.sand50, borderTopLeftRadius: 28, borderTopRightRadius: 28, flexGrow: 0 }}
           contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
