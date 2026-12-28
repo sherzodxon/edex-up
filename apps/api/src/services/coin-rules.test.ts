@@ -22,6 +22,9 @@ describe('davomat coin', () => {
   it("kelmadi qoidasi yo'q → faqat eskisi bekor", () => {
     expect(attendanceCoinChange({ status: 'PRESENT', coinTxId: 't1' }, 'ABSENT', rules)).toEqual({ voidTxId: 't1', create: null });
   });
+  it("belgi olib tashlansa — coini bekor, yangisi yo'q", () => {
+    expect(attendanceCoinChange({ status: 'PRESENT', coinTxId: 't1' }, null, rules)).toEqual({ voidTxId: 't1', create: null });
+  });
 });
 
 describe('baho / vazifa coin', () => {

@@ -38,7 +38,7 @@ lmsRouter.use('/moves', movesRouter);
 lmsRouter.use('/coins', need('COINS'), coinsRouter);
 lmsRouter.use('/views', need('LESSONS'), viewsRouter);
 lmsRouter.use('/foundation', groupFoundationRouter);
-lmsRouter.use('/grades', need('GRADES'));
+lmsRouter.use(['/grades', '/scores'], need('GRADES'));
 lmsRouter.use('/homework', need('HOMEWORK'));
 lmsRouter.use(['/units', '/topics', '/vocab', '/questions'], need('LESSONS'));
 lmsRouter.use('/', gradesRouter);

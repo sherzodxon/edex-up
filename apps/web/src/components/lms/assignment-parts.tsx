@@ -38,11 +38,14 @@ const MB = 1024 * 1024;
 export const CHECK_ICON: Record<AssignmentCheck, LucideIcon> = { IN_CLASS: CalendarCheck, MANUAL: UserCheck, AI: BotMessageSquare };
 export const FORMAT_ICON: Record<SubmissionFormat, LucideIcon> = { ZIP: FileArchive, GITHUB: GitBranch, LINK: Link2, IMAGE: ImageIcon, TEXT: Type, FLAG: Flag };
 
+/** Faqat kompyuter kurslariga kerak formatlar */
+const CODE_FORMATS: SubmissionFormat[] = ['ZIP', 'GITHUB', 'FLAG'];
+
 // ---------- Ustoz: vazifa formasi ----------
 type Draft = { title: string; description: string; checkMode: AssignmentCheck; formats: SubmissionFormat[]; dueAt: string; acceptLate: boolean; checkDate: string; maxAttempts: string; maxSizeMb: string; links: { url: string; title: string }[]; requiredFiles: string; flag: string; criteria: { name: string; description: string; maxPoints: string }[] };
 
 /** `copyOf` — shu vazifa sozlamalari bilan yangisi (muddat va flag ko'chmaydi) */
-export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { base: string; editing: Assignment | null; copyOf?: Assignment | null; onClose: () => void; onSaved: () => void }) {
+export function AssignmentForm({ base, language, editing, copyOf, onClose, onSaved }: { base: string; language: boolean; editing: Assignment | null; copyOf?: Assignment | null; onClose: () => void; onSaved: () => void }) {
   const from = editing ?? copyOf;
   const [d, setD] = useState<Draft>(
     from
@@ -62,7 +65,7 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
           maxAttempts: String(from.maxAttempts),
           maxSizeMb: String(from.maxSizeMb),
         }
-      : { title: '', description: '', checkMode: 'MANUAL', formats: ['ZIP'], dueAt: '', acceptLate: true, checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
+      : { title: '', description: '', checkMode: 'MANUAL', formats: language ? ['TEXT', 'IMAGE'] : ['ZIP'], dueAt: '', acceptLate: true, checkDate: '', maxAttempts: '2', maxSizeMb: '10', links: [], requiredFiles: '', flag: '', criteria: [] },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -160,7 +163,7 @@ export function AssignmentForm({ base, editing, copyOf, onClose, onSaved }: { ba
             <>
               <Field label={t.formats} hint={t.formatsHint} error={errors.formats}>
                 <span className="grid grid-cols-2 gap-1.5">
-                  {SUBMISSION_FORMATS.map((f) => (
+                  {SUBMISSION_FORMATS.filter((f) => !language || !CODE_FORMATS.includes(f) || from?.formats.includes(f)).map((f) => (
                     <SelectRow key={f} selected={d.formats.includes(f)} onToggle={() => toggle(f)}>
                       {t.format[f]}
                     </SelectRow>

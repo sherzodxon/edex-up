@@ -12,11 +12,11 @@ const KIND = { PRESENT: 'ATTENDANCE_PRESENT', LATE: 'ATTENDANCE_LATE', ABSENT: '
  */
 export function attendanceCoinChange(
   prev: { status: AttendanceStatus; coinTxId: string | null } | null,
-  next: AttendanceStatus,
+  next: AttendanceStatus | null,
   rules: Partial<Record<string, RuleRef>>,
 ): { voidTxId: string | null; create: RuleRef | null } {
   if (prev && prev.status === next) return { voidTxId: null, create: null };
-  return { voidTxId: prev?.coinTxId ?? null, create: rules[KIND[next]] ?? null };
+  return { voidTxId: prev?.coinTxId ?? null, create: next ? (rules[KIND[next]] ?? null) : null };
 }
 
 /**

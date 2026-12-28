@@ -470,7 +470,7 @@ export const attendanceQuerySchema = z.object({ date: dateString });
 export const attendanceMonthQuerySchema = z.object({ month: monthString });
 export const attendanceSaveSchema = z.object({
   date: dateString,
-  records: z.array(z.object({ studentId: id, status: z.enum(ATTENDANCE_STATUSES) })).min(1),
+  records: z.array(z.object({ studentId: id, /** null — belgini olib tashlash */ status: z.enum(ATTENDANCE_STATUSES).nullable() })).min(1),
 });
 
 const coins = int.min(-100_000).max(100_000).refine((v) => v !== 0, e.nonZero);

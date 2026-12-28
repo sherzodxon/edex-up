@@ -15,9 +15,11 @@ import {
   retakeGrantSchema,
   reviewApproveSchema,
   uz,
+  vocabKey,
+  vocabQuestions,
   type ExamPlanTopic,
 } from '@edex/shared';
-import { readQuestion, termQuestions, type RichContent } from '@edex/shared/exam';
+import { fromText, OPTION_COUNT, plainText, readQuestion, termQuestions, type GeneratedQuestion, type RichContent } from '@edex/shared/exam';
 import { z } from 'zod';
 import { audit } from '../../lib/audit';
 import { HttpError, notFound } from '../../lib/http';
@@ -224,10 +226,42 @@ async function coveredTopics(groupId: string) {
   return { course: plan.course, items, covered: items.filter((x) => x.state !== 'upcoming') };
 }
 
+/** Til guruhi: lug'ati yoki tayyor testi bor unit mavzulari. Qaysi biri o'tilganini ustoz tanlaydi. */
+const unitTopics = (groupId: string) =>
+  prisma.topic.findMany({
+    where: { unit: { groupId }, OR: [{ vocab: { some: {} } }, { questions: { some: {} } }] },
+    select: {
+      id: true,
+      title: true,
+      unit: { select: { title: true } },
+      vocab: { select: { word: true, translation: true } },
+      questions: { select: { text: true, options: true, correctIndex: true } },
+    },
+    orderBy: [{ unit: { position: 'asc' } }, { position: 'asc' }, { id: 'asc' }],
+  });
+const unitTitle = (x: { title: string; unit: { title: string } }) => `${x.unit.title} · ${x.title}`;
+
+/** Unit mavzularidan imtihon savollari: avval ustozning tayyor testi, keyin lug'atdan yangilari. */
+function unitQuestions(all: Awaited<ReturnType<typeof unitTopics>>, chosen: Set<string>, max: number): GeneratedQuestion[] {
+  const pool = all.flatMap((x) => x.vocab);
+  const topics = all.filter((x) => chosen.has(x.id)).map((x) => {
+    const own = x.questions.filter((q) => q.options.length === OPTION_COUNT && new Set(q.options.map(vocabKey)).size === OPTION_COUNT);
+    return { title: unitTitle(x), list: [...own, ...vocabQuestions(x.vocab, pool, max, own.map((q) => q.text))] };
+  });
+  // mavzulardan navbat bilan: chegara kichik bo'lsa ham hammasi qamraladi
+  const out: GeneratedQuestion[] = [];
+  for (let i = 0; out.length < max && topics.some((x) => i < x.list.length); i++)
+    for (const { title, list } of topics) {
+      const q = list[i];
+      if (q && out.length < max) out.push({ topic: title, content: fromText(q.text), options: q.options.map((o, j) => ({ content: fromText(o), isCorrect: j === q.correctIndex })) });
+    }
+  return out;
+}
+
 /** Guruhda haqiqatda o'tilgan mavzular (bugungigacha). inMonth — imtihon oyida o'tilganlari (standart tanlov). */
 teacherExamsRouter.get('/:id/plan-topics', async (req, res) => {
   const e = await assertExamAccess(pid(req), me(req));
-  const { covered } = await coveredTopics(e.groupId);
+  const [{ covered }, units] = await Promise.all([coveredTopics(e.groupId), unitTopics(e.groupId)]);
   const rows: ExamPlanTopic[] = covered.map((x) => ({
     id: x.id,
     title: x.title,
@@ -237,7 +271,7 @@ teacherExamsRouter.get('/:id/plan-topics', async (req, res) => {
     hasContent: !!x.content.trim(),
     inMonth: x.dates.some((d) => d.startsWith(e.month)),
   }));
-  res.json(rows);
+  res.json([...rows, ...units.map((x): ExamPlanTopic => ({ id: x.id, title: unitTitle(x), kind: 'unit', dates: [], terms: x.vocab.length, hasContent: false, inMonth: false }))]);
 });
 
 /**
@@ -250,8 +284,11 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   const d = examGenerateSchema.parse(req.body);
   const { course, items, covered } = await coveredTopics(e.groupId);
   const byId = new Map(covered.map((x) => [x.id, x]));
-  const chosen = d.topicIds.map((t) => byId.get(t));
-  if (chosen.some((x) => !x)) throw new HttpError(400, uz.plan.itemNotInPlan);
+  const units = await unitTopics(e.groupId);
+  const unitIds = new Set(units.map((x) => x.id).filter((x) => d.topicIds.includes(x)));
+  const chosen = d.topicIds.filter((t) => !unitIds.has(t)).map((t) => byId.get(t));
+  // AI konspektdan tuzadi, unitlarda konspekt yo'q
+  if (chosen.some((x) => !x) || (d.mode === 'AI' && unitIds.size)) throw new HttpError(400, uz.plan.itemNotInPlan);
   if (d.mode === 'AI' && !aiEnabled()) throw new HttpError(409, uz.exam.genAiOff);
   const topics = chosen.map((x) => ({
     title: x!.title,
@@ -267,6 +304,8 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
   const roomFor = (count: number) => (limit.max === null ? d.max : Math.min(d.max, limit.max - count));
   const room = roomFor(existing.length);
   if (room <= 0) throw new HttpError(400, uz.exam.tooMany(limit.max ?? 0, existing.length));
+  // takror bosilganda bir xil savol ikki marta tushmasin
+  const has = new Set(existing.map((q) => q.text));
   const made =
     d.mode === 'AI'
       ? await withAiQuota(me(req).userId, 'EXAM_QUESTIONS', id, () => aiQuestions({ examId: id, course: course?.name ?? '', topics, max: room, existing: existing.map((q) => ({ text: q.text, content: q.content as RichContent })) })).catch((err) => {
@@ -274,7 +313,7 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
           alertError('exam questions', err);
           throw new HttpError(502, aiErrorText(err));
         })
-      : termQuestions(topics, items.flatMap((x) => x.terms), room);
+      : [...termQuestions(topics, items.flatMap((x) => x.terms), room + has.size), ...unitQuestions(units, unitIds, room + has.size)].filter((q) => !has.has(plainText(q.content))).slice(0, room);
   if (!made.length) throw new HttpError(400, d.mode === 'AI' ? uz.exam.genAiEmpty : uz.exam.genEmpty);
   // AI javobini kutguncha imtihon rejalashtirilgan yoki savol qo'shilgan bo'lishi mumkin
   if (d.mode === 'AI') await assertEditable(id, me(req));
@@ -285,10 +324,11 @@ teacherExamsRouter.post('/:id/questions/generate', async (req, res) => {
     await insertQuestions(tx, id, fit, count);
     return fit;
   });
-  await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { mode: d.mode, topics: topics.map((t) => t.title), added: qs.length });
   const used = new Set(qs.map((q) => q.topic));
+  const titles = [...topics.map((t) => t.title), ...units.filter((x) => unitIds.has(x.id)).map(unitTitle)];
+  await audit(prisma, me(req).userId, 'exam.generate', 'MonthlyExam', id, { mode: d.mode, topics: titles, added: qs.length });
   // ExamGenerateResult (sanalar JSON'da satrga aylanadi)
-  res.json({ exam: await examDetail(id, me(req).userId), added: qs.length, skippedTopics: topics.map((t) => t.title).filter((t) => !used.has(t)) });
+  res.json({ exam: await examDetail(id, me(req).userId), added: qs.length, skippedTopics: titles.filter((t) => !used.has(t)) });
 });
 
 /** Savol rasmi: avval yuklanadi, keyin savolga imageFileId bilan biriktiriladi. */

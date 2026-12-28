@@ -59,9 +59,9 @@ export default function Results() {
           perStudent.map(({ st, pct }) => (
             <Card key={st.id} style={s.rowBetween}>
               <View style={[s.row, { flexShrink: 1 }]}>
-                <Avatar name={`${st.lastName} ${st.firstName}`} size={40} />
+                <Avatar name={`${st.firstName} ${st.lastName}`} size={40} />
                 <Text style={s.name}>
-                  {st.lastName} {st.firstName}
+                  {st.firstName} {st.lastName}
                 </Text>
               </View>
               <Badge text={pct === null ? '—' : `${pct}%`} tone={pct === null ? 'muted' : pct >= PASS ? 'brand' : 'alert'} />

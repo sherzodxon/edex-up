@@ -51,10 +51,10 @@ export default function Students() {
         renderItem={({ item }) => (
           <Card style={s.rowBetween}>
             <View style={[s.row, { flexShrink: 1 }]}>
-              <Avatar name={`${item.student.lastName} ${item.student.firstName}`} uri={mediaUrl(item.student.photoPath)} size={44} />
+              <Avatar name={`${item.student.firstName} ${item.student.lastName}`} uri={mediaUrl(item.student.photoPath)} size={44} />
               <View style={{ flexShrink: 1 }}>
                 <Text style={s.name} numberOfLines={1}>
-                  {item.student.lastName} {item.student.firstName}
+                  {item.student.firstName} {item.student.lastName}
                 </Text>
                 <Text style={s.muted}>{formatPhone(item.student.phone)}</Text>
               </View>

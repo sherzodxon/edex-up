@@ -33,7 +33,7 @@ export type DisciplineGroup = {
 export type DayFacts = {
   attendance: { total: number; present: number };
   grades: number;
-  /** shu kuni yangi uy vazifasi yoki topshiriq yaratilgan */
+  /** shu kuni yangi uy vazifasi yoki topshiriq yaratilgan (keyingi darsgacha berilgani ham shu darsga hisoblanadi) */
   homeworkGiven: boolean;
   /** shu kunda tekshiriladigan uy vazifalari va ulardan natijasi bor bo'lganlar */
   homeworkCheck: { total: number; withResults: number };
@@ -43,6 +43,15 @@ export type PendingLesson = { groupId: string; groupName: string; teacherId: str
 
 const EMPTY: DayFacts = { attendance: { total: 0, present: 0 }, grades: 0, homeworkGiven: false, homeworkCheck: { total: 0, withResults: 0 } };
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** `d` kungi dars vazifasi: keyingi dars kunigacha berilsa — berilgan; `open` — keyingi dars kuni hali kelmagan. */
+function homeworkState(g: DisciplineGroup, d: string, input: { now: { date: string }; holidays: Set<string>; facts: Map<string, DayFacts> }) {
+  for (let x = d; x <= input.now.date; x = addDays(x, 1)) {
+    if (x !== d && !input.holidays.has(x) && lessonsOn(g.slots, x).length) return { given: false, open: false };
+    if (input.facts.get(`${g.id}|${x}`)?.homeworkGiven) return { given: true, open: true };
+  }
+  return { given: false, open: true };
+}
 
 /**
  * O'tgan dars kunlarida nima qilinmagan. Bugungi dars faqat tugagandan keyin hisoblanadi.
@@ -73,7 +82,9 @@ export function pendingLessons(input: {
       const nobody = f.attendance.total > 0 && f.attendance.present === 0;
       if (!nobody) {
         if (!f.grades) missing.push('GRADES');
-        if (!f.homeworkGiven) missing.push('HOMEWORK_GIVEN');
+        const hw = homeworkState(g, d, input);
+        // keyingi dars kuni kelgan bo'lsa endi berib bo'lmaydi: ustozga ko'rsatilmaydi, faqat hisobotda (all)
+        if (!hw.given && (hw.open || input.all)) missing.push('HOMEWORK_GIVEN');
         if (f.homeworkCheck.total > f.homeworkCheck.withResults) missing.push('HOMEWORK_CHECK');
       }
       if (missing.length || input.all)

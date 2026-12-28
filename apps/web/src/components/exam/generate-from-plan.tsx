@@ -20,8 +20,9 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
   const [max, setMax] = useState(String(Math.min(room, 30) || 1));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const topics = q.data ?? [];
-  const sel = picked ?? new Set(topics.filter((x) => x.inMonth).map((x) => x.id));
+  // unitlarda konspekt yo'q — AI usulida ko'rinmaydi
+  const topics = (q.data ?? []).filter((x) => mode === 'TERMS' || x.kind !== 'unit');
+  const sel = new Set(topics.filter((x) => (picked ? picked.has(x.id) : x.inMonth)).map((x) => x.id));
   const toggle = (id: string) => {
     const n = new Set(sel);
     if (n.has(id)) n.delete(id);
@@ -80,7 +81,7 @@ export function GenerateFromPlan({ exam, onClose, onDone }: { exam: ExamDetail; 
                     {mode === 'AI' && !x.hasContent ? (
                       <span className="text-alert-600">{t.genNoContent}</span>
                     ) : (
-                      <span className={mode === 'TERMS' && x.terms < 1 ? 'text-alert-600' : undefined}>{t.genTerms(x.terms)}</span>
+                      <span className={mode === 'TERMS' && x.terms < 1 ? 'text-alert-600' : undefined}>{(x.kind === 'unit' ? t.unitWords : t.genTerms)(x.terms)}</span>
                     )}
                     {x.dates[0] && <span className="hidden font-mono sm:inline">{formatDateOnly(x.dates[0])}</span>}
                   </span>

@@ -20,8 +20,8 @@ export type AdviceInput = {
 };
 
 /** Berilgan kundan keyingi dars necha daqiqa (guruh jadvali bo'yicha, ko'chirilgan darslar bilan). */
-export function nextLessonMinutes(slots: (SlotLite & { startTime: string; endTime: string })[], date: string): number | null {
-  const day = sessionDates(slots, addDays(date, 1), 1, new Set())[0];
+export function nextLessonMinutes(slots: (SlotLite & { startTime: string; endTime: string })[], date: string, holidays = new Set<string>()): number | null {
+  const day = sessionDates(slots, addDays(date, 1), 1, holidays)[0];
   const next = day && lessonsOn(slots, day).sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
   return next ? toMin(next.endTime) - toMin(next.startTime) : null;
 }

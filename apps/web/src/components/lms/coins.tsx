@@ -115,7 +115,7 @@ export function Coins({ groupId }: { groupId: string }) {
 
       <ErrorText>{error}</ErrorText>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button onClick={give} disabled={busy || !rules.length}>
+        <Button onClick={give} disabled={busy || !ruleId || !selected.size}>
           {t.give}
           {selected.size > 0 && ` (${selected.size})`}
         </Button>

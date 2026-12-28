@@ -62,13 +62,14 @@ async function supersede(topics: string[]) {
 const attTopic = (groupId: string, date: string, studentId: string) => `att:${groupId}:${date}:${studentId}`;
 
 /** Davomat. at berilsa — avtomatik qayd (Face ID / lokatsiya) vaqti, aks holda ustoz belgilagan. */
-export async function parentAttendance(p: { groupId: string; date: string; records: { studentId: string; status: AttendanceStatus }[]; at?: Date }) {
+export async function parentAttendance(p: { groupId: string; date: string; records: { studentId: string; status: AttendanceStatus | null }[]; at?: Date }) {
   // admin eski sanalarni tuzatsa ota-onaga xabar ketmaydi
   if (!p.records.length || !canEditDate(p.date, todayTashkent(), false)) return;
   const g = await prisma.group.findUnique({ where: { id: p.groupId }, select: { name: true } });
   if (!g) return;
   const last = await supersede(p.records.map((r) => attTopic(p.groupId, p.date, r.studentId)));
-  const status = new Map(p.records.map((r) => [r.studentId, r.status]));
+  // belgi olib tashlangan bo'lsa: kutayotgan xabar bekor bo'ldi (supersede), yangisi yozilmaydi
+  const status = new Map(p.records.flatMap((r) => (r.status ? [[r.studentId, r.status] as const] : [])));
   const time = p.at?.toLocaleTimeString('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' });
   await queueParents([...status.keys()], {
     kind: 'ATTENDANCE',

@@ -3,6 +3,8 @@ import { rm } from 'node:fs/promises';
 import { Router } from 'express';
 import { prisma } from '@edex/db';
 import {
+  addDays,
+  dateOf,
   listQuerySchema,
   notificationReadSchema,
   notificationSettingsSchema,
@@ -10,6 +12,7 @@ import {
   profileUpdateSchema,
   pushDeviceRemoveSchema,
   pushDeviceSchema,
+  todayTashkent,
   uz,
 } from '@edex/shared';
 import { audit } from '../lib/audit';
@@ -120,6 +123,12 @@ meRouter.delete('/push-devices', async (req, res) => {
 });
 
 /** Bugungi mavzular (ustoz — o'z guruhlari, o'quvchi — guruhlari). */
+/** Dam olish kunlari (o'tgan haftadan boshlab): ilova va web jadvalida dars ko'rsatilmasin */
+meRouter.get('/holidays', async (_req, res) => {
+  const rows = await prisma.holiday.findMany({ where: { date: { gte: new Date(addDays(todayTashkent(), -7)) } }, select: { date: true }, orderBy: { date: 'asc' } });
+  res.json(rows.map((h) => dateOf(h.date)));
+});
+
 meRouter.get('/today-topics', async (req, res) => {
   res.json(await todayTopics(req.auth!.userId, req.auth!.role));
 });

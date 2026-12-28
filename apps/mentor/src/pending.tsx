@@ -12,14 +12,17 @@ const t = uz.discipline;
 /** Bosh sahifa: oxirgi 7 kunda belgilanmagan darslar (bo'lmasa ko'rinmaydi). Bosilsa — guruh ekrani. */
 export function PendingLessons() {
   const q = useQuery({ queryKey: ['teacher-pending'], queryFn: () => api.get<TeacherPending>('/teacher/pending'), refetchInterval: 60_000 });
-  const items = q.data?.items ?? [];
-  if (!items.length) return null;
+  const all = q.data?.items ?? [];
+  // muddati o'tganini ustoz tuzata olmaydi — faqat soni; berilmagan vazifani esa keyingi darsgacha berish mumkin
+  const items = all.filter((i) => i.editable || i.missing.includes('HOMEWORK_GIVEN'));
+  const locked = all.length - items.length;
+  if (!all.length) return null;
   return (
-    <Card style={{ borderColor: c.amber600, borderWidth: 1, gap: 8 }}>
+    <Card style={{ borderColor: items.length ? c.amber600 : c.sand200, borderWidth: 1, gap: 8 }}>
       <View style={s.row}>
-        <Ionicons name="alert-circle-outline" size={20} color={c.amber600} />
+        <Ionicons name="alert-circle-outline" size={20} color={items.length ? c.amber600 : c.inkMuted} />
         <Text style={s.name}>{t.cardTitle}</Text>
-        <Badge text={String(items.length)} tone="amber" />
+        {items.length > 0 && <Badge text={String(items.length)} tone="amber" />}
       </View>
       {items.map((i) => (
         <Pressable
@@ -37,7 +40,7 @@ export function PendingLessons() {
           </View>
           <View style={[s.row, { flexWrap: 'wrap', gap: 6 }]}>
             {i.missing.map((m) => (
-              <Badge key={m} text={t.kind[m]} tone={i.editable ? 'amber' : 'muted'} />
+              <Badge key={m} text={t.kind[m]} tone={i.editable || m === 'HOMEWORK_GIVEN' ? 'amber' : 'muted'} />
             ))}
             {!i.editable && (
               <View style={[s.row, { gap: 4 }]}>
@@ -48,6 +51,7 @@ export function PendingLessons() {
           </View>
         </Pressable>
       ))}
+      {locked > 0 && <Text style={[s.muted, { fontSize: 12 }]}>{t.lockedCount(locked)}</Text>}
     </Card>
   );
 }

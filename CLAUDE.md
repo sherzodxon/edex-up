@@ -716,3 +716,15 @@ packages/
 - API: vaqt o'tishi bilan o'sadigan ro'yxat `paged()` bilan (standart 20 ta), `take: 100` kabi jim chegara qo'yilmaydi. Tartib oxirida doim `id` bo'lsin —
   aks holda vaqti bir xil yozuvlar (ommaviy yozuv) sahifalar orasida takrorlanadi yoki tushib qoladi.
 - Chat: yuqoriga aylantirilganda eski 50 ta xabar (`before`). So'rov yangilanganda ular `mergeMessages` bilan saqlanadi (`@edex/shared` `utils/paging.ts`, testlar shu yerda).
+
+## Ustoz paneli qulayligi (2026-12-28)
+- Dam olish kuni hamma joyda hisobga olinadi: dars eslatmasi, Face ID va lokatsiya belgisi, davomat oyi, ustoz va o'quvchi bosh sahifasi. Klientda sanalar — `GET /me/holidays`
+  (web `useHolidays`). Jadvaldan dars kunini chiqaradigan yangi kod `Holiday`ni ham tekshirsin.
+- Davomatda tanlangan belgi qayta bosilsa olib tashlanadi (`status: null`): yozuv o'chadi, coin bekor bo'ladi, ota-onaga hali ketmagan xabar yuborilmaydi.
+- «Vazifa berilmagan» — keyingi dars kunigacha istalgan kuni berilgan vazifa hisoblanadi (`homeworkState`, `@edex/shared` `utils/discipline.ts`, testlar shu yerda). Davomat muddati o'tsa ham berish mumkin.
+- Ustoz bosh sahifasi: `TodayLessons` (bugungi darslar, bosilsa jurnal), `PendingLessons` (muddati o'tganlari yig'ilgan), `ToGrade` (`GET /teacher/to-grade`; `?tab=assignments&open=<id>` topshiriqlarni ochadi).
+- Baholar tabi ustozda ham: `GET /groups/:gid/scores?month=` va `/scores/:sid?month=` (GRADES). O'quvchi bosh sahifasi: `GET /student/todo` (topshirilmagan vazifalar, oxirgi 5 baho).
+- Ustoz jadvalida dars bosilsa — «Jurnalni ochish / Darsni ko'chirish» (`WeekCalendar groupHref`); surish avvalgidek.
+- Til kursi vazifasi: standart — matn va rasm; Zip, GitHub va Flag ko'rinmaydi. Imtihon savollari unit lug'atidan ham tuziladi (`plan-topics` da `kind: 'unit'`, faqat TERMS usuli).
+- Imtihon qadamlari (`examSteps`, web `editor-tabs.tsx`) serverdagi `/schedule` tekshiruvini takrorlaydi — biri o'zgarsa ikkinchisi ham o'zgartirilsin.
+- O'quvchilar ro'yxati ustoz tomonida ism bo'yicha tartiblanadi va hamma joyda «Ism Familiya» ko'rinadi.

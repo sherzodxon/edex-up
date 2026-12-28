@@ -308,7 +308,7 @@ export function ChatPage() {
           <Thread key={current.id} chat={current} onBack={() => setOpenId(null)} admin={admin} onAnnounce={() => setAnnouncing([current.groupId!])} />
         ) : (
           <Card className="hidden h-[70dvh] place-items-center md:grid">
-            <EmptyState bare icon={MessagesSquare} text={t.empty} />
+            <EmptyState bare icon={MessagesSquare} text={t.pick} />
           </Card>
         )}
       </div>

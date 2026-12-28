@@ -37,7 +37,7 @@ import { Avatar, Badge, Btn, IconBadge, Card, DateStepper, Empty, ErrorBox, Skel
 import { ask, toast } from '../../feedback';
 
 type Tab = 'plan' | 'attendance' | 'grades' | 'homework' | 'rating' | 'coins' | 'foundation';
-const name = (p: Person) => `${p.lastName} ${p.firstName}`;
+const name = (p: Person) => `${p.firstName} ${p.lastName}`;
 
 /** Pastdan chiqadigan tanlov oynasi */
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -65,7 +65,7 @@ function AttendanceTab({ gid }: { gid: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const key = ['attendance', gid, date];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<AttendanceDay>(`/groups/${gid}/attendance?date=${date}`) });
-  const mark = async (studentId: string, status: AttendanceStatus) => {
+  const mark = async (studentId: string, status: AttendanceStatus | null) => {
     // Darhol ko'rsatamiz, keyin serverga
     qc.setQueryData<AttendanceDay>(key, (d) => d && { ...d, students: d.students.map((x) => (x.student.id === studentId ? { ...x, status } : x)) });
     try {
@@ -107,9 +107,10 @@ function AttendanceTab({ gid }: { gid: string }) {
                     // belgilangach faqat bitta tugma qoladi; bosilsa uchalasi qayta ochiladi
                     if (status && open !== student.id) return setOpen(student.id);
                     setOpen(null);
-                    if (!on) void mark(student.id, x.key);
+                    // tanlangani qayta bosilsa — belgi olib tashlanadi
+                    void mark(student.id, on ? null : x.key);
                   }}
-                  accessibilityLabel={uz.attendanceStatus[x.key]}
+                  accessibilityLabel={on && open === student.id ? uz.attendance.clear : uz.attendanceStatus[x.key]}
                   accessibilityState={{ selected: on }}
                   style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? x.color : c.sand200, backgroundColor: on ? x.bg : c.white }}
                 >
@@ -475,7 +476,7 @@ function FoundationTab({ gid }: { gid: string }) {
       {v.students.map(({ student, attempts, inProgress, result: r, reopen }) => (
         <Card key={student.id} style={{ gap: 6 }}>
           <View style={s.rowBetween}>
-            <Text style={s.name}>{`${student.lastName} ${student.firstName}`}</Text>
+            <Text style={s.name}>{`${student.firstName} ${student.lastName}`}</Text>
             {r?.total != null && <Text style={{ fontSize: 18, fontFamily: 'Faustina_700Bold', color: c.brand700 }}>{`${r.total}%`}</Text>}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

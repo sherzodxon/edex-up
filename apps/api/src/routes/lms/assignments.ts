@@ -161,7 +161,11 @@ assignmentsRouter.get('/', async (req, res) => {
     },
     orderBy: { createdAt: 'desc' },
   }).then((list) => list.map(({ attachments, ...a }) => ({ ...pub(a), attachments: attachments.map((x) => toAttachment(x, uid)) })));
-  if (!member) return void res.json(rows);
+  if (!member) {
+    const waiting = await prisma.submission.groupBy({ by: ['assignmentId'], where: { grade: null, assignment: { groupId: param(req, 'gid') } }, _count: { _all: true } });
+    const by = new Map(waiting.map((w) => [w.assignmentId, w._count._all]));
+    return void res.json(rows.map((r) => ({ ...r, toGrade: by.get(r.id) ?? 0 })));
+  }
   // o'quvchi — o'z topshirig'i (AI izohi ham: unda ball yo'q, darhol tuzatib qayta yuborishi uchun)
   const mine = await prisma.submission.findMany({
     where: { studentId: uid, assignmentId: { in: rows.map((r) => r.id) } },
@@ -316,7 +320,7 @@ assignmentsRouter.get('/:id/submissions', staffOnly, async (req, res) => {
     prisma.groupStudent.findMany({
       where: { groupId: a.groupId, leftAt: null },
       select: { student: { select: personSelect } },
-      orderBy: { student: { lastName: 'asc' } },
+      orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
     }),
     prisma.submission.findMany({ where: { assignmentId: a.id }, select: { ...submissionSelect, studentId: true } }),
   ]);

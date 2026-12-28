@@ -40,7 +40,7 @@ viewsRouter.get('/', staffOnly, async (req, res) => {
     prisma.groupStudent.findMany({
       where: { groupId, leftAt: null },
       select: { student: { select: { id: true, firstName: true, lastName: true, phone: true } } },
-      orderBy: { student: { lastName: 'asc' } },
+      orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
     }),
     prisma.contentView.findMany({ where: { groupId, kind }, select: { itemId: true, studentId: true, lastAt: true } }),
   ]);

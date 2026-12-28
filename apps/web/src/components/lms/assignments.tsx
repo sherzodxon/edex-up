@@ -1,6 +1,8 @@
 'use client';
 
 import { CheckCheck, ClipboardList, Copy, Lock, LockOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { SeenButton, useReportViews, useViews } from './seen';
 import { gradeSchema, submissionsClosed, uz, type Assignment, type MySubmission, type SimilarityPair, type SubmissionRow } from '@edex/shared';
@@ -42,6 +44,7 @@ function SimilarityModal({ groupId, a, onClose }: { groupId: string; a: Assignme
 function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignment; onClose: () => void }) {
   const base = `/groups/${groupId}/assignments/${a.id}/submissions`;
   const rows = useLms<SubmissionRow[]>(groupId, `/assignments/${a.id}/submissions`, true, (d) => !!d?.some((r) => aiBusy(r.submission)));
+  const qc = useQueryClient();
   const [grading, setGrading] = useState<MySubmission | null>(null);
   const [similar, setSimilar] = useState(false);
   // ochilgandagi tartib saqlanadi: baholangan ish shu zahoti pastga sakrab ketmasin
@@ -59,6 +62,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
     try {
       await api.patch(`${base}/${s.id}`, { grade: value });
       rows.refresh();
+      void qc.invalidateQueries({ queryKey: ['/teacher/to-grade'] });
     } catch (e) {
       toast.error(e);
     }
@@ -92,7 +96,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
                     {t.gradeAi(s.aiResult.percent)}
                   </Button>
                 )}
-                <Chips label={`${t.grade}: ${fullName(student)}`} values={PERCENTS} value={s.grade} suffix="%" onPick={(v) => void grade(s, v)} />
+                <Chips label={`${t.grade}: ${fullName(student)}`} values={PERCENTS} max={100} value={s.grade} suffix="%" onPick={(v) => void grade(s, v)} />
                 <Button size="sm" variant="ghost" keepLabel onClick={() => setGrading(s)}>
                   <Pencil className="size-3.5" aria-hidden />
                   {t.gradeExact}
@@ -118,6 +122,7 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
             await api.patch(`${base}/${grading.id}`, data);
             setGrading(null);
             rows.refresh();
+            void qc.invalidateQueries({ queryKey: ['/teacher/to-grade'] });
           }}
           onClose={() => setGrading(null)}
         />
@@ -126,11 +131,14 @@ function SubmissionsModal({ groupId, a, onClose }: { groupId: string; a: Assignm
   );
 }
 
-export function Assignments({ groupId, staff }: { groupId: string; staff: boolean }) {
+export function Assignments({ groupId, staff, language }: { groupId: string; staff: boolean; /** til kursi: matn va rasm, kod formatlarisiz */ language: boolean }) {
   const list = useLms<Assignment[]>(groupId, '/assignments', true, (d) => !staff && !!d?.some((a) => aiBusy(a.submissions?.[0])));
   const [editing, setEditing] = useState<Assignment | 'new' | null>(null);
   const [copying, setCopying] = useState<Assignment | null>(null);
-  const [viewing, setViewing] = useState<Assignment | null>(null);
+  const [picked, setViewing] = useState<Assignment | null>(null);
+  // bosh sahifadagi «Baholanmagan ishlar»dan kelinsa topshiriqlar darhol ochiladi
+  const [asked, setAsked] = useState(useSearchParams().get('open'));
+  const viewing = picked ?? (staff && asked ? list.data?.find((a) => a.id === asked) : null);
   const base = `/groups/${groupId}/assignments`;
   async function setAccept(a: Assignment, acceptLate: boolean) {
     try {
@@ -173,6 +181,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
                         {`${t.submissions}: ${a._count.submissions}`}
                       </Button>
                     )}
+                    {a.checkMode !== 'IN_CLASS' && !!a.toGrade && <Badge tone="amber">{uz.toGrade.count(a.toGrade)}</Badge>}
                     {/* muddat hali kelmagan bo'lsa yopish — forma sozlamasida */}
                     {a.checkMode !== 'IN_CLASS' && (!a.dueAt || new Date(a.dueAt) < new Date()) && (
                       <Button size="sm" variant="secondary" onClick={() => void setAccept(a, submissionsClosed(a))}>
@@ -207,6 +216,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
       {(editing || copying) && (
         <AssignmentForm
           base={base}
+          language={language}
           editing={editing === 'new' ? null : editing}
           copyOf={copying}
           onClose={() => {
@@ -220,7 +230,7 @@ export function Assignments({ groupId, staff }: { groupId: string; staff: boolea
           }}
         />
       )}
-      {viewing && <SubmissionsModal groupId={groupId} a={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <SubmissionsModal groupId={groupId} a={viewing} onClose={() => { setViewing(null); setAsked(null); }} />}
     </div>
   );
 }

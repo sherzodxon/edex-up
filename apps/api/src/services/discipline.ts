@@ -25,10 +25,12 @@ export async function lessonsPending(where: Prisma.GroupWhereInput, from: string
   if (!groups.length) return [];
   const ids = groups.map((g) => g.id);
   const dateRange = { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) };
-  const timeRange = { gte: dayStart(from), lt: dayStart(addDays(to, 1)) };
+  // vazifa keyingi darsgacha berilishi mumkin — oxirgi darslar uchun bir hafta oldinga ham qaraladi
+  const ahead = addDays(to, 7);
+  const timeRange = { gte: dayStart(from), lt: dayStart(addDays(ahead, 1)) };
 
   const [holidays, att, grades, hwMade, tasksMade, hwCheck, hwChecked] = await Promise.all([
-    prisma.holiday.findMany({ where: { date: dateRange }, select: { date: true } }),
+    prisma.holiday.findMany({ where: { date: { ...dateRange, lte: new Date(`${ahead}T00:00:00Z`) } }, select: { date: true } }),
     prisma.attendance.groupBy({ by: ['groupId', 'date', 'status'], where: { groupId: { in: ids }, date: dateRange }, _count: true }),
     prisma.lessonGrade.groupBy({ by: ['groupId', 'date'], where: { groupId: { in: ids }, date: dateRange }, _count: true }),
     prisma.homework.findMany({ where: { groupId: { in: ids }, createdAt: timeRange }, select: { groupId: true, createdAt: true } }),

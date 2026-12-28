@@ -10,7 +10,7 @@ import { Card } from '../ui';
 const t = uz.plan;
 
 /** Bosh sahifadagi "Bugungi mavzu": har bir guruh uchun. */
-export function TodayTopics({ hrefBase }: { hrefBase: '/teacher/groups' | '/student/groups' }) {
+export function TodayTopics({ hrefBase }: { hrefBase: '/student/groups' }) {
   const q = useQuery({ queryKey: ['/me/today-topics'], queryFn: () => api.get<TodayTopic[]>('/me/today-topics') });
   const rows = (q.data ?? []).filter((r) => r.lesson || r.next);
   if (!rows.length) return null;
