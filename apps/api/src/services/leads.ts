@@ -121,7 +121,7 @@ export async function moveLead(id: string, actorId: string, stageId: string, bef
       await logLead(tx, id, actorId, 'MOVED', stage.name, { fromStageId: lead.stageId, toStageId: stageId });
     }
     await tx.$executeRaw`UPDATE "Lead" l SET position = v.pos FROM unnest(${ids}::text[], ${ids.map((_, i) => i)}::int[]) AS v(id, pos) WHERE l.id = v.id`;
-  });
+  }, { timeout: 15_000 }); // boshqa admin surayotgan bo'lsa qulfni kutadi
 }
 
 /** Ustunlarni to'liq almashtirish. O'chirilgan ustundagi lidlar birinchi ustunga o'tadi — hech qachon yo'qolmaydi. */

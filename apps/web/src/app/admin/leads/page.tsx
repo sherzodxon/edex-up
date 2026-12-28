@@ -42,6 +42,7 @@ const TABS = [
   { key: 'REPORT', label: t.report },
 ] as const;
 const BOARD = [LEADS_KEY, 'board'];
+const MOVE = ['lead-move'];
 const PAGE = 20;
 
 export default function LeadsPage() {
@@ -79,7 +80,12 @@ export default function LeadsPage() {
   const staffOptions = (staff.data ?? []).map((s) => ({ value: s.id, label: fullName(s) }));
   const refresh = () => qc.invalidateQueries({ queryKey: [LEADS_KEY] });
 
+  /** navbatda boshqa surish qolmagan: aks holda yangilangan ro'yxat hali saqlanmagan kartani orqaga qaytarardi */
+  const lastMove = () => qc.isMutating({ mutationKey: MOVE }) <= 1;
   const move = useMutation({
+    mutationKey: MOVE,
+    // tez-tez surilsa so'rovlar parallel emas, ketma-ket ketadi (server doskani qulflaydi, parallel so'rovlar bir-birini kutib qolardi)
+    scope: { id: 'lead-move' },
     mutationFn: ({ id, ...d }: { id: string; stageId: string; beforeId: string | null }) => api.post(`${LEADS_KEY}/${id}/move`, d),
     // karta darhol joyiga o'tadi, xato bo'lsa qaytadi
     onMutate: async ({ id, stageId, beforeId }) => {
@@ -96,10 +102,10 @@ export default function LeadsPage() {
       return old;
     },
     onError: (e, _v, old) => {
-      if (old) qc.setQueryData(BOARD, old);
+      if (old && lastMove()) qc.setQueryData(BOARD, old);
       toast.error(e);
     },
-    onSettled: refresh,
+    onSettled: () => (lastMove() ? refresh() : undefined),
   });
 
   const leads = useMemo(() => {
