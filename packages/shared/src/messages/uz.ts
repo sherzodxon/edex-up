@@ -155,7 +155,7 @@ export const uz = {
     group: {
       journal: { title: 'Dars jurnali', text: "Davomat, baho, uy vazifasi va coin bitta joyda. Har bosish darhol saqlanadi. Faqat oxirgi 2 kunni o'zgartira olasiz." },
       plan: { title: 'Kurs rejasi', text: "Bugungi mavzu va konspekt. Dars tugagach, hisobotini belgilang va videosini yuklang." },
-      lessons: { title: 'Video darslar', text: "Guruhga qo'shimcha video yoki matnli dars qo'shing." },
+      lessons: { title: 'Eski darslar', text: "Avval kiritilgan darslar. Yangi dars videosi «Kurs rejasi»dagi o'tilgan darsga yuklanadi." },
       units: { title: "Unitlar", text: "Unit, mavzu, lug'at va testlarni shu yerda tuzing." },
       assignments: { title: 'Vazifalar', text: "Uyga vazifa bering, muddatini belgilang va ishlarni tekshiring." },
       grades: { title: 'Baholar', text: "Har bir o'quvchining oylik bahosi. Ismini bossangiz, kunma-kun ko'rinadi." },
@@ -2113,7 +2113,6 @@ export const uz = {
     confirmRemoveVideo: "Videoni o'chirasizmi?",
     noVideo: 'Video yuklanmagan',
     textLesson: 'Matnli dars',
-    videoOptional: "Video ixtiyoriy — darsni matn bilan ham berish mumkin",
     watch: "Ko'rish",
     hide: 'Yopish',
     uploading: (pct: number) => `Yuklanmoqda... ${pct}%`,

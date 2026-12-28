@@ -40,7 +40,7 @@ export function LessonVideo({ endpoint, onFirstPlay }: { endpoint: string; onFir
 }
 
 /** Video yuklash / almashtirish / o'chirish tugmalari. `endpoint` — `.../video` (POST, DELETE). */
-export function VideoButtons({ video, endpoint, onDone }: { video: FileMeta | null; endpoint: string; onDone: () => unknown }) {
+function VideoButtons({ video, endpoint, onDone }: { video: FileMeta | null; endpoint: string; onDone: () => unknown }) {
   return (
     <>
       <FileButton

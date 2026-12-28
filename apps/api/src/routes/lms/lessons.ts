@@ -5,10 +5,10 @@ import { lessonUpdateSchema } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { notFound, param } from '../../lib/http';
 import { sweepLater } from '../../services/storage';
-import { receiveVideo, videoLink } from '../../services/lesson-video';
+import { videoLink } from '../../services/lesson-video';
 import { staffOnly } from './access';
 
-/** Eski «Darslar» bo'limi: yangi yozuv yaratilmaydi (darslar kurs rejasidan keladi), qolganlarini ko'rish va tahrirlash mumkin. */
+/** Eski «Darslar» bo'limi: yangi yozuv yaratilmaydi va video yuklanmaydi (darslar kurs rejasidan keladi), qolganlarini ko'rish va tahrirlash mumkin. */
 export const lessonsRouter = Router({ mergeParams: true });
 
 const lessonSelect = {
@@ -54,19 +54,6 @@ lessonsRouter.delete('/:id', staffOnly, async (req, res) => {
   });
   sweepLater();
   res.status(204).end();
-});
-
-lessonsRouter.post('/:id/video', staffOnly, async (req, res) => {
-  const lesson = await findLesson(param(req, 'id'), param(req, 'gid'));
-  const data = await receiveVideo(req, res, lesson.title);
-  const updated = await prisma.$transaction(async (tx) => {
-    const stored = await tx.storedFile.create({ data });
-    const l = await tx.lesson.update({ where: { id: lesson.id }, data: { videoFileId: stored.id }, select: lessonSelect });
-    await audit(tx, req.auth!.userId, 'lesson.video', 'Lesson', lesson.id, { size: data.size });
-    return l;
-  });
-  sweepLater(); // eski video
-  res.json(updated);
 });
 
 lessonsRouter.delete('/:id/video', staffOnly, async (req, res) => {
