@@ -1846,6 +1846,11 @@ model BranchSettings {
   aiStudentWeekly    Int?     @default(10)
   /// Ochiq ariza sahifasi (/ariza) — admin yoqadi
   leadFormEnabled    Boolean  @default(false)
+  /// Qarzdorga oyning shu kunidan coin yozilmaydi / do'kon yopiladi. null — cheklov yo'q
+  coinBlockDay       Int?
+  shopBlockDay       Int?
+  /// Ustoz va yordamchi qo'lda coin bera oladimi
+  teacherCoins       Boolean  @default(true)
   updatedAt          DateTime @updatedAt
 }
 

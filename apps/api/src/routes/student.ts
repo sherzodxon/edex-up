@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { audit } from '../lib/audit';
 import { personSelect, slotsInclude, studentSelect, studying } from '../lib/selects';
-import { addDays, dateOf, listQuerySchema, shopOrderCreateSchema, submissionsClosed, todayTashkent, uz, type StudentTodo } from '@edex/shared';
+import { addDays, dateOf, listQuerySchema, shopOrderCreateSchema, submissionsClosed, todayTashkent, uz, type MyCoins, type StudentTodo } from '@edex/shared';
 import { HttpError, paged } from '../lib/http';
-import { coinBalance, coinTxSelect, lockStudent, shopItemView } from '../services/coins';
+import { coinBalance, coinBlocked, coinTxSelect, lockStudent, shopBlocked, shopItemView } from '../services/coins';
 import { studentFinance } from '../services/finance';
 import { adminIds, notifyLater } from '../services/notify';
 
@@ -82,7 +82,9 @@ studentRouter.get('/finance', async (req, res) => {
 });
 
 studentRouter.get('/coins', async (req, res) => {
-  res.json({ balance: await coinBalance(prisma, req.auth!.userId) });
+  const id = req.auth!.userId;
+  const [balance, coin, shop] = await Promise.all([coinBalance(prisma, id), coinBlocked(prisma, [id]), shopBlocked(prisma, id)]);
+  res.json({ balance, coinBlocked: coin.has(id), shopBlocked: shop } satisfies MyCoins);
 });
 
 studentRouter.get('/coins/history', async (req, res) => {
@@ -119,6 +121,7 @@ studentRouter.post('/shop/orders', async (req, res) => {
     await lockStudent(tx, studentId);
     const item = await tx.shopItem.findFirst({ where: { id: itemId, isActive: true } });
     if (!item || item.stock === 0) throw new HttpError(409, uz.errors.itemUnavailable);
+    if (await shopBlocked(tx, studentId)) throw new HttpError(409, `${uz.coins.blockedTitle}. ${uz.coins.blockedShop}`);
     const balance = await coinBalance(tx, studentId);
     if (balance < item.price) throw new HttpError(409, uz.errors.notEnoughCoins(balance));
     if (item.stock !== null) {

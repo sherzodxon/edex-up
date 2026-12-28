@@ -21,7 +21,7 @@ export function ShopImage({ item, className }: { item: Pick<ShopItem, 'imagePath
 }
 
 /** O'quvchi do'koni: rasmli mahsulot kartasi. */
-export function ShopCard({ item, balance, onBuy }: { item: ShopItem; balance: number; onBuy: () => void }) {
+export function ShopCard({ item, balance, blocked, onBuy }: { item: ShopItem; balance: number; /** qarz sababli do'kon yopiq */ blocked?: boolean; onBuy: () => void }) {
   const out = item.stock === 0;
   const need = item.price - balance;
   return (
@@ -41,7 +41,7 @@ export function ShopCard({ item, balance, onBuy }: { item: ShopItem; balance: nu
       <div className="flex flex-1 flex-col gap-1 p-3">
         <h3 className="line-clamp-2 text-sm leading-snug font-semibold">{item.name}</h3>
         {item.description && <p className="line-clamp-2 text-xs text-ink-muted">{item.description}</p>}
-        <Button size="sm" className="mt-auto w-full" disabled={out || need > 0} onClick={onBuy}>
+        <Button size="sm" className="mt-auto w-full" disabled={out || need > 0 || blocked} onClick={onBuy}>
           {out ? s.outOfStock : need > 0 ? s.needMore(need) : s.buy}
         </Button>
       </div>

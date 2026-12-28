@@ -763,3 +763,13 @@ packages/
 - Guruh sahifasi → «Moliya» (`?view=finance`, PAYMENTS yoki FINANCE): jami, har o'quvchi hisobi, to'lov, qo'shimcha hisob, imtiyoz, shu guruhning oyini hisoblash, yozuvlar tarixi.
   `services/group-finance.ts`, web `components/group/finance.tsx`. Balans faqat shu guruh yozuvlari bo'yicha. Ustoz ulushi — faqat FINANCE.
 - «Oylikni tahrirlash» (`PUT /admin/finance/groups/:id/monthly`, FINANCE, sabab majburiy): yozuv o'zgarmaydi — eski MONTHLY bekor bo'ladi, yangisi yoziladi.
+
+## Coin cheklovlari, hisobot va reyting (2026-12-28)
+- `BranchSettings.coinBlockDay / shopBlockDay` (null — o'chiq): qarzdorga coin yozilmaydi / do'kon yopiladi. Qarz `debtMonth` (`coin-rules.ts`, testlar shu yerda) oyigacha hisoblanadi:
+  shu kundan — shu oy ham, undan oldin — faqat o'tgan oylar. Kelasi oyga yozilgan hisob qarz emas.
+- Coin yozadigan yangi joy musbat miqdorda `coinBlocked` (`services/coins.ts`) ni tekshirsin. Istisno: jarima, admin tuzatishi, `PAYMENT_ON_TIME` va oldin berilgan coinni almashtirish (baho/davomat tuzatilsa).
+  Qarz davrida o'tkazib yuborilgan coin keyin qaytarilmaydi.
+- `teacherCoins = false` — ustoz va yordamchi qo'lda coin bera olmaydi (403, `GroupCoins.canGive`); avtomatik coin ishlaydi. Sozlama: «Coin qoidalari» sahifasi, `GET|PUT /admin/coins/settings`.
+- Hisobot `/admin/coin-history` (`services/coin-report.ts`): jami kartalar filtr bo'yicha, Excel (oy yoki o'quvchi shart), «Reyting» tabi — davrda yig'ilgan coin, xaridlarsiz, teng natija — bir xil o'rin.
+  Guruh filtri — o'quvchining hozirgi guruhi.
+- `CrudPage`: `summary(data)` — ro'yxat ustidagi jami, `subheader` — tablar, `headerActions` filtrlarni oladigan funksiya bo'lishi mumkin.

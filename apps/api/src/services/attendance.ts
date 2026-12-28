@@ -1,7 +1,7 @@
 import type { Prisma } from '@edex/db';
 import { uz } from '@edex/shared';
 import { attendanceCoinChange, type AttendanceStatus } from './coin-rules';
-import { attendanceRules } from './coins';
+import { attendanceRules, coinBlocked } from './coins';
 
 /**
  * Davomatni yozish (qo'lda ham, Face ID ham shu yerdan): coin qoidalari bilan.
@@ -23,6 +23,7 @@ export async function markAttendance(
   const rules = await attendanceRules(tx);
   const existing = await tx.attendance.findMany({ where: { groupId: p.groupId, date, studentId: { in: p.records.map((r) => r.studentId) } } });
   const prevBy = new Map(existing.map((e) => [e.studentId, e]));
+  const blocked = Object.values(rules).some((r) => r.amount > 0) ? await coinBlocked(tx, p.records.map((r) => r.studentId)) : new Set<string>();
   const now = new Date();
   const written: string[] = [];
 
@@ -41,7 +42,8 @@ export async function markAttendance(
       written.push(r.studentId);
       continue;
     }
-    const coinTx = change.create
+    // qarzdorga yangi coin yo'q; oldin olgan coini bor belgi tuzatilsa — almashtiriladi
+    const coinTx = change.create && (change.create.amount < 0 || change.voidTxId || !blocked.has(r.studentId))
       ? await tx.coinTransaction.create({
           data: {
             studentId: r.studentId,

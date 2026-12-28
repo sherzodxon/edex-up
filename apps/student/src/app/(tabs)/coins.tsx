@@ -52,6 +52,12 @@ export default function Coins() {
               value={coins.isLoading ? '—' : balance}
               hint={items.data && uz.stat.canBuy(items.data.filter((i) => i.stock !== 0 && i.price <= balance).length)}
             />
+            {(coins.data?.coinBlocked || coins.data?.shopBlocked) && (
+              <Card style={{ backgroundColor: c.amber50 }}>
+                <Text style={s.name}>{t.blockedTitle}</Text>
+                <Text style={s.muted}>{[coins.data.coinBlocked && t.blockedCoin, coins.data.shopBlocked && t.blockedShop].filter(Boolean).join(' ')}</Text>
+              </Card>
+            )}
             <Segmented<Tab>
               items={[
                 { key: 'shop', label: uz.studentApp.shop, icon: 'storefront' },
@@ -75,7 +81,7 @@ export default function Coins() {
                       <View style={[s.rowBetween, { marginTop: 6 }]}>
                         <Text style={{ fontSize: 18, fontFamily: 'Onest_800ExtraBold', color: c.brand700 }}>{t.coin(i.price)}</Text>
                         <View style={{ minWidth: 120 }}>
-                          <Btn label={out ? sh.outOfStock : sh.buy} disabled={out || balance < i.price} onPress={() => buy(i)} />
+                          <Btn label={out ? sh.outOfStock : sh.buy} disabled={out || balance < i.price || coins.data?.shopBlocked} onPress={() => buy(i)} />
                         </View>
                       </View>
                     </Card>

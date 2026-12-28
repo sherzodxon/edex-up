@@ -17,7 +17,7 @@ import {
   type AttendanceStatus,
   type AwardResult,
   type CoinRule,
-  type CoinStudent,
+  type GroupCoins,
   type GradeDay,
   type HomeworkDay,
   type Person,
@@ -162,7 +162,7 @@ export function Journal({ groupId }: { groupId: string }) {
   const att = useLms<AttendanceDay>(groupId, paths.att, ready && can.att);
   const grades = useLms<GradeDay>(groupId, paths.grade, ready && can.grade);
   const hw = useLms<HomeworkDay>(groupId, paths.hw, ready && can.hw);
-  const coins = useLms<{ rules: CoinRule[]; students: CoinStudent[] }>(groupId, paths.coin, can.coin);
+  const coins = useLms<GroupCoins>(groupId, paths.coin, can.coin);
 
   const [awarding, setAwarding] = useState<Person | null>(null);
   const [last, setLast] = useState<{ text: string; txIds: string[] } | null>(null);
@@ -179,6 +179,7 @@ export function Journal({ groupId }: { groupId: string }) {
   const scores = new Map(grades.data?.students.map((x) => [x.student.id, x.score]));
   const balances = new Map(coins.data?.students.map((x) => [x.student.id, x.balance]));
   const homeworks = hw.data?.homeworks ?? [];
+  const debtor = !!awarding && !!coins.data?.students.find((x) => x.student.id === awarding.id)?.blocked;
 
   /** Darhol ko'rsatadi, keyin saqlaydi; xato bo'lsa serverdagi holatga qaytadi. */
   async function save<T>(path: string, change: (d: T) => T, request: () => Promise<unknown>) {
@@ -381,10 +382,11 @@ export function Journal({ groupId }: { groupId: string }) {
 
       {awarding && (
         <Modal title={fullName(awarding)} onClose={() => setAwarding(null)}>
-          {!coins.data?.rules.length && <EmptyState bare small icon={Gem} text={uz.coins.noRules} />}
+          {!coins.data?.rules.length && <EmptyState bare small icon={Gem} text={coins.data?.canGive === false ? uz.coins.teacherOff : uz.coins.noRules} />}
+          {debtor && <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{uz.coins.allBlocked}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             {coins.data?.rules.map((r) => (
-              <button key={r.id} type="button" disabled={busy} onClick={() => void award(r)} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left text-sm font-medium ring-1 ring-sand-200 transition hover:bg-sand-50 active:scale-[.98] disabled:opacity-60">
+              <button key={r.id} type="button" disabled={busy || (debtor && r.amount > 0)} onClick={() => void award(r)} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left text-sm font-medium ring-1 ring-sand-200 transition hover:bg-sand-50 active:scale-[.98] disabled:opacity-60">
                 {r.name}
                 <span className={cx('font-mono text-lg font-semibold', r.amount < 0 ? 'text-alert-600' : 'text-brand-700')}>{r.amount > 0 ? `+${r.amount}` : r.amount}</span>
               </button>

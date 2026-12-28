@@ -18,6 +18,8 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT'] as const;
+export const COIN_TX_KINDS = ['RULE', 'ATTENDANCE', 'EXAM', 'ADJUST', 'PURCHASE'] as const;
+export type CoinTxKind = (typeof COIN_TX_KINDS)[number];
 export const COIN_RULE_KINDS = ['MANUAL', 'ATTENDANCE_PRESENT', 'ATTENDANCE_LATE', 'ATTENDANCE_ABSENT', 'EXAM_RESULT', 'GRADE', 'HOMEWORK_RESULT', 'PAYMENT_ON_TIME'] as const;
 export const SHOP_ORDER_STATUSES = ['PENDING', 'DELIVERED', 'CANCELLED'] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];

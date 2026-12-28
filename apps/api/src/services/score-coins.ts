@@ -1,6 +1,7 @@
 import type { Prisma } from '@edex/db';
 import { uz } from '@edex/shared';
 import { scoreCoinChange } from './coin-rules';
+import { coinBlocked } from './coins';
 import { pickExamCoinRule } from './exams/rules';
 
 /**
@@ -21,6 +22,8 @@ export async function applyScoreCoin(
   if (change.voidTxId)
     await tx.coinTransaction.updateMany({ where: { id: change.voidTxId, voidedAt: null }, data: { voidedAt: new Date(), voidReason: uz.coins.scoreChanged } });
   if (!change.create) return change.voidTxId ? null : (live?.txId ?? null);
+  // qarzdorga yangi coin yo'q; oldin olgan coini bor baho o'zgarsa — almashtiriladi
+  if (change.create.amount > 0 && !change.voidTxId && (await coinBlocked(tx, [p.studentId])).size) return null;
   const t = await tx.coinTransaction.create({
     data: {
       studentId: p.studentId,
