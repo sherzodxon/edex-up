@@ -87,7 +87,9 @@ export async function uploadImage<T>(path: string, uri: string, mime = 'image/jp
   if (Platform.OS === 'web') form.append('file', await (await fetch(uri)).blob(), 'photo.jpg');
   else form.append('file', { uri, name: mime === 'image/png' ? 'photo.png' : 'photo.jpg', type: mime } as unknown as Blob);
   const send = () =>
-    fetch(`${API_URL}${path}`, { method: 'POST', headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, body: form });
+    fetch(`${API_URL}${path}`, { method: 'POST', headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, body: form }).catch(() => {
+      throw new ApiError(0, uz.errors.network);
+    });
   let res = await send();
   if (res.status === 401 && (await refreshSession())) res = await send();
   const data = await res.json().catch(() => undefined);
