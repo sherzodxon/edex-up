@@ -10,7 +10,7 @@ import { prisma } from '@edex/db';
 import { currentMonth, formatDateTimeTashkent, uz, type AssistantPermission, lessonsOn } from '@edex/shared';
 import { tashkentMoment } from '../face/rules';
 import { notify } from './index';
-import { movesSelect, slotsOnDay } from '../../lib/selects';
+import { movesSelect, slotsOnDay, studying } from '../../lib/selects';
 
 export const AFTER_LESSON_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -120,7 +120,7 @@ export async function runTeacherTasks(now = new Date()) {
       title: true,
       dueAt: true,
       groupId: true,
-      group: { select: { name: true, students: { where: { leftAt: null }, select: { studentId: true } } } },
+      group: { select: { name: true, students: { where: studying, select: { studentId: true } } } },
       submissions: { select: { studentId: true } },
     },
   });

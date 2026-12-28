@@ -314,6 +314,12 @@ header[data-exam-locked] {
 }
 
 /* Loaderlar (components/loaders.tsx): ingichka chiziq, nuqtalar, yaltiroq placeholder */
+/* menyu bo'limi paneli (shell.tsx) */
+@keyframes nav-flyout {
+  from { opacity: 0; transform: translateX(-8px); }
+}
+.nav-flyout { animation: nav-flyout 0.18s var(--ease-calm); }
+
 @keyframes line-run {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }

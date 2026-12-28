@@ -2,10 +2,12 @@ import { applyDiscount, teacherShare, dayOf, weekdayOf, type SlotLite } from '@e
 
 /** Sof moliya qoidalari (testlanadi). */
 
-/** O'quvchi shu oyda guruhda bo'lganmi: oy tugashidan oldin qo'shilgan va oy boshidan oldin chiqmagan. */
-export function activeInMonth(m: { joinedAt: Date; leftAt: Date | null }, range: { start: Date; end: Date }) {
-  return m.joinedAt < range.end && (!m.leftAt || m.leftAt >= range.start);
-}
+/** Shu kuni muzlatilganmi. Davr: boshlangan kundan qayta boshlangan kungacha (u kun kirmaydi). */
+export const isFrozen = (spans: { fromDate: Date; toDate: Date | null }[], date: string) => spans.some((s) => dayOf(s.fromDate) <= date && (!s.toDate || date < dayOf(s.toDate)));
+
+/** Muzlatilgan darslar uchun ayirma (musbat son): shu oy uchun yozilgan summaning muzlatilgan darslarga to'g'ri keladigan qismi. */
+export const freezeCredit = (amount: number, lessons: string[], spans: Parameters<typeof isFrozen>[0]) =>
+  lessons.length ? Math.round((Math.max(0, amount) * lessons.filter((d) => isFrozen(spans, d)).length) / lessons.length) : 0;
 
 /** Ustoz oyligi: har bir to'lovdan to'lov paytidagi foiz bo'yicha ulush (har biri pastga yaxlitlanadi). */
 export function accrueSalary(payments: { amount: number; teacherPercent: number }[]) {
@@ -57,7 +59,7 @@ export function lessonDates(month: string, slots: SlotLite[]): string[] {
 
 /**
  * Oylik summa darslar bo'yicha:
- * - yangi o'quvchi (shu oyda qo'shilgan) — faqat qo'shilgan kundan keyingi darslar;
+ * - yangi o'quvchi (shu oyda faollashtirilgan) — faqat faollashtirilgan kundan keyingi darslar;
  * - sababli (admin belgilagan) kunlardagi darslar olinmaydi;
  * - sababsiz qoldirilgan darslar — to'liq to'lanadi.
  * Jadval bo'lmasa (dars kunlari 0) — to'liq oy narxi.

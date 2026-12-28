@@ -16,6 +16,7 @@ import {
   BookOpen,
   CalendarDays,
   CalendarOff,
+  ChevronRight,
   ChartColumn,
   ChartNoAxesCombined,
   ClipboardCheck,
@@ -66,6 +67,7 @@ import { cx, Logo, Spinner } from './ui';
 // faqat admin ochganda yuklanadi
 const GlobalSearch = dynamic(() => import('./global-search'), { ssr: false });
 
+/** section — bir bo'limdagi ketma-ket sahifalar bitta tugma ostida (desktop — yon panel, mobil — ochiladigan ro'yxat) */
 export type NavItem = { href: string; label: string; section?: string };
 
 /** Menyu ikonkalari (href oxiri bo'yicha) — barcha rollarda bir xil */
@@ -116,6 +118,27 @@ const ICONS: Record<string, LucideIcon> = {
   'ai-limits': Gauge,
   settings: Settings,
 };
+/** Bo'lim tugmasi: `data-tour` nomi va ikonkasi */
+const SECTIONS: Record<string, { id: string; icon: LucideIcon }> = {
+  [uz.nav.sections.teachers]: { id: 's-teachers', icon: GraduationCap },
+  [uz.nav.sections.study]: { id: 's-study', icon: BookOpen },
+  [uz.nav.sections.exams]: { id: 's-exams', icon: ClipboardCheck },
+  [uz.nav.sections.finance]: { id: 's-finance', icon: Wallet },
+  [uz.nav.sections.coins]: { id: 's-coins', icon: Gem },
+  [uz.nav.sections.reports]: { id: 's-reports', icon: ChartNoAxesCombined },
+  [uz.nav.sections.settings]: { id: 's-settings', icon: Settings },
+};
+/** Ketma-ket bir bo'lim sahifalari — bitta guruh; bo'limda faqat bitta sahifa ochiq bo'lsa, u oddiy havola bo'ladi */
+function groupNav(nav: NavItem[]) {
+  const out: { section?: string; items: NavItem[] }[] = [];
+  for (const item of nav) {
+    const last = out.at(-1);
+    if (item.section && last?.section === item.section) last.items.push(item);
+    else out.push({ section: item.section, items: [item] });
+  }
+  return out;
+}
+
 /** Adminda lavozimi, boshqalarda roli */
 const positionLabel = (u: AuthUser) => uz.staff.positions[u.adminProfile?.position as AdminPosition] ?? uz.roles[u.role];
 
@@ -135,6 +158,9 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       localStorage.setItem('sidebar-mini', v ? '0' : '1');
       return !v;
     });
+  // ochiq bo'lim: desktop — yon panel, mobil — ro'yxat ichida
+  const [section, setSection] = useState<string | null>(null);
+  const aside = useRef<HTMLElement>(null);
   const canSearch = role === 'ADMIN';
   const [searching, setSearching] = useState(false);
   useEffect(() => {
@@ -175,7 +201,27 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   }, [notif.data, user, router]);
 
   // mobil menyu: sahifa almashsa yopiladi; ochiqda orqa sahifa aylanmaydi, Esc yopadi
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setSection(null);
+  }, [pathname]);
+  useEffect(() => {
+    if (!section) return;
+    // klaviatura panel ichidan davom etsin (mobilda panel ko'rinmaydi, fokus o'zgarmaydi)
+    aside.current?.querySelector<HTMLElement>('.nav-flyout a')?.focus();
+    const onDown = (e: PointerEvent) => !aside.current?.contains(e.target as Node) && setSection(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setSection(null);
+      aside.current?.querySelector<HTMLElement>('nav [aria-expanded=true]')?.focus();
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [section]);
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -205,7 +251,31 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       </div>
     );
 
-  const isActive = (href: string) => (href === nav[0].href ? pathname === href : pathname.startsWith(href));
+  const isActive = (href: string) => pathname === href || (href !== nav[0].href && pathname.startsWith(`${href}/`));
+  const groups = groupNav(nav);
+  const opened = groups.find((g) => g.section && g.section === section);
+  const rowClass = (on: boolean) =>
+    cx('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors', on ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink-muted hover:bg-sand-100 hover:text-ink');
+  const link = (item: NavItem, top: boolean) => {
+    const Icon = iconFor(item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        data-tour={top ? (item.href.split('/')[2] ?? 'home') : undefined}
+        aria-current={isActive(item.href) ? 'page' : undefined}
+        onClick={() => {
+          setOpen(false);
+          setSection(null);
+        }}
+        title={top && mini ? item.label : undefined}
+        className={cx(rowClass(isActive(item.href)), top && mini && 'md:justify-center')}
+      >
+        <Icon className="size-4.5 shrink-0" aria-hidden />
+        <span className={cx(top && mini && 'md:sr-only')}>{item.label}</span>
+      </Link>
+    );
+  };
 
   return (
     <div className="min-h-dvh md:flex">
@@ -243,13 +313,14 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       />
 
       <aside
+        ref={aside}
         id="side-nav"
         className={cx(
           // mobil — chapdan siljib chiqadigan panel (yopiqda ko'rinmas va Tab bilan ham kirilmaydi); desktop — doimiy sidebar
           'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-out',
           mini && 'md:w-[76px]',
           open ? 'visible translate-x-0' : 'invisible -translate-x-full',
-          'md:visible md:sticky md:top-0 md:z-auto md:h-dvh md:max-w-none md:shrink-0 md:translate-x-0 md:border-r md:border-sand-200 md:shadow-none md:transition-none',
+          'md:visible md:sticky md:top-0 md:z-30 md:h-dvh md:max-w-none md:shrink-0 md:translate-x-0 md:border-r md:border-sand-200 md:shadow-none md:transition-none',
         )}
       >
         <div className={cx('flex items-center justify-between gap-2.5 px-5 py-4 text-lg font-semibold tracking-tight md:py-5', mini && 'md:flex-col md:px-3')}>
@@ -306,29 +377,26 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
               </span>
             )}
           </Link>
-          {nav.map((item, i) => {
-            const Icon = iconFor(item.href);
+          {groups.map(({ section: name, items }) => {
+            if (!name || items.length === 1) return link(items[0], true);
+            const { id, icon: Icon } = SECTIONS[name];
+            const on = section === name;
+            const current = items.some((x) => isActive(x.href));
             return (
-              <div key={item.href}>
-                {item.section && item.section !== nav[i - 1]?.section && (
-                  <div className={cx('px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wide text-sand-500 uppercase', mini && 'md:mx-3 md:mt-3 md:mb-2 md:h-px md:overflow-hidden md:bg-sand-200 md:p-0 md:text-transparent')}>
-                    {item.section}
-                  </div>
-                )}
-                <Link
-                  href={item.href}
-                  data-tour={item.href.split('/')[2] ?? 'home'}
-                  onClick={() => setOpen(false)}
-                  title={mini ? item.label : undefined}
-                  className={cx(
-                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
-                    mini && 'md:justify-center',
-                    isActive(item.href) ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink-muted hover:bg-sand-100 hover:text-ink',
-                  )}
+              <div key={name}>
+                <button
+                  type="button"
+                  data-tour={id}
+                  aria-expanded={on}
+                  title={mini ? name : undefined}
+                  onClick={() => setSection(on ? null : name)}
+                  className={cx(rowClass(current), on && !current && 'bg-sand-100 text-ink', mini && 'md:justify-center')}
                 >
                   <Icon className="size-4.5 shrink-0" aria-hidden />
-                  <span className={cx(mini && 'md:sr-only')}>{item.label}</span>
-                </Link>
+                  <span className={cx('flex-1', mini && 'md:sr-only')}>{name}</span>
+                  <ChevronRight className={cx('size-4 shrink-0 opacity-60 transition-transform', on && 'max-md:rotate-90', mini && 'md:hidden')} aria-hidden />
+                </button>
+                {on && <div className="mt-0.5 ml-5 space-y-0.5 border-l border-sand-200 pl-2 md:hidden">{items.map((x) => link(x, false))}</div>}
               </div>
             );
           })}
@@ -354,6 +422,16 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
             <LogOut className="size-4.5" aria-hidden />
           </button>
         </div>
+        {opened && (
+          <div
+            role="group"
+            aria-label={opened.section}
+            className="nav-flyout absolute inset-y-0 left-full w-64 overflow-y-auto border-r border-sand-200 bg-white p-3 shadow-xl max-md:hidden"
+          >
+            <div className="px-3 pt-2.5 pb-4 text-lg font-semibold tracking-tight">{opened.section}</div>
+            <div className="space-y-0.5">{opened.items.map((x) => link(x, false))}</div>
+          </div>
+        )}
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>

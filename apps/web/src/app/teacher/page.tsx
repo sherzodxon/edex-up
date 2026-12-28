@@ -5,6 +5,7 @@ import { UsersRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { uz, type GroupDetail } from '@edex/shared';
+import { groupStatusTone } from '@/components/group/members';
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { InstallCard } from '@/components/install-card';
 import { TodayLessons } from '@/components/today-lessons';
@@ -41,7 +42,7 @@ export default function TeacherGroups() {
                 <h2 className="font-semibold">{g.name}</h2>
                 <span className="flex gap-1">
                   {g.teacherId !== user?.id && <Badge tone="amber">{uz.assistant.badge}</Badge>}
-                  <Badge tone={g.status === 'ACTIVE' ? 'green' : 'slate'}>{uz.groupStatus[g.status]}</Badge>
+                  <Badge tone={groupStatusTone[g.status]}>{uz.groupStatus[g.status]}</Badge>
                 </span>
               </div>
               <p className="mb-3 text-sm text-sand-500">

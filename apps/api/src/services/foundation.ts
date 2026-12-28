@@ -26,6 +26,7 @@ import {
 import { readQuestion } from '@edex/shared/exam';
 import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
+import { studying } from '../lib/selects';
 import { imagePath } from './exams/core';
 import { MAX_PAGE_LEAVES, SUBMIT_GRACE_MS } from './exams/rules';
 import { teacherGroupsWhere } from './assistants';
@@ -476,7 +477,7 @@ export async function sendFoundationClosingNotices(now = new Date()) {
   });
   for (const e of exams) {
     const started = new Set(e.attempts.map((a) => a.studentId));
-    const roster = await prisma.groupStudent.findMany({ where: { groupId: e.groupId, leftAt: null }, select: { studentId: true } });
+    const roster = await prisma.groupStudent.findMany({ where: { groupId: e.groupId, ...studying }, select: { studentId: true } });
     const ids = roster.map((r) => r.studentId).filter((id) => !started.has(id));
     if (!ids.length) continue;
     notifyLater(ids, {

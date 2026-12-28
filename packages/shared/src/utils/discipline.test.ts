@@ -66,6 +66,11 @@ describe('belgilanmagan darslar', () => {
     expect(run([['2026-12-09', full]], undefined, new Set(['2026-12-07']))).toEqual([]);
   });
 
+  it('guruh muzlatilgan kun chiqmaydi', () => {
+    const frozen = { ...g, frozen: new Set(['2026-12-07']) };
+    expect(pendingLessons({ groups: [frozen], from: '2026-12-06', to: '2026-12-09', now: { date: '2026-12-09', minute: 23 * 60 }, holidays: new Set(), facts: new Map([['g1|2026-12-09', full]]) })).toEqual([]);
+  });
+
   it("guruh boshlanishidan oldin yoki a'zosi yo'q kun chiqmaydi", () => {
     const later = { ...g, members: [{ joinedAt: '2026-12-08', leftAt: null }] };
     const r = pendingLessons({ groups: [later], from: '2026-12-06', to: '2026-12-09', now: { date: '2026-12-09', minute: 23 * 60 }, holidays: new Set(), facts: new Map([['g1|2026-12-09', full]]) });

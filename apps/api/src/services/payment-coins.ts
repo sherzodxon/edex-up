@@ -23,7 +23,7 @@ async function monthFinance(month: string, studentId?: string) {
   const [owed, before, inMonth] = await Promise.all([
     prisma.charge.groupBy({
       by: ['studentId'],
-      where: { ...live, studentId: { in: ids }, OR: [{ month: { lt: month } }, { month, kind: { in: ['MONTHLY', 'EXCUSED'] } }] },
+      where: { ...live, studentId: { in: ids }, OR: [{ month: { lt: month } }, { month, kind: { in: ['MONTHLY', 'EXCUSED', 'FROZEN'] } }] },
       _sum: { amount: true },
     }),
     prisma.payment.groupBy({ by: ['studentId'], where: { ...live, studentId: { in: ids }, paidAt: { lt: start } }, _sum: { amount: true } }),

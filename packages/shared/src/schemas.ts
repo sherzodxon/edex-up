@@ -10,6 +10,7 @@ import {
   ASSISTANT_PERMISSIONS,
   ASSIGNMENT_CHECKS,
   GROUP_STATUSES,
+  MEMBER_STATUSES,
   SUBMISSION_FORMATS,
   PAYMENT_METHODS,
   STUDENT_STATUSES,
@@ -27,6 +28,7 @@ import {
   STAT_PEOPLE_KINDS,
 } from './enums';
 import { uz } from './messages/uz';
+import { addDays } from './utils/discipline';
 import { todayTashkent } from './utils/format';
 import { periodDays, presetPeriod, type Period } from './utils/period';
 import { normalizePhone } from './utils/phone';
@@ -94,6 +96,8 @@ export const listQuerySchema = z.object({
 export const studentListQuerySchema = listQuerySchema.extend({
   groupId: z.string().optional(),
   status: z.enum(STUDENT_STATUSES).optional(),
+  /** guruhdagi holati (faollashtirilmagan / muzlatilgan) */
+  member: z.enum(MEMBER_STATUSES).optional(),
 });
 
 export const groupListQuerySchema = listQuerySchema.extend({
@@ -119,8 +123,8 @@ const studentBase = z.object({
   note: optText,
   status: z.enum(STUDENT_STATUSES).default('ACTIVE'),
 });
-/** Ketgan (LEFT) o'quvchi yaratilmaydi: ketish faqat sabab bilan (`studentLeaveSchema`) */
-export const studentCreateSchema = studentBase.extend({ status: z.enum(['ACTIVE', 'FROZEN']).default('ACTIVE'), password: passwordSchema.optional() });
+/** Ketish va muzlatish faqat sabab bilan (`studentLeaveSchema`, `memberFreezeSchema`) — yangi o'quvchi doim ACTIVE */
+export const studentCreateSchema = studentBase.extend({ status: z.literal('ACTIVE').default('ACTIVE'), password: passwordSchema.optional() });
 export const studentUpdateSchema = patchOf(studentBase).extend({ isActive: z.boolean().optional() });
 
 const longNote = z.string().trim().max(2000);
@@ -272,7 +276,8 @@ export const groupCreateSchema = z.object({
   monthlyPrice: money.optional(),
   startDate: dateString,
   endDate: dateString.nullish(),
-  status: z.enum(GROUP_STATUSES).default('ACTIVE'),
+  /** FROZEN — faqat sabab bilan (`freezeSchema`) */
+  status: z.enum(['ACTIVE', 'FINISHED']).default('ACTIVE'),
   /** yordamchi ustozlar (to'liq almashtiriladi) */
   assistantIds: z.array(id).max(10).optional(),
 });
@@ -283,6 +288,18 @@ export const groupStudentAddSchema = z.object({
   discountPercent: percent.default(0),
   /** Guruhga qo'shilgan sana (Tashkent). Bo'sh — bugun. Birinchi oy shu kundan darslar bo'yicha hisoblanadi. */
   joinedAt: dateString.optional(),
+});
+
+const pastDate = dateString.refine((v) => v <= todayTashkent(), { message: uz.freeze.errors.future });
+const freezeReason = text.pipe(z.string().max(500));
+/** Guruhni yoki o'quvchini muzlatish: sabab majburiy, sana — birinchi o'tilmaydigan kun */
+export const freezeSchema = z.object({ date: pastDate, reason: freezeReason });
+export const unfreezeSchema = z.object({ date: pastDate });
+export const memberFreezeSchema = freezeSchema.extend({ studentId: id });
+/** Yangi o'quvchi oldindan (ko'pi bilan 60 kun) faollashtirilishi mumkin */
+export const memberActivateSchema = z.object({
+  studentIds: z.array(id).min(1).max(100),
+  date: dateString.refine((v) => v <= addDays(todayTashkent(), 60), { message: e.invalidDate }),
 });
 
 /** O'quvchining guruhdagi imtiyozi: chegirma (100 — to'lovdan ozod) va shu o'quvchi uchun ustoz ulushi (null — umumiy foiz). */
@@ -450,7 +467,12 @@ export const paymentCreateSchema = z.object({
 export const voidSchema = z.object({ reason: text });
 
 export const chargeListQuerySchema = listQuerySchema.extend({ month: monthString.optional(), groupId: z.string().optional() });
-export const generateChargesSchema = z.object({ month: monthString });
+export const generateChargesSchema = z.object({ month: monthString, groupId: z.string().optional() });
+export const monthlySumsSchema = z.object({
+  month: monthString,
+  reason: text.pipe(z.string().max(500)),
+  items: z.array(z.object({ studentId: id, amount: money })).min(1).max(200),
+});
 export const chargeCreateSchema = z.object({ studentId: id, groupId: id, month: monthString, amount, note: optText });
 
 export const expenseListQuerySchema = listQuerySchema.extend({

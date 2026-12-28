@@ -25,6 +25,8 @@ export type DisciplineGroup = {
   teacherId: string | null;
   startDate: string;
   endDate: string | null;
+  /** guruh muzlatilgan kunlar */
+  frozen?: Set<string>;
   slots: { weekday: number; startTime: string; endTime: string; moves?: MoveLike[] }[];
   members: { joinedAt: string; leftAt: string | null }[];
 };
@@ -47,7 +49,7 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 /** `d` kungi dars vazifasi: keyingi dars kunigacha berilsa — berilgan; `open` — keyingi dars kuni hali kelmagan. */
 function homeworkState(g: DisciplineGroup, d: string, input: { now: { date: string }; holidays: Set<string>; facts: Map<string, DayFacts> }) {
   for (let x = d; x <= input.now.date; x = addDays(x, 1)) {
-    if (x !== d && !input.holidays.has(x) && lessonsOn(g.slots, x).length) return { given: false, open: false };
+    if (x !== d && !input.holidays.has(x) && !g.frozen?.has(x) && lessonsOn(g.slots, x).length) return { given: false, open: false };
     if (input.facts.get(`${g.id}|${x}`)?.homeworkGiven) return { given: true, open: true };
   }
   return { given: false, open: true };
@@ -70,7 +72,7 @@ export function pendingLessons(input: {
   const out: PendingLesson[] = [];
   for (const g of input.groups) {
     for (let d = input.from; d <= input.to && d <= input.now.date; d = addDays(d, 1)) {
-      if (d < g.startDate || (g.endDate && d > g.endDate) || input.holidays.has(d)) continue;
+      if (d < g.startDate || (g.endDate && d > g.endDate) || input.holidays.has(d) || g.frozen?.has(d)) continue;
       const slots = lessonsOn(g.slots, d);
       if (!slots.length) continue;
       const lastEnd = Math.max(...slots.map((s) => toMin(s.endTime)));

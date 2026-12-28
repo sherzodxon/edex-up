@@ -10,7 +10,7 @@ import { notify } from './notify';
 export async function sendAnnouncement(actorId: string, d: { text: string; imageId?: string | null; groupIds: string[] }) {
   const groupIds = [...new Set(d.groupIds)];
   const groups = await prisma.group.findMany({
-    where: { id: { in: groupIds }, status: 'ACTIVE' },
+    where: { id: { in: groupIds }, status: { not: 'FINISHED' } },
     select: { id: true, name: true, teacherId: true, students: { where: { leftAt: null }, select: { studentId: true } } },
   });
   if (groups.length !== groupIds.length) throw new HttpError(400, uz.errors.notFound);

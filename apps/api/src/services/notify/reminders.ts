@@ -7,7 +7,7 @@ import { runStaffTaskReminders } from '../staff-tasks';
 import { runTeacherTasks } from './tasks';
 import { runLateTeacherAlerts } from '../checkin';
 import { alertError } from '../../lib/alert';
-import { movesSelect, slotsOnDay } from '../../lib/selects';
+import { movesSelect, slotsOnDay, studying } from '../../lib/selects';
 
 export const REMIND_BEFORE_MIN = 30;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -28,7 +28,7 @@ export async function runLessonReminders(now = new Date()) {
       moves: movesSelect,
       room: { select: { name: true } },
       group: {
-        select: { id: true, name: true, teacherId: true, room: { select: { name: true } }, students: { where: { leftAt: null }, select: { studentId: true } } },
+        select: { id: true, name: true, teacherId: true, room: { select: { name: true } }, students: { where: studying, select: { studentId: true } } },
       },
     },
   });

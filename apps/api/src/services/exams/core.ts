@@ -1,9 +1,10 @@
 import { aiEnabled } from './ai-config';
 import { prisma, type Prisma } from '@edex/db';
-import { currentMonth, monthRange, uz } from '@edex/shared';
+import { currentMonth, dateOf, monthRange, uz } from '@edex/shared';
 import { groupBy } from '../../lib/group-by';
 import { HttpError, notFound } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
+import { isFrozen } from '../finance-rules';
 import { signMedia } from '../../lib/tokens';
 import { allows, permsOf } from '../assistants';
 import { defaultKind, effectiveLimit } from './rules';
@@ -129,13 +130,14 @@ type RosterExam = { groupId: string; startsAt: Date | null; month: string };
 export async function examRosters(exams: RosterExam[]) {
   const rows = await prisma.groupStudent.findMany({
     where: { groupId: { in: [...new Set(exams.map((e) => e.groupId))] } },
-    select: { groupId: true, joinedAt: true, leftAt: true, student: { select: personSelect } },
+    select: { groupId: true, studentId: true, joinedAt: true, leftAt: true, student: { select: personSelect } },
     orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
   });
+  const freezes = groupBy(await prisma.freeze.findMany({ where: { groupId: { in: exams.map((e) => e.groupId) }, studentId: { not: null } } }), (f) => `${f.groupId}:${f.studentId}`);
   const byGroup = groupBy(rows, (r) => r.groupId);
   return exams.map((e) => {
     const at = e.startsAt ?? monthRange(e.month).end;
-    return (byGroup.get(e.groupId) ?? []).filter((r) => r.joinedAt <= at && (!r.leftAt || r.leftAt >= at)).map((r) => r.student);
+    return (byGroup.get(e.groupId) ?? []).filter((r) => r.joinedAt <= at && (!r.leftAt || r.leftAt >= at) && !isFrozen(freezes.get(`${r.groupId}:${r.studentId}`) ?? [], dateOf(at))).map((r) => r.student);
   });
 }
 

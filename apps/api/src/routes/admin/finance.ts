@@ -2,9 +2,9 @@ import { Router, type Request } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import {
   addMonths,
+  adminCan,
   adjustmentCreateSchema,
   chargeCreateSchema,
-  dateOf,
   ENABLED_PAYMENT_METHODS,
   excusedCreateSchema,
   chargeListQuerySchema,
@@ -16,8 +16,8 @@ import {
   formatSum,
   generateChargesSchema,
   monthQuerySchema,
+  monthlySumsSchema,
   monthRange,
-  monthOf,
   paymentCreateSchema,
   paymentListQuerySchema,
   payoutCreateSchema,
@@ -28,8 +28,10 @@ import {
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect, movesSelect } from '../../lib/selects';
-import { activeInMonth, excusedCredit, lessonDates, monthlyCharge } from '../../services/finance-rules';
+import { generateCharges } from '../../services/charges';
+import { excusedCredit, isFrozen, lessonDates } from '../../services/finance-rules';
 import { allBalances, chargeSelect, paymentReceipt, paymentSelect, salaries, studentFinance } from '../../services/finance';
+import { groupFinance, setMonthlySums } from '../../services/group-finance';
 import { debtContacts } from '../../services/retention';
 import { coinsLater, paymentCoinsAfterPayment, paymentCoinsAfterVoid, syncPaymentCoins } from '../../services/payment-coins';
 import { assertUserRole } from '../../services/users';
@@ -157,69 +159,20 @@ financeRouter.get('/charges', async (req, res) => {
   res.json({ ...list, sum: sumOf(sum) });
 });
 
-/**
- * Oyni hisoblash: faol guruhlardagi faol o'quvchilarga, darslar bo'yicha
- * (yangi o'quvchi — qo'shilgan kundan; admin belgilagan sababli kunlar olinmaydi).
- * Takror bosilsa, mavjudlari (bekor qilinganlari ham) qayta yozilmaydi.
- */
+/** Oyni hisoblash (`groupId` — faqat shu guruh). Qoida — `generateCharges`. */
 financeRouter.post('/charges/generate', async (req, res) => {
-  const { month } = generateChargesSchema.parse(req.body);
-  const r = monthRange(month);
-  const [members, existing, excused] = await Promise.all([
-    prisma.groupStudent.findMany({
-      where: {
-        group: { status: 'ACTIVE' },
-        student: { isActive: true, studentProfile: { status: 'ACTIVE' } },
-      },
-      include: { group: { select: { name: true, monthlyPrice: true, slots: { select: { weekday: true, moves: movesSelect } } } } },
-    }),
-    prisma.charge.findMany({ where: { month, kind: 'MONTHLY' }, select: { studentId: true, groupId: true } }),
-    // Hali ayirma yozilmagan sababli kunlar (oy hisoblanmasdan oldin belgilanganlar)
-    prisma.excusedAbsence.findMany({
-      where: { voidedAt: null, creditChargeId: null, date: { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) } },
-      select: { studentId: true, groupId: true, date: true },
-    }),
-  ]);
-  const done = new Set(existing.map((c) => `${c.studentId}:${c.groupId}`));
-  const excusedBy = new Map<string, string[]>();
-  for (const e of excused) {
-    const k = `${e.studentId}:${e.groupId}`;
-    excusedBy.set(k, [...(excusedBy.get(k) ?? []), e.date.toISOString().slice(0, 10)]);
-  }
-
-  const eligible = members.filter((m) => activeInMonth(m, r));
-  const data = eligible
-    .filter((m) => !done.has(`${m.studentId}:${m.groupId}`))
-    .map((m) => {
-      const key = `${m.studentId}:${m.groupId}`;
-      const c = monthlyCharge({
-        price: m.group.monthlyPrice,
-        discountPercent: m.discountPercent,
-        lessons: lessonDates(month, m.group.slots),
-        joinedDate: monthOf(m.joinedAt) === month ? dateOf(m.joinedAt) : null,
-        excusedDates: excusedBy.get(key) ?? [],
-      });
-      return {
-        kind: 'MONTHLY' as const,
-        studentId: m.studentId,
-        groupId: m.groupId,
-        groupName: m.group.name,
-        month,
-        amount: c.amount,
-        discountPercent: m.discountPercent,
-        note: c.total && c.billable < c.total ? uz.finance.lessonsNote(c.billable, c.total) : null,
-        createdById: req.auth!.userId,
-      };
-    })
-    .filter((c) => c.amount > 0);
-
-  await prisma.$transaction(async (tx) => {
-    if (data.length) await tx.charge.createMany({ data });
-    await audit(tx, req.auth!.userId, 'charge.generate', 'Charge', null, { month, created: data.length });
-  });
+  const { month, groupId } = generateChargesSchema.parse(req.body);
+  const r = await prisma.$transaction(
+    async (tx) => {
+      const x = await generateCharges(tx, month, req.auth!.userId, { groupId });
+      await audit(tx, req.auth!.userId, 'charge.generate', 'Charge', null, { month, groupId, created: x.created });
+      return x;
+    },
+    { timeout: 30_000, maxWait: 10_000 },
+  );
   // oldindan to'laganlar: coin oylik hisoblangach beriladi
   coinsLater(syncPaymentCoins(month));
-  res.json({ created: data.length, skipped: eligible.length - data.length });
+  res.json(r);
 });
 
 financeRouter.post('/charges', async (req, res) => {
@@ -242,7 +195,22 @@ financeRouter.post('/charges', async (req, res) => {
 
 financeRouter.post('/charges/:id/void', async (req, res) => {
   await voidRecord(req, 'Charge', (where, data) => prisma.charge.updateMany({ where, data }), (id) => prisma.charge.findUnique({ where: { id } }));
+  // oylik bekor bo'lsa, uning muzlatilgan kunlar ayirmasi ham (aks holda balans manfiy hisobdan oshib ketadi)
+  const c = await prisma.charge.findUniqueOrThrow({ where: { id: String(req.params.id) } });
+  if (c.kind === 'MONTHLY')
+    await prisma.charge.updateMany({ where: { kind: 'FROZEN', studentId: c.studentId, groupId: c.groupId, month: c.month, voidedAt: null }, data: { voidedAt: c.voidedAt, voidReason: c.voidReason } });
   coinsLater(syncPaymentCoins(currentMonth()));
+  res.status(204).end();
+});
+
+// ---------- Bitta guruh moliyasi ----------
+financeRouter.get('/groups/:id', async (req, res) => {
+  res.json(await groupFinance(req.params.id, monthQuerySchema.parse(req.query).month ?? currentMonth(), adminCan(req.auth, 'FINANCE')));
+});
+
+/** Oylik summasini hammaga yoki bir nechtasiga qo'lda belgilash (sabab bilan) */
+financeRouter.put('/groups/:id/monthly', async (req, res) => {
+  await setMonthlySums(req.params.id, req.auth!.userId, monthlySumsSchema.parse(req.body));
   res.status(204).end();
 });
 
@@ -259,6 +227,8 @@ financeRouter.post('/excused', async (req, res) => {
   const lessons = lessonDates(month, membership.group.slots);
   if (!lessons.includes(d.date)) throw new HttpError(400, uz.errors.noLessonOnDate);
   const date = new Date(d.date);
+  const freezes = await prisma.freeze.findMany({ where: { groupId: d.groupId, OR: [{ studentId: null }, { studentId: d.studentId }] }, select: { fromDate: true, toDate: true } });
+  if (isFrozen(freezes, d.date)) throw new HttpError(400, uz.freeze.errors.excusedFrozen);
   if (await prisma.excusedAbsence.findFirst({ where: { studentId: d.studentId, groupId: d.groupId, date, voidedAt: null } }))
     throw new HttpError(409, uz.errors.duplicate);
 

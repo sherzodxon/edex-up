@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import { assertAssistants } from '../../services/assistants';
-import { adminCan, groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, uz } from '@edex/shared';
+import { adminCan, freezeSchema, groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, memberActivateSchema, memberFreezeSchema, todayTashkent, unfreezeSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { groupInclude, personSelect, slotsInclude } from '../../lib/selects';
+import { activateMembers, freezeGroup, freezeInclude, freezeMember, joinGroup, toFreezeRow, unfreezeGroup } from '../../services/members';
 import { ensureGroupSlot } from '../../services/exams/core';
 import { assertGroupSlotsFree } from '../../services/schedule';
 import { resyncStudentParents } from '../../services/telegram/links';
@@ -38,15 +39,19 @@ groupsRouter.get('/:id', async (req, res) => {
     include: {
       ...groupInclude,
       slots: slotsInclude(),
+      // ochiqlari hammasi, tugaganlari ham (tarix)
+      freezes: { orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], include: freezeInclude },
       students: {
         where: { leftAt: null },
-        orderBy: { joinedAt: 'asc' },
-        select: { studentId: true, joinedAt: true, discountPercent: true, teacherPercent: true, student: { select: { ...personSelect, phone: true } } },
+        orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
+        select: { studentId: true, joinedAt: true, status: true, activatedAt: true, discountPercent: true, teacherPercent: true, student: { select: { ...personSelect, phone: true } } },
       },
     },
   });
   if (!group) throw notFound();
-  res.json(adminCan(req.auth, 'FINANCE') ? group : { ...group, students: group.students.map((s) => ({ ...s, teacherPercent: null })) });
+  const { freezes, ...g } = group;
+  const body = { ...g, freezes: freezes.map(toFreezeRow) };
+  res.json(adminCan(req.auth, 'FINANCE') ? body : { ...body, students: group.students.map((s) => ({ ...s, teacherPercent: null })) });
 });
 
 groupsRouter.post('/', async (req, res) => {
@@ -86,6 +91,8 @@ groupsRouter.patch('/:id', async (req, res) => {
   const roomId = d.roomId === undefined ? current.roomId : d.roomId;
   const status = d.status ?? current.status;
   const changed = teacherId !== current.teacherId || roomId !== current.roomId || status !== current.status;
+  // muzlatish va qaytarish — faqat sana (va sabab) bilan: /freeze, /unfreeze
+  if (current.status === 'FROZEN' && d.status === 'ACTIVE') throw new HttpError(400, uz.freeze.errors.useActivate);
   if (status === 'ACTIVE' && changed) await assertGroupSlotsFree(id, teacherId, roomId);
 
   const group = await prisma.$transaction(async (tx) => {
@@ -100,6 +107,8 @@ groupsRouter.patch('/:id', async (req, res) => {
       data: { ...d, startDate: dateOrNull(d.startDate) ?? undefined, endDate: dateOrNull(d.endDate) },
       include: groupInclude,
     });
+    // tugatilgan guruh qayta ochilsa eski muzlatish davom etib qolmasin
+    if (current.status === 'FROZEN' && status === 'FINISHED') await tx.freeze.updateMany({ where: { groupId: id, studentId: null, toDate: null }, data: { toDate: new Date(todayTashkent()) } });
     await audit(tx, req.auth!.userId, 'group.update', 'Group', id, { ...d, ...(assistantIds && { assistantIds }) });
     return g;
   });
@@ -124,17 +133,31 @@ groupsRouter.post('/:id/students', async (req, res) => {
   const joinedAt = d.joinedAt ? new Date(`${d.joinedAt}T00:00:00+05:00`) : new Date();
 
   await prisma.$transaction(async (tx) => {
-    await tx.groupStudent.upsert({
-      where: { groupId_studentId: { groupId, studentId: d.studentId } },
-      create: { groupId, studentId: d.studentId, discountPercent: d.discountPercent, joinedAt },
-      update: { leftAt: null, joinedAt, discountPercent: d.discountPercent },
-    });
-    // ketgan o'quvchi qaytdi: holati «Ketgan» qolsa oylik hisoblanmaydi
-    await tx.studentProfile.updateMany({ where: { userId: d.studentId, status: 'LEFT' }, data: { status: 'ACTIVE' } });
+    await joinGroup(tx, { groupId, studentId: d.studentId, joinedAt, discountPercent: d.discountPercent });
     await audit(tx, req.auth!.userId, 'group.addStudent', 'Group', groupId, d);
   });
   await resyncStudentParents(d.studentId);
   res.status(201).json({ ok: true });
+});
+
+/** Butun guruhni muzlatish (sabab majburiy) va qayta boshlash */
+groupsRouter.post('/:id/freeze', async (req, res) => {
+  await freezeGroup(req.params.id, req.auth!.userId, freezeSchema.parse(req.body));
+  res.status(204).end();
+});
+groupsRouter.post('/:id/unfreeze', async (req, res) => {
+  await unfreezeGroup(req.params.id, req.auth!.userId, unfreezeSchema.parse(req.body));
+  res.status(204).end();
+});
+
+/** O'quvchini faollashtirish (yangi yoki muzlatilgan, bir nechtasi birga) va muzlatish */
+groupsRouter.post('/:id/students/activate', async (req, res) => {
+  await activateMembers(req.params.id, req.auth!.userId, memberActivateSchema.parse(req.body));
+  res.status(204).end();
+});
+groupsRouter.post('/:id/students/freeze', async (req, res) => {
+  await freezeMember(req.params.id, req.auth!.userId, memberFreezeSchema.parse(req.body));
+  res.status(204).end();
 });
 
 /** Imtiyoz: chegirma / to'lovdan ozod va shu o'quvchi uchun ustoz ulushi. Keyingi hisoblash va to'lovlarga ta'sir qiladi (eskilari o'zgarmaydi). */

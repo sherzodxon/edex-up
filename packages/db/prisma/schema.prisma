@@ -32,7 +32,15 @@ enum ExamType {
 
 enum GroupStatus {
   ACTIVE
+  FROZEN
   FINISHED
+}
+
+/// Guruhdagi holat. PENDING — qo'shilgan, hali faollashtirilmagan (sinov darsida, oylik hisoblanmaydi)
+enum MemberStatus {
+  PENDING
+  ACTIVE
+  FROZEN
 }
 
 /// Admin ko'radigan joriy parol: AES-256-GCM (FACE_SECRET_KEY). Faqat STUDENT/TEACHER
@@ -100,6 +108,8 @@ model User {
   leadEvents         LeadEvent[]
   leaves             StudentLeave[]      @relation("LeaveStudent")
   leavesRecorded     StudentLeave[]      @relation("LeaveActor")
+  freezes            Freeze[]            @relation("FreezeStudent")
+  freezesMade        Freeze[]            @relation("FreezeActor")
   contacts           StudentContact[]    @relation("ContactStudent")
   contactsMade       StudentContact[]    @relation("ContactActor")
   aiUsage            AiUsage[]
@@ -238,6 +248,7 @@ model Group {
 
   students        GroupStudent[]
   leaves          StudentLeave[]
+  freezes         Freeze[]
   slots           ScheduleSlot[]
   lessons         Lesson[]
   assignments     Assignment[]
@@ -265,17 +276,39 @@ model Group {
 
 model GroupStudent {
   groupId         String
-  group           Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group           Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
   studentId       String
-  student         User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  joinedAt        DateTime  @default(now())
+  student         User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  joinedAt        DateTime     @default(now())
   leftAt          DateTime?
   /// 0–100; 100 — to'lovdan ozod
-  discountPercent Int       @default(0)
+  discountPercent Int          @default(0)
   /// shu o'quvchi to'lovlaridan ustoz ulushi (%); null — ustozning umumiy foizi
   teacherPercent  Int?
+  status          MemberStatus @default(PENDING)
+  /// Tashkent sanasi: oylik shu kundagi darsdan hisoblanadi
+  activatedAt     DateTime?    @db.Date
 
   @@id([groupId, studentId])
+  @@index([studentId])
+}
+
+/// Muzlatish davri: [fromDate, toDate). studentId yo'q — butun guruh. Shu kunlardagi darslar o'tmaydi va to'lanmaydi.
+model Freeze {
+  id        String    @id @default(cuid())
+  groupId   String
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  studentId String?
+  student   User?     @relation("FreezeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  fromDate  DateTime  @db.Date
+  /// qayta boshlangan kun; null — hozir muzlatilgan
+  toDate    DateTime? @db.Date
+  reason    String
+  actorId   String?
+  actor     User?     @relation("FreezeActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+
+  @@index([groupId])
   @@index([studentId])
 }
 
@@ -627,6 +660,8 @@ enum ChargeKind {
   MANUAL
   /// sababli qoldirilgan dars uchun ayirma (manfiy summa)
   EXCUSED
+  /// muzlatilgan kunlar uchun ayirma (manfiy); oldinroq faollashtirilsa — qaytarilgan qismi musbat
+  FROZEN
 }
 
 /// Oylik to'lov hisoblanishi (o'quvchi qarzi). month: "YYYY-MM", Tashkent bo'yicha.
@@ -1449,22 +1484,22 @@ model ExamResult {
 
 /// Kurs rejasi (butun markaz uchun bitta, faqat admin tahrirlaydi). Oy → dars; guruh darslari jadval bo'yicha shu tartibda ketadi.
 model PlanLesson {
-  id          String             @id @default(cuid())
-  courseId    String
-  course      Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  id        String             @id @default(cuid())
+  courseId  String
+  course    Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// rejadagi oy raqami (1-oy, 2-oy ...), kalendar oyi emas
-  month       Int
+  month     Int
   /// kurs bo'yicha umumiy tartib (1..N)
-  position    Int
-  title       String
+  position  Int
+  title     String
   /// konspekt — Markdown
-  content     String             @default("")
+  content   String             @default("")
   /// [{ term, definition }]
-  terms       Json               @default("[]")
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  extras      GroupExtraLesson[]
-  edits       GroupLessonEdit[]
+  terms     Json               @default("[]")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  extras    GroupExtraLesson[]
+  edits     GroupLessonEdit[]
 
   @@index([courseId, position])
 }

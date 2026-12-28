@@ -3,8 +3,9 @@ import { prisma } from '@edex/db';
 import { addMonths, attendanceMonthQuerySchema, attendanceQuerySchema, attendanceSaveSchema, formatDateOnly, lessonsOn, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { HttpError, param } from '../../lib/http';
-import { movesSelect, personSelect } from '../../lib/selects';
+import { memberOn, movesSelect, personSelect } from '../../lib/selects';
 import { markAttendance } from '../../services/attendance';
+import { groupOffDays } from '../../services/members';
 import { notifyLater } from '../../services/notify';
 import { later, parentAttendance } from '../../services/telegram/parents';
 import { monthDays } from '../../services/finance-rules';
@@ -13,13 +14,10 @@ import { assertEditableDate, staffOnly } from './access';
 /** /groups/:gid/attendance — ustoz/admin belgilaydi, o'quvchi o'zinikini ko'radi. */
 export const attendanceRouter = Router({ mergeParams: true });
 
-const dayEnd = (date: string) => new Date(`${date}T23:59:59.999+05:00`);
-const dayStart = (date: string) => new Date(`${date}T00:00:00+05:00`);
-
 /** Shu kuni guruhda bo'lgan o'quvchilar. */
 function membersOn(groupId: string, date: string) {
   return prisma.groupStudent.findMany({
-    where: { groupId, joinedAt: { lte: dayEnd(date) }, OR: [{ leftAt: null }, { leftAt: { gte: dayStart(date) } }] },
+    where: memberOn(groupId, date),
     select: { student: { select: personSelect } },
     orderBy: [{ student: { firstName: 'asc' } }, { student: { lastName: 'asc' } }],
   });
@@ -28,16 +26,17 @@ function membersOn(groupId: string, date: string) {
 attendanceRouter.get('/', staffOnly, async (req, res) => {
   const groupId = param(req, 'gid');
   const { date } = attendanceQuerySchema.parse(req.query);
-  const [members, marks, slots, holiday] = await Promise.all([
+  const [members, marks, slots, holiday, frozen] = await Promise.all([
     membersOn(groupId, date),
     prisma.attendance.findMany({ where: { groupId, date: new Date(date) }, select: { studentId: true, status: true, source: true } }),
     prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, moves: movesSelect } }),
     prisma.holiday.findUnique({ where: { date: new Date(date) } }),
+    groupOffDays([groupId], date, date),
   ]);
   const byStudent = new Map(marks.map((m) => [m.studentId, m]));
   res.json({
     date,
-    isLessonDay: !holiday && lessonsOn(slots, date).length > 0,
+    isLessonDay: !holiday && !frozen.size && lessonsOn(slots, date).length > 0,
     students: members.map((m) => ({
       student: m.student,
       status: byStudent.get(m.student.id)?.status ?? null,
@@ -82,8 +81,9 @@ attendanceRouter.get('/month', async (req, res) => {
   const { month } = attendanceMonthQuerySchema.parse(req.query);
   const member = req.groupAccess === 'member';
   const range = { gte: new Date(`${month}-01`), lt: new Date(`${addMonths(month, 1)}-01`) };
-  const [holidays, slots, marks, members] = await Promise.all([
+  const [holidays, frozen, slots, marks, members] = await Promise.all([
     prisma.holiday.findMany({ where: { date: range }, select: { date: true } }),
+    groupOffDays([groupId], `${month}-01`, monthDays(month).at(-1)!),
     prisma.scheduleSlot.findMany({ where: { groupId }, select: { weekday: true, moves: movesSelect } }),
     prisma.attendance.findMany({
       where: {
@@ -100,7 +100,7 @@ attendanceRouter.get('/month', async (req, res) => {
     }),
   ]);
   // Jadvaldagi kunlar + jadvaldan tashqari belgilangan kunlar (qo'shimcha dars)
-  const off = new Set(holidays.map((h) => h.date.toISOString().slice(0, 10)));
+  const off = new Set([...holidays.map((h) => h.date.toISOString().slice(0, 10)), ...(frozen.get(groupId) ?? [])]);
   const dates = [...new Set([...monthDays(month).filter((d) => !off.has(d) && lessonsOn(slots, d).length), ...marks.map((m) => m.date.toISOString().slice(0, 10))])].sort();
   const marksBy = new Map<string, Record<string, string>>();
   for (const m of marks) {

@@ -26,10 +26,12 @@ import { audit } from '../lib/audit';
 import { HttpError, notFound } from '../lib/http';
 import { personSelect, studentSelect } from '../lib/selects';
 import { returnToLeads } from './leads';
+import { syncProfiles } from './members';
 import { assertUserRole, withPhoto } from './users';
 
 const LEFT_LIMIT = 200;
-const activeMembership = { leftAt: null, group: { status: 'ACTIVE' as const } };
+/** Muzlatilgani ham ketmagan hisoblanadi */
+const activeMembership = { leftAt: null, group: { status: { not: 'FINISHED' as const } } };
 const nameOf = (p: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}` : null);
 
 // ---------- Ketish ----------
@@ -47,6 +49,7 @@ export async function leaveStudent(studentId: string, actorId: string, d: z.infe
     if (!groups.length && !d.fromCenter) throw notFound();
     await tx.groupStudent.updateMany({ where, data: { leftAt: new Date() } });
     if (d.fromCenter) await tx.studentProfile.upsert({ where: { userId: studentId }, create: { userId: studentId, status: 'LEFT' }, update: { status: 'LEFT' } });
+    else await syncProfiles(tx, [studentId]);
     const row = { studentId, actorId, reason: d.reason, note: d.note || null, fromCenter: d.fromCenter };
     await tx.studentLeave.createMany({ data: groups.length ? groups.map(({ group }) => ({ ...row, groupId: group.id, groupName: group.name })) : [row] });
     if (d.toLead) await returnToLeads(tx, studentId, actorId, groups[0]?.group.courseId ?? null, leaveText(d.reason, d.note, groups.map((g) => g.group.name)));
@@ -219,7 +222,7 @@ export async function riskScores(studentId?: string) {
       JOIN "Group" g ON g.id = gs."groupId" AND g.status = 'ACTIVE'
       JOIN "User" u ON u.id = gs."studentId" AND u."isActive"
       JOIN "StudentProfile" p ON p."userId" = u.id AND p.status = 'ACTIVE'
-      WHERE gs."leftAt" IS NULL ${studentId ? Prisma.sql`AND gs."studentId" = ${studentId}` : Prisma.empty}
+      WHERE gs."leftAt" IS NULL AND gs.status <> 'FROZEN' ${studentId ? Prisma.sql`AND gs."studentId" = ${studentId}` : Prisma.empty}
     ), marks AS (
       SELECT a."studentId", a."groupId", a.status = 'ABSENT' AS absent,
         row_number() OVER (PARTITION BY a."studentId", a."groupId" ORDER BY a.date DESC) AS n
