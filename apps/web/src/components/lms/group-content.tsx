@@ -14,7 +14,6 @@ import { Attendance } from './attendance';
 import { Coins } from './coins';
 import { GroupScores } from './group-scores';
 import { Journal } from './journal';
-import { Lessons } from './lessons';
 import { MyScores } from './my-scores';
 import { Units } from './units';
 import { GroupPlanTab } from '../plan/group-plan';
@@ -57,7 +56,7 @@ function TabRow({ active, children }: { active?: string; children: React.ReactNo
   );
 }
 
-/** Guruh kontenti: darslar kurs rejasidan keladi, til kursida unitlar ham bor. «Eski darslar» — faqat avval qo'lda kiritilgani bo'lsa. */
+/** Guruh kontenti: darslar kurs rejasidan keladi, til kursida unitlar ham bor. */
 export function GroupContent({
   groupId,
   courseType,
@@ -78,7 +77,6 @@ export function GroupContent({
   const tabs = [
     ...(staff && (['ATTENDANCE', 'GRADES', 'HOMEWORK', 'COINS'] as const).some(can) ? [{ key: 'journal', label: uz.journal.tab, node: <Journal groupId={groupId} /> }] : []),
     ...(can('PLAN') ? [{ key: 'plan', label: staff ? uz.plan.title : uz.plan.passed, node: <GroupPlanTab groupId={groupId} staff={staff} /> }] : []),
-    ...(info.data?.oldLessons && can('LESSONS') ? [{ key: 'lessons', label: uz.lms.tabLessons, node: <Lessons groupId={groupId} staff={staff} /> }] : []),
     ...(courseType !== 'COMPUTER' && can('LESSONS') ? [{ key: 'units', label: uz.lms.tabUnits, node: <Units groupId={groupId} staff={staff} /> }] : []),
     ...(can('LESSONS') ? [{ key: 'assignments', label: uz.lms.tabAssignments, node: <Assignments groupId={groupId} staff={staff} language={courseType === 'LANGUAGE'} /> }] : []),
     ...(can('GRADES') ? [{ key: 'grades', label: uz.myScores.tab, node: staff ? <GroupScores groupId={groupId} /> : <MyScores groupId={groupId} /> }] : []),

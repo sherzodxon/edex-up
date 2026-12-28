@@ -360,14 +360,6 @@ export type MyGroup = {
 export type VideoLink = { path?: string; url?: string; hls?: boolean };
 export type FileMeta = { id: string; originalName: string; size: number };
 
-export type Lesson = {
-  id: string;
-  title: string;
-  body: string | null;
-  position: number;
-  videoFile: FileMeta | null;
-};
-
 export type MySubmission = {
   id: string;
   submittedAt: string;
@@ -488,8 +480,6 @@ export type GroupInfo = {
   course: { name: string; type: CourseType; isFoundation: boolean } | null;
   teacher: Person | null;
   access: 'staff' | 'member';
-  /** eski «Darslar» bo'limida qolgan yozuvlar soni (yangisi yaratilmaydi, darslar kurs rejasidan keladi) */
-  oldLessons: number;
 };
 
 // ---------- Moliya ----------
@@ -1091,8 +1081,14 @@ export type GroupPlan = {
   done: number;
   /** o'quvchiga faqat o'tilgan va bugungi darslar keladi */
   items: GroupPlanItem[];
+  /** «Hozir shu mavzudamiz» bosilsa mavzu tushadigan dars kuni (faqat staff'ga; dars kuni qolmagan bo'lsa null) */
+  nextDate: string | null;
+  /** oxirgi «Hozir shu mavzudamiz» belgisi qo'yilgan dars (faqat staff'ga) */
+  pinnedId: string | null;
 };
 export type TodayTopic = { groupId: string; groupName: string; courseName: string | null; date: string; lesson: (GroupPlanItem & Pick<PlanLessonText, 'terms'>) | null; next: GroupPlanItem | null };
+/** Shu mavzuga ustozning boshqa guruhida yuklangan video */
+export type LessonVideoSource = FileMeta & { groups: string[]; uploadedAt: string };
 export type HolidayRow = { date: string; title: string };
 export type PlanMonitorRow = {
   groupId: string;

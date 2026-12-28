@@ -98,6 +98,7 @@ model User {
   chatMembers        ChatMember[]
   chatMessages       ChatMessage[]
   planReports        GroupLessonReport[]
+  planPins           GroupPlanPin[]
   contentViews       ContentView[]
   assistingGroups    GroupAssistant[]
   password           UserPassword?
@@ -264,6 +265,7 @@ model Group {
   homeworks       Homework[]
   chat            Chat?
   lessonReports   GroupLessonReport[]
+  planPins        GroupPlanPin[]
   contentViews    ContentView[]
   assistants      GroupAssistant[]
   extraLessons    GroupExtraLesson[]
@@ -441,7 +443,7 @@ model StoredFile {
 
   lessonVideo             Lesson?
   extraLessonVideo        GroupExtraLesson?     @relation("ExtraLessonVideo")
-  lessonEditVideo         GroupLessonEdit?
+  lessonEditVideo         GroupLessonEdit[]
   submission              Submission?
   facePhotoOf             StudentProfile?
   avatarOf                User?                 @relation("UserAvatar")
@@ -1541,6 +1543,21 @@ model GroupLessonReport {
   @@unique([groupId, date])
 }
 
+/// «Hozir shu mavzudamiz»: shu sanadan (kiritib) guruh rejasi shu darsdan davom etadi
+model GroupPlanPin {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  /// PlanLesson yoki GroupExtraLesson id (FK yo'q — dars o'chsa belgi ishlamay qoladi)
+  itemId    String
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, date])
+}
+
 /// Ustozning o'z guruhi uchun qo'shimcha darsi — boshqa guruhlarga ta'sir qilmaydi. Kurs rejasidagi `afterLessonId` darsidan keyin keladi.
 model GroupExtraLesson {
   id            String      @id @default(cuid())
@@ -1574,7 +1591,8 @@ model GroupLessonEdit {
   title       String?
   content     String?
   terms       Json?
-  videoFileId String?     @unique
+  /// bitta fayl bir nechta guruhda bo'lishi mumkin (ustoz boshqa guruhidagi videoni tanlagan)
+  videoFileId String?
   videoFile   StoredFile? @relation(fields: [videoFileId], references: [id], onDelete: SetNull)
   authorId    String?
   author      User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -1583,6 +1601,7 @@ model GroupLessonEdit {
 
   @@unique([groupId, lessonId])
   @@index([lessonId])
+  @@index([videoFileId])
 }
 
 enum ContentViewKind {

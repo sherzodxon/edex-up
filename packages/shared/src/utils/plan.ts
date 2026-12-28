@@ -133,32 +133,63 @@ export function mergeExtras<L extends { id: string }, E extends { afterLessonId:
 
 export type PlanState = 'done' | 'today' | 'partial' | 'upcoming';
 export type ReportLite = { date: string; itemId: string; status: 'DONE' | 'PARTIAL' };
+export type PinLite = { date: string; itemId: string };
 
 /**
  * Mavzularni dars kunlariga taqsimlaydi (hisobotlar bilan).
  * - hisobot yo'q o'tgan dars — rejadagi mavzu o'tilgan hisoblanadi;
  * - PARTIAL — o'sha mavzu keyingi dars kunida davom etadi (qolganlari bir kunga suriladi);
  * - hisobot boshqa mavzuga yozilgan bo'lsa, ketma-ketlik o'sha mavzudan davom etadi.
- * `dates` — o'sish tartibida (jadval kunlari + hisobot kunlari).
+ * - `pins` («Hozir shu mavzudamiz») — shu sanadan boshlab ketma-ketlik o'sha mavzudan davom etadi. Orqaga surilsa undan keyingi mavzular
+ *   yana kutilayotgan bo'ladi (faqat hisobot yozilgan kunlari qoladi); oldinga surilsa oradagilar o'tilgan hisoblanadi (sanasiz).
+ * `dates` va `pins` — o'sish tartibida (`dates`: jadval kunlari + hisobot kunlari).
  */
-export function layoutPlan(itemIds: string[], dates: string[], reports: ReportLite[], today: string) {
+export function layoutPlan(itemIds: string[], dates: string[], reports: ReportLite[], today: string, pins: PinLite[] = []) {
   const byDate = new Map(reports.map((r) => [r.date, r]));
   const pos = new Map(itemIds.map((id, i) => [id, i]));
   const out = itemIds.map(() => ({ dates: [] as string[], state: 'upcoming' as PlanState }));
+  const skipped = new Set<number>();
   let i = 0;
+  let p = 0;
   for (const d of dates) {
+    for (; p < pins.length && pins[p].date <= d; p++) {
+      const k = pos.get(pins[p].itemId);
+      if (k === undefined) continue;
+      for (let j = i; j < k; j++) if (!out[j].dates.length) skipped.add(j);
+      for (let j = k; j < itemIds.length; j++) {
+        skipped.delete(j);
+        if (j > k) out[j].dates = out[j].dates.filter((x) => byDate.get(x)?.itemId === itemIds[j]);
+      }
+      i = k;
+    }
     const r = byDate.get(d);
     if (r && pos.has(r.itemId)) i = pos.get(r.itemId)!;
-    if (i >= itemIds.length) break;
+    if (i >= itemIds.length) continue;
     out[i].dates.push(d);
     if (r?.status !== 'PARTIAL') i++;
   }
-  for (const o of out) {
+  for (const [j, o] of out.entries()) {
+    if (skipped.has(j)) {
+      o.state = 'done';
+      continue;
+    }
     const first = o.dates[0];
     const last = o.dates[o.dates.length - 1];
     o.state = !first || first > today ? 'upcoming' : o.dates.includes(today) ? 'today' : last < today ? 'done' : 'partial';
   }
   return out;
+}
+
+/**
+ * «Hozir shu mavzudamiz» tugmasi shu darsda kerakmi: 'back' — reja orqaga suriladi, 'forward' — oldinga,
+ * null — mavzu yaqin dars kunida o'zi turibdi yoki kelgusi dars yo'q.
+ */
+export function pinMove(plan: { items: { id: string; dates: string[] }[]; nextDate: string | null }, itemId: string): 'back' | 'forward' | null {
+  if (!plan.nextDate) return null;
+  const at = plan.items.findIndex((x) => x.dates.includes(plan.nextDate!));
+  const i = plan.items.findIndex((x) => x.id === itemId);
+  if (i === at) return null;
+  return at < 0 || i < at ? 'back' : 'forward';
 }
 
 /**

@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import {
   currentMonth,
-  formatBytes,
   formatDateOnly,
   formatDateTimeTashkent,
   submissionsClosed,
@@ -16,7 +15,6 @@ import {
   type AttendanceStatus,
   type FoundationStudentView,
   type GroupInfo,
-  type Lesson,
   type Unit,
   type VideoLink,
 } from '@edex/shared';
@@ -30,7 +28,7 @@ import { Badge, Btn, Card, Empty, ErrorBox, Loading, Skeleton, MonthStepper, not
 import { toast } from '../../feedback';
 
 const t = uz.lms;
-type Tab = 'plan' | 'lessons' | 'units' | 'assignments' | 'attendance' | 'grades' | 'foundation';
+type Tab = 'plan' | 'units' | 'assignments' | 'attendance' | 'grades' | 'foundation';
 const MB = 1024 * 1024;
 
 /** Video: faqat guruh a'zosi, qisqa muddatli havola, yuklab olish tugmasi yo'q. */
@@ -46,33 +44,6 @@ function Video({ endpoint, title, onFirstPlay }: { endpoint: string; title: stri
   if (error) return <ErrorBox error={error} />;
   if (!uri) return <Loading />;
   return <LessonVideo uri={uri} title={title} onFirstPlay={onFirstPlay} />;
-}
-
-function Lessons({ groupId }: { groupId: string }) {
-  const q = useQuery({ queryKey: ['lms', groupId, 'lessons'], queryFn: () => api.get<Lesson[]>(`/groups/${groupId}/lessons`) });
-  const [open, setOpen] = useState<string | null>(null);
-  // matnli darslar ro'yxatda o'qiladi (video — ochilganda serverda belgilanadi)
-  const textIds = (q.data ?? []).filter((l) => !l.videoFile).map((l) => l.id).join(',');
-  useEffect(() => reportViews(groupId, 'LESSON', textIds ? textIds.split(',') : []), [groupId, textIds]);
-  if (q.isLoading) return <Skeleton />;
-  return (
-    <>
-      <ErrorBox error={q.error} />
-      {q.data?.map((l, i) => (
-        <Card key={l.id}>
-          <Pressable disabled={!l.videoFile} onPress={() => setOpen(open === l.id ? null : l.id)} style={s.rowBetween}>
-            <View style={{ flexShrink: 1 }}>
-              <Text style={s.name}>{`${i + 1}. ${l.title}`}</Text>
-              <Text style={[s.muted, { fontSize: 12 }]}>{l.videoFile ? formatBytes(l.videoFile.size) : uz.studentApp.noVideo}</Text>
-            </View>
-            {l.videoFile && <Ionicons name={open === l.id ? 'chevron-up' : 'play-circle'} size={30} color={c.brand600} />}
-          </Pressable>
-          {l.body && <Text style={s.muted}>{l.body}</Text>}
-          {open === l.id && <Video endpoint={`/groups/${groupId}/lessons/${l.id}/video-url`} title={l.title} />}
-        </Card>
-      ))}
-    </>
-  );
 }
 
 function Units({ groupId }: { groupId: string }) {
@@ -277,7 +248,6 @@ export default function GroupScreen() {
   const type = g.data?.course?.type;
   const tabs = [
     { key: 'plan' as Tab, label: uz.plan.passed, icon: 'book' as const },
-    ...(g.data?.oldLessons ? [{ key: 'lessons' as Tab, label: t.tabLessons, icon: 'play-circle' as const }] : []),
     ...(type !== 'COMPUTER' ? [{ key: 'units' as Tab, label: t.tabUnits, icon: 'layers' as const }] : []),
     { key: 'assignments' as Tab, label: t.tabAssignments, icon: 'document-text' as const },
     { key: 'attendance' as Tab, label: uz.attendance.tab, icon: 'calendar' as const },
@@ -300,7 +270,6 @@ export default function GroupScreen() {
           </Text>
           <Segmented items={tabs} value={active} onChange={setTab} />
           {active === 'plan' && <GroupPlanView gid={id} staff={false} renderVideo={(x) => <Video key={x.videoFile!.id} endpoint={`/groups/${id}/plan/${x.id}/video-url`} title={x.title} onFirstPlay={() => void api.post(`/groups/${id}/plan/${x.id}/watched`).catch(() => undefined)} />} />}
-          {active === 'lessons' && <Lessons groupId={id} />}
           {active === 'units' && <Units groupId={id} />}
           {active === 'assignments' && <Assignments groupId={id} />}
           {active === 'attendance' && <Attendance groupId={id} />}

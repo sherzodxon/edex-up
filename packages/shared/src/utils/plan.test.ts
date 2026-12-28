@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutPlan, matchLessons, mergeExtras, nextLessonStart, parsePlanMarkdown, parseTermLine, lessonsOn, sessionDates, weekdayOf } from './plan';
+import { layoutPlan, matchLessons, mergeExtras, nextLessonStart, parsePlanMarkdown, pinMove, parseTermLine, lessonsOn, sessionDates, weekdayOf } from './plan';
 
 describe('parsePlanMarkdown', () => {
   it('oy, dars, konspekt va terminlar', () => {
@@ -106,6 +106,35 @@ describe('layoutPlan', () => {
   it('boshqa mavzuga yozilgan hisobot ketma-ketlikni o\'sha joydan davom ettiradi', () => {
     const r = layoutPlan(ids, dates, [{ date: '2026-12-01', itemId: 'b', status: 'DONE' }], '2026-12-10');
     expect(r.map((x) => x.dates)).toEqual([[], ['2026-12-01'], ['2026-12-03']]);
+  });
+  it('pin orqaga — keyingi mavzular yana kutilayotgan, reja shu mavzudan davom etadi', () => {
+    const r = layoutPlan(ids, dates, [], '2026-12-05', [{ date: '2026-12-05', itemId: 'a' }]);
+    expect(r.map((x) => x.dates)).toEqual([['2026-12-01', '2026-12-05'], ['2026-12-08'], []]);
+    expect(r.map((x) => x.state)).toEqual(['today', 'upcoming', 'upcoming']);
+  });
+  it('pin orqaga — hisobot yozilgan kun saqlanadi', () => {
+    const r = layoutPlan(ids, dates, [{ date: '2026-12-03', itemId: 'b', status: 'DONE' }], '2026-12-05', [{ date: '2026-12-05', itemId: 'a' }]);
+    expect(r[1].dates).toEqual(['2026-12-03', '2026-12-08']);
+  });
+  it("pin oldinga — oradagilar sanasiz o'tilgan", () => {
+    const r = layoutPlan(ids, dates, [], '2026-12-01', [{ date: '2026-12-01', itemId: 'c' }]);
+    expect(r.map((x) => x.dates)).toEqual([[], [], ['2026-12-01']]);
+    expect(r.map((x) => x.state)).toEqual(['done', 'done', 'today']);
+  });
+  it('reja sana bo\'yicha tugagan bo\'lsa ham pin ishlaydi, o\'chirilgan darsniki — yo\'q', () => {
+    expect(layoutPlan(['a'], dates, [], '2026-12-08', [{ date: '2026-12-08', itemId: 'a' }])[0]).toEqual({ dates: ['2026-12-01', '2026-12-08'], state: 'today' });
+    expect(layoutPlan(ids, dates, [], '2026-12-01', [{ date: '2026-12-01', itemId: 'x' }])[0].dates).toEqual(['2026-12-01']);
+  });
+});
+
+describe('pinMove', () => {
+  const items = [{ id: 'a', dates: ['2026-12-01'] }, { id: 'b', dates: ['2026-12-03'] }, { id: 'c', dates: [] }];
+  it("orqaga, oldinga, o'z joyida", () => {
+    expect(['a', 'b', 'c'].map((id) => pinMove({ items, nextDate: '2026-12-03' }, id))).toEqual(['back', null, 'forward']);
+  });
+  it("reja tugagan — hammasi orqaga; kelgusi dars yo'q — tugma yo'q", () => {
+    expect(pinMove({ items, nextDate: '2026-12-10' }, 'c')).toBe('back');
+    expect(pinMove({ items, nextDate: null }, 'a')).toBeNull();
   });
 });
 

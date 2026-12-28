@@ -7,7 +7,6 @@ import { assignmentsRouter } from './assignments';
 import { attendanceRouter } from './attendance';
 import { coinsRouter } from './coins';
 import { gradesRouter } from './grades';
-import { lessonsRouter } from './lessons';
 import { movesRouter } from './moves';
 import { planRouter } from './plan';
 import { unitsRouter } from './units';
@@ -22,15 +21,13 @@ lmsRouter.use(groupAccess);
 lmsRouter.get('/', async (req, res) => {
   const group = await prisma.group.findUnique({
     where: { id: param(req, 'gid') },
-    select: { id: true, name: true, course: { select: { name: true, type: true, isFoundation: true } }, teacher: { select: personSelect }, _count: { select: { lessons: true } } },
+    select: { id: true, name: true, course: { select: { name: true, type: true, isFoundation: true } }, teacher: { select: personSelect } },
   });
   if (!group) throw notFound();
-  const { _count, ...info } = group;
-  res.json({ ...info, access: req.groupAccess, oldLessons: _count.lessons });
+  res.json({ ...group, access: req.groupAccess });
 });
 
 // yordamchi ustoz — faqat ruxsat berilgan bo'limlar
-lmsRouter.use('/lessons', need('LESSONS'), lessonsRouter);
 lmsRouter.use('/plan', need('PLAN'), planRouter);
 lmsRouter.use('/assignments', need('LESSONS'), assignmentsRouter);
 lmsRouter.use('/attendance', need('ATTENDANCE'), attendanceRouter);

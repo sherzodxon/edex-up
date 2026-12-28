@@ -478,6 +478,8 @@ packages/
 - API: `POST|DELETE /groups/:gid/plan/{lessons|extras}/:id/video`; tomosha `GET /groups/:gid/plan/:itemId/video-url` (o'quvchi — kelajakdagisi 404).
 - «Ko'rdi» — o'quvchi videoni ijro etganda (`POST .../plan/:itemId/watched`), sahifa ochilganda emas. Yangi video yuklansa belgilar noldan (`resetViews`).
 - Ko'rmaganlarni ogohlantirish: `POST /groups/:gid/views/remind {itemId}` (LESSONS ruxsati) — bir darsga bir o'quvchiga kuniga bir marta. Web: dars ichida «Ko'rdi n/t» → «Ogohlantirish».
+- Bir kursdagi guruhlar bitta videoni ishlata oladi: «Boshqa guruhdan tanlash» (`GET .../plan/lessons/:id/videos`, `PUT .../plan/lessons/:id/video {fileId}`, `components/plan/video-pick.tsx`).
+  Fayl nusxalanmaydi (`GroupLessonEdit.videoFileId` unique emas), oxirgi guruh voz kechganda o'chadi. Ustozga faqat o'z guruhlari videolari, adminga hammasi. Qo'shimcha darslarda yo'q.
 - Videosi bor, lekin matni o'zgarmagan dars «O'zgartirilgan» hisoblanmaydi (`textEdited`); «Kurs rejasidagidek qilish» videoni o'chirmaydi.
 - Reja qayta import qilinsa ustoz o'zgartirishlari, videolari, qo'shimcha darslar o'rni va hisobotlar mavzu nomi bo'yicha ko'chadi (`matchLessons`, `@edex/shared` `utils/plan.ts`, testlar shu yerda);
   nomi mos kelmaganiniki o'chadi, tasdiqda soni aytiladi.
@@ -706,8 +708,8 @@ packages/
 - Guruh sahifasidagi «Darsni ko'chirish» — shu guruhning hafta jadvali (`WeekCalendar`, `Modal full`). Surib tanlangan sana va vaqt qayta yozilmaydi; darsni bosib (telefonda ham) forma ochiladi.
 
 ## Darslar rejadan, ustoz tahriri, guruh rejasi (2026-12-28)
-- Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. Eski `Lesson` yozuvlari «Eski darslar» tabida (faqat bo'lsa, `GroupInfo.oldLessons`); yangisi yaratilmaydi, video yuklanmaydi (faqat ko'rish va o'chirish).
-  Ular qo'shimcha darsga aylantirilmaydi: qo'shimcha dars jadval kunini egallaydi va o'tilgan mavzularni surib yuborardi.
+- Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. «Eski darslar» tabi va uning API'si olib tashlangan (2026-12-28);
+  `Lesson` jadvali va fayllari bazada qolgan, lekin hech qayerda ko'rinmaydi.
 - `GroupLessonEdit` (guruh + reja darsi): ustoz mavzu, konspekt va terminni faqat o'z guruhi uchun o'zgartiradi, o'tilgan darsga video yuklaydi. Faqat rejadan farq qilgan maydon saqlanadi
   (null — rejadagidek, admin yangilasa u ham yangilanadi). API `PUT|DELETE /groups/:gid/plan/lessons/:id`. DELETE — matnni kurs rejasidagi holatga qaytarish.
 - Bitta reja darsining matni guruhlarda har xil bo'lishi mumkin: serverda matn faqat `lessonTexts` orqali olinadi, `PlanLesson.content` to'g'ridan-to'g'ri o'qilmaydi.
@@ -782,3 +784,9 @@ packages/
 - Matn maydoni bor pastki oyna (`Modal`) `KeyboardAvoidingView` ichida bo'lsin. `placeholderTextColor` doim yoziladi.
 - Guruh ekrani `?tab=` oladi (Mentor'da `&date=` ham: «Belgilanmagan darslar» aynan o'sha darsni ochadi). `Segmented` tanlanganini o'zi ko'rinadigan joyga suradi.
 - O'quvchi ilovasi: bosh sahifada qo'ng'iroqcha, «Vazifalarim» va «Oxirgi baholar»; guruhda «Baholar» tabi (`src/scores.tsx`); do'konda mahsulot rasmi.
+
+## «Hozir shu mavzudamiz» (2026-12-28)
+- `GroupPlanPin` (guruh + sana): shu sanadan guruh rejasi tanlangan darsdan davom etadi (`layoutPlan` `pins`, `@edex/shared` `utils/plan.ts`, testlar shu yerda). Faqat shu guruhga ta'sir qiladi.
+  Orqaga — keyingi mavzular yana kutilayotgan (hisobot yozilgan kunlari qoladi, o'quvchida yana qulflanadi); oldinga — oradagilar sanasiz «o'tilgan».
+- API (staff): `PUT|DELETE /groups/:gid/plan/current` — DELETE oxirgi belgini oladi. Sana — `GroupPlan.nextDate`: bugungi dars (hisobot yozilmagan bo'lsa) yoki keyingisi.
+- Tugma web va Mentor'da, `pinMove` null bo'lmasa ko'rinadi. Reja qayta import qilinsa belgi ham mavzu nomi bo'yicha ko'chadi.

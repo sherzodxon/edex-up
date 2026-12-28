@@ -1,14 +1,15 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, FileSpreadsheet, FileText, Lightbulb, Lock, Pencil, Plus, Sparkles, Trash2, TimerReset, Undo2, Upload, Video } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, ChevronDown, Circle, CircleDot, ClipboardPen, CornerDownRight, FileSpreadsheet, FileText, Lightbulb, Lock, MapPin, Pencil, Plus, Sparkles, Trash2, TimerReset, Undo2, Upload, Video } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ApiError, canDo, formatDateOnly, todayTashkent, uz, type ContentViews, type GroupPlan, type GroupPlanItem, type PlanLessonDraft, type PlanLessonText, type PlanReportRow } from '@edex/shared';
+import { ApiError, canDo, formatDateOnly, pinMove, todayTashkent, uz, type ContentViews, type GroupPlan, type GroupPlanItem, type PlanLessonDraft, type PlanLessonText, type PlanReportRow } from '@edex/shared';
 import { api, downloadFile, uploadFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Field, Modal, Select, Skeleton, Textarea } from '../ui';
 import { LessonVideo, VideoPanel } from '../lms/lesson-video';
 import { SeenButton, useViews } from '../lms/seen';
+import { VideoPick } from './video-pick';
 import { LessonEditor } from './lesson-editor';
 import { LessonView } from './lesson-view';
 import { Markdown } from './markdown';
@@ -308,6 +309,13 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
   const reported = new Set(item.reports.map((r) => r.date));
   const reportable = item.dates.filter((d) => d <= today && !reported.has(d));
   const last = item.dates.at(-1);
+  const shift = staff ? pinMove(ctx.plan, item.id) : null;
+  async function pin() {
+    const text = shift === 'back' ? t.pinBack : t.pinForward;
+    if (!(await confirmDialog({ title: t.pinHere, message: text(item.title, formatDateOnly(ctx.plan.nextDate!)), confirmLabel: t.pinHere }))) return;
+    api.put(`${key}/current`, { itemId: item.id }).then(ctx.refresh).then(() => toast.success(t.pinDone)).catch(toast.error);
+  }
+  const unpin = () => api.delete(`${key}/current`).then(ctx.refresh).then(() => toast.success(t.pinDone)).catch(toast.error);
   return (
     <li
       className={cx(
@@ -351,6 +359,12 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
                   <ArrowDown className="size-3.5" aria-hidden />
                 </Button>
               )}
+              {shift && (
+                <Button size="sm" variant="secondary" keepLabel onClick={pin}>
+                  <MapPin className="size-3.5" aria-hidden />
+                  {t.pinHere}
+                </Button>
+              )}
               <Button size="sm" variant="secondary" disabled={!text.data} onClick={() => setEditing(true)}>
                 <Pencil className="size-3.5" aria-hidden />
                 {t.edit}
@@ -369,8 +383,19 @@ function Row({ ctx, item, n, open, onToggle, staff }: { ctx: Ctx; item: GroupPla
               )}
             </div>
           )}
+          {staff && ctx.plan.pinnedId === item.id && item.state !== 'done' && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+              <MapPin className="size-4 shrink-0" aria-hidden />
+              <span className="mr-auto">{t.pinned}</span>
+              <Button size="sm" variant="ghost" keepLabel onClick={unpin}>
+                <Undo2 className="size-3.5" aria-hidden />
+                {t.pinUndo}
+              </Button>
+            </div>
+          )}
           {staff && (item.state !== 'upcoming' || item.videoFile) && (
             <VideoPanel video={item.videoFile} endpoint={`${url}/video`} onDone={ctx.refresh}>
+              {item.kind === 'plan' && item.state !== 'upcoming' && <VideoPick url={url} replacing={!!item.videoFile} onDone={ctx.refresh} />}
               {item.videoFile && <SeenButton views={ctx.views} itemId={item.id} title={item.title} remindUrl={`/groups/${ctx.groupId}/views/remind`} />}
             </VideoPanel>
           )}
