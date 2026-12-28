@@ -1,21 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { uz, type AwardResult, type CoinRule, type CoinStudent } from '@edex/shared';
+import { uz, type AwardResult, type GroupCoins } from '@edex/shared';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Gem } from 'lucide-react';
-import { Button, Card, cx, ErrorText, SelectRow, Skeleton } from '../ui';
+import { toast } from '../feedback';
+import { Badge, Button, Card, cx, EmptyState, ErrorText, SelectRow, Skeleton } from '../ui';
 import { useLms } from './use-lms';
 
 const t = uz.coins;
 
 /** Qoida bo'yicha coin berish (ustoz/admin). Oxirgi berishni bekor qilish mumkin. */
 export function Coins({ groupId }: { groupId: string }) {
-  const data = useLms<{ rules: CoinRule[]; students: CoinStudent[] }>(groupId, '/coins');
+  const data = useLms<GroupCoins>(groupId, '/coins');
   const [ruleId, setRuleId] = useState<string>();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [last, setLast] = useState<{ result: AwardResult; count: number } | null>(null);
+  const [last, setLast] = useState<AwardResult | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -33,7 +34,8 @@ export function Coins({ groupId }: { groupId: string }) {
     setError(undefined);
     try {
       const result = await api.post<AwardResult>(`/groups/${groupId}/coins`, { ruleId, studentIds: [...selected] });
-      setLast({ result, count: selected.size });
+      setLast(result);
+      if (result.skipped.length) toast.info(t.skipped(result.skipped.map(fullName).join(', ')));
       setSelected(new Set());
       data.refresh();
     } catch (e) {
@@ -46,7 +48,7 @@ export function Coins({ groupId }: { groupId: string }) {
   async function undo() {
     if (!last) return;
     try {
-      await Promise.all(last.result.txIds.map((id) => api.post(`/groups/${groupId}/coins/${id}/undo`)));
+      await Promise.all(last.txIds.map((id) => api.post(`/groups/${groupId}/coins/${id}/undo`)));
       setLast(null);
       data.refresh();
     } catch (e) {
@@ -56,7 +58,8 @@ export function Coins({ groupId }: { groupId: string }) {
 
   if (data.isLoading) return <Skeleton />;
   if (!data.data) return <ErrorText>{data.error?.message}</ErrorText>;
-  const { rules, students } = data.data;
+  const { rules, students, canGive } = data.data;
+  if (!canGive) return <EmptyState small icon={Gem} text={t.teacherOff} />;
 
   return (
     <Card>
@@ -92,17 +95,18 @@ export function Coins({ groupId }: { groupId: string }) {
           variant="ghost"
           onClick={() => setSelected(selected.size === students.length ? new Set() : new Set(students.map((x) => x.student.id)))}
         >
-          {selected.size === students.length ? uz.common.none : uz.common.all}
+          {selected.size === students.length ? uz.chat.clearAll : uz.common.all}
         </Button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        {students.map(({ student, balance }) => (
+        {students.map(({ student, balance, blocked }) => (
           <SelectRow
             key={student.id}
             selected={selected.has(student.id)}
             onToggle={() => toggle(student.id)}
             right={
               <span className="inline-flex items-center gap-1 text-sm text-ink-muted">
+                {blocked && <Badge tone="amber">{t.debtor}</Badge>}
                 <Gem className="size-3.5" aria-hidden />
                 {balance}
               </span>
@@ -121,7 +125,7 @@ export function Coins({ groupId }: { groupId: string }) {
         </Button>
         {last && (
           <span className="flex items-center gap-2 text-sm text-brand-700">
-            {t.given(last.count, last.result.amount)}
+            {t.given(last.txIds.length, last.amount)}
             <Button size="sm" variant="ghost" onClick={undo}>
               {t.undo}
             </Button>

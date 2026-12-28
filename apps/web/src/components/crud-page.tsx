@@ -40,7 +40,9 @@ type Props<T extends { id: string }> = {
   /** Boshlang'ich filtr qiymatlari (masalan joriy oy) */
   initialFilters?: Record<string, string>;
   /** Ro'yxat ustidagi qo'shimcha tugmalar */
-  headerActions?: React.ReactNode;
+  headerActions?: React.ReactNode | ((filters: Record<string, string>) => React.ReactNode);
+  /** Sarlavha ostida (bo'lim tablari) */
+  subheader?: React.ReactNode;
   /** Qator uchun qo'shimcha tugmalar */
   rowActions?: (row: T) => React.ReactNode;
   /** amallar ko'p: jadvalda faqat ikonkalar (matni title'da), aks holda oxirgilari ekrandan chiqib ketadi */
@@ -52,6 +54,8 @@ type Props<T extends { id: string }> = {
   issuedNotice?: string;
   /** Javobdagi `sum` (bekor qilinmaganlar jami) ko'rsatiladi */
   showSum?: (sum: number) => React.ReactNode;
+  /** Ro'yxat ustidagi kartalar: butun javob (filtr bo'yicha jami) */
+  summary?: (data: Paginated<T>) => React.ReactNode;
 };
 
 const PAGE_SIZE = 20;
@@ -172,11 +176,12 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
         title={p.title}
         actions={
           <>
-            {p.headerActions}
+            {typeof p.headerActions === 'function' ? p.headerActions({ ...filters, q }) : p.headerActions}
             <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />{p.createLabel}</Button>
           </>
         }
       />
+      {p.subheader}
 
       <div className="mb-3 flex flex-wrap gap-2">
         <Input
@@ -224,6 +229,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
           ),
         )}
       </div>
+      {p.summary && data && p.summary(data)}
       {p.showSum && data?.sum !== undefined && <div className="mb-3">{p.showSum(data.sum)}</div>}
 
       <div className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-sand-200">

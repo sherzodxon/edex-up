@@ -5,6 +5,7 @@ import { formatMonth, uz } from '@edex/shared';
 import { HttpError, notFound } from '../../lib/http';
 import { notifyLater } from '../notify';
 import { later, parentExam } from '../telegram/parents';
+import { coinBlocked } from '../coins';
 import { examRosters } from './core';
 import { coinToAward, studentResult, type ExamKindValue } from './rules';
 
@@ -64,6 +65,7 @@ export async function finalizeExam(examId: string, actorId: string | null) {
   const rows = await computeResults(examId);
   const rules = await prisma.coinRule.findMany({ where: { kind: 'EXAM_RESULT', isActive: true } });
   const ids = rows.map((r) => r.student.id);
+  const blocked = await coinBlocked(prisma, ids);
   const done = await prisma.$transaction(async (tx) => {
     // avval holat band qilinadi: fon ishi va ustoz bir vaqtda yakunlasa coin ikki marta berilmasin
     const claimed = await tx.monthlyExam.updateMany({ where: { id: examId, status: { not: 'FINISHED' } }, data: { status: 'FINISHED', finishedAt: new Date() } });
@@ -73,7 +75,7 @@ export async function finalizeExam(examId: string, actorId: string | null) {
     );
     const coins = rows.flatMap((r) => {
       const rule = coinToAward(paid.has(r.student.id), r.finalPercent, rules);
-      if (!rule) return [];
+      if (!rule || (rule.amount > 0 && blocked.has(r.student.id))) return [];
       const id = randomUUID();
       paid.set(r.student.id, id);
       return [

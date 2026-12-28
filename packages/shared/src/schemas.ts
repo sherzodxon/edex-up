@@ -16,6 +16,7 @@ import {
   STUDENT_STATUSES,
   ATTENDANCE_STATUSES,
   COIN_RULE_KINDS,
+  COIN_TX_KINDS,
   SHOP_ORDER_STATUSES,
   NOTIFICATION_KINDS,
   EXAM_KINDS,
@@ -513,7 +514,16 @@ export const coinRuleUpdateSchema = patchOf(coinRuleCreateSchema);
 export const coinAwardSchema = z.object({ ruleId: id, studentIds: z.array(id).min(1).max(100) });
 /** Admin: istalgan summa */
 export const coinAdjustSchema = z.object({ studentId: id, amount: coins, reason: text });
-export const coinTxQuerySchema = listQuerySchema.extend({ studentId: z.string().optional(), month: monthString.optional() });
+export const coinTxQuerySchema = listQuerySchema.extend({
+  studentId: z.string().optional(),
+  month: monthString.optional(),
+  groupId: z.string().optional(),
+  kind: z.enum(COIN_TX_KINDS).optional(),
+  sign: z.enum(['plus', 'minus']).optional(),
+});
+const blockDay = int.min(1).max(31).nullable();
+/** null — cheklov yo'q; son — oyning shu kunidan */
+export const coinSettingsSchema = z.object({ coinBlockDay: blockDay, shopBlockDay: blockDay, teacherCoins: z.boolean() });
 
 export const shopItemCreateSchema = z.object({
   name: text,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceCoinChange, paidBy, paymentDeadline, pickPaymentRule, ruleThresholdError, scoreCoinChange } from './coin-rules';
+import { attendanceCoinChange, debtMonth, paidBy, paymentDeadline, pickPaymentRule, ruleThresholdError, scoreCoinChange } from './coin-rules';
 
 const rules = {
   ATTENDANCE_PRESENT: { id: 'p', name: 'Keldi', amount: 5 },
@@ -68,5 +68,18 @@ describe("to'lov muddati coini", () => {
     expect(ruleThresholdError('PAYMENT_ON_TIME', null)).toBe('day');
     expect(ruleThresholdError('PAYMENT_ON_TIME', 32)).toBe('day');
     expect(ruleThresholdError('PAYMENT_ON_TIME', 10)).toBeNull();
+  });
+});
+
+describe('qarzdor cheklovi: qaysi oygacha qarz', () => {
+  it("kun kelgach shu oy, undan oldin faqat o'tgan oylar", () => {
+    expect(debtMonth(10, '2026-12-09')).toBe('2026-11');
+    expect(debtMonth(10, '2026-12-10')).toBe('2026-12');
+    expect(debtMonth(1, '2026-12-01')).toBe('2026-12');
+    expect(debtMonth(10, '2027-01-05')).toBe('2026-12');
+  });
+  it('qisqa oyda oxirgi kundan', () => {
+    expect(debtMonth(31, '2027-02-27')).toBe('2027-01');
+    expect(debtMonth(31, '2027-02-28')).toBe('2027-02');
   });
 });

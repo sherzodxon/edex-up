@@ -6,6 +6,7 @@ import type {
   SubmissionFormat,
   AttendanceStatus,
   CoinRuleKind,
+  CoinTxKind,
   NotificationKind,
   ExamKind,
   ExamStatus,
@@ -725,7 +726,7 @@ export type CoinRule = { id: string; name: string; kind: CoinRuleKind; amount: n
 export type CoinTx = {
   id: string;
   amount: number;
-  kind: 'RULE' | 'ATTENDANCE' | 'ADJUST' | 'PURCHASE';
+  kind: CoinTxKind;
   reason: string;
   createdAt: string;
   voidedAt: string | null;
@@ -734,11 +735,20 @@ export type CoinTx = {
   actor: Person | null;
 };
 
-export type MyCoins = { balance: number };
+/** Qarz sababli cheklov: coin yozilmaydi / do'kon yopiq */
+export type MyCoins = { balance: number; coinBlocked: boolean; shopBlocked: boolean };
+export type CoinSettings = { coinBlockDay: number | null; shopBlockDay: number | null; teacherCoins: boolean };
+/** spent — do'konda sarflangan; fined — ayirilgan (jarima, tuzatish). Hammasi musbat son */
+export type CoinTotals = { given: number; fined: number; spent: number };
+export type CoinRatingRow = { place: number; student: Person; given: number; fined: number; total: number; balance: number };
 
-export type CoinStudent = { student: Person; balance: number };
+/** blocked — qarzi bor, coin yozilmaydi (jarima yoziladi) */
+export type CoinStudent = { student: Person; balance: number; blocked: boolean };
+/** canGive — ustozga coin berish yopilgan bo'lsa false */
+export type GroupCoins = { rules: CoinRule[]; students: CoinStudent[]; canGive: boolean };
 
-export type AwardResult = { txIds: string[]; amount: number };
+/** skipped — qarzi borligi uchun coin yozilmaganlar */
+export type AwardResult = { txIds: string[]; amount: number; skipped: Person[] };
 
 export type ShopItem = { id: string; name: string; description: string | null; price: number; stock: number | null; isActive: boolean; imagePath: string | null };
 

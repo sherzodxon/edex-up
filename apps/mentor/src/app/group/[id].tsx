@@ -17,8 +17,7 @@ import {
   type AttendanceDay,
   type AttendanceStatus,
   type AwardResult,
-  type CoinRule,
-  type CoinStudent,
+  type GroupCoins,
   type FoundationResult,
   type FoundationStaffView,
   type GradeDay,
@@ -317,10 +316,10 @@ function RatingTab({ gid }: { gid: string }) {
 function CoinsTab({ gid }: { gid: string }) {
   const qc = useQueryClient();
   const key = ['coins', gid];
-  const q = useQuery({ queryKey: key, queryFn: () => api.get<{ rules: CoinRule[]; students: CoinStudent[] }>(`/groups/${gid}/coins`) });
+  const q = useQuery({ queryKey: key, queryFn: () => api.get<GroupCoins>(`/groups/${gid}/coins`) });
   const [ruleId, setRuleId] = useState<string>();
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [last, setLast] = useState<{ r: AwardResult; n: number } | null>(null);
+  const [last, setLast] = useState<AwardResult | null>(null);
   const [error, setError] = useState<unknown>();
   const give = async () => {
     setError(undefined);
@@ -328,7 +327,8 @@ function CoinsTab({ gid }: { gid: string }) {
     if (!sel.size) return setError(new Error(uz.coins.selectStudents));
     try {
       const r = await api.post<AwardResult>(`/groups/${gid}/coins`, { ruleId, studentIds: [...sel] });
-      setLast({ r, n: sel.size });
+      setLast(r);
+      if (r.skipped.length) toast.info(uz.coins.skipped(r.skipped.map(name).join(', ')));
       setSel(new Set());
       qc.invalidateQueries({ queryKey: key });
     } catch (e) {
@@ -337,12 +337,13 @@ function CoinsTab({ gid }: { gid: string }) {
   };
   const undo = async () => {
     if (!last) return;
-    await Promise.all(last.r.txIds.map((id) => api.post(`/groups/${gid}/coins/${id}/undo`))).catch(setError);
+    await Promise.all(last.txIds.map((id) => api.post(`/groups/${gid}/coins/${id}/undo`))).catch(setError);
     setLast(null);
     qc.invalidateQueries({ queryKey: key });
   };
   if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorBox error={q.error} />;
+  if (!q.data.canGive) return <Empty icon="diamond-outline" text={uz.coins.teacherOff} />;
   return (
     <>
       {q.data.rules.length === 0 ? (
@@ -354,7 +355,7 @@ function CoinsTab({ gid }: { gid: string }) {
           onChange={setRuleId}
         />
       )}
-      {q.data.students.map(({ student, balance }) => {
+      {q.data.students.map(({ student, balance, blocked }) => {
         const on = sel.has(student.id);
         return (
           <Card
@@ -371,14 +372,17 @@ function CoinsTab({ gid }: { gid: string }) {
               <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? c.brand600 : c.sand400} />
               <Text style={s.name}>{name(student)}</Text>
             </View>
-            <Text style={s.muted}>{uz.coins.coin(balance)}</Text>
+            <View style={s.row}>
+              {blocked && <Badge text={uz.coins.debtor} tone="amber" />}
+              <Text style={s.muted}>{uz.coins.coin(balance)}</Text>
+            </View>
           </Card>
         );
       })}
       <ErrorBox error={error} />
       {last && (
         <View style={[s.rowBetween, { backgroundColor: c.brand50, padding: 12, borderRadius: 14 }]}>
-          <Text style={{ color: c.brand700, flexShrink: 1, fontFamily: 'Faustina_400Regular' }}>{uz.coins.given(last.n, last.r.amount)}</Text>
+          <Text style={{ color: c.brand700, flexShrink: 1, fontFamily: 'Faustina_400Regular' }}>{uz.coins.given(last.txIds.length, last.amount)}</Text>
           <Pressable onPress={undo} hitSlop={10}>
             <Text style={{ color: c.brand700, fontFamily: 'Faustina_700Bold' }}>{uz.coins.undo}</Text>
           </Pressable>

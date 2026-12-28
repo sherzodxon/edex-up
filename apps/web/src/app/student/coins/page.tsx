@@ -2,8 +2,9 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTimeTashkent, uz, type CoinTx, type MyCoins, type Paginated, type ShopItem, type ShopOrderRow } from '@edex/shared';
+import Link from 'next/link';
 import { useState } from 'react';
-import { Coins, History, ShoppingBag, Store } from 'lucide-react';
+import { Coins, History, ShoppingBag, Store, TriangleAlert } from 'lucide-react';
 import { Pagination, usePaged } from '@/components/pagination';
 import { ShopCard } from '@/components/shop-card';
 import { StatCard } from '@/components/stat-card';
@@ -49,12 +50,22 @@ export default function MyCoinsPage() {
         hint={items.data && uz.stat.canBuy(items.data.filter((i) => i.stock !== 0 && i.price <= balance).length)}
       />
 
+      {(coins.data?.coinBlocked || coins.data?.shopBlocked) && (
+        <Link href="/student/finance" className="mb-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-sm ring-1 ring-amber-200 transition hover:ring-amber-400">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+          <span>
+            <b className="block">{t.blockedTitle}</b>
+            {[coins.data.coinBlocked && t.blockedCoin, coins.data.shopBlocked && t.blockedShop].filter(Boolean).join(' ')}
+          </span>
+        </Link>
+      )}
+
       <h2 className="mb-2 font-semibold">{uz.nav.shop}</h2>
       {items.isLoading && <Skeleton kind="cards" />}
       {items.data?.length === 0 && <EmptyState icon={Store} text={s.noItems} />}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {items.data?.map((i) => (
-          <ShopCard key={i.id} item={i} balance={balance} onBuy={() => buy(i)} />
+          <ShopCard key={i.id} item={i} balance={balance} blocked={coins.data?.shopBlocked} onBuy={() => buy(i)} />
         ))}
       </div>
 

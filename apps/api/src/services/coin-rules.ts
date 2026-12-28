@@ -1,4 +1,4 @@
-import { monthRange } from '@edex/shared';
+import { addDays, addMonths, monthRange } from '@edex/shared';
 
 /** Davomat → coin: sof qoida (testlanadi). */
 export type AttendanceStatus = 'PRESENT' | 'LATE' | 'ABSENT';
@@ -37,6 +37,16 @@ export function ruleThresholdError(kind: string, minPercent: number | null | und
   if (kind === 'GRADE') return minPercent != null && minPercent >= 1 && minPercent <= 5 ? null : 'grade';
   if (kind === 'HOMEWORK_RESULT') return minPercent == null ? 'percent' : null;
   return null;
+}
+
+/**
+ * Qarzdor cheklovi: qarz qaysi oygacha hisoblanadi. `day`-kundan boshlab — shu oy ham, undan oldin — faqat o'tgan oylar.
+ * Qisqa oyda (31 → 30, 28) oxirgi kundan. Kelasi oyga oldindan yozilgan hisob qarz emas.
+ */
+export function debtMonth(day: number, today: string): string {
+  const month = today.slice(0, 7);
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
+  return Number(today.slice(8)) >= Math.min(day, Number(last.slice(8))) ? month : addMonths(month, -1);
 }
 
 type Paid = { amount: number; at: Date };

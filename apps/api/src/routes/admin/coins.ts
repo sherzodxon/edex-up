@@ -6,9 +6,9 @@ import {
   coinAdjustSchema,
   coinRuleCreateSchema,
   coinRuleUpdateSchema,
+  coinSettingsSchema,
   coinTxQuerySchema,
   currentMonth,
-  monthRange,
   shopItemCreateSchema,
   shopItemUpdateSchema,
   shopOrderQuerySchema,
@@ -18,7 +18,8 @@ import {
 import { audit } from '../../lib/audit';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { coinTxSelect, shopItemView } from '../../services/coins';
+import { coinRating, coinTotals, coinTxWhere, coinWorkbook } from '../../services/coin-report';
+import { coinSettings, coinTxSelect, shopItemView } from '../../services/coins';
 import { ruleThresholdError } from '../../services/coin-rules';
 import { coinsLater, syncPaymentCoins } from '../../services/payment-coins';
 import { storage, sweepLater } from '../../services/storage';
@@ -68,15 +69,8 @@ coinsAdminRouter.delete('/rules/:id', async (req, res) => {
 // ----- Ledger -----
 coinsAdminRouter.get('/transactions', async (req, res) => {
   const q = coinTxQuerySchema.parse(req.query);
-  const r = q.month ? monthRange(q.month) : null;
-  const where: Prisma.CoinTransactionWhereInput = {
-    ...(q.studentId && { studentId: q.studentId }),
-    ...(r && { createdAt: { gte: r.start, lt: r.end } }),
-    ...(q.q && {
-      student: { OR: [{ firstName: { contains: q.q, mode: 'insensitive' } }, { lastName: { contains: q.q, mode: 'insensitive' } }] },
-    }),
-  };
-  const [list, sum] = await Promise.all([
+  const where = coinTxWhere(q);
+  const [list, totals] = await Promise.all([
     paged(
       q,
       (p) =>
@@ -88,9 +82,37 @@ coinsAdminRouter.get('/transactions', async (req, res) => {
         }),
       () => prisma.coinTransaction.count({ where }),
     ),
-    prisma.coinTransaction.aggregate({ where: { ...where, voidedAt: null }, _sum: { amount: true } }),
+    coinTotals(where),
   ]);
-  res.json({ ...list, sum: sum._sum.amount ?? 0 });
+  res.json({ ...list, totals });
+});
+
+coinsAdminRouter.get('/rating', async (req, res) => {
+  const { page, pageSize, month, groupId } = coinTxQuerySchema.parse(req.query);
+  res.json({ ...(await coinRating({ month, groupId }, { skip: (page - 1) * pageSize, take: pageSize })), page, pageSize });
+});
+
+/** Ikki varaq: yozuvlar (tanlangan filtr bilan) va reyting. Butun tarix juda katta — oy yoki o'quvchi shart. */
+coinsAdminRouter.get('/export', async (req, res) => {
+  const q = coinTxQuerySchema.parse(req.query);
+  if (!q.month && !q.studentId) throw new HttpError(400, uz.coins.excelNeedsMonth);
+  const file = await coinWorkbook(q);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="coin-${q.month ?? 'tarix'}.xlsx"`);
+  res.send(file);
+});
+
+// ----- Cheklovlar -----
+coinsAdminRouter.get('/settings', async (_req, res) => {
+  res.json(await coinSettings());
+});
+coinsAdminRouter.put('/settings', async (req, res) => {
+  const d = coinSettingsSchema.parse(req.body);
+  await prisma.$transaction(async (tx) => {
+    await tx.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, ...d }, update: d });
+    await audit(tx, req.auth!.userId, 'coinSettings.update', 'BranchSettings', '1', d);
+  });
+  res.json(d);
 });
 
 coinsAdminRouter.post('/transactions', async (req, res) => {
