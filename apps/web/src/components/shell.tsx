@@ -142,6 +142,9 @@ function groupNav(nav: NavItem[]) {
 /** Adminda lavozimi, boshqalarda roli */
 const positionLabel = (u: AuthUser) => uz.staff.positions[u.adminProfile?.position as AdminPosition] ?? uz.roles[u.role];
 
+/** Yon oynadagi bitta qator balandligi, px */
+const FLY_ROW = 34;
+
 export const iconFor = (href: string) => ICONS[href.split('/').filter(Boolean).pop() ?? ''] ?? Circle;
 
 /** Rol bo'yicha himoyalangan layout: sidebar (desktop) + menyu (mobil). */
@@ -158,8 +161,25 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       localStorage.setItem('sidebar-mini', v ? '0' : '1');
       return !v;
     });
-  // ochiq bo'lim: desktop — yon panel, mobil — ro'yxat ichida
+  // ochiq bo'lim: desktop — tugma yonidagi ixcham oyna (sichqoncha ustiga kelganda), mobil — ro'yxat ichida
   const [section, setSection] = useState<string | null>(null);
+  const [flyTop, setFlyTop] = useState(0);
+  const hoverTimer = useRef<number>(undefined);
+  const byKeyboard = useRef(false);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const showSection = (name: string, count: number, button: HTMLElement) => {
+    clearTimeout(hoverTimer.current);
+    // oyna pastga sig'masa yuqoriroqdan boshlanadi
+    setFlyTop(Math.max(8, Math.min(button.getBoundingClientRect().top - 6, window.innerHeight - count * FLY_ROW - 50)));
+    setSection(name);
+  };
+  /** Kechikish: yo'l-yo'lakay o'tilgan bo'lim ochilib, oynaga o'tayotganda yopilib ketmasin */
+  const later = (ms: number, fn: () => void) => {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(fn, ms);
+  };
+  const hoverable = (e: React.PointerEvent) => e.pointerType === 'mouse' && window.innerWidth >= 768;
+  const hoverOut = (e: React.PointerEvent) => hoverable(e) && later(250, () => setSection(null));
   const aside = useRef<HTMLElement>(null);
   const canSearch = role === 'ADMIN';
   const [searching, setSearching] = useState(false);
@@ -207,13 +227,13 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
   }, [pathname]);
   useEffect(() => {
     if (!section) return;
-    // klaviatura panel ichidan davom etsin (mobilda panel ko'rinmaydi, fokus o'zgarmaydi)
-    aside.current?.querySelector<HTMLElement>('.nav-flyout a')?.focus();
+    // klaviatura oyna ichidan davom etsin; sichqoncha bilan ochilganda yozilayotgan maydondan fokus olinmaydi
+    if (byKeyboard.current) aside.current?.querySelector<HTMLElement>('.nav-flyout a')?.focus();
     const onDown = (e: PointerEvent) => !aside.current?.contains(e.target as Node) && setSection(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setSection(null);
-      aside.current?.querySelector<HTMLElement>('nav [aria-expanded=true]')?.focus();
+      if (aside.current?.contains(document.activeElement)) aside.current.querySelector<HTMLElement>('nav [aria-expanded=true]')?.focus();
     };
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
@@ -269,9 +289,9 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
           setSection(null);
         }}
         title={top && mini ? item.label : undefined}
-        className={cx(rowClass(isActive(item.href)), top && mini && 'md:justify-center')}
+        className={cx(rowClass(isActive(item.href)), top ? mini && 'md:justify-center' : 'md:gap-2.5 md:rounded-lg md:px-2.5 md:py-1.75 md:text-[13px]')}
       >
-        <Icon className="size-4.5 shrink-0" aria-hidden />
+        <Icon className={cx('size-4.5 shrink-0', !top && 'md:size-4')} aria-hidden />
         <span className={cx(top && mini && 'md:sr-only')}>{item.label}</span>
       </Link>
     );
@@ -388,8 +408,18 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
                   type="button"
                   data-tour={id}
                   aria-expanded={on}
-                  title={mini ? name : undefined}
-                  onClick={() => setSection(on ? null : name)}
+                  onPointerEnter={(e) => {
+                    const button = e.currentTarget;
+                    if (hoverable(e)) later(section ? 150 : 80, () => ((byKeyboard.current = false), showSection(name, items.length, button)));
+                  }}
+                  onPointerLeave={hoverOut}
+                  onClick={(e) => {
+                    byKeyboard.current = e.detail === 0;
+                    // sichqoncha ustida turganda bosish yopib qo'ymasin
+                    const mouse = (e.nativeEvent as PointerEvent).pointerType === 'mouse' && window.innerWidth >= 768;
+                    if (on && !mouse) setSection(null);
+                    else showSection(name, items.length, e.currentTarget);
+                  }}
                   className={cx(rowClass(current), on && !current && 'bg-sand-100 text-ink', mini && 'md:justify-center')}
                 >
                   <Icon className="size-4.5 shrink-0" aria-hidden />
@@ -426,10 +456,16 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
           <div
             role="group"
             aria-label={opened.section}
-            className="nav-flyout absolute inset-y-0 left-full w-64 overflow-y-auto border-r border-sand-200 bg-white p-3 shadow-xl max-md:hidden"
+            onPointerEnter={() => clearTimeout(hoverTimer.current)}
+            onPointerLeave={hoverOut}
+            style={{ top: flyTop, maxHeight: `calc(100dvh - ${flyTop + 8}px)` }}
+            // chap chetidagi bo'shliq ham oynaniki: sichqoncha o'tayotganda yopilmaydi
+            className="nav-flyout absolute left-full flex w-56 pl-1.5 max-md:hidden"
           >
-            <div className="px-3 pt-2.5 pb-4 text-lg font-semibold tracking-tight">{opened.section}</div>
-            <div className="space-y-0.5">{opened.items.map((x) => link(x, false))}</div>
+            <div className="flex-1 overflow-y-auto rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-sand-200">
+              {mini && <div className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-ink-muted">{opened.section}</div>}
+              {opened.items.map((x) => link(x, false))}
+            </div>
           </div>
         )}
       </aside>
