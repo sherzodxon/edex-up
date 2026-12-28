@@ -5,6 +5,7 @@ import { HeartPulse, LogOut, PhoneCall, PhoneMissed, TriangleAlert } from 'lucid
 import Link from 'next/link';
 import { useState } from 'react';
 import { contactIsFresh, formatSum, RISK_HIGH, uz, type RiskReason, type RiskRow } from '@edex/shared';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { Pills } from '../report-parts';
@@ -42,6 +43,7 @@ export function RiskList() {
   const high = all.filter(isHigh).length;
   const fresh = all.filter(isNew).length;
   const rows = filter === 'high' ? all.filter(isHigh) : filter === 'new' ? all.filter(isNew) : all;
+  const { rows: paged, pager } = usePaged(rows, filter);
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">{t.riskHint}</p>
@@ -67,7 +69,7 @@ export function RiskList() {
           />
           {!rows.length && <EmptyState small icon={HeartPulse} text={t.filterEmpty} />}
           <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {rows.map((r) => (
+            {paged.map((r) => (
               <li key={r.id} className="flex min-w-0 flex-col gap-3 rounded-(--radius-card) bg-white p-4 ring-1 ring-sand-200">
                 <div className="flex items-center gap-3">
                   <PersonAvatar name={fullName(r)} src={r.photoPath} />
@@ -96,6 +98,7 @@ export function RiskList() {
               </li>
             ))}
           </ul>
+          <Pagination {...pager} />
         </>
       )}
       {contact && <ContactModal studentId={contact.id} name={fullName(contact)} onClose={() => setContact(null)} />}

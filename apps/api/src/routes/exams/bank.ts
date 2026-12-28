@@ -28,7 +28,7 @@ bankRouter.get('/', async (req, res) => {
   const { q, page, pageSize } = listQuerySchema.parse(req.query);
   const where: Prisma.BankQuestionWhereInput = { teacherId: tid(req), ...(q && { text: { contains: q, mode: 'insensitive' } }) };
   const [items, total] = await Promise.all([
-    prisma.bankQuestion.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.bankQuestion.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
     prisma.bankQuestion.count({ where }),
   ]);
   res.json({ items: items.map(({ imageFileId, ...b }) => ({ ...b, imagePath: imagePath(imageFileId, tid(req)) })), total, page, pageSize });

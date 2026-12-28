@@ -162,16 +162,16 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
     };
   }, [role]);
   // yangi bildirishnoma kelsa tepada ko'rsatiladi (birinchi yuklashdagilar emas)
-  const seen = useRef<Set<string> | null>(null);
+  const seen = useRef<string | null>(null);
   useEffect(() => {
     const items = notif.data?.items;
     if (!items || !user) return;
     // test paytida (menyu qulflangan, use-exam-lock.ts) chiqmaydi: bosilsa testdan chiqarib yuborardi
-    if (seen.current && !document.getElementById('side-nav')?.inert) {
-      for (const n of items.filter((x) => !x.readAt && !seen.current!.has(x.id)).slice(0, 3))
+    if (seen.current !== null && !document.getElementById('side-nav')?.inert) {
+      for (const n of items.filter((x) => !x.readAt && x.createdAt > seen.current!).slice(0, 3))
         toast.notice(n.title, n.body, () => router.push(hrefFor(user, n.data)));
     }
-    seen.current = new Set(items.map((x) => x.id));
+    seen.current = items[0]?.createdAt ?? '';
   }, [notif.data, user, router]);
 
   // mobil menyu: sahifa almashsa yopiladi; ochiqda orqa sahifa aylanmaydi, Esc yopadi

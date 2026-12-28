@@ -1,11 +1,12 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
+import { ScanFace } from 'lucide-react';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatDateTimeTashkent, toQuery, uz, type FaceEventRow, type Paginated } from '@edex/shared';
-import { Badge, Button, EmptyState, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
+import { Pagination } from '@/components/pagination';
+import { Badge, EmptyState, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -21,7 +22,6 @@ export default function FaceEventsPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
   });
-  const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1;
 
   return (
     <>
@@ -67,18 +67,7 @@ export default function FaceEventsPage() {
         </table>
         {q.data?.items.length === 0 && <EmptyState bare small icon={ScanFace} text={uz.common.empty} />}
       </div>
-      {q.data && q.data.total > q.data.pageSize && (
-        <div className="mt-3 flex justify-end gap-2">
-          <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            <ChevronLeft className="size-4" aria-hidden />
-            {uz.common.prev}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-            {uz.common.next}
-            <ChevronRight className="size-4" aria-hidden />
-          </Button>
-        </div>
-      )}
+      {q.data && <Pagination page={page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />}
     </>
   );
 }

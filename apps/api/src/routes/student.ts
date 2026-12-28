@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { prisma } from '@edex/db';
 import { audit } from '../lib/audit';
 import { personSelect, slotsInclude, studentSelect } from '../lib/selects';
-import { shopOrderCreateSchema, uz } from '@edex/shared';
-import { HttpError } from '../lib/http';
+import { listQuerySchema, shopOrderCreateSchema, uz } from '@edex/shared';
+import { HttpError, paged } from '../lib/http';
 import { coinBalance, coinTxSelect, lockStudent, shopItemView } from '../services/coins';
 import { studentFinance } from '../services/finance';
 import { adminIds, notifyLater } from '../services/notify';
@@ -42,12 +42,18 @@ studentRouter.get('/finance', async (req, res) => {
 });
 
 studentRouter.get('/coins', async (req, res) => {
-  const studentId = req.auth!.userId;
-  const [balance, history] = await Promise.all([
-    coinBalance(prisma, studentId),
-    prisma.coinTransaction.findMany({ where: { studentId }, select: coinTxSelect, orderBy: { createdAt: 'desc' }, take: 100 }),
-  ]);
-  res.json({ balance, history });
+  res.json({ balance: await coinBalance(prisma, req.auth!.userId) });
+});
+
+studentRouter.get('/coins/history', async (req, res) => {
+  const where = { studentId: req.auth!.userId };
+  res.json(
+    await paged(
+      listQuerySchema.parse(req.query),
+      (p) => prisma.coinTransaction.findMany({ where, select: coinTxSelect, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...p }),
+      () => prisma.coinTransaction.count({ where }),
+    ),
+  );
 });
 
 studentRouter.get('/shop/items', async (req, res) => {

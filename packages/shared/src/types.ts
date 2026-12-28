@@ -695,7 +695,7 @@ export type CoinTx = {
   actor: Person | null;
 };
 
-export type MyCoins = { balance: number; history: CoinTx[] };
+export type MyCoins = { balance: number };
 
 export type CoinStudent = { student: Person; balance: number };
 
@@ -853,7 +853,7 @@ export type NotificationRow = {
   readAt: string | null;
   createdAt: string;
 };
-export type NotificationList = { items: NotificationRow[]; unread: number };
+export type NotificationList = Paginated<NotificationRow> & { unread: number };
 
 // ---------- Oylik imtihon ----------
 export type ExamQuestionRow = {

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { aiLimitOf, aiLimitsSchema, uz, type AiLimits } from '@edex/shared';
 import { promptDialog, toast } from '@/components/feedback';
 import { Badge, Button, Card, cx, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton, Toggle } from '@/components/ui';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 
@@ -92,6 +93,7 @@ export default function AiLimitsPage() {
 
   const needle = search.trim().toLowerCase();
   const users = (q.data?.users ?? []).filter((u) => (!role || u.role === role) && fullName(u).toLowerCase().includes(needle)).sort((a, b) => b.used - a.used);
+  const { rows, pager } = usePaged(users, `${role}|${needle}`);
 
   return (
     <>
@@ -124,7 +126,7 @@ export default function AiLimitsPage() {
           {!users.length && <EmptyState icon={UserSearch} text={t.empty} />}
           {!!users.length && (
             <ul className="divide-y divide-sand-100 rounded-(--radius-card) bg-white ring-1 ring-sand-200">
-              {users.map((u) => {
+              {rows.map((u) => {
                 const limit = aiLimitOf(u.role, u.own, q.data);
                 const full = limit !== null && u.used >= limit;
                 return (
@@ -152,6 +154,7 @@ export default function AiLimitsPage() {
               })}
             </ul>
           )}
+          <Pagination {...pager} />
         </>
       )}
     </>

@@ -1,12 +1,14 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellOff, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { formatDateTimeTashkent, uz, type NotificationData, type NotificationKind, type NotificationList, type Role, type AuthUser } from '@edex/shared';
 import { canOpen } from '@/lib/admin-pages';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { Pagination } from './pagination';
 import { Button, Card, cx, EmptyState, ErrorText, PageHeader, Skeleton, Toggle } from './ui';
 import { toast } from '@/components/feedback';
 
@@ -45,10 +47,12 @@ export function hrefFor(user: AuthUser, d: NotificationData | null): string {
   }
 }
 
-export const useNotifications = (enabled = true) =>
+/** 1-sahifa — menyudagi son va tepadan chiqadigan xabar uchun ham (shell) */
+export const useNotifications = (enabled = true, page = 1) =>
   useQuery({
-    queryKey: ['/me/notifications'],
-    queryFn: () => api.get<NotificationList>('/me/notifications'),
+    queryKey: ['/me/notifications', page],
+    queryFn: () => api.get<NotificationList>(`/me/notifications?page=${page}`),
+    placeholderData: keepPreviousData,
     refetchInterval: 30_000,
     enabled,
   });
@@ -57,7 +61,8 @@ export function NotificationsPage() {
   const { user } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
-  const q = useNotifications();
+  const [page, setPage] = useState(1);
+  const q = useNotifications(true, page);
   const settings = useQuery({ queryKey: ['/me/notification-settings'], queryFn: () => api.get<{ muted: NotificationKind[] }>('/me/notification-settings'), enabled: !!user && user.role !== 'STUDENT' });
   const refresh = () => qc.invalidateQueries({ queryKey: ['/me/notifications'] });
   if (!user) return null;
@@ -84,33 +89,36 @@ export function NotificationsPage() {
         }
       />
       <div className={cx('grid grid-cols-1 gap-4', user.role !== 'STUDENT' && 'lg:grid-cols-[1fr_300px]')}>
-        <div className="space-y-2">
-          <ErrorText>{q.error?.message}</ErrorText>
-          {q.isLoading && <Skeleton kind="rows" />}
-          {q.data?.items.length === 0 && <EmptyState icon={BellOff} text={t.empty} />}
-          {q.data?.items.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              onClick={async () => {
-                if (!n.readAt) await api.post('/me/notifications/read', { ids: [n.id] }).catch(() => undefined);
-                refresh();
-                router.push(hrefFor(user, n.data));
-              }}
-              className={cx(
-                'block w-full rounded-xl p-4 text-left ring-1 transition-colors',
-                n.readAt ? 'bg-white ring-sand-200 hover:bg-sand-50' : 'bg-brand-50 ring-brand-500',
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="font-semibold">{n.title}</div>
-                  <div className="text-sm text-ink-soft">{n.body}</div>
+        <div>
+          <div className="space-y-2">
+            <ErrorText>{q.error?.message}</ErrorText>
+            {q.isLoading && <Skeleton kind="rows" />}
+            {q.data?.items.length === 0 && <EmptyState icon={BellOff} text={t.empty} />}
+            {q.data?.items.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={async () => {
+                  if (!n.readAt) await api.post('/me/notifications/read', { ids: [n.id] }).catch(() => undefined);
+                  refresh();
+                  router.push(hrefFor(user, n.data));
+                }}
+                className={cx(
+                  'block w-full rounded-xl p-4 text-left ring-1 transition-colors',
+                  n.readAt ? 'bg-white ring-sand-200 hover:bg-sand-50' : 'bg-brand-50 ring-brand-500',
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-semibold">{n.title}</div>
+                    <div className="text-sm text-ink-soft">{n.body}</div>
+                  </div>
+                  <span className="shrink-0 text-xs text-ink-muted">{formatDateTimeTashkent(n.createdAt)}</span>
                 </div>
-                <span className="shrink-0 text-xs text-ink-muted">{formatDateTimeTashkent(n.createdAt)}</span>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
+          {q.data && <Pagination page={page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />}
         </div>
         {user.role !== 'STUDENT' && (
           <Card className="h-fit">

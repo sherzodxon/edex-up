@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { GraduationCap, ListChecks, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTashkent, formatPhone, LEAD_REPORT_MONTHS, uz, type LeftReport } from '@edex/shared';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { BarRow, Pills, Section } from '../report-parts';
@@ -21,6 +22,7 @@ export function LeftReportView() {
     placeholderData: keepPreviousData,
   });
   const d = q.data;
+  const { rows, pager } = usePaged(d?.rows ?? [], String(months));
   const [top, next] = d?.reasons ?? [];
   const lead = top && top.count > (next?.count ?? 0) ? top : null;
   return (
@@ -68,7 +70,7 @@ export function LeftReportView() {
           )}
           <Section title={t.people} hint={d.lost + d.finished > d.rows.length ? uz.dash.shown(d.rows.length, d.lost + d.finished) : undefined}>
             <ul className="divide-y divide-sand-100">
-              {d.rows.map((r) => (
+              {rows.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm">
                   <div className="min-w-0">
                     <div className="font-medium">{fullName(r.student)}</div>
@@ -82,6 +84,7 @@ export function LeftReportView() {
                 </li>
               ))}
             </ul>
+            <Pagination {...pager} />
           </Section>
         </>
       )}

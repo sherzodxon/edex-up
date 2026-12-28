@@ -1,10 +1,11 @@
 'use client';
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PackageCheck, X } from 'lucide-react';
+import { PackageCheck, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatDateTimeTashkent, SHOP_ORDER_STATUSES, toQuery, uz, type Paginated, type ShopOrderRow } from '@edex/shared';
-import { Badge, Button, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
+import { Pagination } from '@/components/pagination';
+import { Badge, Button, EmptyState, ErrorText, PageHeader, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/options';
 import { confirmDialog, toast } from '@/components/feedback';
@@ -15,9 +16,10 @@ const TONE = { PENDING: 'amber', DELIVERED: 'green', CANCELLED: 'slate' } as con
 export default function ShopOrdersPage() {
   const qc = useQueryClient();
   const [status, setStatus] = useState('PENDING');
+  const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: ['/admin/coins/shop/orders', status],
-    queryFn: () => api.get<Paginated<ShopOrderRow>>(`/admin/coins/shop/orders${toQuery({ status, pageSize: 100 })}`),
+    queryKey: ['/admin/coins/shop/orders', status, page],
+    queryFn: () => api.get<Paginated<ShopOrderRow>>(`/admin/coins/shop/orders${toQuery({ status, page })}`),
     placeholderData: keepPreviousData,
   });
   const act = async (id: string, action: 'deliver' | 'cancel') => {
@@ -29,7 +31,7 @@ export default function ShopOrdersPage() {
   return (
     <>
       <PageHeader title={t.orders} />
-      <Select className="mb-3 sm:max-w-48" aria-label={uz.fields.status} value={status} onChange={(e) => setStatus(e.target.value)}>
+      <Select className="mb-3 sm:max-w-48" aria-label={uz.fields.status} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="">
           {uz.fields.status}: {uz.common.all}
         </option>
@@ -41,8 +43,8 @@ export default function ShopOrdersPage() {
       </Select>
       <ErrorText>{q.error?.message}</ErrorText>
       {q.isLoading && <Skeleton />}
-      {q.data?.items.length === 0 && <p className="text-sm text-sand-500">{t.noOrders}</p>}
-      <ul className="divide-y divide-sand-100 rounded-(--radius-card) bg-white ring-1 ring-sand-200">
+      {q.data?.items.length === 0 && <EmptyState icon={ShoppingBag} text={t.noOrders} />}
+      <ul className="divide-y divide-sand-100 rounded-(--radius-card) bg-white ring-1 ring-sand-200 empty:hidden">
         {q.data?.items.map((o) => (
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
             <div>
@@ -71,6 +73,7 @@ export default function ShopOrdersPage() {
           </li>
         ))}
       </ul>
+      {q.data && <Pagination page={page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />}
     </>
   );
 }

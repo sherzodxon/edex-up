@@ -54,7 +54,7 @@ leadsRouter.get('/closed', async (req, res) => {
   res.json(
     await paged(
       q,
-      (p) => prisma.lead.findMany({ where, select: leadSelect, orderBy: { closedAt: 'desc' }, ...p }),
+      (p) => prisma.lead.findMany({ where, select: leadSelect, orderBy: [{ closedAt: 'desc' }, { id: 'desc' }], ...p }),
       () => prisma.lead.count({ where }),
     ),
   );

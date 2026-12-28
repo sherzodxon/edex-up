@@ -83,7 +83,7 @@ coinsAdminRouter.get('/transactions', async (req, res) => {
         prisma.coinTransaction.findMany({
           where,
           select: { ...coinTxSelect, student: { select: personSelect } },
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           ...p,
         }),
       () => prisma.coinTransaction.count({ where }),
@@ -187,7 +187,7 @@ coinsAdminRouter.get('/shop/orders', async (req, res) => {
         prisma.shopOrder.findMany({
           where,
           select: { id: true, itemName: true, price: true, status: true, createdAt: true, student: { select: personSelect } },
-          orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+          orderBy: [{ status: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
           ...p,
         }),
       () => prisma.shopOrder.count({ where }),

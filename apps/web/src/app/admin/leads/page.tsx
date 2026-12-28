@@ -25,6 +25,7 @@ import { LinksModal } from '@/components/leads/links-modal';
 import { LeadModal, lostBadge } from '@/components/leads/lead-modal';
 import { PasswordModal } from '@/components/password-modal';
 import { Button, cx, EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
+import { Pagination } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -119,7 +120,6 @@ export default function LeadsPage() {
     setOpenId(null);
     void refresh();
   };
-  const pages = closed.data ? Math.max(1, Math.ceil(closed.data.total / PAGE)) : 1;
 
   return (
     <>
@@ -220,15 +220,7 @@ export default function LeadsPage() {
             {closed.error && <ErrorText>{closed.error.message}</ErrorText>}
             {closed.data?.total === 0 && <EmptyState bare small icon={Funnel} text={q ? uz.common.nothingFound : t.emptyClosed} />}
           </div>
-          {closed.data && closed.data.total > PAGE && (
-            <div className="mt-3 flex items-center justify-between text-sm text-sand-500">
-              <span>{uz.common.pageOf(page, pages, closed.data.total)}</span>
-              <div className="flex gap-2">
-                <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{uz.common.prev}</Button>
-                <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{uz.common.next}</Button>
-              </div>
-            </div>
-          )}
+          {closed.data && <Pagination page={page} pageSize={PAGE} total={closed.data.total} onPage={setPage} />}
         </>
       )}
 

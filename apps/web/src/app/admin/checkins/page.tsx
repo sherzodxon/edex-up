@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { isDirector, todayTashkent, uz, type AdminCheckIn, type BranchSettingsDto } from '@edex/shared';
 import { toast } from '@/components/feedback';
 import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, Skeleton } from '@/components/ui';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
@@ -107,6 +108,7 @@ export default function CheckinsPage() {
     enabled: !!date,
     refetchInterval: 30_000,
   });
+  const { rows, pager } = usePaged(log.data ?? [], date);
 
   return (
     <>
@@ -133,7 +135,7 @@ export default function CheckinsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-sand-100">
-              {log.data.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="px-4 py-3 font-mono">{hhmm(r.at)}</td>
                   <td className="px-4 py-3">
@@ -162,6 +164,7 @@ export default function CheckinsPage() {
           </table>
         </div>
       )}
+      <Pagination {...pager} />
     </>
   );
 }

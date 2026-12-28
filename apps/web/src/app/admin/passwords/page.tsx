@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { uz, type PasswordList } from '@edex/shared';
 import { toast } from '@/components/feedback';
 import { EmptyState, ErrorText, Input, PageHeader, Select, Skeleton } from '@/components/ui';
+import { Pagination, usePaged } from '@/components/pagination';
 import { api } from '@/lib/api';
 import { fullName, useAll } from '@/lib/options';
 
@@ -45,6 +46,7 @@ export default function PasswordsPage() {
       (!groupId || u.groups.some((g) => g.id === groupId)) &&
       (!needle || `${fullName(u)} ${u.login}`.toLowerCase().includes(needle)),
   );
+  const { rows, pager } = usePaged(items, `${role}|${groupId}|${needle}`);
 
   return (
     <>
@@ -81,7 +83,7 @@ export default function PasswordsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-sand-100">
-              {items.map((u) => {
+              {rows.map((u) => {
                 const open = u.id in shown;
                 return (
                   <tr key={u.id}>
@@ -124,6 +126,7 @@ export default function PasswordsPage() {
           </table>
         </div>
       )}
+      <Pagination {...pager} />
     </>
   );
 }

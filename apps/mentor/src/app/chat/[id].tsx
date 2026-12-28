@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { bidi, formatDateTimeTashkent, splitLinks, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
+import { bidi, CHAT_PAGE, formatDateTimeTashkent, mergeMessages, splitLinks, uz, type ChatListItem, type ChatMessageRow } from '@edex/shared';
 import { api, mediaUrl } from '../../api';
 import { c } from '../../theme';
-import { Empty, ErrorBox, Skeleton, s } from '../../ui';
+import { Dots, Empty, ErrorBox, Skeleton, s } from '../../ui';
 
 /** Birinchi kelgan havola saqlanadi: har so'rovda token yangi, rasm qayta yuklanmasin */
 function MessageImage({ path }: { path: string }) {
@@ -22,13 +22,25 @@ export default function ChatThread() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const [text, setText] = useState('');
-  const listRef = useRef<FlatList<ChatMessageRow>>(null);
   const chat = (qc.getQueryData<ChatListItem[]>(['chats']) ?? []).find((x) => x.id === id);
   const msgs = useQuery({
     queryKey: ['chat', id],
-    queryFn: () => api.get<ChatMessageRow[]>(`/chats/${id}/messages`),
+    queryFn: async () => {
+      const latest = await api.get<ChatMessageRow[]>(`/chats/${id}/messages`);
+      return mergeMessages(qc.getQueryData<ChatMessageRow[]>(['chat', id]) ?? [], latest);
+    },
     refetchInterval: 4000,
   });
+  // yuqoriga aylantirilganda eski xabarlar yuklanadi
+  const [ended, setEnded] = useState(false);
+  const older = useMutation({
+    mutationFn: (before: string) => api.get<ChatMessageRow[]>(`/chats/${id}/messages?before=${encodeURIComponent(before)}`),
+    onSuccess: (rows) => {
+      if (rows.length < CHAT_PAGE) setEnded(true);
+      qc.setQueryData<ChatMessageRow[]>(['chat', id], (now = []) => [...rows, ...now]);
+    },
+  });
+  const newestFirst = useMemo(() => [...(msgs.data ?? [])].reverse(), [msgs.data]);
   const send = useMutation({
     mutationFn: (body: string) => api.post(`/chats/${id}/messages`, { text: body }),
     onSuccess: () => {
@@ -54,13 +66,18 @@ export default function ChatThread() {
         }}
       />
       {msgs.isLoading && <Skeleton kind="chat" />}
+      {msgs.data?.length === 0 && <Empty icon="chatbubbles-outline" text={uz.chat.empty} />}
       <FlatList
-        ref={listRef}
-        data={msgs.data ?? []}
+        // teskari: oxirgi xabar pastda, eskilari yuqoriga qo'shilganda ekran siljimaydi
+        inverted
+        data={newestFirst}
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: 16, gap: 8 }}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-        ListEmptyComponent={msgs.data ? <Empty icon="chatbubbles-outline" text={uz.chat.empty} /> : undefined}
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (!ended && newestFirst.length >= CHAT_PAGE && !older.isPending) older.mutate(newestFirst.at(-1)!.createdAt);
+        }}
+        ListFooterComponent={older.isPending ? <Dots color={c.brand600} style={{ alignSelf: 'center', paddingVertical: 8 }} /> : undefined}
         renderItem={({ item }) => (
           <View style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
             <View style={{ maxWidth: '82%', borderRadius: 18, padding: 10, backgroundColor: item.mine ? c.brand600 : c.white, borderWidth: item.mine ? 0 : item.announcementId ? 2 : 1, borderColor: item.announcementId ? c.brand500 : c.sand200 }}>
