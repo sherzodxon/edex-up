@@ -703,7 +703,7 @@ packages/
 - Guruh sahifasidagi «Darsni ko'chirish» — shu guruhning hafta jadvali (`WeekCalendar`, `Modal full`). Surib tanlangan sana va vaqt qayta yozilmaydi; darsni bosib (telefonda ham) forma ochiladi.
 
 ## Darslar rejadan, ustoz tahriri, guruh rejasi (2026-12-28)
-- Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. Eski `Lesson` yozuvlari «Eski darslar» tabida (faqat bo'lsa, `GroupInfo.oldLessons`); yangisi yaratilmaydi.
+- Alohida «Darslar» bo'limi yo'q: darslar kurs rejasi va jadvaldan o'zi chiqadi. Eski `Lesson` yozuvlari «Eski darslar» tabida (faqat bo'lsa, `GroupInfo.oldLessons`); yangisi yaratilmaydi, video yuklanmaydi (faqat ko'rish va o'chirish).
   Ular qo'shimcha darsga aylantirilmaydi: qo'shimcha dars jadval kunini egallaydi va o'tilgan mavzularni surib yuborardi.
 - `GroupLessonEdit` (guruh + reja darsi): ustoz mavzu, konspekt va terminni faqat o'z guruhi uchun o'zgartiradi, o'tilgan darsga video yuklaydi. Faqat rejadan farq qilgan maydon saqlanadi
   (null — rejadagidek, admin yangilasa u ham yangilanadi). API `PUT|DELETE /groups/:gid/plan/lessons/:id`. DELETE — matnni kurs rejasidagi holatga qaytarish.

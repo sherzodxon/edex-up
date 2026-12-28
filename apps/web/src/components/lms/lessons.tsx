@@ -6,18 +6,18 @@ import { formatBytes, lessonUpdateSchema, uz, type Lesson } from '@edex/shared';
 import { api } from '@/lib/api';
 import { EntityForm, type FieldDef } from '../entity-form';
 import { Button, Card, ErrorText, Skeleton } from '../ui';
-import { LessonVideo, VideoButtons } from './lesson-video';
+import { LessonVideo } from './lesson-video';
 import { SeenButton, useReportViews, useViews } from './seen';
 import { confirmDelete, useLms } from './use-lms';
 
 const t = uz.lms;
 const fields: FieldDef[] = [
   { name: 'title', label: t.lessonTitle },
-  { name: 'body', label: t.lessonBody, type: 'textarea', hint: t.videoOptional },
+  { name: 'body', label: t.lessonBody, type: 'textarea' },
   { name: 'position', label: t.position, type: 'number' },
 ];
 
-/** Eski, qo'lda kiritilgan darslar: yangisi qo'shilmaydi (kurs rejasi bor), qolganlari ko'rinadi va tahrirlanadi. */
+/** Eski, qo'lda kiritilgan darslar: yangisi qo'shilmaydi (kurs rejasi bor), video yuklanmaydi (u o'tilgan darsga — kurs rejasida), qolganlari ko'rinadi va tahrirlanadi. */
 export function Lessons({ groupId, staff }: { groupId: string; staff: boolean }) {
   const lessons = useLms<Lesson[]>(groupId, '/lessons');
   const [editing, setEditing] = useState<Lesson | null>(null);
@@ -58,7 +58,11 @@ export function Lessons({ groupId, staff }: { groupId: string; staff: boolean })
               )}
               {staff && (
                 <>
-                  <VideoButtons video={l.videoFile} endpoint={`${base}/${l.id}/video`} onDone={lessons.refresh} />
+                  {l.videoFile && (
+                    <Button size="sm" variant="ghost" onClick={() => confirmDelete(`${base}/${l.id}/video`, lessons.refresh, t.confirmRemoveVideo)}>
+                      {t.removeVideo}
+                    </Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(l)}>
                     <Pencil className="size-3.5" aria-hidden />
                     {uz.common.edit}
