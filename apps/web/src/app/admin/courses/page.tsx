@@ -6,6 +6,7 @@ import {
   courseCreateSchema,
   courseUpdateSchema,
   EXAM_TYPES,
+  FOUNDATION_TRACKS,
   formatSum,
   uz,
   type Course,
@@ -25,7 +26,8 @@ const fields: FieldDef[] = [
   { name: 'examType', label: f.examType, type: 'select', options: enumOptions(EXAM_TYPES, uz.examType) },
   { name: 'monthlyPrice', label: f.monthlyPrice, type: 'money' },
   { name: 'language', label: f.courseLanguage, type: 'select', options: enumOptions(COURSE_LANGUAGES, uz.courseLanguage), hint: f.courseLanguageHint },
-  { name: 'isFoundation', label: f.isFoundation, type: 'checkbox' },
+  { name: 'foundationTrack', label: f.foundationTrack, type: 'select', options: enumOptions(FOUNDATION_TRACKS, uz.foundation.section), hint: f.foundationTrackHint, when: (v) => v.type === 'COMPUTER' && !v.isFoundation },
+  { name: 'isFoundation', label: f.isFoundation, type: 'checkbox', hint: f.isFoundationHint },
   { name: 'isActive', label: f.isActive, type: 'checkbox' },
 ];
 
@@ -48,9 +50,14 @@ export default function CoursesPage() {
           {uz.plan.open}
         </Link>
       )}
-      toForm={(c) => ({ name: c.name, type: c.type, examType: c.examType, monthlyPrice: String(c.monthlyPrice), language: c.language ?? '', isFoundation: c.isFoundation, isActive: c.isActive })}
+      toForm={(c) => ({ name: c.name, type: c.type, examType: c.examType, monthlyPrice: String(c.monthlyPrice), language: c.language ?? '', isFoundation: c.isFoundation, foundationTrack: c.foundationTrack ?? '', isActive: c.isActive })}
       columns={[
-        { label: f.name, render: (c) => <span className="font-medium">{c.name}</span> },
+        { label: f.name, render: (c) => (
+            <span className="inline-flex flex-wrap items-center gap-2 font-medium">
+              {c.name}
+              {c.foundationTrack && !c.isFoundation && <Badge tone="amber">{f.foundationTrack}</Badge>}
+            </span>
+          ) },
         { label: f.type, render: (c) => uz.courseType[c.type] },
         { label: f.examType, render: (c) => (c.isFoundation ? <Badge tone="brand">{uz.foundation.title}</Badge> : uz.examType[c.examType]) },
         { label: f.monthlyPrice, render: (c) => formatSum(c.monthlyPrice), className: 'whitespace-nowrap' },

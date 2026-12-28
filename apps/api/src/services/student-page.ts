@@ -1,6 +1,6 @@
 /** Admin: bitta o'quvchi haqida hammasi bir sahifada. */
 import { prisma } from '@edex/db';
-import { addMonths, dateOf, todayTashkent, type LeaveReason, type StudentActivity, type StudentOverview } from '@edex/shared';
+import { addMonths, dateOf, todayTashkent, uz, type LeaveReason, type StudentActivity, type StudentOverview } from '@edex/shared';
 import { notFound } from '../lib/http';
 import { personSelect, studentSelect } from '../lib/selects';
 import { freezeInclude, toFreezeRow } from './members';
@@ -63,7 +63,7 @@ export async function studentOverview(studentId: string, viewerId: string): Prom
     coins,
     risk: risk ? { score: risk.score, reasons: risk.reasons } : null,
     exams: exams.map((e) => ({ examId: e.examId, month: e.exam.month, group: e.exam.group.name, percent: e.finalPercent, absent: e.absent })),
-    foundation: foundation.map((f) => ({ group: f.exam.group.name, total: f.total ?? 0, verdict: f.verdict, at: f.finishedAt?.toISOString() ?? null })),
+    foundation: foundation.map((f) => ({ group: f.exam.group?.name ?? uz.foundation.personal, total: f.total ?? 0, verdict: f.verdict, at: f.finishedAt?.toISOString() ?? null })),
     leaves: leaves.map((l) => ({ id: l.id, reason: l.reason as LeaveReason, note: l.note, group: l.groupName, fromCenter: l.fromCenter, at: l.createdAt.toISOString(), by: nameOf(l.actor) })),
     freezes: freezes.map(toFreezeRow),
   };

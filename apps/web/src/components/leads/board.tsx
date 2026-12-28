@@ -25,6 +25,7 @@ import { textAttrs } from '@/lib/bidi';
 import { fullName } from '@/lib/options';
 import { Badge, cx } from '../ui';
 import { leadName } from './fields';
+import { FoundationBadge } from './foundation-panel';
 
 const t = uz.leads;
 const WON = 'zone:won';
@@ -267,7 +268,7 @@ function CardBody({ lead, lifted }: { lead: LeadRow; lifted?: boolean }) {
       </a>
       {(lead.course || lead.source || lead.student) && (
         <div className="flex flex-wrap gap-1">
-          {lead.student && <Badge tone="amber">{t.returned}</Badge>}
+          {lead.student && (lead.student.foundationExam ? <FoundationBadge exam={lead.student.foundationExam} /> : <Badge tone="amber">{t.returned}</Badge>)}
           {lead.course && <Badge tone="brand">{lead.course.name}</Badge>}
           {lead.source && <Badge>{t.sources[lead.source]}</Badge>}
         </div>

@@ -86,7 +86,7 @@ export type LeadRow = {
   parentPhone: string | null;
   birthDate: string | null;
   courseId: string | null;
-  course: { id: string; name: string } | null;
+  course: { id: string; name: string; isFoundation: boolean; foundationTrack: FoundationTrack | null } | null;
   source: LeadSource | null;
   school: string | null;
   district: string | null;
@@ -100,8 +100,19 @@ export type LeadRow = {
   lostReason: LeadLostReason | null;
   lostNote: string | null;
   closedAt: string | null;
-  student: PersonName | null;
+  /** foundationExam — guruhsiz imtihon; urinishlar yangisidan boshlab */
+  student: (PersonName & { foundationExam: { endsAt: string; attempts: { finished: boolean; total: number | null; verdict: FoundationVerdict | null }[] } | null }) | null;
   createdAt: string;
+};
+/** O'quvchining Foundation holati: guruhsiz imtihon oynasi, eng so'nggi natija va qaysi yo'nalishlar ochiq */
+export type LeadFoundation = {
+  exam: { startsAt: string; endsAt: string } | null;
+  attempts: number;
+  inProgress: boolean;
+  result: FoundationResult | null;
+  allowed: FoundationTrack[];
+  /** guruhsiz imtihon qoidabuzarlik bilan yopilgan */
+  reopen: { used: number; leftMs: number } | null;
 };
 export type LeadBoard = { stages: LeadStageRow[]; leads: LeadRow[] };
 export type LeadEventRow = { id: string; kind: LeadEventKind; text: string | null; createdAt: string; actor: PersonName | null };
@@ -111,6 +122,7 @@ export type LeadDetail = LeadRow & {
   events: LeadEventRow[];
   /** lid shu o'quvchidan qaytgan yoki shu raqamli o'quvchi bazada bor */
   existingStudent: PersonName | null;
+  foundation: LeadFoundation;
   /** shu raqamli boshqa lidlar (aka-uka yoki takror) */
   samePhone: { id: string; firstName: string; lastName: string; status: LeadStatus }[];
 };
@@ -134,6 +146,9 @@ export type LeadGroupOption = {
   name: string;
   courseId: string | null;
   course: string | null;
+  isFoundation: boolean;
+  /** Foundation'dan o'tish shart bo'lgan yo'nalish */
+  track: FoundationTrack | null;
   teacher: string | null;
   students: number;
   capacity: number | null;
@@ -161,6 +176,7 @@ export type Course = {
   monthlyPrice: number;
   language: CourseLanguage | null;
   isFoundation: boolean;
+  foundationTrack: FoundationTrack | null;
   isActive: boolean;
 };
 

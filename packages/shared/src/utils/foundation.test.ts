@@ -3,11 +3,13 @@ import {
   FOUNDATION_COUNT,
   FOUNDATION_RETAKE_AFTER_MS,
   type FoundationSection,
+  foundationAllows,
   foundationCanStart,
   foundationFinal,
   foundationVerdict,
   pickFoundationQuestions,
   scoreFoundation,
+  showPersonalFoundation,
 } from './foundation';
 
 const bank = (lit: number, prog: number, cyber: number) => [
@@ -101,5 +103,27 @@ describe('urinishlar', () => {
     expect(foundationFinal([a1(65), a2])).toBe(a2);
     expect(foundationFinal([a1(65), { ...a2, finished: false }])?.number).toBe(1);
     expect(foundationFinal([])).toBeNull();
+  });
+});
+
+describe("yo'nalish guruhiga qo'shish sharti", () => {
+  it("o'tgan — istalgan yo'nalishga, shartli — faqat tavsiya qilinganiga", () => {
+    expect(foundationAllows([{ verdict: 'PASSED', tracks: ['CYBER'] }], 'PROGRAMMING')).toBe(true);
+    const cond = [{ verdict: 'CONDITIONAL', tracks: ['CYBER'] }];
+    expect(foundationAllows(cond, 'CYBER')).toBe(true);
+    expect(foundationAllows(cond, 'PROGRAMMING')).toBe(false);
+  });
+  it("o'tmagan yoki topshirmagan — yo'q; bir imtihondan o'tgani yetarli", () => {
+    expect(foundationAllows([], 'CYBER')).toBe(false);
+    expect(foundationAllows([{ verdict: 'FAILED', tracks: [] }], 'CYBER')).toBe(false);
+    expect(foundationAllows([{ verdict: 'FAILED', tracks: [] }, { verdict: 'PASSED', tracks: ['PROGRAMMING'] }], 'CYBER')).toBe(true);
+  });
+  it("guruhsiz imtihon kartasi: guruhda o'qiyotganga faqat qilinadigan ishi bo'lsa", () => {
+    const done = { exam: {}, canStart: { ok: false as const, reason: 'passed' } };
+    expect(showPersonalFoundation(undefined, false)).toBe(false);
+    expect(showPersonalFoundation({ exam: null }, false)).toBe(false);
+    expect(showPersonalFoundation(done, false)).toBe(true);
+    expect(showPersonalFoundation(done, true)).toBe(false);
+    expect(showPersonalFoundation({ exam: {}, canStart: { ok: true } }, true)).toBe(true);
   });
 });

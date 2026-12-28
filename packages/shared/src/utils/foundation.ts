@@ -4,7 +4,8 @@
  */
 export const FOUNDATION_SECTIONS = ['LITERACY', 'PROGRAMMING', 'CYBER'] as const;
 export type FoundationSection = (typeof FOUNDATION_SECTIONS)[number];
-export type FoundationTrack = Exclude<FoundationSection, 'LITERACY'>;
+export const FOUNDATION_TRACKS = ['PROGRAMMING', 'CYBER'] as const;
+export type FoundationTrack = (typeof FOUNDATION_TRACKS)[number];
 export type FoundationVerdict = 'PASSED' | 'CONDITIONAL' | 'FAILED';
 
 export const FOUNDATION_COUNT: Record<FoundationSection, number> = { LITERACY: 5, PROGRAMMING: 10, CYBER: 10 };
@@ -117,3 +118,11 @@ export function foundationCanStart(exam: { startsAt: Date; endsAt: Date }, attem
   if (now < at) return { ok: false, reason: 'wait', at };
   return { ok: true, number: 2 };
 }
+
+/** Yakuniy natijalar (har imtihondan bittadan) yo'nalish guruhiga yo'l ochadimi: o'tgan — istalganiga, shartli — faqat tavsiya qilinganiga */
+export const foundationAllows = (finals: { verdict: string | null; tracks: string[] }[], track: FoundationTrack) =>
+  finals.some((f) => f.verdict === 'PASSED' || (f.verdict === 'CONDITIONAL' && f.tracks.includes(track)));
+
+/** Guruhsiz imtihon bosh sahifada ko'rinsinmi: guruhda o'qiyotganga eski natija yoki yopilgan oyna ko'rsatilmaydi */
+export const showPersonalFoundation = (v: { exam: unknown; current?: unknown; canStart?: { ok: true } | { ok: false; reason: string } } | undefined, hasGroups: boolean) =>
+  !!v?.exam && (!hasGroups || !!v.current || !!v.canStart?.ok || (!!v.canStart && !v.canStart.ok && ['notOpen', 'wait'].includes(v.canStart.reason)));

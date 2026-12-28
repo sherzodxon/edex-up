@@ -3,7 +3,7 @@
 import { CalendarClock, ClipboardList, Compass, Library, Play, RotateCcw, Save, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   formatDateOnly,
   formatDateTimeTashkent,
@@ -58,7 +58,7 @@ function SectionBars({ r }: { r: FoundationResult }) {
 }
 
 export function FoundationTab({ groupId, staff }: { groupId: string; staff: boolean }) {
-  return staff ? <StaffView groupId={groupId} /> : <StudentView groupId={groupId} />;
+  return staff ? <StaffView groupId={groupId} /> : <FoundationExamView base={`/groups/${groupId}/foundation`} />;
 }
 
 // ---------- Ustoz / admin ----------
@@ -214,28 +214,33 @@ function WindowForm({ groupId, view, onSaved }: { groupId: string; view: Foundat
 
 // ---------- O'quvchi ----------
 
-function StudentView({ groupId }: { groupId: string }) {
+/** `base` — guruh testi (/groups/:gid/foundation) yoki guruhsiz imtihon (/student/foundation) */
+export function FoundationExamView({ base }: { base: string }) {
   const qc = useQueryClient();
-  // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
-  const q = useLms<FoundationStudentView>(groupId, '/foundation', true, (d) => {
-    if (!d || d.current) return false;
-    if (d.result?.finishReason === 'VIOLATION') return true;
-    return d.canStart && !d.canStart.ok ? pollUntil(d.canStart.at, d.serverNow) : false;
+  const q = useQuery({
+    queryKey: [base],
+    queryFn: () => api.get<FoundationStudentView>(base),
+    // qoidabuzarlik bilan yopilgan: ustoz qayta ochsa, test shu yerda davom etadi
+    refetchInterval: ({ state: { data: d } }) => {
+      if (!d || d.current) return false;
+      if (d.result?.finishReason === 'VIOLATION') return 4000;
+      return d.canStart && !d.canStart.ok ? pollUntil(d.canStart.at, d.serverNow) : false;
+    },
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   if (q.isLoading) return <Skeleton kind="detail" />;
   if (!q.data) return <ErrorText>{q.error?.message}</ErrorText>;
   const v = q.data;
-  const set = (d: FoundationStudentView) => qc.setQueryData(['lms', groupId, '/foundation'], d);
+  const set = (d: FoundationStudentView) => qc.setQueryData([base], d);
   if (!v.exam) return <EmptyState icon={Compass} text={uz.foundation.errNoExam} />;
 
   if (v.current)
     return (
       <Solver<FoundationStudentView>
         view={{ serverNow: v.serverNow, deadline: v.current.deadline, questions: v.current.questions, answers: v.current.answers, attempt: { leaves: v.current.leaves } }}
-        base={`/groups/${groupId}/foundation`}
-        storeKey={`foundation:${groupId}:${v.current.number}`}
+        base={base}
+        storeKey={`foundation:${base}:${v.current.number}`}
         onUpdate={set}
       />
     );
@@ -244,7 +249,7 @@ function StudentView({ groupId }: { groupId: string }) {
     setBusy(true);
     setError(undefined);
     try {
-      set(await api.post<FoundationStudentView>(`/groups/${groupId}/foundation/start`));
+      set(await api.post<FoundationStudentView>(`${base}/start`));
     } catch (e) {
       setError((e as Error).message);
     } finally {

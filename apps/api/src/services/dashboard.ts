@@ -19,6 +19,7 @@ import {
 } from '@edex/shared';
 import { studentSelect } from '../lib/selects';
 import { lessonsPending } from './discipline';
+import { candidateSql, notCandidate } from './foundation';
 import { teacherRatings } from './rating';
 import { planRows } from './reports';
 import { duePromises, riskScores } from './retention';
@@ -72,7 +73,7 @@ async function periodCounts(p: Period) {
   const inside = (column: Prisma.Sql) => Prisma.sql`${column} >= ${ts(r.start)} AND ${column} < ${ts(r.end)}`;
   const [row] = await prisma.$queryRaw<PeriodCounts[]>`
     SELECT
-      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT' AND ${inside(Prisma.sql`"createdAt"`)}) AS "newStudents",
+      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT' AND ${inside(Prisma.sql`"createdAt"`)} AND id NOT IN (${candidateSql})) AS "newStudents",
       (SELECT count(*)::int FROM (${leftSql(r)}) x) AS "leftStudents",
       (SELECT count(*)::int FROM (${firstPaidSql(r)}) x) AS "firstPayments",
       (SELECT count(*)::int FROM "Lead" WHERE ${inside(Prisma.sql`"createdAt"`)}) AS leads,
@@ -98,7 +99,7 @@ async function nowCounts() {
   const [row] = await prisma.$queryRaw<NowCounts[]>`
     WITH active AS (
       SELECT u.id FROM "User" u JOIN "StudentProfile" p ON p."userId" = u.id
-      WHERE u.role = 'STUDENT' AND u."isActive" AND p.status = 'ACTIVE'
+      WHERE u.role = 'STUDENT' AND u."isActive" AND p.status = 'ACTIVE' AND u.id NOT IN (${candidateSql})
     ), member AS (
       SELECT gs."studentId" AS id, gs.status, g.status AS "group" FROM "GroupStudent" gs JOIN "Group" g ON g.id = gs."groupId"
       WHERE gs."leftAt" IS NULL AND g.status <> 'FINISHED'
@@ -109,7 +110,7 @@ async function nowCounts() {
       ) x WHERE "studentId" IS NOT NULL GROUP BY "studentId" HAVING sum(amount) < 0
     )
     SELECT
-      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT') AS total,
+      (SELECT count(*)::int FROM "User" WHERE role = 'STUDENT' AND id NOT IN (${candidateSql})) AS total,
       (SELECT count(*)::int FROM active) AS active,
       (SELECT count(*)::int FROM "StudentProfile" WHERE status = 'FROZEN') AS frozen,
       (SELECT count(*)::int FROM "StudentProfile" WHERE status = 'LEFT') AS "left",
@@ -245,7 +246,7 @@ export async function statPeople(kind: StatPeopleKind, period: Period, viewerId:
   let extra: Map<string, Extra>;
 
   if (kind === 'NEW' || kind === 'NO_GROUP') {
-    const where = kind === 'NEW' ? { role: 'STUDENT' as const, createdAt: within(r) } : { ...activeStudent, studentGroups: { none: activeMembership } };
+    const where = kind === 'NEW' ? { role: 'STUDENT' as const, createdAt: within(r), ...notCandidate } : { ...activeStudent, ...notCandidate, studentGroups: { none: activeMembership } };
     const rows = await prisma.user.findMany({ where, select: { id: true, createdAt: true }, orderBy: { createdAt: 'desc' } });
     extra = new Map(rows.map((x) => [x.id, { date: x.createdAt }]));
   } else if (kind === 'ABSENT') {

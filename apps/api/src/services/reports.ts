@@ -3,6 +3,7 @@ import { Prisma, prisma } from '@edex/db';
 import { addDays, addMonths, currentMonth, dayOf, monthRange, periodRange, previousPeriod, todayTashkent, type MonthPlanRow, type MonthReport } from '@edex/shared';
 import { movesSelect, personSelect } from '../lib/selects';
 import { discountLoss, lessonDates, monthlyCharge } from './finance-rules';
+import { candidateSql } from './foundation';
 import { teacherRatings } from './rating';
 
 const ts = (d: Date) => Prisma.sql`${d.toISOString()}::timestamp`;
@@ -170,7 +171,7 @@ export async function planRows(month: string, count: number): Promise<MonthPlanR
     ) i ON i.month = m.month
     LEFT JOIN (
       SELECT to_char("createdAt" + interval '5 hours', 'YYYY-MM') AS month, count(*)::int AS count
-      FROM "User" WHERE role = 'STUDENT' AND "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1
+      FROM "User" WHERE role = 'STUDENT' AND "createdAt" >= ${from} AND "createdAt" < ${to} AND id NOT IN (${candidateSql}) GROUP BY 1
     ) s ON s.month = m.month
     ORDER BY m.month DESC`;
   return rows.map((r) => ({ month: r.month, income: { plan: r.incomePlan, fact: r.income }, newStudents: { plan: r.studentsPlan, fact: r.students } }));

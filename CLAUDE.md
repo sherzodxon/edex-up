@@ -801,3 +801,13 @@ packages/
 ## Ilovalarda internet holati (2026-12-28)
 - `src/network.tsx` (ikkala ilovada bir xil nusxa, `expo-network`): `createQueryClient` (`networkMode: 'always'` — so'rov jim kutib qolmaydi), `useOnline`, `OfflineBar` (ekran pastida).
   Aloqa qaytganda ekrandagi so'rovlar o'zi yangilanadi, internetsiz ochilgan ilova o'zi davom etadi. O'zgartirish amallari navbatga qo'yilmaydi: xato chiqadi, foydalanuvchi qayta bosadi.
+
+## Foundation sharti va guruhsiz imtihon (2026-12-28)
+- `Course.foundationTrack` (null — shart yo'q; PROGRAMMING | CYBER): shunday kurs guruhiga faqat Foundation imtihonidan o'tganlar qo'shiladi. O'tdi (≥70%) — istalgan yo'nalishga, shartli — faqat
+  tavsiya qilinganiga (`foundationAllows`, `@edex/shared` `utils/foundation.ts`, testlar shu yerda). Tekshiruv bitta joyda — `joinGroup` ichida `assertFoundation`; shu yo'nalishda oldin o'qiganlarga (faollashtirilgan) qo'llanmaydi.
+- `FoundationExam` yo guruhniki (`groupId`), yo bitta o'quvchiniki (`studentId`, savollar `courseId` bankidan). Kalit — `ExamKey` (`services/foundation.ts`). Guruhsiz imtihonda 12 dars va a'zolik tekshirilmaydi, oylik yo'q.
+- Lid oynasi → «Foundation»: «Faqat imtihon» (`PUT /admin/leads/:id/foundation` — akkaunt ochadi yoki bor o'quvchiga, parol bir marta) yoki «Foundation guruhiga»; qayta ochish `.../foundation/reopen`.
+  Lid ochiq qoladi, natija tarixga (`LeadEvent` FOUNDATION) yoziladi, LEADS ruxsatli adminlarga bildirishnoma boradi.
+- O'quvchi: `/student/foundation` (GET, start, answers, submit, leave); web `/student/foundation`, ilova `/foundation/me`; bosh sahifadagi karta — `showPersonalFoundation`.
+- Faqat imtihon uchun ochilgan akkaunt (guruhga hech qo'shilmagan) o'quvchilar soniga kirmaydi: yangi statistika so'rovida `notCandidate` / `candidateSql` ishlatilsin.
+- Foundation guruhi o'chirilsa undagi natijalar ham o'chadi: bunday o'quvchiga lid orqali guruhsiz imtihon ochiladi.

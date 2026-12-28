@@ -5,6 +5,7 @@ import {
   leadConvertSchema,
   leadCreateSchema,
   leadFormSchema,
+  leadFoundationSchema,
   leadHistoryQuerySchema,
   leadLoseSchema,
   leadMoveSchema,
@@ -21,7 +22,8 @@ import {
 import { audit } from '../../lib/audit';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { personSelect } from '../../lib/selects';
-import { convertLead, leadDetail, leadGroups, leadReport, leadSelect, lockBoard, logLead, moveLead, openLead, saveStages, setTrial, stageList, topPosition, toRows } from '../../services/leads';
+import { convertLead, leadDetail, leadGroups, leadReport, leadSelect, lockBoard, logLead, moveLead, openLead, openLeadExam, saveStages, setTrial, stageList, topPosition, toRows } from '../../services/leads';
+import { reopenAttempt } from '../../services/foundation';
 import { branchSettings } from '../../services/checkin';
 import { notifyLater } from '../../services/notify';
 
@@ -178,6 +180,20 @@ leadsRouter.post('/:id/convert', async (req, res) => {
   const d = leadConvertSchema.parse(req.body);
   // Generatsiya qilingan parol faqat shu javobda, bir marta.
   res.set('Cache-Control', 'no-store').status(201).json(await convertLead(req.params.id, req.auth!.userId, d));
+});
+
+/** Guruhsiz Foundation imtihonini ochish yoki vaqtini o'zgartirish */
+leadsRouter.put('/:id/foundation', async (req, res) => {
+  const d = leadFoundationSchema.parse(req.body);
+  res.set('Cache-Control', 'no-store').json(await openLeadExam(req.params.id, req.auth!.userId, d));
+});
+
+/** Qoidabuzarlik bilan yopilgan guruhsiz imtihonni qayta ochish */
+leadsRouter.post('/:id/foundation/reopen', async (req, res) => {
+  const lead = await prisma.lead.findUnique({ where: { id: req.params.id }, select: { studentId: true } });
+  if (!lead?.studentId) throw notFound();
+  await reopenAttempt({ studentId: lead.studentId }, lead.studentId, req.auth!);
+  res.json(await leadDetail(req.params.id));
 });
 
 leadsRouter.post('/:id/lose', async (req, res) => {

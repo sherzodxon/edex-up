@@ -7,6 +7,7 @@ import { addDays, dayOf, lessonsOn, todayTashkent, uz, weekdayOf, type MyGroup }
 import { Badge, Card, EmptyState, ErrorText, PageHeader, Skeleton } from '@/components/ui';
 import { TodayTopics } from '@/components/plan/today-card';
 import { SlotList, WeekStrip } from '@/components/week-grid';
+import { PersonalFoundation } from '@/components/foundation/personal-card';
 import { StudentTodo } from '@/components/student-todo';
 import { api } from '@/lib/api';
 import { useHolidays } from '@/lib/holidays';
@@ -42,6 +43,7 @@ export default function StudentHome() {
   return (
     <>
       <PageHeader title={uz.nav.dashboard} />
+      <PersonalFoundation hasGroups={!!groups.data?.length} />
       <TodayTopics hrefBase="/student/groups" />
       <StudentTodo />
       {/* grid-cols-1: keng haftalik jadval telefonda sahifani yoyib yubormasin */}
