@@ -4,8 +4,10 @@ import {
   addMonths,
   adminCan,
   adjustmentCreateSchema,
+  cashCountSchema,
+  cashDaySchema,
+  cashMoveSchema,
   chargeCreateSchema,
-  ENABLED_PAYMENT_METHODS,
   excusedCreateSchema,
   chargeListQuerySchema,
   currentMonth,
@@ -19,8 +21,10 @@ import {
   monthQuerySchema,
   monthlySumsSchema,
   monthRange,
+  PAYMENT_METHODS,
   paymentCreateSchema,
   paymentListQuerySchema,
+  todayTashkent,
   payoutCreateSchema,
   uz,
   voidSchema,
@@ -30,6 +34,7 @@ import { audit } from '../../lib/audit';
 import { groupBy } from '../../lib/group-by';
 import { HttpError, notFound, paged } from '../../lib/http';
 import { personSelect, movesSelect } from '../../lib/selects';
+import { addCashMove, cashDay, countCash } from '../../services/cash';
 import { generateCharges } from '../../services/charges';
 import { excusedCredit, isFrozen, lessonDates } from '../../services/finance-rules';
 import { allBalances, chargeSelect, paymentReceipt, paymentSelect, salaries, studentFinance } from '../../services/finance';
@@ -313,6 +318,26 @@ financeRouter.post('/expenses/:id/void', async (req, res) => {
   res.status(204).end();
 });
 
+// ---------- Kassa (naqd pul) ----------
+financeRouter.get('/cash', async (req, res) => {
+  res.json(await cashDay(cashDaySchema.parse(req.query).date ?? todayTashkent()));
+});
+
+financeRouter.post('/cash', async (req, res) => {
+  await addCashMove(req.auth!.userId, cashMoveSchema.parse(req.body));
+  res.status(204).end();
+});
+
+financeRouter.post('/cash/count', async (req, res) => {
+  await countCash(req.auth!.userId, cashCountSchema.parse(req.body));
+  res.status(204).end();
+});
+
+financeRouter.post('/cash/:id/void', async (req, res) => {
+  await voidRecord(req, 'CashEntry', (where, data) => prisma.cashEntry.updateMany({ where, data }), (id) => prisma.cashEntry.findUnique({ where: { id } }));
+  res.status(204).end();
+});
+
 // ---------- Ustoz oyliklari ----------
 financeRouter.get('/salaries', async (req, res) => {
   const { month = currentMonth() } = monthQuerySchema.parse(req.query);
@@ -441,7 +466,7 @@ financeRouter.get('/summary', async (req, res) => {
     profit: totals.income - totals.expenses - totals.payouts,
     totalDebt: -debts.reduce((s, b) => s + b.balance, 0),
     debtorsCount: debts.length,
-    byMethod: Object.fromEntries(ENABLED_PAYMENT_METHODS.map((k) => [k, sumOf(byMethod.find((r) => r.method === k) ?? { _sum: { amount: 0 } })])),
+    byMethod: Object.fromEntries(PAYMENT_METHODS.map((k) => [k, sumOf(byMethod.find((r) => r.method === k) ?? { _sum: { amount: 0 } })])),
     byCategory: Object.fromEntries(
       EXPENSE_CATEGORIES.map((k) => [k, sumOf(byCategory.find((r) => r.category === k) ?? { _sum: { amount: 0 } })]),
     ),

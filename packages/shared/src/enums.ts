@@ -10,11 +10,12 @@ export const GROUP_STATUSES = ['ACTIVE', 'FROZEN', 'FINISHED'] as const;
 export const MEMBER_STATUSES = ['PENDING', 'ACTIVE', 'FROZEN'] as const;
 export type MemberStatus = (typeof MEMBER_STATUSES)[number];
 
-export const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER'] as const;
-/** Hozircha faqat naqd qabul qilinadi; karta/o'tkazma yoqilganda shu ro'yxatga qo'shiladi. */
-export const ENABLED_PAYMENT_METHODS = ['CASH'] as const;
+export const PAYMENT_METHODS = ['CASH', 'CARD', 'CLICK', 'PAYME', 'TRANSFER'] as const;
 export const EXPENSE_CATEGORIES = ['RENT', 'UTILITIES', 'MARKETING', 'SUPPLIES', 'TAXES', 'OTHER'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** Kassa yozuvi: qo'shildi, olindi, sanaldi */
+export const CASH_ENTRY_KINDS = ['IN', 'OUT', 'COUNT'] as const;
+export type CashEntryKind = (typeof CASH_ENTRY_KINDS)[number];
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const ATTENDANCE_STATUSES = ['PRESENT', 'LATE', 'ABSENT'] as const;

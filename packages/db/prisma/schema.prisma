@@ -198,21 +198,21 @@ model StudentProfile {
 }
 
 model Course {
-  id           String     @id @default(cuid())
-  name         String
-  type         CourseType
-  examType     ExamType
+  id              String             @id @default(cuid())
+  name            String
+  type            CourseType
+  examType        ExamType
   /// so'm, butun son
-  monthlyPrice Int
+  monthlyPrice    Int
   /// Foundation: 12 dars (savodxonlik, dasturlash, kiber) + yo'nalish testi (oylik imtihon o'rniga)
-  isFoundation Boolean    @default(false)
+  isFoundation    Boolean            @default(false)
   /// guruhiga faqat Foundation'dan shu yo'nalishga o'tganlar qo'shiladi (PROGRAMMING | CYBER); null — shart yo'q
   foundationTrack FoundationSection?
   /// o'rgatiladigan til: en | ru | de | ar (talaffuz uchun), kompyuter kursida null
-  language     String?
-  isActive     Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  language        String?
+  isActive        Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   groups              Group[]
   bankQuestions       BankQuestion[]
@@ -651,6 +651,8 @@ model TestAttempt {
 enum PaymentMethod {
   CASH
   CARD
+  CLICK
+  PAYME
   TRANSFER
 }
 
@@ -731,6 +733,7 @@ model Expense {
   id          String          @id @default(cuid())
   category    ExpenseCategory
   amount      Int
+  method      PaymentMethod   @default(CASH)
   spentAt     DateTime        @default(now())
   note        String?
   createdById String?
@@ -743,21 +746,48 @@ model Expense {
 
 /// Ustozga to'langan oylik. month — qaysi oy uchun.
 model TeacherPayout {
-  id          String    @id @default(cuid())
+  id          String        @id @default(cuid())
   teacherId   String?
-  teacher     User?     @relation("PayoutTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  teacher     User?         @relation("PayoutTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
   teacherName String
   month       String
   amount      Int
-  paidAt      DateTime  @default(now())
+  method      PaymentMethod @default(CASH)
+  paidAt      DateTime      @default(now())
   note        String?
   createdById String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime      @default(now())
   voidedAt    DateTime?
   voidReason  String?
 
   @@index([month])
   @@index([teacherId])
+}
+
+enum CashEntryKind {
+  /// kassaga qo'shildi (masalan mayda pul)
+  IN
+  /// kassadan olindi (bankka yoki direktorga topshirildi)
+  OUT
+  /// kassa sanaldi: amount — sanalgan va hisobdagi summa farqi (0 ham bo'ladi)
+  COUNT
+}
+
+/// Kassadagi naqd pul = naqd to'lovlar − naqd xarajat − naqd oylik + shu yozuvlar (bekor qilinmaganlar).
+model CashEntry {
+  id          String        @id @default(cuid())
+  kind        CashEntryKind
+  /// ishorali: qo'shilgan musbat, olingan manfiy
+  amount      Int
+  /// COUNT: kassada sanalgan summa
+  counted     Int?
+  note        String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+  voidedAt    DateTime?
+  voidReason  String?
+
+  @@index([createdAt])
 }
 
 /// Admin belgilagan sababli dars qoldirish: o'sha kundagi darslar uchun to'lov olinmaydi.

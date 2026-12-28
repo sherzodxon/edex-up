@@ -21,6 +21,7 @@ import { studentFields, studentStatusTone, studentToForm } from '@/components/st
 import { StudyTab } from '@/components/student/study-tab';
 import { BackLink, Badge, Button, Card, cx, ErrorText, PersonAvatar, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { methodOptions } from '@/lib/finance';
 import { useAuth } from '@/lib/auth';
 import { fullName } from '@/lib/options';
 
@@ -211,10 +212,11 @@ export default function StudentPage() {
           fields={[
             { name: 'groupId', label: uz.finance.group, type: 'select', options: s.studentGroups.map((g) => ({ value: g.group.id, label: g.group.name })) },
             { name: 'amount', label: uz.finance.amount, type: 'money', hint: d.balance < 0 ? `${uz.finance.debt}: ${formatSum(-d.balance)}` : undefined },
+            { name: 'method', label: uz.finance.method, type: 'select', options: methodOptions },
             { name: 'paidAt', label: uz.finance.paidAt, type: 'datetime-local', hint: uz.finance.nowHint },
             { name: 'note', label: uz.finance.note },
           ]}
-          initial={{ groupId: s.studentGroups[0]?.group.id ?? '' }}
+          initial={{ method: 'CASH', groupId: s.studentGroups[0]?.group.id ?? '' }}
           schema={paymentCreateSchema.omit({ studentId: true })}
           onClose={close}
           onSubmit={async (data) => {

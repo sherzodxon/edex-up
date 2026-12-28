@@ -85,7 +85,7 @@ packages/
   - sababsiz qoldirilgan dars — to'liq to'lanadi;
   - admin belgilagan sababli kun (`ExcusedAbsence`) — o'sha kundagi dars olinmaydi. Oy hisoblangan bo'lsa manfiy
     `Charge` (kind EXCUSED) yoziladi, bekor qilinsa u ham bekor bo'ladi.
-- To'lov turi hozircha faqat naqd (`ENABLED_PAYMENT_METHODS`).
+- To'lov turi — `PAYMENT_METHODS` («To'lov turlari va kassa» bo'limi).
 - Ustoz oyligi: oy ichidagi to'lovlar × to'lov paytidagi ustoz foizi (`Payment.teacherPercent` snapshot).
 - Oy chegaralari `monthRange()` (shared/utils/money.ts), Asia/Tashkent.
 
@@ -817,3 +817,11 @@ packages/
   (globals.css) — `grid-cols-1` yozish endi shart emas. Flex ichidagi uzun matnga `min-w-0` baribir kerak.
 - Formula sig'masa o'z ichida gorizontal suriladi (web `RichView`, ilova `RichText`), ekranni yoymaydi. Ilovada formulasiz qator bitta ichma-ich `Text` — har bo'lakka alohida `View`/`Text` berilsa qalin so'zdan keyin qator uziladi.
 - Ilovalarda ism yonida tugmalar bo'lsa qator `flexWrap: 'wrap'`, ism `flexGrow: 1, flexBasis: 170` — tor ekranda tugmalar pastga tushadi. Pastki menyu yozuvi qisqa bo'lsin (`uz.nav.home` — «Asosiy»).
+
+## To'lov turlari va kassa (2026-12-28)
+- `PAYMENT_METHODS`: naqd, karta, Click, Payme, o'tkazma. Xodim qo'lda belgilaydi — Click/Payme bilan onlayn ulanish yo'q (merchant akkaunt kerak). `Expense` va `TeacherPayout`da ham `method`.
+- Kassa — faqat naqd pul, qoldiq saqlanmaydi: naqd to'lovlar − naqd xarajat − naqd oylik + `CashEntry` (bekor qilinmaganlar), `services/cash.ts` (testlar shu yerda).
+  Naqd pul harakatlanadigan yangi yozuv turi qo'shilsa `cashSums` va `cashDay`ga ham qo'shilsin.
+- `CashEntry`: IN / OUT (izoh majburiy, hisobdagidan ko'p olinmaydi), COUNT — sanash: farq yozuv bo'ladi va hisob sanalgan summaga tenglashadi. Foydaga va hisobotga ta'sir qilmaydi.
+  Yozish `lockCash` bilan; sanashda xodim ko'rgan summa (`expected`) o'zgargan bo'lsa 409.
+- API `/admin/finance/cash` (GET `?date=`, POST), `/cash/count`, `/cash/:id/void` — faqat FINANCE. Web `/admin/cash`.

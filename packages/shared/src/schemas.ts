@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   COURSE_LANGUAGES,
   COURSE_TYPES,
-  ENABLED_PAYMENT_METHODS,
   EXAM_TYPES,
   EXPENSE_CATEGORIES,
   ADMIN_PERMISSIONS,
@@ -462,7 +461,7 @@ export const paymentCreateSchema = z.object({
   studentId: id,
   groupId: id,
   amount,
-  method: z.enum(ENABLED_PAYMENT_METHODS).default('CASH'),
+  method: z.enum(PAYMENT_METHODS).default('CASH'),
   paidAt: isoDateTime.optional(),
   note: optText,
 });
@@ -485,13 +484,19 @@ export const expenseListQuerySchema = listQuerySchema.extend({
 export const expenseCreateSchema = z.object({
   category: z.enum(EXPENSE_CATEGORIES),
   amount,
+  method: z.enum(PAYMENT_METHODS).default('CASH'),
   spentAt: isoDateTime.optional(),
   note: optText,
 });
 
 export const excusedCreateSchema = z.object({ studentId: id, groupId: id, date: dateString, reason: text });
 
-export const payoutCreateSchema = z.object({ teacherId: id, month: monthString, amount, note: optText });
+export const payoutCreateSchema = z.object({ teacherId: id, month: monthString, amount, method: z.enum(PAYMENT_METHODS).default('CASH'), note: optText });
+
+export const cashDaySchema = z.object({ date: dateString.optional() });
+export const cashMoveSchema = z.object({ kind: z.enum(['IN', 'OUT']), amount, note: text.pipe(z.string().max(300)) });
+/** expected — xodim ko'rgan hisobdagi summa: shu orada o'zgargan bo'lsa server rad etadi */
+export const cashCountSchema = z.object({ counted: money.max(1_000_000_000, e.tooBig), expected: int, note: optText });
 
 // --- Davomat va coin ---
 export const attendanceQuerySchema = z.object({ date: dateString });
