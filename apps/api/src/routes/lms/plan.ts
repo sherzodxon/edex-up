@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { prisma, Prisma } from '@edex/db';
-import { dateOf, extraLessonSchema, lessonEditSchema, lessonReportSchema, patchOf, planEnrichSchema, planImportSchema, planReorderSchema, todayTashkent, uz, type PlanTerm } from '@edex/shared';
+import { dateOf, extraLessonSchema, lessonEditSchema, lessonReportSchema, patchOf, planEnrichSchema, planImportSchema, planPinSchema, planReorderSchema, todayTashkent, uz, type PlanTerm } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { dayParam, HttpError, notFound, param } from '../../lib/http';
 import { aiEnabled } from '../../services/exams/ai-config';
@@ -104,6 +104,35 @@ planRouter.delete('/reports/:date', staffOnly, async (req, res) => {
       throw notFound();
     });
     await audit(tx, req.auth!.userId, 'plan.report.delete', 'GroupLessonReport', r.id, { groupId, date: dateOf(date) });
+  });
+  res.status(204).end();
+});
+
+// ---------- «Hozir shu mavzudamiz» ----------
+planRouter.put('/current', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  const { itemId } = planPinSchema.parse(req.body);
+  const plan = await groupPlan(groupId);
+  if (!plan.items.some((x) => x.id === itemId)) throw new HttpError(400, uz.plan.itemNotInPlan);
+  if (!plan.nextDate) throw new HttpError(409, uz.plan.pinNoLesson);
+  const date = new Date(plan.nextDate);
+  await prisma.$transaction(async (tx) => {
+    // jadval o'zgarib keyinroqqa tushib qolgan eski belgi yangisini bosib ketmasin
+    await tx.groupPlanPin.deleteMany({ where: { groupId, date: { gte: date } } });
+    const p = await tx.groupPlanPin.create({ data: { groupId, date, itemId, authorId: req.auth!.userId } });
+    await audit(tx, req.auth!.userId, 'plan.pin', 'GroupPlanPin', p.id, { groupId, itemId, date: plan.nextDate });
+  });
+  res.status(204).end();
+});
+
+/** Oxirgi belgini bekor qilish: reja avvalgi tartibiga qaytadi */
+planRouter.delete('/current', staffOnly, async (req, res) => {
+  const groupId = param(req, 'gid');
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.groupPlanPin.findFirst({ where: { groupId }, orderBy: { date: 'desc' } });
+    if (!last) throw notFound();
+    await tx.groupPlanPin.delete({ where: { id: last.id } });
+    await audit(tx, req.auth!.userId, 'plan.unpin', 'GroupPlanPin', last.id, { groupId, itemId: last.itemId, date: dateOf(last.date) });
   });
   res.status(204).end();
 });

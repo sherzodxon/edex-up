@@ -10,16 +10,9 @@ import { memberOnly, staffOnly } from './access';
 
 /**
  * /groups/:gid/views — o'quvchi darsni/vazifani ko'rganini qayd etadi, ustoz kim ko'rmaganini ko'radi (qo'ng'iroq qilish uchun telefon bilan).
- * Kurs rejasi darsi — ochilganda serverda (`plan/:itemId`), videolisi — ijro etilganda (`plan/:itemId/watched`). Eski matnli dars va vazifa — ilova ro'yxatni ko'rsatganda.
+ * Kurs rejasi darsi — ochilganda serverda (`plan/:itemId`), videolisi — ijro etilganda (`plan/:itemId/watched`). Vazifa — ilova ro'yxatni ko'rsatganda.
  */
 export const viewsRouter = Router({ mergeParams: true });
-
-/** Guruhga tegishli mavjud elementlarnigina yozadi; takror — `lastAt` yangilanadi. */
-export async function recordViews(groupId: string, studentId: string, kind: ContentViewKind, itemIds: string[]) {
-  const where = { id: { in: itemIds }, groupId };
-  const ok = (kind === 'LESSON' ? await prisma.lesson.findMany({ where, select: { id: true } }) : await prisma.assignment.findMany({ where, select: { id: true } })).map((x) => x.id);
-  await markViewed(groupId, studentId, kind, ok);
-}
 
 /** Id'lar shu guruhniki ekanini chaqiruvchi tekshirgan (masalan kurs rejasi darsi). */
 export async function markViewed(groupId: string, studentId: string, kind: ContentViewKind, ok: string[]) {
@@ -33,7 +26,10 @@ export async function markViewed(groupId: string, studentId: string, kind: Conte
 
 viewsRouter.post('/', memberOnly, async (req, res) => {
   const d = contentViewSchema.parse(req.body);
-  await recordViews(param(req, 'gid'), req.auth!.userId, d.kind, d.itemIds);
+  const groupId = param(req, 'gid');
+  // guruhga tegishli mavjud vazifalargina yoziladi
+  const ok = await prisma.assignment.findMany({ where: { id: { in: d.itemIds }, groupId }, select: { id: true } });
+  await markViewed(groupId, req.auth!.userId, d.kind, ok.map((x) => x.id));
   res.status(204).end();
 });
 

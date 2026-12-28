@@ -117,7 +117,7 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promi
   const omit = { content: true, terms: true } as const;
   const today = todayTashkent();
   // muzlatilgan guruhda keyingi darslar sanasi noma'lum: ochiq davr oldinga ham yopiq
-  const [frozen, lessons, extras, reports, holidays, edits, edited] = await Promise.all([
+  const [frozen, lessons, extras, reports, holidays, edits, edited, pins] = await Promise.all([
     groupOffDays(groupIds, '2020-01-01', addDays(today, PLAN_AHEAD_DAYS)),
     prisma.planLesson.findMany({ where: { courseId: { in: courseIds } }, orderBy: planOrder, omit }),
     prisma.groupExtraLesson.findMany({ where: { groupId: { in: groupIds } }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], include: videoInclude, omit }),
@@ -125,17 +125,19 @@ export async function groupPlans(groupIds: string[], opts: PlanOpts = {}): Promi
     prisma.holiday.findMany({ select: { date: true } }),
     prisma.groupLessonEdit.findMany({ where: { groupId: { in: groupIds } }, select: { groupId: true, lessonId: true, title: true, ...videoInclude } }),
     prisma.groupLessonEdit.findMany({ where: { groupId: { in: groupIds }, ...textEdited }, select: { groupId: true, lessonId: true } }),
+    prisma.groupPlanPin.findMany({ where: { groupId: { in: groupIds } }, orderBy: { date: 'asc' }, select: { groupId: true, date: true, itemId: true } }),
   ]);
   const lessonsOf = groupBy(lessons, (l) => l.courseId);
   const extrasOf = groupBy(extras, (e) => e.groupId);
   const reportsOf = groupBy(reports, (r) => r.groupId);
+  const pinsOf = groupBy(pins, (p) => p.groupId);
   const changed = new Set(edited.map((e) => `${e.groupId}:${e.lessonId}`));
   const editsOf = groupBy(edits.map((e) => ({ ...e, edited: changed.has(`${e.groupId}:${e.lessonId}`) })), (e) => e.groupId);
   const days = new Set(holidays.map((h) => dateOf(h.date)));
   return new Map(
     groups.map((g) => [
       g.id,
-      buildPlan(g, lessonsOf.get(g.course?.id ?? '') ?? [], extrasOf.get(g.id) ?? [], editsOf.get(g.id) ?? [], reportsOf.get(g.id) ?? [], frozen.has(g.id) ? new Set([...days, ...frozen.get(g.id)!]) : days, opts),
+      buildPlan(g, lessonsOf.get(g.course?.id ?? '') ?? [], extrasOf.get(g.id) ?? [], editsOf.get(g.id) ?? [], reportsOf.get(g.id) ?? [], pinsOf.get(g.id) ?? [], frozen.has(g.id) ? new Set([...days, ...frozen.get(g.id)!]) : days, opts),
     ]),
   );
 }
@@ -148,11 +150,12 @@ function buildPlan(
   extras: (LessonDb & { afterLessonId: string | null; videoFile: FileMeta | null })[],
   edits: { lessonId: string; title: string | null; videoFile: FileMeta | null; edited: boolean }[],
   reports: ReportDb[],
+  pinRows: { date: Date; itemId: string }[],
   holidays: Set<string>,
   opts: PlanOpts,
 ): GroupPlan {
   const base = { hasSchedule: group.slots.length > 0, aiEnabled: aiEnabled() };
-  if (!group.course) return { ...base, course: null, total: 0, done: 0, items: [] };
+  if (!group.course) return { ...base, course: null, total: 0, done: 0, items: [], nextDate: null, pinnedId: null };
 
   const start = dateOf(group.startDate);
   const monthOf = new Map(lessons.map((l) => [l.id, l.month]));
@@ -173,17 +176,14 @@ function buildPlan(
     })),
   );
   const rows = reports.map(toReport);
-  const scheduled = sessionDates(
-    group.slots,
-    start,
-    seq.length + rows.length + 1,
-    holidays,
-    group.endDate ? dateOf(group.endDate) : null,
-  );
+  const pins = pinRows.map((p) => ({ date: dateOf(p.date), itemId: p.itemId }));
+  const end = group.endDate ? dateOf(group.endDate) : null;
+  // har belgidan keyin reja boshidan ham davom etishi mumkin — dars kunlari yetarli olinadi
+  const scheduled = [start, ...pins.map((p) => p.date)].flatMap((from) => sessionDates(group.slots, from, seq.length + rows.length + 1, holidays, end));
   // jadvaldan tashqari kunga yozilgan hisobot ham dars kuni hisoblanadi
   const dates = [...new Set([...scheduled, ...rows.map((r) => r.date).filter((d) => d >= start)])].sort();
   const today = opts.today ?? todayTashkent();
-  const laid = layoutPlan(seq.map((x) => x.id), dates, rows, today);
+  const laid = layoutPlan(seq.map((x) => x.id), dates, rows, today, pins);
   const byDate = new Map(rows.map((r) => [r.date, r]));
 
   const items: GroupPlanItem[] = seq.map((x, i) => {
@@ -195,7 +195,18 @@ function buildPlan(
   const view = opts.onlyPassed
     ? items.map((x) => (x.state === 'upcoming' ? lockedItem(x) : studentItem(x)))
     : items;
-  return { ...base, course: group.course, total: items.length, done: items.filter((x) => x.state === 'done').length, items: view };
+  // bugungi darsga hisobot yozilgan bo'lsa u o'tib bo'lgan — belgi keyingi darsdan ishlaydi
+  const now = todayTashkent();
+  const from = [byDate.has(now) ? addDays(now, 1) : now, start].sort()[1];
+  return {
+    ...base,
+    course: group.course,
+    total: items.length,
+    done: items.filter((x) => x.state === 'done').length,
+    items: view,
+    nextDate: opts.onlyPassed ? null : (sessionDates(group.slots, from, 1, holidays, end)[0] ?? null),
+    pinnedId: opts.onlyPassed ? null : (pins.at(-1)?.itemId ?? null),
+  };
 }
 
 /** O'quvchiga hisobot, qolgan qism va o'zgartirish belgisi ketmaydi. */

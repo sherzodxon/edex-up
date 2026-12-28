@@ -345,7 +345,6 @@ export type LessonMoveInput = z.infer<typeof lessonMoveSchema>;
 const position = int.min(0, e.minZero).optional();
 const isoDateTime = z.string().datetime({ offset: true, message: e.invalidDate });
 
-export const lessonUpdateSchema = patchOf(z.object({ title: text, body: optText, position }));
 
 const httpUrl = z.string().trim().url(e.invalidUrl).max(1000).refine((u) => /^https?:\/\//i.test(u), e.invalidUrl);
 const assignmentBase = z.object({
@@ -682,6 +681,8 @@ export const lessonReportSchema = z
     leftover: z.string().trim().max(4000).default(''),
   })
   .refine((r) => r.status === 'DONE' || r.leftover, { message: uz.plan.leftoverRequired, path: ['leftover'] });
+/** «Hozir shu mavzudamiz» */
+export const planPinSchema = z.object({ itemId: id });
 export const extraLessonSchema = planLessonSchema.omit({ month: true }).extend({ afterLessonId: id.nullable() });
 /** Kurs rejasidagi darsni bitta guruh uchun o'zgartirish */
 export const lessonEditSchema = planLessonSchema.omit({ month: true });
@@ -696,7 +697,8 @@ export const projectLinkSchema = z.object({
 });
 export const CONTENT_VIEW_KINDS = ['LESSON', 'ASSIGNMENT'] as const;
 export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
-export const contentViewSchema = z.object({ kind: z.enum(CONTENT_VIEW_KINDS), itemIds: z.array(id).min(1).max(200) });
+/** Darsni ko'rgani serverda belgilanadi (dars yoki video ochilganda), klient faqat vazifani yuboradi */
+export const contentViewSchema = z.object({ kind: z.literal('ASSIGNMENT'), itemIds: z.array(id).min(1).max(200) });
 export const videoRemindSchema = z.object({ itemId: id });
 
 // ---------- Foundation yo'nalish testi ----------

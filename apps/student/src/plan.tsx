@@ -7,11 +7,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, type TextStyle, View } from 'react-native';
-import { bidi, formatDateOnly, hasArabic, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow, type TodayTopic } from '@edex/shared';
+import { bidi, formatDateOnly, hasArabic, pinMove, textDir, todayTashkent, uz, type GroupPlan, type GroupPlanItem, type PlanLessonText, type PlanReportRow, type TodayTopic } from '@edex/shared';
 import { api } from './api';
 import { c } from './theme';
 import { Badge, Btn, Card, Empty, ErrorBox, Skeleton, s, type IconName } from './ui';
-import { ask } from './feedback';
+import { ask, toast } from './feedback';
 import { AiLoader, TypeText } from './ai-motion';
 
 const t = uz.plan;
@@ -432,6 +432,14 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
   const reported = new Set(item.reports.map((r) => r.date));
   const reportable = item.dates.filter((d) => d <= today && !reported.has(d));
   const last = item.dates.at(-1);
+  const shift = staff ? pinMove(plan, item.id) : null;
+  const save = (call: Promise<unknown>) =>
+    call.then(() => {
+      onChanged();
+      toast.success(t.pinDone);
+    }).catch(toast.error);
+  const pin = () =>
+    ask(t.pinHere, (shift === 'back' ? t.pinBack : t.pinForward)(item.title, formatDateOnly(plan.nextDate!)), t.pinHere, () => save(api.put(`/groups/${gid}/plan/current`, { itemId: item.id })));
   const ic = STATE_ICON[item.state];
   return (
     <Card style={[item.state === 'today' && { borderColor: c.brand500, backgroundColor: c.brand50 }, !n && item.state !== 'today' && { backgroundColor: c.sand100 }]}>
@@ -464,6 +472,13 @@ function Row({ gid, plan, item, n, open, onToggle, staff, onChanged, renderVideo
             </Text>
           )}
           {!n && <Text style={[s.muted, { fontSize: 12 }]}>{t.extraHint}</Text>}
+          {staff && plan.pinnedId === item.id && item.state !== 'done' && (
+            <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.brand50 }}>
+              <Text style={s.muted}>{t.pinned}</Text>
+              <Btn label={t.pinUndo} icon="arrow-undo" variant="secondary" onPress={() => save(api.delete(`/groups/${gid}/plan/current`))} />
+            </View>
+          )}
+          {shift && <Btn label={t.pinHere} icon="location" variant="secondary" onPress={pin} />}
           {staff && text.data && (
             <Pressable onPress={() => setEditing(true)} style={[s.row, { gap: 6, alignSelf: 'flex-end' }]} hitSlop={8} accessibilityRole="button">
               <Ionicons name="create-outline" size={16} color={c.brand700} />

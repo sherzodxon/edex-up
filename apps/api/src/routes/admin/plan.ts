@@ -137,6 +137,7 @@ planAdminRouter.put('/courses/:id/plan', async (req, res) => {
     await tx.$executeRaw`UPDATE "GroupLessonEdit" t SET "lessonId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."lessonId" = v.o`;
     await tx.$executeRaw`UPDATE "GroupExtraLesson" t SET "afterLessonId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."afterLessonId" = v.o`;
     await tx.$executeRaw`UPDATE "GroupLessonReport" t SET "itemId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."itemId" = v.o`;
+    await tx.$executeRaw`UPDATE "GroupPlanPin" t SET "itemId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."itemId" = v.o`;
     await tx.$executeRaw`UPDATE "ContentView" t SET "itemId" = v.n FROM unnest(${olds}::text[], ${news}::text[]) AS v(o, n) WHERE t."itemId" = v.o`;
     await tx.planLesson.deleteMany({ where: { id: { in: old.map((l) => l.id) } } });
     await audit(tx, req.auth!.userId, 'plan.replace', 'Course', courseId, { lessons: lessons.length });

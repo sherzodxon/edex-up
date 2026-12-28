@@ -98,6 +98,7 @@ model User {
   chatMembers        ChatMember[]
   chatMessages       ChatMessage[]
   planReports        GroupLessonReport[]
+  planPins           GroupPlanPin[]
   contentViews       ContentView[]
   assistingGroups    GroupAssistant[]
   password           UserPassword?
@@ -264,6 +265,7 @@ model Group {
   homeworks       Homework[]
   chat            Chat?
   lessonReports   GroupLessonReport[]
+  planPins        GroupPlanPin[]
   contentViews    ContentView[]
   assistants      GroupAssistant[]
   extraLessons    GroupExtraLesson[]
@@ -1537,6 +1539,21 @@ model GroupLessonReport {
   author    User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
+
+  @@unique([groupId, date])
+}
+
+/// «Hozir shu mavzudamiz»: shu sanadan (kiritib) guruh rejasi shu darsdan davom etadi
+model GroupPlanPin {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  /// PlanLesson yoki GroupExtraLesson id (FK yo'q — dars o'chsa belgi ishlamay qoladi)
+  itemId    String
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
 
   @@unique([groupId, date])
 }
