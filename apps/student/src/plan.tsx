@@ -98,7 +98,7 @@ export function Markdown({ text }: { text: string }) {
         if (b.kind === 'h') return <Inline key={i} text={b.text} style={b.level! <= 2 ? st.h : st.h3} />;
         if (b.kind === 'code')
           return (
-            <ScrollView key={i} horizontal style={st.pre} contentContainerStyle={{ padding: 12 }}>
+            <ScrollView showsHorizontalScrollIndicator={false} key={i} horizontal style={st.pre} contentContainerStyle={{ padding: 12 }}>
               <Text style={[st.code, { color: '#e9f5dd', backgroundColor: 'transparent' }]}>{b.text}</Text>
             </ScrollView>
           );
@@ -230,7 +230,7 @@ function ReportSheet({ gid, item, dates, report, onClose, onSaved }: {
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
-      <ScrollView style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
         <Text style={s.h2}>{t.reportTitle}</Text>
         <Text style={s.muted}>{item.title}</Text>
@@ -380,7 +380,7 @@ function LessonSheet({ gid, item, text, onClose, onSaved }: { gid: string; item:
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#16132b55' }} onPress={onClose} />
-      <ScrollView style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} style={st.sheet} contentContainerStyle={{ gap: 10, padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c.sand300 }} />
         <Text style={s.h2}>{t.editTitle}</Text>
         <Text style={s.muted}>{t.editHint}</Text>

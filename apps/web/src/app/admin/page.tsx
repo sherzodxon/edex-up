@@ -264,30 +264,6 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
         <StatCard icon={UserMinus} label={t.leftStudents} value={d.leftStudents.value} tone="alert" delta={{ ...d.leftStudents, down: true }} onClick={() => onPeople('LEFT')} />
       </Row>
 
-      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <h2 className="-mb-1 text-lg xl:col-span-2">{t.finance}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard
-            hero
-            className="col-span-2"
-            icon={profit.value < 0 ? TrendingDown : TrendingUp}
-            label={t.profit}
-            value={<span className="text-2xl sm:text-4xl">{formatSum(profit.value)}</span>}
-            tone={profit.value < 0 ? 'alert' : 'brand'}
-            delta={{ ...profit, format: formatSum }}
-            bars={d.months.slice(-6).map((m) => m.income - m.outflow)}
-            href={to('/admin/finance')}
-          />
-          <StatCard icon={Banknote} label={t.income} value={money(d.income.value)} delta={{ ...d.income, format: formatSum }} href={to(`/admin/payments?month=${month}`)} />
-          <StatCard icon={Receipt} label={t.expenses} value={money(d.expenses.value)} tone="amber" delta={{ ...d.expenses, down: true, format: formatSum }} href={to(`/admin/expenses?month=${month}`)} />
-          <StatCard icon={HandCoins} label={t.payouts} value={money(d.payouts.value)} tone="indigo" delta={{ ...d.payouts, down: true, format: formatSum }} href={to('/admin/salaries')} />
-          <StatCard icon={Wallet} label={t.debt} value={money(d.debt.total)} tone={d.debt.total ? 'alert' : 'brand'} hint={t.debtors(d.debt.count)} href={to('/admin/debtors')} />
-        </div>
-        <Panel title={t.flow}>
-          <CashFlowChart data={d.months} />
-        </Panel>
-      </section>
-
       <Row title={t.sales}>
         <StatCard icon={Funnel} label={t.leads} value={d.leads.value} tone="indigo" delta={d.leads} href={to('/admin/leads')} />
         <StatCard icon={CalendarClock} label={t.trials} value={d.trials.value} tone="amber" delta={d.trials} href={to('/admin/leads')} />
@@ -331,6 +307,30 @@ function Dashboard({ d, onPeople }: { d: AdminStats; onPeople: (k: StatPeopleKin
           )}
         </Panel>
       </div>
+
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <h2 className="-mb-1 text-lg xl:col-span-2">{t.finance}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard
+            hero
+            className="col-span-2"
+            icon={profit.value < 0 ? TrendingDown : TrendingUp}
+            label={t.profit}
+            value={<span className="text-2xl sm:text-4xl">{formatSum(profit.value)}</span>}
+            tone={profit.value < 0 ? 'alert' : 'brand'}
+            delta={{ ...profit, format: formatSum }}
+            bars={d.months.slice(-6).map((m) => m.income - m.outflow)}
+            href={to('/admin/finance')}
+          />
+          <StatCard icon={Banknote} label={t.income} value={money(d.income.value)} delta={{ ...d.income, format: formatSum }} href={to(`/admin/payments?month=${month}`)} />
+          <StatCard icon={Receipt} label={t.expenses} value={money(d.expenses.value)} tone="amber" delta={{ ...d.expenses, down: true, format: formatSum }} href={to(`/admin/expenses?month=${month}`)} />
+          <StatCard icon={HandCoins} label={t.payouts} value={money(d.payouts.value)} tone="indigo" delta={{ ...d.payouts, down: true, format: formatSum }} href={to('/admin/salaries')} />
+          <StatCard icon={Wallet} label={t.debt} value={money(d.debt.total)} tone={d.debt.total ? 'alert' : 'brand'} hint={t.debtors(d.debt.count)} href={to('/admin/debtors')} />
+        </div>
+        <Panel title={t.flow}>
+          <CashFlowChart data={d.months} />
+        </Panel>
+      </section>
     </>
   );
 }

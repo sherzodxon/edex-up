@@ -50,6 +50,7 @@ export default function ChatList() {
           {chats.isLoading && <View style={{ padding: 16 }}><Skeleton /></View>}
           <ErrorBox error={chats.error} />
           <FlatList
+            showsVerticalScrollIndicator={false}
             data={(chats.data ?? []).filter((x) => match(x.title))}
             keyExtractor={(x) => x.id}
             contentContainerStyle={{ padding: 16, gap: 8 }}
@@ -85,6 +86,7 @@ export default function ChatList() {
         </>
       ) : (
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={people.filter((p) => match(`${p.firstName} ${p.lastName}`))}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ padding: 16, gap: 8 }}

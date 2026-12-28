@@ -45,7 +45,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <ScrollView style={s.screen} contentContainerStyle={s.screenInner} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+      <ScrollView showsVerticalScrollIndicator={false} style={s.screen} contentContainerStyle={s.screenInner} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         <View style={s.row}>
           {user && <Avatar name={`${user.firstName} ${user.lastName}`} uri={mediaUrl(me.data?.avatarPath)} size={52} />}
           <View style={{ flexShrink: 1 }}>

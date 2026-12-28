@@ -700,7 +700,8 @@ packages/
 
 ## Jurnal tugmalari, scroll, surib ko'chirish (2026-12-28)
 - Davomat, baho va foiz belgilangach faqat tanlangan tugma qoladi, bosilsa hamma variant qayta ochiladi: web `useCollapse` (`components/lms/journal.tsx`), Mentor — davomat.
-- Scroll uslubi butun web uchun bitta joyda — `globals.css` (`::-webkit-scrollbar`), alohida klass yozilmaydi; `tablist` qatorida chiziq ko'rinmaydi.
+- Scroll uslubi butun web uchun bitta joyda — `globals.css` (`::-webkit-scrollbar`), alohida klass yozilmaydi; `tablist` qatorida chiziq ko'rinmaydi (yashil «kapsula»).
+  Ilovalarda har `ScrollView`/`FlatList`da `showsVerticalScrollIndicator={false}` (gorizontalda `showsHorizontal…`).
 - `ring` li qatorlar `overflow-y-auto` ichida bo'lsa ro'yxatga `-mx-1 p-1` beriladi, aks holda cheti kesiladi.
 - Guruh sahifasidagi «Darsni ko'chirish» — shu guruhning hafta jadvali (`WeekCalendar`, `Modal full`). Surib tanlangan sana va vaqt qayta yozilmaydi; darsni bosib (telefonda ham) forma ochiladi.
 
@@ -740,4 +741,5 @@ packages/
   Doskada ochiq lidi bo'lsa ikkinchisi ochilmaydi. Ochiq lidda `student` bor — «Qaytgan o'quvchi» belgisi; guruhga qo'shilsa o'sha akkaunt ishlatiladi.
 - Ikki joydan: ketish oynasidagi toggle (`toLead`, `POST /admin/students/:id/leave`) va o'quvchi sahifasidagi tugma (`POST /admin/students/:id/to-lead`, faol guruhi bo'lmasa).
 - Lidda familiya ixtiyoriy, shuning uchun guruhga qo'shishda ham ixtiyoriy (`leadConvertSchema`).
-- Admin bosh sahifasi tartibi: O'quvchilar → Moliya → Sotuv → O'quv jarayoni.
+- Doskada surish: saqlash so'rovlari navbat bilan (`useMutation` `scope`) — server `lockBoard` ushlaydi, parallel ketsa sekin bazada tranzaksiya muddati tugardi.
+- Admin bosh sahifasi tartibi: O'quvchilar → Sotuv → O'quv jarayoni → grafiklar → Moliya (eng pastda).

@@ -35,7 +35,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <ScrollView contentContainerStyle={s.screenInner} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.screenInner} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <View style={s.rowBetween}>
           <View style={{ flexShrink: 1 }}>
             <Text style={s.muted}>{t.greeting(tashkentHour())},</Text>
