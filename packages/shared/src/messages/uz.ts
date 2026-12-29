@@ -102,6 +102,22 @@ export const uz = {
     support: 'Parolni unutganlar uchun aloqa',
     supportHint: "Kirish sahifasidagi «Parolni unutdingizmi?» shu Telegram akkauntga olib boradi. Bo'sh qoldirilsa, faqat «Administratorga murojaat qiling» matni chiqadi.",
     supportLabel: 'Telegram username',
+    hayit: 'Hayit sanalari',
+    hayitHint: "Hayitning birinchi kunini kiriting: shu kundan 3 kun bosh sahifada tabrik va bezak chiqadi. Har yili yangilanadi. Qolgan bayramlar o'zi chiqadi.",
+    ramazon: 'Ramazon hayiti',
+    qurbon: 'Qurbon hayiti',
+  },
+  /** Bosh sahifadagi bayram tabrigi (utils/festival.ts) */
+  festival: {
+    NEW_YEAR: { title: 'Yangi yilingiz muborak!', text: "Yangi yil yangi bilim va katta yutuqlar olib kelsin." },
+    WOMEN: { title: '8-mart — Xotin-qizlar kuni muborak!', text: "Barcha opa-singillarimizga sog'lik, baxt va bahoriy kayfiyat tilaymiz." },
+    NAVROZ: { title: "Navro'z bayrami muborak!", text: "Bahor har bir xonadonga quvonch va baraka olib kelsin." },
+    MEMORY: { title: 'Xotira va qadrlash kuni', text: "O'tganlarni xotirlaymiz, yonimizdagilarni qadrlaymiz." },
+    INDEPENDENCE: { title: 'Mustaqillik bayrami muborak!', text: "Yurtimiz tinch, osmonimiz musaffo bo'lsin." },
+    TEACHERS: { title: "O'qituvchi va murabbiylar kuni muborak!", text: 'Bilim ulashayotgan har bir ustozga rahmat.' },
+    CONSTITUTION: { title: 'Konstitutsiya kuni muborak!', text: "Huquq va burchini bilgan yoshlar — yurt kelajagi." },
+    RAMAZON: { title: 'Ramazon hayiti muborak!', text: "Xonadoningizga tinchlik, qut-baraka tilaymiz." },
+    QURBON: { title: 'Qurbon hayiti muborak!', text: "Xonadoningizga tinchlik, qut-baraka tilaymiz." },
   },
   install: {
     title: "Ilovani o'rnating",

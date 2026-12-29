@@ -12,6 +12,7 @@ import { MyTasks } from '../../tasks';
 import { PendingLessons } from '../../pending';
 import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
+import { FestiveCard, FestiveFall } from '../../festival';
 import { Avatar, Card, Empty, ErrorBox, Screen, Skeleton, s, Segmented, monthName } from '../../ui';
 
 const t = uz.teacherHome;
@@ -57,6 +58,8 @@ export default function Home() {
             </Pressable>
           </View>
         </View>
+
+        <FestiveCard />
 
         <View style={[s.row, { alignSelf: 'flex-start', backgroundColor: c.white, borderRadius: 999, borderWidth: 1, borderColor: c.sand200, paddingHorizontal: 14, paddingVertical: 8 }]}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: d.todayLessons ? c.brand500 : c.sand400 }} />
@@ -141,6 +144,7 @@ export default function Home() {
           );
         })}
       </ScrollView>
+      <FestiveFall />
     </SafeAreaView>
   );
 }

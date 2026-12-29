@@ -22,3 +22,4 @@ export * from './utils/leads';
 export * from './utils/retention';
 export * from './utils/schedule';
 export * from './utils/period';
+export * from './utils/festival';

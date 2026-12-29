@@ -1,3 +1,4 @@
+import type { FestivalId } from './utils/festival';
 import type { Period } from './utils/period';
 import type { DatedLesson } from './utils/schedule';
 import type {
@@ -1287,6 +1288,16 @@ export interface MyCheckIns {
 /** Ochiq: kirish sahifasidagi yordam havolasi */
 export interface SupportInfo {
   telegram: string | null;
+}
+
+/** Hayitlarning birinchi kuni, "YYYY-MM-DD" */
+export interface HayitDates {
+  ramazon: string | null;
+  qurbon: string | null;
+}
+/** Bugungi bayram bezagi */
+export interface FestivalToday {
+  id: FestivalId | null;
 }
 
 export interface BranchSettingsDto {

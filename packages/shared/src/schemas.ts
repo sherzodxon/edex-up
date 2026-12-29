@@ -592,6 +592,9 @@ export const supportSchema = z.object({
     .transform((v) => v || null),
 });
 
+const hayitDate = dateString.refine((v) => !Number.isNaN(Date.parse(v)), e.invalidDate).nullable();
+export const hayitSchema = z.object({ ramazon: hayitDate, qurbon: hayitDate });
+
 // --- Bildirishnomalar ---
 export const pushDeviceSchema = z.object({
   token: z.string().trim().min(10).max(200),

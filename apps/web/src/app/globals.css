@@ -373,3 +373,19 @@ header[data-exam-locked] {
 @media (prefers-reduced-motion: reduce) {
   .line-loader::after, .dot, .sk, .sk-in { animation: none !important; }
 }
+
+/* Bayram bezagi (components/festival.tsx): bir marta uchib o'tadi, lampochkalar bir necha marta miltillab tinchlanadi */
+@keyframes festive-fall {
+  0% { opacity: 0; transform: translate3d(0, -6vh, 0) rotate(0deg); }
+  10%, 80% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 104vh, 0) rotate(260deg); }
+}
+@keyframes festive-bulb {
+  50% { opacity: 0.35; }
+}
+.festive-fall > span { position: absolute; top: 0; opacity: 0; animation: festive-fall 10s linear both; will-change: transform; }
+.festive-bulb { animation: festive-bulb 1.6s ease-in-out 12; }
+@media (prefers-reduced-motion: reduce) {
+  .festive-fall { display: none; }
+  .festive-bulb { animation: none !important; }
+}

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '@edex/db';
-import { branchSettingsSchema, dateQuerySchema, supportSchema, type AdminCheckIn, type BranchSettingsDto, type SupportInfo } from '@edex/shared';
+import { branchSettingsSchema, dateQuerySchema, hayitSchema, supportSchema, type AdminCheckIn, type BranchSettingsDto, type SupportInfo } from '@edex/shared';
 import { audit } from '../../lib/audit';
-import { branchSettings } from '../../services/checkin';
+import { branchSettings, hayitDates } from '../../services/checkin';
 
 /** Filial joylashuvi («keldim/ketdim» hududi, ustoz kechikish mezoni) va qaydlar. */
 export const branchRouter = Router();
@@ -31,6 +31,19 @@ branchRouter.put('/support', async (req, res) => {
   await prisma.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, supportTelegram: telegram }, update: { supportTelegram: telegram } });
   await audit(prisma, req.auth!.userId, 'support.update', 'BranchSettings', '1', { telegram });
   res.json({ telegram } satisfies SupportInfo);
+});
+
+/** Hayit sanalari — bayram bezagi uchun (utils/festival.ts) */
+branchRouter.get('/hayit', async (_req, res) => {
+  res.json(await hayitDates());
+});
+
+branchRouter.put('/hayit', async (req, res) => {
+  const d = hayitSchema.parse(req.body);
+  const data = { ramazonDate: d.ramazon && new Date(d.ramazon), qurbonDate: d.qurbon && new Date(d.qurbon) };
+  await prisma.branchSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
+  await audit(prisma, req.auth!.userId, 'hayit.update', 'BranchSettings', '1', d);
+  res.json(d);
 });
 
 branchRouter.get('/checkins', async (req, res) => {

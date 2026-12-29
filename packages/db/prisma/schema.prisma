@@ -1913,6 +1913,9 @@ model BranchSettings {
   shopBlockDay       Int?
   /// Ustoz va yordamchi qo'lda coin bera oladimi
   teacherCoins       Boolean  @default(true)
+  /// Hayitning birinchi kuni (bayram bezagi uchun, har yili kiritiladi). null — ko'rsatilmaydi
+  ramazonDate        DateTime? @db.Date
+  qurbonDate         DateTime? @db.Date
   updatedAt          DateTime @updatedAt
 }
 

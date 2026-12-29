@@ -25,6 +25,7 @@ import { TodayTopics } from '../../plan';
 import { Todo } from '../../scores';
 import { StatCard } from '../../stat';
 import { CheckInCard } from '../../checkin';
+import { FestiveCard, FestiveFall } from '../../festival';
 import { Avatar, Badge, Card, Empty, ErrorBox, s } from '../../ui';
 
 const t = uz.studentApp;
@@ -106,6 +107,8 @@ export default function Home() {
           </Pressable>
         </View>
 
+        <FestiveCard />
+
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <StatCard hero size={28} icon="star" label={t.coins} value={coins.data?.balance ?? '—'} onPress={() => router.push('/coins')} />
           <StatCard
@@ -158,6 +161,7 @@ export default function Home() {
         ))}
         {todo.data && <Todo data={todo.data} />}
       </ScrollView>
+      <FestiveFall />
     </SafeAreaView>
   );
 }

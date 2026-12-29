@@ -5,6 +5,7 @@ import { prisma } from '@edex/db';
 import {
   addDays,
   dateOf,
+  festivalOn,
   listQuerySchema,
   notificationReadSchema,
   notificationSettingsSchema,
@@ -14,6 +15,7 @@ import {
   pushDeviceSchema,
   todayTashkent,
   uz,
+  type FestivalToday,
 } from '@edex/shared';
 import { audit } from '../lib/audit';
 import { HttpError, notFound, paged } from '../lib/http';
@@ -22,6 +24,7 @@ import { authUserSelect } from '../lib/selects';
 import { signMedia } from '../lib/tokens';
 import { assertKind, MB, MIME, receiveFile } from '../lib/upload';
 import { aiQuota } from '../services/ai-quota';
+import { hayitDates } from '../services/checkin';
 import { savePassword } from '../services/passwords';
 import { todayTopics } from '../services/plan/core';
 import { storage, sweepLater } from '../services/storage';
@@ -127,6 +130,11 @@ meRouter.delete('/push-devices', async (req, res) => {
 meRouter.get('/holidays', async (_req, res) => {
   const rows = await prisma.holiday.findMany({ where: { date: { gte: new Date(addDays(todayTashkent(), -7)) } }, select: { date: true }, orderBy: { date: 'asc' } });
   res.json(rows.map((h) => dateOf(h.date)));
+});
+
+/** Bugungi bayram bezagi: sanani server hal qiladi (hayit — admin kiritgan kun, soat — Tashkent) */
+meRouter.get('/festival', async (_req, res) => {
+  res.json({ id: festivalOn(todayTashkent(), await hayitDates()) } satisfies FestivalToday);
 });
 
 meRouter.get('/today-topics', async (req, res) => {
