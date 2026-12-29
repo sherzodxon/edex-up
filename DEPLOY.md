@@ -103,18 +103,11 @@ Kirish: `admin` / `admin123`. **Darhol parolni almashtiring** (Profil → Parol)
    - `TELEGRAM_BOT_TOKEN` — BotFather bergan token;
    - `TELEGRAM_BOT_USERNAME` — bot username (`@`siz);
    - `TELEGRAM_WEBHOOK_SECRET` — tasodifiy, kamida 16 belgi (masalan `openssl rand -hex 24`);
-   - `API_PUBLIC_URL` — API manzili, masalan `https://edex-api.onrender.com`.
-3. Lokal kompyuterda (shu to'rtta qiymat `.env`da bo'lsin) bir marta:
-   ```bash
-   pnpm --filter @edex/api tg:setup
-   pnpm --filter @edex/api tg:setup --check
-   ```
-   `--check` da `url` API manzili bilan tugashi va `lastError` bo'sh bo'lishi kerak.
+   - `API_PUBLIC_URL` — Render'da shart emas (manzilni o'zi beradi); boshqa serverda API'ning `https://` manzili.
+3. Deploy tugagach API webhook'ni o'zi o'rnatadi. Render → Logs'da `Telegram webhook: https://…/telegram/webhook` chiqishi kerak;
+   `[telegram setup]` xatosi chiqsa — sababi o'sha qatorda. Qo'lda: `pnpm --filter @edex/api tg:setup` (`--check` — holati).
 4. Sinov: botga `/start` → «Telefon raqamni yuborish». Raqam o'quvchi kartasidagi «Ota-ona telefoni»ga mos bo'lsa — bog'lanadi.
    Mos kelmasa: admin → O'quvchilar → «Telegram» → «Bir martalik kod berish», ota-ona kodni botga yozadi.
-
-5. Bot avval sozlangan bo'lsa, 2-bosqich (xabarlar, `/sozlama`) deploy qilingach `tg:setup` ni **yana bir marta** ishga tushiring —
-   aks holda `/sozlama` tugmalari ishlamaydi (webhook `callback_query` ni olmaydi).
 
 ## Bepul tarif cheklovlari
 
