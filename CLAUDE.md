@@ -371,7 +371,8 @@ packages/
 - Admin o'quvchini saqlasa `resyncStudentParents` — CONTACT bog'lanishlar yangi ota-ona telefoniga moslanadi (eski raqam egasi uziladi). CODE tegilmaydi.
 - Webhook `POST /telegram/webhook` (ochiq, `route-guard` PUBLIC): `X-Telegram-Bot-Api-Secret-Token` timing-safe, `TelegramUpdate` bilan idempotent (7 kun).
 - Bot (`services/telegram/bot.ts`): /start [kod], kontakt, kod matni, /holat (balans, coin, shu oy davomati), /uzish, /yordam. Faqat shaxsiy chat. Matnlar `uz.parentBot`.
-- `services/telegram/api.ts`: token bo'lmasa xabar `outbox`ga (lokal/test). Sozlash `pnpm --filter @edex/api tg:setup [--check]`, yo'riqnoma DEPLOY.md.
+- `services/telegram/api.ts`: token bo'lmasa xabar `outbox`ga (lokal/test). Webhook'ni prod'da API har ishga tushganda o'zi o'rnatadi
+  (`setupBot`, `services/telegram/setup.ts`; manzil `RENDER_EXTERNAL_URL` yoki `API_PUBLIC_URL`), qo'lda — `tg:setup [--check]`. Yo'riqnoma DEPLOY.md.
 - Admin: O'quvchilar → «Telegram» (`components/parent-telegram-modal.tsx`): bog'langanlar, kod berish (bir marta ko'rinadi, t.me havola), uzish (ota-onaga xabar).
 
 ## Ustoz intizomi va o'z-o'zini belgilash — qarorlar (2026-12-13)
