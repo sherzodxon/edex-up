@@ -825,3 +825,9 @@ packages/
 - `CashEntry`: IN / OUT (izoh majburiy, hisobdagidan ko'p olinmaydi), COUNT — sanash: farq yozuv bo'ladi va hisob sanalgan summaga tenglashadi. Foydaga va hisobotga ta'sir qilmaydi.
   Yozish `lockCash` bilan; sanashda xodim ko'rgan summa (`expected`) o'zgargan bo'lsa 409.
 - API `/admin/finance/cash` (GET `?date=`, POST), `/cash/count`, `/cash/:id/void` — faqat FINANCE. Web `/admin/cash`.
+
+## Bayram bezagi (2026-12-29)
+- Bayramlar, ranglar va kunlari bitta joyda — `@edex/shared` `utils/festival.ts` (`FESTIVALS`, `festivalOn`, testlar shu yerda), matnlari `uz.festival`. Bugungisini server aytadi: `GET /me/festival`.
+  Hayit sanasi har yili o'zgaradi: direktor «Sozlamalar»da kiritadi (`BranchSettings.ramazonDate / qurbonDate`, `/admin/hayit`), birinchi kundan 3 kun ko'rinadi.
+- Faqat bosh sahifada (test va boshqa sahifalarga chiqmaydi): tabrik kartasi va sayt/ilova ochilganda bir marta ~19 soniya uchadigan bezak; web menyusida logo yonida belgi.
+  `fall: []` — harakatsiz (Xotira kuni). «Harakatni kamaytirish»da animatsiya yo'q. Web `components/festival.tsx`, ilovalar `src/festival.tsx` (ikkalasida bir xil nusxa).

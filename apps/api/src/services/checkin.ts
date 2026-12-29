@@ -1,12 +1,14 @@
 import { prisma } from '@edex/db';
 import {
   checkPlace,
+  dateOf,
   distanceM,
   lateTeachers,
   teacherLate,
   uz,
   type CheckInRow,
   type CheckKind,
+  type HayitDates,
   type MyCheckIns,
   lessonsOn,
 } from '@edex/shared';
@@ -21,7 +23,12 @@ const t = uz.checkin;
 const REPEAT_MS = 2 * 60_000;
 
 export const branchSettings = async () =>
-  (await prisma.branchSettings.findUnique({ where: { id: 1 } })) ?? { id: 1, latitude: null, longitude: null, radiusM: 150, teacherLateMinutes: 10, supportTelegram: null, aiTeacherWeekly: 40, aiStudentWeekly: 10, leadFormEnabled: false, coinBlockDay: null, shopBlockDay: null, teacherCoins: true };
+  (await prisma.branchSettings.findUnique({ where: { id: 1 } })) ?? { id: 1, latitude: null, longitude: null, radiusM: 150, teacherLateMinutes: 10, supportTelegram: null, aiTeacherWeekly: 40, aiStudentWeekly: 10, leadFormEnabled: false, coinBlockDay: null, shopBlockDay: null, teacherCoins: true, ramazonDate: null, qurbonDate: null };
+
+export async function hayitDates(): Promise<HayitDates> {
+  const { ramazonDate, qurbonDate } = await branchSettings();
+  return { ramazon: ramazonDate && dateOf(ramazonDate), qurbon: qurbonDate && dateOf(qurbonDate) };
+}
 
 /** Tashkent kuni: [00:00, 24:00) UTC'da */
 function dayRange(now: Date) {

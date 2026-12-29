@@ -62,7 +62,8 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { cx, Logo, Spinner } from './ui';
+import { FestiveCard, FestiveLogo } from './festival';
+import { cx, Spinner } from './ui';
 
 // faqat admin ochganda yuklanadi
 const GlobalSearch = dynamic(() => import('./global-search'), { ssr: false });
@@ -301,7 +302,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
     <div className="min-h-dvh md:flex">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sand-200 bg-white px-4 py-3 md:hidden">
         <div className="flex items-center gap-2 font-semibold tracking-tight">
-          <Logo className="size-7" /> {uz.appName}
+          <FestiveLogo className="size-7" /> {uz.appName}
         </div>
         <div className="flex items-center gap-2">
           {canSearch && (
@@ -345,7 +346,7 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
       >
         <div className={cx('flex items-center justify-between gap-2.5 px-5 py-4 text-lg font-semibold tracking-tight md:py-5', mini && 'md:flex-col md:px-3')}>
           <span className="flex items-center gap-2.5">
-            <Logo className="size-8 shrink-0" /> <span className={cx(mini && 'md:hidden')}>{uz.appName}</span>
+            <FestiveLogo className="size-8 shrink-0" /> <span className={cx(mini && 'md:hidden')}>{uz.appName}</span>
           </span>
           <button type="button" onClick={() => setOpen(false)} aria-label={uz.common.close} className="grid size-9 place-items-center rounded-xl text-ink-muted hover:bg-sand-100 md:hidden">
             <X className="size-5" aria-hidden />
@@ -470,7 +471,10 @@ export function RoleShell({ role, nav, children }: { role: Role; nav: NavItem[];
         )}
       </aside>
 
-      <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:p-6">
+        {pathname === homeFor(role) && <FestiveCard />}
+        {children}
+      </main>
       <Tour id={role} onMenu={setOpen} />
       {searching && <GlobalSearch nav={nav} onClose={() => setSearching(false)} />}
     </div>
