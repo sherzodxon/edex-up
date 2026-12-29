@@ -80,12 +80,13 @@ export function StatCard({
   const content = (
     <>
       <Icon className={cx('absolute -right-4 -bottom-5 -z-10 size-24 -rotate-12', hero ? 'text-white/10' : cx(c.mark, 'opacity-[0.07]'))} strokeWidth={1.5} aria-hidden />
-      <div className="flex items-center gap-2.5">
+      {/* tor kartada nom ikonka ostiga tushadi — so'z o'rtasidan bo'linmasin */}
+      <div className="relative flex flex-wrap items-center gap-2.5">
         <span className={cx('grid size-9 shrink-0 place-items-center rounded-xl', hero ? 'bg-white/15 text-white' : c.chip)}>
           <Icon className="size-4.5" aria-hidden />
         </span>
-        <span className={cx('min-w-0 text-sm leading-tight font-medium', hero ? 'text-white/85' : 'text-ink-muted')}>{label}</span>
-        {(href || onClick) && <ChevronRight className="ml-auto size-4 shrink-0 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden />}
+        <span className={cx('min-w-0 grow basis-28 text-sm leading-tight font-medium', (href || onClick) && 'pr-5', hero ? 'text-white/85' : 'text-ink-muted')}>{label}</span>
+        {(href || onClick) && <ChevronRight className="absolute top-2.5 right-0 size-4 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden />}
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="min-w-0 font-mono text-lg font-semibold tracking-tighter break-words tabular-nums sm:text-2xl sm:tracking-tight">{value}</div>
