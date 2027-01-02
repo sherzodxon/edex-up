@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Flower2, GraduationCap, MoonStar, Snowflake, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FESTIVALS, uz, type FestivalIcon, type FestivalToday } from '@edex/shared';
+import { FESTIVALS, uz, type FestivalIcon, type FestivalId, type FestivalMessage, type FestivalToday } from '@edex/shared';
 import { api } from '@/lib/api';
 import { cx, Logo } from './ui';
 
@@ -12,7 +12,7 @@ const ICONS: Record<FestivalIcon, LucideIcon> = { snow: Snowflake, flower: Flowe
 
 function useFestival() {
   const { data } = useQuery({ queryKey: ['/me/festival'], queryFn: () => api.get<FestivalToday>('/me/festival'), staleTime: 60 * 60_000 });
-  return data?.id && FESTIVALS[data.id] ? { id: data.id, ...FESTIVALS[data.id] } : null;
+  return data?.id && FESTIVALS[data.id] ? { id: data.id, message: data.message ?? uz.festival[data.id], ...FESTIVALS[data.id] } : null;
 }
 
 export function FestiveLogo({ className }: { className?: string }) {
@@ -22,7 +22,7 @@ export function FestiveLogo({ className }: { className?: string }) {
   return (
     <span className="relative shrink-0">
       <Logo className={className} />
-      <span title={uz.festival[f.id].title} style={{ background: f.card }} className="absolute -top-1.5 -right-1.5 grid size-4.5 place-items-center rounded-full text-white ring-2 ring-white">
+      <span title={f.message.title} style={{ background: f.card }} className="absolute -top-1.5 -right-1.5 grid size-4.5 place-items-center rounded-full text-white ring-2 ring-white">
         <Icon className="size-3" aria-hidden />
       </span>
     </span>
@@ -68,24 +68,33 @@ function Falling({ icon, colors }: { icon: FestivalIcon; colors: string[] }) {
 export function FestiveCard() {
   const f = useFestival();
   if (!f) return null;
-  const Icon = ICONS[f.icon];
-  const calm = f.fall.length === 0;
-  const { title, text } = uz.festival[f.id];
   return (
     <>
-      {!calm && <Falling icon={f.falling} colors={f.fall} />}
-      <section style={{ background: f.card }} className="relative mb-5 overflow-hidden rounded-card px-5 pt-6 pb-5 text-white">
-        {!calm && (
-          <div aria-hidden className="absolute inset-x-0 top-0 flex justify-between border-t-2 border-white/25 px-4">
-            {Array.from({ length: 16 }, (_, i) => (
-              <span key={i} style={{ background: f.fall[i % f.fall.length], animationDelay: `${(i % 4) * 0.4}s` }} className={cx('festive-bulb h-2.5 w-2 rounded-b-full', i % 2 === 1 && 'max-sm:hidden')} />
-            ))}
-          </div>
-        )}
-        <Icon aria-hidden strokeWidth={1.25} className="absolute -right-5 -bottom-8 size-32 opacity-15" />
-        <h2 className="relative pr-16 text-lg leading-snug font-semibold">{title}</h2>
-        <p className="relative mt-1 pr-16 text-sm text-white/85">{text}</p>
-      </section>
+      {f.fall.length > 0 && <Falling icon={f.falling} colors={f.fall} />}
+      <div className="mb-5">
+        <FestiveBanner id={f.id} message={f.message} />
+      </div>
     </>
+  );
+}
+
+/** Kartaning o'zi: bosh sahifada va sozlamadagi ko'rib chiqishda */
+export function FestiveBanner({ id, message: { title, text } }: { id: FestivalId; message: FestivalMessage }) {
+  const f = FESTIVALS[id];
+  const Icon = ICONS[f.icon];
+  const calm = f.fall.length === 0;
+  return (
+    <section style={{ background: f.card }} className="relative overflow-hidden rounded-card px-5 pt-6 pb-5 text-white">
+      {!calm && (
+        <div aria-hidden className="absolute inset-x-0 top-0 flex justify-between border-t-2 border-white/25 px-4">
+          {Array.from({ length: 16 }, (_, i) => (
+            <span key={i} style={{ background: f.fall[i % f.fall.length], animationDelay: `${(i % 4) * 0.4}s` }} className={cx('festive-bulb h-2.5 w-2 rounded-b-full', i % 2 === 1 && 'max-sm:hidden')} />
+          ))}
+        </div>
+      )}
+      <Icon aria-hidden strokeWidth={1.25} className="absolute -right-5 -bottom-8 size-32 opacity-15" />
+      <h2 className="relative pr-16 text-lg leading-snug font-semibold">{title}</h2>
+      <p className="relative mt-1 pr-16 text-sm text-white/85">{text}</p>
+    </section>
   );
 }

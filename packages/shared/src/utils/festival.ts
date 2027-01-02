@@ -1,6 +1,10 @@
 import { addDays } from './discipline';
 
 export type FestivalId = 'NEW_YEAR' | 'WOMEN' | 'NAVROZ' | 'MEMORY' | 'INDEPENDENCE' | 'TEACHERS' | 'CONSTITUTION' | 'RAMAZON' | 'QURBON';
+export interface FestivalMessage {
+  title: string;
+  text: string;
+}
 export type FestivalIcon = 'snow' | 'flower' | 'star' | 'moon' | 'book' | 'school';
 
 /** Web va ikkala ilova uchun umumiy ko'rinish. `card` — karta foni (ustida oq matn, kontrast ≥4.5), `fall` — uchadigan bezak ranglari; bo'sh — harakatsiz. */

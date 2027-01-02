@@ -25,6 +25,7 @@ const RULES: [string, string, AdminRule][] = [
   ['PUT', '/branch', 'DIRECTOR'],
   ['PUT', '/support', 'DIRECTOR'],
   ['*', '/hayit', 'DIRECTOR'],
+  ['*', '/festivals/**', 'DIRECTOR'],
 
   // formalardagi tanlovlar uchun ro'yxat boshqa bo'limlarga ham kerak
   ['GET', '/students', ['STUDENTS', 'STUDY', 'PAYMENTS', 'FINANCE', 'COINS', 'FACE']],

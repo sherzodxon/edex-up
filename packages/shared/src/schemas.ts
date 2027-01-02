@@ -594,6 +594,8 @@ export const supportSchema = z.object({
 
 const hayitDate = dateString.refine((v) => !Number.isNaN(Date.parse(v)), e.invalidDate).nullable();
 export const hayitSchema = z.object({ ramazon: hayitDate, qurbon: hayitDate });
+/** Bayram kartasi matni: uzunligi telefon ekraniga sig'adigan darajada */
+export const festivalMessageSchema = z.object({ title: z.string().trim().min(1, e.required).max(80), text: z.string().trim().min(1, e.required).max(300) });
 
 // --- Bildirishnomalar ---
 export const pushDeviceSchema = z.object({

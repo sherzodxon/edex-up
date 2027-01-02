@@ -1919,6 +1919,14 @@ model BranchSettings {
   updatedAt          DateTime @updatedAt
 }
 
+/// Bayram tabrigining o'zgartirilgan matni. id — FestivalId; yozuv yo'q bo'lsa standart matn (`uz.festival`)
+model FestivalText {
+  id        String   @id
+  title     String
+  text      String
+  updatedAt DateTime @updatedAt
+}
+
 enum CheckKind {
   IN
   OUT

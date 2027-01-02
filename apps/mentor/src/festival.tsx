@@ -15,13 +15,13 @@ const ICONS: Record<FestivalIcon, IconName> = { snow: 'snow', flower: 'flower', 
 
 function useFestival() {
   const { data } = useQuery({ queryKey: ['festival'], queryFn: () => api.get<FestivalToday>('/me/festival'), staleTime: 60 * 60_000 });
-  return data?.id && FESTIVALS[data.id] ? { id: data.id, ...FESTIVALS[data.id] } : null;
+  return data?.id && FESTIVALS[data.id] ? { message: data.message ?? uz.festival[data.id], ...FESTIVALS[data.id] } : null;
 }
 
 export function FestiveCard() {
   const f = useFestival();
   if (!f) return null;
-  const { title, text } = uz.festival[f.id];
+  const { title, text } = f.message;
   return (
     <View style={{ backgroundColor: f.card, borderRadius: 24, overflow: 'hidden', paddingHorizontal: 18, paddingTop: f.fall.length ? 24 : 18, paddingBottom: 18 }}>
       {f.fall.length > 0 && (

@@ -830,5 +830,7 @@ packages/
 ## Bayram bezagi (2026-12-29)
 - Bayramlar, ranglar va kunlari bitta joyda — `@edex/shared` `utils/festival.ts` (`FESTIVALS`, `festivalOn`, testlar shu yerda), matnlari `uz.festival`. Bugungisini server aytadi: `GET /me/festival`.
   Hayit sanasi har yili o'zgaradi: direktor «Sozlamalar»da kiritadi (`BranchSettings.ramazonDate / qurbonDate`, `/admin/hayit`), birinchi kundan 3 kun ko'rinadi.
+- Matnni direktor «Sozlamalar → Bayram tabriklari»da o'zgartiradi (`/admin/festivals`, jadval `FestivalText` — faqat o'zgartirilganlari). Yozuv yo'q bo'lsa `uz.festival` dagi standart matn;
+  klientda matn `message ?? uz.festival[id]` orqali olinsin.
 - Faqat bosh sahifada (test va boshqa sahifalarga chiqmaydi): tabrik kartasi va sayt/ilova ochilganda bir marta ~19 soniya uchadigan bezak; web menyusida logo yonida belgi.
   `fall: []` — harakatsiz (Xotira kuni). «Harakatni kamaytirish»da animatsiya yo'q. Web `components/festival.tsx`, ilovalar `src/festival.tsx` (ikkalasida bir xil nusxa).

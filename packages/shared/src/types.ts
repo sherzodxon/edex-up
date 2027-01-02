@@ -1,4 +1,4 @@
-import type { FestivalId } from './utils/festival';
+import type { FestivalId, FestivalMessage } from './utils/festival';
 import type { Period } from './utils/period';
 import type { DatedLesson } from './utils/schedule';
 import type {
@@ -1298,7 +1298,11 @@ export interface HayitDates {
 /** Bugungi bayram bezagi */
 export interface FestivalToday {
   id: FestivalId | null;
+  /** direktor o'zgartirgan matn; null — standart (`uz.festival`) */
+  message: FestivalMessage | null;
 }
+/** Faqat o'zgartirilgan matnlar */
+export type FestivalMessages = Partial<Record<FestivalId, FestivalMessage>>;
 
 export interface BranchSettingsDto {
   latitude: number | null;
