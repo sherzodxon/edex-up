@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { uz } from '../messages/uz';
+import { festivalMessageSchema } from '../schemas';
 import { festivalOn } from './festival';
 
 const none = { ramazon: null, qurbon: null };
@@ -16,5 +18,12 @@ describe('festivalOn', () => {
     const h = { ramazon: '2027-03-20', qurbon: '2027-05-31' };
     expect(['2027-03-19', '2027-03-20', '2027-03-22', '2027-03-23'].map((d) => festivalOn(d, h))).toEqual(['NAVROZ', 'RAMAZON', 'RAMAZON', null]);
     expect(['2027-05-30', '2027-06-02', '2027-06-03'].map((d) => festivalOn(d, h))).toEqual([null, 'QURBON', null]);
+  });
+});
+
+describe('bayram matni', () => {
+  it('standart matnlar admin formasi chegarasiga sig\'adi, bo\'sh matn rad', () => {
+    for (const { title, text } of Object.values(uz.festival)) expect(festivalMessageSchema.parse({ title, text })).toEqual({ title, text });
+    expect(festivalMessageSchema.safeParse({ title: '  ', text: 'a' }).success).toBe(false);
   });
 });

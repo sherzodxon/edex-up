@@ -132,9 +132,11 @@ meRouter.get('/holidays', async (_req, res) => {
   res.json(rows.map((h) => dateOf(h.date)));
 });
 
-/** Bugungi bayram bezagi: sanani server hal qiladi (hayit — admin kiritgan kun, soat — Tashkent) */
+/** Bugungi bayram bezagi: sanani server hal qiladi (hayit — admin kiritgan kun, soat — Tashkent), matnini direktor o'zgartirishi mumkin */
 meRouter.get('/festival', async (_req, res) => {
-  res.json({ id: festivalOn(todayTashkent(), await hayitDates()) } satisfies FestivalToday);
+  const id = festivalOn(todayTashkent(), await hayitDates());
+  const message = id && (await prisma.festivalText.findUnique({ where: { id }, select: { title: true, text: true } }));
+  res.json({ id, message } satisfies FestivalToday);
 });
 
 meRouter.get('/today-topics', async (req, res) => {
