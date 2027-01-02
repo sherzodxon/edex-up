@@ -1,3 +1,4 @@
+import type { GroupImportEntry } from './schemas';
 import type { FestivalId, FestivalMessage } from './utils/festival';
 import type { Period } from './utils/period';
 import type { DatedLesson } from './utils/schedule';
@@ -222,6 +223,21 @@ export type LessonMoveRow = SlotMove & {
   /** hali boshlanmagan — bekor qilish mumkin */
   canCancel: boolean;
 };
+/**
+ * Ishlab turgan guruh faylining bitta qatori.
+ * NEW — akkaunt ochiladi; ACCOUNT — akkaunti bor, guruhga qo'shiladi; MEMBER — guruhda bor, faqat qoldig'i yoziladi; SAME — o'zgarish yo'q
+ */
+export type GroupImportRow = {
+  row: number;
+  name: string;
+  phone: string;
+  error: string | null;
+  kind: 'NEW' | 'ACCOUNT' | 'MEMBER' | 'SAME' | null;
+  data: GroupImportEntry | null;
+};
+/** Yangi akkauntlarning loginlari: parol faqat shu javobda */
+export type GroupImportResult = { added: number; issued: { id: string; name: string; login: string; password: string }[] };
+
 /** Ko'chirish oynasi uchun: yaqin darslar va xonalar */
 export type LessonMoveOptions = {
   /** `moved` — allaqachon ko'chirilgan (hali o'tmagan): qayta ko'chirish mumkin */
@@ -238,6 +254,8 @@ export type GroupRow = {
   monthlyPrice: number;
   startDate: string;
   endDate: string | null;
+  /** ishlab turgan guruh tizimga o'tgan sana (oylik shu kundan) */
+  importedFrom: string | null;
   status: GroupStatus;
   course: Course | null;
   teacher: Person | null;
@@ -542,7 +560,7 @@ export type PaymentReceipt = PaymentRow & { number: number; receivedBy: string |
 
 export type ChargeRow = Voidable & {
   id: string;
-  kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED' | 'FROZEN';
+  kind: 'MONTHLY' | 'MANUAL' | 'EXCUSED' | 'FROZEN' | 'OPENING';
   studentId: string | null;
   student: Person | null;
   groupName: string;

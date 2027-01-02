@@ -834,3 +834,12 @@ packages/
   klientda matn `message ?? uz.festival[id]` orqali olinsin.
 - Faqat bosh sahifada (test va boshqa sahifalarga chiqmaydi): tabrik kartasi va sayt/ilova ochilganda bir marta ~19 soniya uchadigan bezak; web menyusida logo yonida belgi.
   `fall: []` — harakatsiz (Xotira kuni). «Harakatni kamaytirish»da animatsiya yo'q. Web `components/festival.tsx`, ilovalar `src/festival.tsx` (ikkalasida bir xil nusxa).
+
+## Ishlab turgan guruhni kiritish (2027-01-02)
+- EdEx Up'dan oldin boshlangan guruh: guruh → O'quvchilar → «Excel'dan kiritish» (faqat direktor; `services/group-import.ts`, testlar shu yerda, web `components/group/import-modal.tsx`).
+  API `/admin/groups/:id/import/template.xlsx`, `/import/parse` (saqlamaydi), `/import {date, rows}` — ≤100 qator, hammasi bitta tranzaksiyada, parollar faqat shu javobda (login varaqasi).
+- `Group.importedFrom` — tizimga o'tgan sana: o'quvchilar shu kundan faol va oylik shu kundan, undan oldingi darslar «belgilanmagan» hisoblanmaydi. Bir marta qo'yiladi; eng erta — oldingi oy boshi (`groupImportRange`).
+- Boshlang'ich qoldiq — `Charge` kind OPENING (qarz musbat, avans manfiy), o'tishdan oldingi oyga yoziladi. Balansga kiradi; tushum, kassa va ustoz ulushiga ham, «hisoblangan» hisobotiga ham kirmaydi.
+  Xato bo'lsa: yozuvni bekor qilib, tuzatilgan faylni qayta yuklash — guruhda borlarga faqat qoldiq yoziladi (MEMBER), qoldig'i borlar o'zgarmaydi (SAME).
+- Foundation sharti tekshirilmaydi. `User.createdAt` — haqiqiy kelgan kuni, shuning uchun «Yangi o'quvchilar» va «Birinchi to'lov»ga tushmaydi. Coin o'tishdan oldingi oyga yoziladi. Xabar va push yo'q.
+- Eski davomat, baho va to'lovlar tarixi ko'chirilmaydi. Hozirgi mavzu — «Hozir shu mavzudamiz» (`GroupPlanPin`) shu oynadan qo'yiladi.

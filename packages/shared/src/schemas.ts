@@ -293,6 +293,25 @@ export const groupStudentAddSchema = z.object({
   joinedAt: dateString.optional(),
 });
 
+/** Ishlab turgan guruh: bitta o'quvchi. Qarz va avans — tizimga o'tgan kundagi holat. */
+export const groupImportEntrySchema = z
+  .object({
+    row: int.min(1),
+    firstName: text.pipe(z.string().max(100)),
+    lastName: z.string().trim().max(100).default(''),
+    phone: phoneSchema,
+    parentPhone: optPhone,
+    /** bo'sh — guruh boshlangan kun */
+    joinedAt: dateString.refine((v) => v <= todayTashkent(), { message: uz.groupImport.errors.futureJoin }).nullish(),
+    discountPercent: percent.default(0),
+    debt: money.max(1_000_000_000).default(0),
+    prepaid: money.max(1_000_000_000).default(0),
+    coins: int.min(0, e.minZero).max(1_000_000).default(0),
+  })
+  .refine((v) => !(v.debt && v.prepaid), { message: uz.groupImport.errors.both, path: ['debt'] });
+export type GroupImportEntry = z.output<typeof groupImportEntrySchema>;
+export const groupImportSchema = z.object({ date: dateString, rows: z.array(groupImportEntrySchema).min(1).max(100) });
+
 const pastDate = dateString.refine((v) => v <= todayTashkent(), { message: uz.freeze.errors.future });
 const freezeReason = text.pipe(z.string().max(500));
 /** Guruhni yoki o'quvchini muzlatish: sabab majburiy, sana — birinchi o'tilmaydigan kun */

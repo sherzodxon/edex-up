@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { prisma, type Prisma } from '@edex/db';
 import { assertAssistants } from '../../services/assistants';
-import { adminCan, freezeSchema, groupCreateSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, memberActivateSchema, memberFreezeSchema, todayTashkent, unfreezeSchema, uz } from '@edex/shared';
+import { adminCan, freezeSchema, groupCreateSchema, groupImportSchema, groupListQuerySchema, groupStudentAddSchema, groupStudentTermsSchema, groupUpdateSchema, memberActivateSchema, memberFreezeSchema, todayTashkent, unfreezeSchema, uz } from '@edex/shared';
 import { audit } from '../../lib/audit';
 import { sweepLater } from '../../services/storage';
 import { dateOrNull, HttpError, notFound, paged } from '../../lib/http';
 import { groupInclude, personSelect, slotsInclude } from '../../lib/selects';
 import { activateMembers, freezeGroup, freezeInclude, freezeMember, joinGroup, toFreezeRow, unfreezeGroup } from '../../services/members';
+import { importGroup, parseGroupFile, sendGroupTemplate } from '../../services/group-import';
 import { ensureGroupSlot } from '../../services/exams/core';
 import { assertGroupSlotsFree } from '../../services/schedule';
 import { resyncStudentParents } from '../../services/telegram/links';
@@ -138,6 +139,17 @@ groupsRouter.post('/:id/students', async (req, res) => {
   });
   await resyncStudentParents(d.studentId);
   res.status(201).json({ ok: true });
+});
+
+/** EdEx Up'dan oldin boshlangan guruhni kiritish: shablon → tekshirish (saqlamaydi) → saqlash. Parollar faqat shu javobda. */
+groupsRouter.get('/:id/import/template.xlsx', async (_req, res) => {
+  await sendGroupTemplate(res);
+});
+groupsRouter.post('/:id/import/parse', async (req, res) => {
+  res.json(await parseGroupFile(req.params.id, req, res));
+});
+groupsRouter.post('/:id/import', async (req, res) => {
+  res.set('Cache-Control', 'no-store').status(201).json(await importGroup(req.params.id, req.auth!.userId, groupImportSchema.parse(req.body)));
 });
 
 /** Butun guruhni muzlatish (sabab majburiy) va qayta boshlash */

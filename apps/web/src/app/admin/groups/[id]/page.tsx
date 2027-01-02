@@ -11,6 +11,7 @@ import {
   formatPhone,
   formatSum,
   groupStudentAddSchema,
+  isDirector,
   todayTashkent,
   uz,
   type GroupDetail,
@@ -131,6 +132,7 @@ export default function GroupDetailPage() {
           <InfoRow label={f.room} value={g.room?.name} />
           <InfoRow label={f.monthlyPrice} value={formatSum(g.monthlyPrice)} />
           <InfoRow label={f.startDate} value={formatDateOnly(g.startDate)} />
+          {g.importedFrom && <InfoRow label={uz.groupImport.from} value={formatDateOnly(g.importedFrom)} />}
           <InfoRow label={f.endDate} value={formatDateOnly(g.endDate)} />
           <InfoRow
             label={f.status}
@@ -148,7 +150,7 @@ export default function GroupDetailPage() {
           <SlotList slots={g.slots} fallbackRoom={g.room?.name} />
         </Card>
 
-        <GroupStudents group={g} canSetTerms={money} onChanged={refresh} />
+        <GroupStudents group={g} canSetTerms={money} canImport={isDirector(user)} onChanged={refresh} />
       </div>
 
       <div className="mt-6">

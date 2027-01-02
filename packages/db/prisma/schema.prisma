@@ -248,6 +248,8 @@ model Group {
   monthlyPrice Int
   startDate    DateTime    @db.Date
   endDate      DateTime?   @db.Date
+  /// oldin boshlangan guruh tizimga kiritilgan bo'lsa — oylik va belgilash shu kundan (oldingi darslar belgilanmagan hisoblanmaydi)
+  importedFrom DateTime?   @db.Date
   status       GroupStatus @default(ACTIVE)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
@@ -674,6 +676,8 @@ enum ChargeKind {
   EXCUSED
   /// muzlatilgan kunlar uchun ayirma (manfiy); oldinroq faollashtirilsa — qaytarilgan qismi musbat
   FROZEN
+  /// tizimga o'tishdagi qoldiq: eski qarz (musbat) yoki avans (manfiy). Tushum, kassa va ustoz ulushiga kirmaydi
+  OPENING
 }
 
 /// Oylik to'lov hisoblanishi (o'quvchi qarzi). month: "YYYY-MM", Tashkent bo'yicha.

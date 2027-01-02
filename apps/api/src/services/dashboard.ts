@@ -53,10 +53,11 @@ const leftSql = (r: Range) => Prisma.sql`
       WHERE s."studentId" = gs."studentId" AND ((s."leftAt" IS NULL AND g.status <> 'FINISHED') OR s."leftAt" >= ${ts(r.end)}))
   GROUP BY gs."studentId"`;
 
-/** Birinchi (bekor qilinmagan) to'lovi shu davrda bo'lganlar */
+/** Birinchi (bekor qilinmagan) to'lovi shu davrda bo'lganlar. Tizimga o'tgunga qadar o'qiganlar kirmaydi: ular oldin ham to'lagan. */
 const firstPaidSql = (r: Range) => Prisma.sql`
   SELECT "studentId" AS id, min("paidAt") AS at FROM "Payment"
   WHERE "voidedAt" IS NULL AND "studentId" IS NOT NULL
+    AND "studentId" NOT IN (SELECT gs."studentId" FROM "GroupStudent" gs JOIN "Group" g ON g.id = gs."groupId" WHERE gs."joinedAt" < g."importedFrom" - interval '5 hours')
   GROUP BY "studentId" HAVING min("paidAt") >= ${ts(r.start)} AND min("paidAt") < ${ts(r.end)}`;
 
 type PeriodCounts = Record<

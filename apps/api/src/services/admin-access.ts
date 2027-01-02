@@ -53,6 +53,7 @@ const RULES: [string, string, AdminRule][] = [
   ['PATCH', '/groups/:id', ['STUDY']],
   ['DELETE', '/groups/:id', ['STUDY']],
   ['POST', '/groups/:id/students', ['STUDY']],
+  ['*', '/groups/:id/import/**', 'DIRECTOR'], // akkaunt, parol, qarz va coin birga
   ['POST', '/groups/:id/freeze', ['STUDY']],
   ['POST', '/groups/:id/unfreeze', ['STUDY']],
   ['POST', '/groups/:id/students/activate', ['STUDY']],

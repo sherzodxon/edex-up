@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { BadgePercent, History, LogOut, Play, Snowflake, Users } from 'lucide-react';
+import { BadgePercent, FileSpreadsheet, History, LogOut, Play, Snowflake, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { formatDateOnly, formatDateTashkent, formatPhone, freezeSchema, todayTashkent, uz, type FreezeRow, type GroupDetail, type GroupMember } from '@edex/shared';
@@ -10,6 +10,7 @@ import { fullName } from '@/lib/options';
 import { toast } from '../feedback';
 import { LeaveModal } from '../retention/leave-modal';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Textarea } from '../ui';
+import { GroupImportModal } from './import-modal';
 import { TermsModal } from './terms-modal';
 
 const t = uz.freeze;
@@ -109,10 +110,10 @@ export function FreezeHistory({ items, label }: { items: FreezeRow[]; label: (f:
   );
 }
 
-type Dialog = { kind: 'activate' | 'freeze' | 'terms' | 'leave'; member: GroupMember } | { kind: 'activateAll' | 'history' };
+type Dialog = { kind: 'activate' | 'freeze' | 'terms' | 'leave'; member: GroupMember } | { kind: 'activateAll' | 'history' | 'import' };
 
 /** Guruh o'quvchilari: holati, faollashtirish, muzlatish, imtiyoz va chiqarish */
-export function GroupStudents({ group: g, canSetTerms, onChanged }: { group: GroupDetail; canSetTerms: boolean; onChanged: () => void }) {
+export function GroupStudents({ group: g, canSetTerms, canImport, onChanged }: { group: GroupDetail; canSetTerms: boolean; /** ishlab turgan guruhni kiritish (direktor) */ canImport: boolean; onChanged: () => void }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
   const url = `/admin/groups/${g.id}/students`;
@@ -123,12 +124,20 @@ export function GroupStudents({ group: g, canSetTerms, onChanged }: { group: Gro
         <h2 className="font-semibold">
           {uz.nav.students} ({g.students.length})
         </h2>
-        {g.freezes.length > 0 && (
-          <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: 'history' })}>
-            <History className="size-3.5" aria-hidden />
-            {t.history}
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {canImport && g.status === 'ACTIVE' && (
+            <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: 'import' })}>
+              <FileSpreadsheet className="size-3.5" aria-hidden />
+              {uz.groupImport.button}
+            </Button>
+          )}
+          {g.freezes.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: 'history' })}>
+              <History className="size-3.5" aria-hidden />
+              {t.history}
+            </Button>
+          )}
+        </div>
       </div>
       {pending.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 p-3 text-sm">
@@ -231,6 +240,7 @@ export function GroupStudents({ group: g, canSetTerms, onChanged }: { group: Gro
           }}
         />
       )}
+      {dialog?.kind === 'import' && <GroupImportModal group={g} onClose={close} onDone={onChanged} />}
       {dialog?.kind === 'history' && (
         <Modal title={t.history} onClose={close}>
           <FreezeHistory items={g.freezes} label={(f) => (f.student ? fullName(f.student) : t.wholeGroup)} />

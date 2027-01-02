@@ -21,7 +21,7 @@ export async function groupFinance(groupId: string, month: string, full: boolean
     prisma.$queryRaw<Row[]>`
       WITH c AS (
         SELECT "studentId", sum(amount) FILTER (WHERE month = ${month} AND kind = 'MONTHLY')::float8 AS monthly,
-          coalesce(sum(amount) FILTER (WHERE month = ${month}), 0)::float8 AS charged, sum(amount)::float8 AS total
+          coalesce(sum(amount) FILTER (WHERE month = ${month} AND kind <> 'OPENING'), 0)::float8 AS charged, sum(amount)::float8 AS total
         FROM "Charge" WHERE "groupId" = ${groupId} AND "voidedAt" IS NULL GROUP BY 1
       ), p AS (
         SELECT "studentId", coalesce(sum(amount) FILTER (WHERE ${inMonth}), 0)::float8 AS paid, sum(amount)::float8 AS total
@@ -33,7 +33,7 @@ export async function groupFinance(groupId: string, month: string, full: boolean
       WHERE gs."groupId" = ${groupId} AND (gs."leftAt" IS NULL OR coalesce(c.charged, 0) <> 0 OR coalesce(p.paid, 0) <> 0 OR coalesce(p.total, 0) <> coalesce(c.total, 0))
       ORDER BY (gs."leftAt" IS NULL) DESC, u."firstName", u."lastName", u.id`,
     prisma.$queryRaw<{ charged: number; paid: number; share: number }[]>`
-      SELECT (SELECT coalesce(sum(amount), 0)::float8 FROM "Charge" WHERE "groupId" = ${groupId} AND "voidedAt" IS NULL AND month = ${month}) AS charged,
+      SELECT (SELECT coalesce(sum(amount), 0)::float8 FROM "Charge" WHERE "groupId" = ${groupId} AND "voidedAt" IS NULL AND month = ${month} AND kind <> 'OPENING') AS charged,
         coalesce(sum(amount), 0)::float8 AS paid, coalesce(sum(floor(amount::float8 * "teacherPercent" / 100)), 0)::float8 AS share
       FROM "Payment" WHERE "groupId" = ${groupId} AND "voidedAt" IS NULL AND ${inMonth}`,
   ]);
