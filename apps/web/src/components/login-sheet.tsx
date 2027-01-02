@@ -47,10 +47,11 @@ export function LoginSheetButton({ title, people }: { title: string; people: () 
   );
 }
 
-function SheetModal({ title, people, onClose }: { title: string; people: Person[]; onClose: () => void }) {
+/** `issued` — parollari hozirgina berilganlar: tanlash bosqichisiz darhol varaqa ochiladi */
+export function SheetModal({ title, people, issued, onClose }: { title: string; people: Person[]; issued?: Card[]; onClose: () => void }) {
   // hech kim oldindan tanlanmaydi: tanlangan odamning eski paroli ishlamay qoladi
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [cards, setCards] = useState<Card[] | null>(null);
+  const [cards, setCards] = useState<Card[] | null>(issued ?? null);
   const [busy, setBusy] = useState(false);
   const all = picked.size === people.length;
 

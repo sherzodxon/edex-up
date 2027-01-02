@@ -1,4 +1,5 @@
 import { addDays } from './discipline';
+import { todayTashkent } from './format';
 import { addMonths } from './money';
 import { weekdayOf } from './plan';
 
@@ -54,4 +55,10 @@ export function planProgress(fact: number, plan: number, month: string, today: s
   const share = fact / plan;
   const state: MonthPlanState = share >= 1 ? 'DONE' : month < now ? 'MISSED' : share >= passed ? 'ON_TRACK' : 'BEHIND';
   return { share, percent: Math.floor(share * 100), left: Math.max(0, plan - fact), passed, state };
+}
+
+/** Ishlab turgan guruhning tizimga o'tish sanasi: guruh boshlanganidan va oldingi oy boshidan keyin (eskiroq oylarga hisob yozilib ketmasin), ko'pi bilan 31 kun oldinga */
+export function groupImportRange(startDate: string, today = todayTashkent()): { min: string; max: string } {
+  const from = `${addMonths(today.slice(0, 7), -1)}-01`;
+  return { min: startDate > from ? startDate : from, max: addDays(today, 31) };
 }

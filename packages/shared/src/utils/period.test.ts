@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { statsQuerySchema } from '../schemas';
-import { percentChange, periodRange, planProgress, presetPeriod, previousPeriod } from './period';
+import { percentChange, periodRange, planProgress, presetPeriod, previousPeriod, groupImportRange } from './period';
 
 describe('presetPeriod', () => {
   it('2026-12-26 — shanba', () => {
@@ -68,5 +68,12 @@ describe('planProgress', () => {
   it("foiz pastga yaxlitlanadi, qolgani manfiy bo'lmaydi", () => {
     expect(planProgress(9999, 10000, '2026-12', '2026-12-15')).toMatchObject({ percent: 99, left: 1 });
     expect(planProgress(150, 100, '2026-12', '2026-12-15')).toMatchObject({ percent: 150, left: 0 });
+  });
+});
+
+describe('groupImportRange', () => {
+  it('oldingi oy boshidan; guruh keyin boshlangan bo\'lsa — o\'sha kundan', () => {
+    expect(groupImportRange('2026-08-03', '2027-01-02')).toEqual({ min: '2026-12-01', max: '2027-02-02' });
+    expect(groupImportRange('2026-12-14', '2027-01-02').min).toBe('2026-12-14');
   });
 });

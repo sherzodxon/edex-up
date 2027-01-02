@@ -43,7 +43,7 @@ export async function syncProfiles(tx: Tx, studentIds: string[]) {
 }
 
 /** Guruh qatori qulflanadi: ikki marta bosilsa ikkinchisi yangi holatni ko'radi. */
-async function lockGroup(tx: Tx, id: string) {
+export async function lockGroup(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${id} FOR UPDATE`;
   const g = await tx.group.findUnique({ where: { id }, select: { id: true, name: true, status: true, startDate: true, teacherId: true, roomId: true } });
   if (!g) throw notFound();

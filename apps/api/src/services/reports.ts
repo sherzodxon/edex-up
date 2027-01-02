@@ -19,7 +19,7 @@ const groupLines = (month: string) => {
   return prisma.$queryRaw<Line[]>`
     WITH line AS (
       SELECT "groupId", "groupName", amount::float8 AS charged, 0::float8 AS paid, 0::float8 AS share
-        FROM "Charge" WHERE "voidedAt" IS NULL AND month = ${month}
+        FROM "Charge" WHERE "voidedAt" IS NULL AND month = ${month} AND kind <> 'OPENING'
       UNION ALL
       SELECT "groupId", "groupName", 0, amount, floor(amount::float8 * "teacherPercent" / 100)
         FROM "Payment" WHERE "voidedAt" IS NULL AND "paidAt" >= ${ts(start)} AND "paidAt" < ${ts(end)}
